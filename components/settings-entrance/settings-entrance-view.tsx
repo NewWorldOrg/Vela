@@ -29,14 +29,14 @@ const TONE_DOT: Record<Tone, string> = {
 }
 
 const TILE = {
-  viewing: 'bg-surface-2',
-  display: 'bg-surface-2',
-  encode: 'bg-surface-2',
-  segments: 'bg-surface-2',
-  quality: 'bg-surface-2',
-  tuners: 'bg-surface-2',
-  channels: 'bg-surface-2',
-  keeping: 'bg-surface-2',
+  viewing: 'bg-tile-viewing',
+  display: 'bg-tile-display',
+  encode: 'bg-tile-encode',
+  segments: 'bg-tile-segments',
+  quality: 'bg-tile-quality',
+  tuners: 'bg-tile-tuners',
+  channels: 'bg-tile-channels',
+  keeping: 'bg-tile-keeping',
 } as const
 
 export interface SettingsEntranceValues {
@@ -314,9 +314,8 @@ function ItemRow({
       >
         <span
           className={cn(
-            'flex size-7 shrink-0 items-center justify-center rounded-sm text-ink-2 [&_svg]:size-4 [&_svg]:stroke-[1.9]',
+            'flex size-7 shrink-0 items-center justify-center rounded-sm text-on-tile [&_svg]:size-4 [&_svg]:stroke-[1.9]',
             item.tile,
-            here && 'bg-accent-fill text-on-accent',
           )}
         >
           <Icon />

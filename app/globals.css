@@ -269,6 +269,15 @@
     --mark-keel: #356fa5;
     --mark-sail: #3f6461;
     --mark-star: #efb440;
+    --tile-viewing: #2f6feb;
+    --tile-display: #5e5ce6;
+    --tile-encode: #e8590c;
+    --tile-segments: #d9480f;
+    --tile-quality: #2b8a3e;
+    --tile-tuners: #495057;
+    --tile-channels: #1098ad;
+    --tile-keeping: #868e96;
+    --on-tile: #ffffff;
 
     --g-neutral: #f7f7f8;
     --g-news-light: #f2f8ff;
@@ -636,6 +645,15 @@
   --color-sky-tint: var(--sky-tint);
   --color-sky-tint-hover: var(--sky-tint-hover);
   --color-sky-text: var(--sky-text);
+  --color-tile-viewing: var(--tile-viewing);
+  --color-tile-display: var(--tile-display);
+  --color-tile-encode: var(--tile-encode);
+  --color-tile-segments: var(--tile-segments);
+  --color-tile-quality: var(--tile-quality);
+  --color-tile-tuners: var(--tile-tuners);
+  --color-tile-channels: var(--tile-channels);
+  --color-tile-keeping: var(--tile-keeping);
+  --color-on-tile: var(--on-tile);
   --color-toast: var(--toast);
   --color-on-toast: var(--on-toast);
   --color-glass: var(--glass);
