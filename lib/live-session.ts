@@ -24,7 +24,13 @@ import {
   type LiveSeat,
 } from '@/repository/live-sessions'
 
-import { openWireAhead, takeWireAhead } from '@/lib/live-wire-ahead'
+import {
+  leaveTheWatchedWire,
+  openIdentifiedWire,
+  openWireAhead,
+  takeWireAhead,
+  watchWire,
+} from '@/lib/live-wire-ahead'
 
 export interface LiveSocket {
   binaryType: BinaryType
@@ -77,11 +83,15 @@ function socketUrl(href: string): string {
 
 const openWebSocket: OpenSocket = (href) => new WebSocket(socketUrl(href))
 
-export function openTheWireAhead(
-  href: string,
+export function turnToAnotherChannel(
+  href: string | undefined,
   openSocket: OpenSocket = openWebSocket,
 ): void {
-  openWireAhead(href, openSocket)
+  const replacesWireId = leaveTheWatchedWire()
+
+  if (href) {
+    openWireAhead(href, openSocket, replacesWireId)
+  }
 }
 
 export function openLiveSession(
@@ -96,8 +106,12 @@ export function openLiveSession(
   let lastPicturePts = -1
   let lastCaptionPts = -1
   let laying: LiveSocket | null = null
+  let layingId = ''
   let laid: ReturnType<typeof setTimeout> | null = null
-  let carrying: LiveSocket = takeWireAhead(href) ?? openSocket(href)
+  const first = takeWireAhead(href) ?? openIdentifiedWire(href, openSocket)
+  let carrying: LiveSocket = first.socket
+  let carryingId = first.id
+  const stopWatching = watchWire({ id: () => carryingId, leave })
 
   attach(carrying)
   arm(FRESH_WIRE_EVERY_MS)
@@ -268,6 +282,7 @@ export function openLiveSession(
 
     laying = null
     carrying = fresh
+    carryingId = layingId
     letGo(worn)
     arm(FRESH_WIRE_EVERY_MS)
   }
@@ -286,9 +301,10 @@ export function openLiveSession(
       letGo(stale)
     }
 
-    const fresh = openSocket(href)
+    const { socket: fresh, id } = openIdentifiedWire(href, openSocket)
 
     laying = fresh
+    layingId = id
     attach(fresh)
     arm(FRESH_WIRE_AGAIN_AFTER_MS)
   }
@@ -315,12 +331,13 @@ export function openLiveSession(
     } catch {}
   }
 
-  return {
-    leave: () => {
-      leaving = true
-      letEveryWireGo()
-    },
+  function leave() {
+    stopWatching()
+    leaving = true
+    letEveryWireGo()
   }
+
+  return { leave }
 }
 
 export async function askWhetherSignedOut(): Promise<boolean> {

@@ -1,5 +1,6 @@
 import { controlFrame } from '@/lib/live-wire'
 import type { FormatSettled } from '@/lib/playback-format'
+import { liveWireHrefWithIds } from '@/repository/live-paths'
 
 import type { LiveSocket } from '@/lib/live-session'
 
@@ -120,39 +121,67 @@ class KeptWire implements LiveSocket {
   }
 }
 
+const WIRE_ID_BYTES = 16
+
+export function newWireId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(WIRE_ID_BYTES))
+
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join(
+    '',
+  )
+}
+
+export interface IdentifiedWire {
+  socket: LiveSocket
+  id: string
+}
+
+export function openIdentifiedWire(
+  href: string,
+  open: (href: string) => LiveSocket,
+  replacesWireId?: string,
+): IdentifiedWire {
+  const id = newWireId()
+
+  return { socket: open(liveWireHrefWithIds(href, id, replacesWireId)), id }
+}
+
 let ahead: {
   href: string
   wire: KeptWire
+  id: string
   expiry: ReturnType<typeof setTimeout>
 } | null = null
 
 export function openWireAhead(
   href: string,
   open: (href: string) => LiveSocket,
+  replacesWireId?: string,
   keptMs: number = WIRE_KEPT_AHEAD_MS,
 ): void {
   letGoOfTheWireAhead()
 
-  const wire = new KeptWire(open(href))
+  const { socket, id } = openIdentifiedWire(href, open, replacesWireId)
 
   ahead = {
     href,
-    wire,
+    wire: new KeptWire(socket),
+    id,
     expiry: setTimeout(letGoOfTheWireAhead, keptMs),
   }
 }
 
-export function takeWireAhead(href: string): LiveSocket | undefined {
+export function takeWireAhead(href: string): IdentifiedWire | undefined {
   if (!ahead || ahead.href !== href) {
     return undefined
   }
 
-  const { wire, expiry } = ahead
+  const { wire, id, expiry } = ahead
 
   clearTimeout(expiry)
   ahead = null
 
-  return wire
+  return { socket: wire, id }
 }
 
 function letGoOfTheWireAhead() {
@@ -175,6 +204,37 @@ function letGoOfTheWireAhead() {
 
     wire.close(CLOSED_CLEANLY)
   } catch {}
+}
+
+export interface WatchedWire {
+  id: () => string
+  leave: () => void
+}
+
+let watched: WatchedWire | null = null
+
+export function watchWire(wire: WatchedWire): () => void {
+  watched = wire
+
+  return () => {
+    if (watched === wire) {
+      watched = null
+    }
+  }
+}
+
+export function leaveTheWatchedWire(): string | undefined {
+  if (!watched) {
+    return undefined
+  }
+
+  const wire = watched
+  const id = wire.id()
+
+  watched = null
+  wire.leave()
+
+  return id
 }
 
 let profileInUse: string | undefined

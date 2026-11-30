@@ -17,6 +17,7 @@ import {
   refusalPayload,
   type CaptionPicture,
 } from '@/lib/live-wire'
+import { leaveTheWatchedWire } from '@/lib/live-wire-ahead'
 
 const OPEN = 1
 
@@ -58,6 +59,12 @@ class Wire implements LiveSocket {
   readonly sent: Uint8Array[] = []
 
   closedWith: number | null = null
+
+  readonly href: string
+
+  constructor(href: string) {
+    this.href = href
+  }
 
   send(data: ArrayBuffer | ArrayBufferView): void {
     this.sent.push(new Uint8Array(data as ArrayBuffer))
@@ -134,8 +141,8 @@ function bench(context: TestContext) {
     onDropped: (code) => heard.drops.push(code),
   }
 
-  const session = openLiveSession('/api/live/ws?network=1', events, () => {
-    const wire = new Wire()
+  const session = openLiveSession('/api/live/ws?network=1', events, (href) => {
+    const wire = new Wire(href)
 
     wires.push(wire)
 
@@ -143,6 +150,10 @@ function bench(context: TestContext) {
   })
 
   return { session, wires, heard }
+}
+
+function askedOf(wire: Wire): URLSearchParams {
+  return new URLSearchParams(wire.href.slice(wire.href.indexOf('?') + 1))
 }
 
 function saidLeaving(wire: Wire): boolean {
@@ -156,6 +167,63 @@ function saidPong(wire: Wire): boolean {
     (frame) => frame[0] === 0x40 && frame[9] === 0x02 && frame.length === 10,
   )
 }
+
+test('the first wire is asked for under an id of its own and names no wire it replaces', (context) => {
+  const { wires } = bench(context)
+
+  assert.equal(askedOf(wires[0]).get('network'), '1')
+  assert.match(askedOf(wires[0]).get('wireId') ?? '', /^[0-9a-f]{32}$/)
+  assert.equal(askedOf(wires[0]).get('replacesWireId'), null)
+})
+
+test('a fresh wire laid for the same channel has an id of its own and names no wire it replaces', (context) => {
+  const { wires } = bench(context)
+
+  wires[0].header()
+  wires[0].picture(A_FRAGMENT)
+  context.mock.timers.tick(FRESH_WIRE_EVERY_MS)
+
+  assert.equal(askedOf(wires[1]).get('network'), '1')
+  assert.match(askedOf(wires[1]).get('wireId') ?? '', /^[0-9a-f]{32}$/)
+  assert.notEqual(
+    askedOf(wires[1]).get('wireId'),
+    askedOf(wires[0]).get('wireId'),
+  )
+  assert.equal(askedOf(wires[1]).get('replacesWireId'), null)
+})
+
+test('the wire being watched is the one being carried, before and after a fresh one takes over', (context) => {
+  const { session, wires } = bench(context)
+
+  wires[0].header()
+  wires[0].picture(A_FRAGMENT)
+  context.mock.timers.tick(FRESH_WIRE_EVERY_MS)
+  wires[1].picture(A_FRAGMENT * 2)
+
+  assert.equal(leaveTheWatchedWire(), askedOf(wires[1]).get('wireId'))
+  assert.equal(wires[1].closedWith, CLOSED_CLEANLY)
+  assert.equal(saidLeaving(wires[1]), true)
+
+  session.leave()
+})
+
+test('the wire being watched while a fresh one is in the air is the one being carried, and both are let go', (context) => {
+  const { wires, heard } = bench(context)
+
+  wires[0].header()
+  wires[0].picture(A_FRAGMENT)
+  context.mock.timers.tick(FRESH_WIRE_EVERY_MS)
+
+  assert.equal(leaveTheWatchedWire(), askedOf(wires[0]).get('wireId'))
+  assert.equal(wires[0].closedWith, CLOSED_CLEANLY)
+  assert.equal(wires[1].closedWith, CLOSED_CLEANLY)
+
+  context.mock.timers.tick(FRESH_WIRE_EVERY_MS * 3)
+
+  assert.equal(wires.length, 2)
+  assert.deepEqual(heard.drops, [])
+  assert.deepEqual(heard.endings, [])
+})
 
 test('a fresh wire is laid while the one being carried is still open', (context) => {
   const { wires } = bench(context)
