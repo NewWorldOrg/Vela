@@ -946,6 +946,19 @@ export const 切れた線の後始末は選び直したチャンネルに触れ�
 const CENTRAL_WIRE =
   '/api/live/ws?network=32738&service=1040&profile=1080p60&sound=main&format=h264'
 
+function askedOf(socket: ScriptedSocket): URLSearchParams {
+  return new URLSearchParams(socket.href.slice(socket.href.indexOf('?') + 1))
+}
+
+function wireAskedFor(socket: ScriptedSocket): string {
+  const asked = askedOf(socket)
+
+  asked.delete('wireId')
+  asked.delete('replacesWireId')
+
+  return `${socket.href.slice(0, socket.href.indexOf('?'))}?${asked.toString()}`
+}
+
 async function theAnswerArrives(canvasElement: HTMLElement) {
   const answer = within(canvasElement).getByRole('button', {
     name: '答えが届く',
@@ -970,7 +983,9 @@ export const 選んだチャンネルは答えを待たずに開く: Story = {
     )
 
     await waitFor(() => expect(opened).toHaveLength(1))
-    await expect(opened[0].href).toBe(CENTRAL_WIRE)
+    await expect(wireAskedFor(opened[0])).toBe(CENTRAL_WIRE)
+    await expect(askedOf(opened[0]).get('wireId')).toMatch(/^[0-9a-f]{32}$/)
+    await expect(askedOf(opened[0]).get('replacesWireId')).toBeNull()
     await expect(
       canvasElement.querySelector('[data-slot="live-title"]'),
     ).toHaveTextContent('中央テレビ1')
@@ -1002,7 +1017,11 @@ export const 観ている間に選び直すと押した瞬間に前の線を閉�
 
     await waitFor(() => expect(opened).toHaveLength(2))
     await expect(opened[0].readyState).toBe(3)
-    await expect(opened[1].href).toBe(CENTRAL_WIRE)
+    await expect(wireAskedFor(opened[1])).toBe(CENTRAL_WIRE)
+    await expect(askedOf(opened[1]).get('wireId')).toMatch(/^[0-9a-f]{32}$/)
+    await expect(askedOf(opened[1]).get('replacesWireId')).toBe(
+      askedOf(opened[0]).get('wireId'),
+    )
 
     await theAnswerArrives(canvasElement)
 
@@ -1087,7 +1106,8 @@ export const 答えで二か国語に分かれたら一度だけ張り直す: St
 
     await expect(opened).toHaveLength(2)
     await expect(opened[0].readyState).toBe(3)
-    await expect(opened[1].href).toBe(CENTRAL_WIRE)
+    await expect(wireAskedFor(opened[1])).toBe(CENTRAL_WIRE)
+    await expect(askedOf(opened[1]).get('replacesWireId')).toBeNull()
   },
 }
 
@@ -1155,9 +1175,10 @@ export const 起動中: Story = {
       'now',
     )
 
-    await expect(opened[0].href).toBe(
+    await expect(wireAskedFor(opened[0])).toBe(
       '/api/live/ws?network=32736&service=1024&profile=1080p60&sound=main&format=h264',
     )
+    await expect(askedOf(opened[0]).get('replacesWireId')).toBeNull()
 
     await expect(canvas.getByRole('button', { name: '再生' })).toBeDisabled()
   },

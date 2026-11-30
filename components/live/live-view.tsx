@@ -65,7 +65,7 @@ import { LivePlayer } from '@/components/live/live-player'
 import { LiveFeed } from '@/lib/live-feed'
 import type { OpenPlaylist } from '@/lib/live-playlist'
 import {
-  openTheWireAhead,
+  turnToAnotherChannel,
   type AskBacklog,
   type OpenSocket,
 } from '@/lib/live-session'
@@ -288,21 +288,17 @@ export function LiveView({
         picture && answersOf(picture),
       )
 
-    if (
-      chosen &&
-      profile &&
-      format.settled &&
-      id !== watching?.channel.id &&
-      LiveFeed.supported()
-    ) {
-      openTheWireAhead(
-        liveWireHref(
-          chosen.networkId,
-          chosen.serviceId,
-          profile,
-          MAIN_SOUND,
-          format.format,
-        ),
+    if (chosen && id !== watching?.channel.id) {
+      turnToAnotherChannel(
+        profile && format.settled && LiveFeed.supported()
+          ? liveWireHref(
+              chosen.networkId,
+              chosen.serviceId,
+              profile,
+              MAIN_SOUND,
+              format.format,
+            )
+          : undefined,
         openSocket,
       )
     }

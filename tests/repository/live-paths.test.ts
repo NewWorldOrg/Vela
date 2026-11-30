@@ -6,6 +6,7 @@ import {
   livePlaylistHref,
   liveStreamHref,
   liveWireHref,
+  liveWireHrefWithIds,
 } from '@/repository/live-paths'
 
 const document: {
@@ -49,6 +50,19 @@ test('the wire names the format it is asked in last, and nothing where none is s
   assert.equal(
     liveWireHref(32736, 1024, '1080p60', 'main'),
     '/api/live/ws?network=32736&service=1024&profile=1080p60&sound=main',
+  )
+})
+
+test('a wire is asked for with its own id last, and the id of the wire it replaces only where there is one', () => {
+  const href = liveWireHref(32736, 1024, '1080p60', 'main', 'h265')
+
+  assert.equal(
+    liveWireHrefWithIds(href, 'a'.repeat(32)),
+    `${href}&wireId=${'a'.repeat(32)}`,
+  )
+  assert.equal(
+    liveWireHrefWithIds(href, 'a'.repeat(32), 'b'.repeat(32)),
+    `${href}&wireId=${'a'.repeat(32)}&replacesWireId=${'b'.repeat(32)}`,
   )
 })
 

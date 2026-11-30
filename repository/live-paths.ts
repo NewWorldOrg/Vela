@@ -41,6 +41,24 @@ export function liveWireHref(
   return `${LIVE_WIRE_PATH}?${asked.toString()}`
 }
 
+export function liveWireHrefWithIds(
+  href: string,
+  wireId: string,
+  replacesWireId?: string,
+): string {
+  const at = href.indexOf('?')
+  const path = at < 0 ? href : href.slice(0, at)
+  const asked = new URLSearchParams(at < 0 ? '' : href.slice(at + 1))
+
+  asked.set('wireId', wireId)
+
+  if (replacesWireId) {
+    asked.set('replacesWireId', replacesWireId)
+  }
+
+  return `${path}?${asked.toString()}`
+}
+
 export const LIVE_SESSIONS_PATH = '/api/live/sessions'
 
 const LIVE_CHANNELS_PATH = '/api/live/channels'
