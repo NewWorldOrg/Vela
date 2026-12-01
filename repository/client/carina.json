@@ -14702,7 +14702,8 @@
           "handsTheReceiverId",
           "allowsHybridcast",
           "playsSounds",
-          "changedAt"
+          "changedAt",
+          "switchesChangedAt"
         ],
         "type": "object",
         "properties": {
@@ -14737,6 +14738,13 @@
             "type": "boolean"
           },
           "changedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "switchesChangedAt": {
             "type": [
               "null",
               "string"

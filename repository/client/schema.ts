@@ -2812,6 +2812,8 @@ export interface components {
       playsSounds: boolean
       /** Format: date-time */
       changedAt: null | string
+      /** Format: date-time */
+      switchesChangedAt: null | string
     }
     DataBroadcastTimelineResponder: {
       /** Format: int32 */
