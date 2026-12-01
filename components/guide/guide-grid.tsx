@@ -4,6 +4,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -23,6 +24,7 @@ import {
   openingScrollTopOf,
 } from '@/lib/guide'
 import { cn } from '@/lib/utils'
+import { scrollBehaviorNow } from '@/lib/motion'
 import type { Channel } from '@/repository/channels'
 import type { Program } from '@/repository/programs'
 import type { ReservationWrite } from '@/repository/reservations'
@@ -95,6 +97,7 @@ export function GuideGrid({
   windowHours,
   nowMin,
   nowLabel,
+  nowAsked = 0,
   selectedId,
   onSelect,
   glyphLoads,
@@ -107,6 +110,7 @@ export function GuideGrid({
   windowHours: number
   nowMin?: number
   nowLabel?: string
+  nowAsked?: number
   selectedId?: string
   onSelect: (program: Program) => void
   glyphLoads: ReadonlyArray<readonly [string, string]>
@@ -178,6 +182,33 @@ export function GuideGrid({
       node.clientHeight - heading,
     )
   }, [])
+
+  const backToNow = useEffectEvent(() => {
+    const node = scroller.current
+
+    if (node === null) {
+      return
+    }
+
+    const heading =
+      node.querySelector<HTMLElement>('[data-guide-heading]')?.parentElement
+        ?.offsetHeight ?? 0
+
+    node.scrollTo({
+      top: openingScrollTopOf(
+        nowMin,
+        hourPxIn(node.ownerDocument),
+        node.clientHeight - heading,
+      ),
+      behavior: scrollBehaviorNow(),
+    })
+  })
+
+  useEffect(() => {
+    if (nowAsked > 0) {
+      backToNow()
+    }
+  }, [nowAsked])
 
   useLayoutEffect(() => {
     const node = scroller.current

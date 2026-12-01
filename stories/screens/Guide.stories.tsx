@@ -433,6 +433,26 @@ export const 現在時刻の位置で開く: Story = {
   },
 }
 
+export const 現在時刻で今の位置へ戻る: Story = {
+  args: { guide: day },
+  parameters: { screen: A_LAPTOP },
+  play: async ({ canvasElement }) => {
+    await columnsFilled(canvasElement)
+
+    const scroller = partOf(canvasElement, '[data-guide-scroll]')
+    const opened = scroller.scrollTop
+
+    await expect(opened).toBeGreaterThan(0)
+
+    scroller.scrollTop = 0
+    await userEvent.click(
+      toolsOf(canvasElement).getByRole('button', { name: '現在時刻' }),
+    )
+
+    await waitFor(() => expect(scroller.scrollTop).toBeCloseTo(opened, -1))
+  },
+}
+
 const THE_LAST_MINUTE_OF_THE_DAY = {
   ...day,
   nowMin: 24 * 60 - 1,
@@ -1272,6 +1292,7 @@ export const 別の日: Story = {
     await expect(scroller.scrollTop).toBe(0)
     await expect(tools.getByText(GUIDE_DAYS[2].label)).toBeVisible()
     await expect(tools.getByRole('button', { name: '次の日' })).toBeDisabled()
+    await expect(tools.queryByRole('button', { name: '現在時刻' })).toBeNull()
 
     await userEvent.click(tools.getByRole('button', { name: '前の日' }))
 
@@ -2634,6 +2655,25 @@ export const 電話の予約の印: Story = {
   },
 }
 
+export const 電話で現在時刻へ戻る: Story = {
+  args: { guide: A_FULL_DAY_GUIDE },
+  parameters: { screen: PHONE },
+  play: async ({ canvasElement }) => {
+    const list = await phoneList(canvasElement)
+
+    await opensAtTheProgrammeOnAir(list)
+    await expect(list.scrollTop).toBeGreaterThan(0)
+    list.scrollTop = 0
+    await userEvent.click(
+      within(
+        canvasElement.querySelector<HTMLElement>('[data-slot="top-bar"]')!,
+      ).getByRole('button', { name: '現在時刻' }),
+    )
+
+    await opensAtTheProgrammeOnAir(list)
+  },
+}
+
 export const 電話で別の日: Story = {
   args: {
     guide: {
@@ -2656,6 +2696,11 @@ export const 電話で別の日: Story = {
     ).getByRole('button', { name: '今日' })
 
     await expect(today).toBeVisible()
+    await expect(
+      within(
+        canvasElement.querySelector<HTMLElement>('[data-slot="top-bar"]')!,
+      ).queryByRole('button', { name: '現在時刻' }),
+    ).toBeNull()
     await userEvent.click(today)
     await expect(getRouter().replace).toHaveBeenLastCalledWith('/guide', {
       scroll: false,

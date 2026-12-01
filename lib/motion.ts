@@ -12,6 +12,15 @@ export function motionOf(
   return said === 'moves' || said === 'still' ? said : undefined
 }
 
+export function scrollBehaviorNow(): ScrollBehavior {
+  return movesNow(
+    document.documentElement.dataset.motion,
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
+    ? 'smooth'
+    : 'instant'
+}
+
 export function movesNow(
   said: string | undefined,
   reducedByTheSystem: boolean,

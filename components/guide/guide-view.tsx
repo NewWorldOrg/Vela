@@ -51,6 +51,7 @@ import { SubChannelToggle } from '@/components/vela/sub-channel-toggle'
 import {
   AntennaIcon,
   ChevronDownIcon,
+  ClockIcon,
   FilterIcon,
   SearchIcon,
 } from '@/components/vela/icons'
@@ -142,6 +143,8 @@ export function GuideView({
   const [collectionOpen, setCollectionOpen] = useState(false)
   const [toolsOpen, setToolsOpen] = useState(false)
   const [daysOpen, setDaysOpen] = useState(false)
+  const [nowAsked, setNowAsked] = useState(0)
+  const askNow = () => setNowAsked((asked) => asked + 1)
   const phone = usePhoneUpright()
   const [listedId, setListedId] = useState<string>()
   const listed =
@@ -306,6 +309,16 @@ export function GuideView({
           onNext={next && (() => toDay(next))}
           onToday={guide.day.isToday ? undefined : () => patch({ date: null })}
         />
+        {guide.day.isToday && (
+          <button
+            type="button"
+            onClick={askNow}
+            className={cn(BAND_PRESS, 'h-9')}
+          >
+            <ClockIcon />
+            現在時刻
+          </button>
+        )}
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {foldable && (
             <SubChannelToggle
@@ -366,6 +379,11 @@ export function GuideView({
         )}
       </PhoneBarLead>
       <PhoneBarTools>
+        {guide.day.isToday && (
+          <PhoneBarButton aria-label="現在時刻" onClick={askNow}>
+            <ClockIcon />
+          </PhoneBarButton>
+        )}
         <PhoneBarLink href="/search" aria-label="番組を検索">
           <SearchIcon />
         </PhoneBarLink>
@@ -518,6 +536,7 @@ export function GuideView({
                 programs={listedPrograms}
                 nowMin={guide.nowMin}
                 nowLabel={guide.nowLabel}
+                nowAsked={nowAsked}
                 openId={phone && panelOpen ? selected?.id : undefined}
                 circleOf={circleOf}
                 onToggle={(program) =>
@@ -540,6 +559,7 @@ export function GuideView({
                 windowHours={guide.windowHours}
                 nowMin={guide.nowMin}
                 nowLabel={guide.nowLabel}
+                nowAsked={nowAsked}
                 selectedId={panelOpen ? selected?.id : undefined}
                 onSelect={select}
                 glyphLoads={glyphLoads}
