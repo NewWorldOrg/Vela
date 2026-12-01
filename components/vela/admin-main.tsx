@@ -3,7 +3,10 @@ import type { ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
 import { ScreenMain } from '@/components/vela/screen-main'
 
-export function AdminMain({ className, ...props }: ComponentProps<'main'>) {
+export function AdminMain({
+  className,
+  ...props
+}: Omit<ComponentProps<typeof ScreenMain>, 'rises'>) {
   return (
     <ScreenMain
       rises={false}

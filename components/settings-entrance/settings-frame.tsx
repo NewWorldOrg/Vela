@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 
 import type { SystemStatus } from '@/repository/system'
@@ -26,6 +26,11 @@ export function SettingsFrame({
   children: ReactNode
 }) {
   const pathname = usePathname()
+  const content = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    content.current?.scrollTo({ top: 0 })
+  }, [pathname])
 
   return (
     <div
@@ -38,7 +43,7 @@ export function SettingsFrame({
       >
         <p
           aria-hidden="true"
-          className="text-display font-bold tracking-[-0.03em] text-ink phone:hidden"
+          className="pb-4 text-display font-bold tracking-[-0.03em] text-ink phone:hidden"
         >
           設定
         </p>
@@ -46,7 +51,7 @@ export function SettingsFrame({
           <nav
             aria-label="設定"
             data-slot="settings-side"
-            className="sticky top-(--top-bar) max-h-[calc(100dvh-var(--top-bar))] w-[calc(260rem/16)] shrink-0 self-start overflow-y-auto overscroll-contain [scrollbar-width:none] min-[1366px]:w-[calc(340rem/16)] max-[900px]:w-[calc(240rem/16)] phone:hidden"
+            className="w-[calc(260rem/16)] shrink-0 overflow-y-auto overscroll-contain pb-10 [scrollbar-width:none] min-[1366px]:w-[calc(340rem/16)] max-[900px]:w-[calc(240rem/16)] phone:hidden"
           >
             <SettingsEntranceView
               status={status}
@@ -62,9 +67,17 @@ export function SettingsFrame({
             hasMigration={hasMigration}
           />
           <AdminMain
-            className={`px-0 pt-3.5 pb-10 [&_[data-slot=crumb]]:hidden ${A_SETTINGS_HEADING}`}
+            scroll="within"
+            className={`flex flex-col px-0 pt-0 pb-0 [&_[data-slot=crumb]]:hidden ${A_SETTINGS_HEADING}`}
           >
-            {children}
+            <div
+              ref={content}
+              data-slot="settings-content"
+              tabIndex={0}
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-10 outline-none focus-visible:shadow-ring sideways:pt-3.5"
+            >
+              {children}
+            </div>
           </AdminMain>
         </div>
       </div>
