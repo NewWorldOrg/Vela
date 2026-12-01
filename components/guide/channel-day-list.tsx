@@ -1,6 +1,12 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+} from 'react'
 
 import { MOVED_BY_HAND } from '@/lib/arrival'
 
@@ -17,13 +23,18 @@ import { ChevronDownIcon, ChevronUpIcon } from '@/components/vela/icons'
 import { WATCHED_SAYS } from '@/components/guide/program-cell'
 import { NotifyBell } from '@/components/notifications/notify-bell'
 import { pressable } from '@/lib/tactile'
+import { scrollBehaviorNow } from '@/lib/motion'
 
 const ROOM_ABOVE_NOW_PX = 48
 
-function alignToNow(node: HTMLElement): void {
+function nowTopIn(node: HTMLElement): number {
   const onAir = node.querySelector<HTMLElement>('[data-on-air]')
 
-  node.scrollTop = onAir ? Math.max(0, onAir.offsetTop - ROOM_ABOVE_NOW_PX) : 0
+  return onAir ? Math.max(0, onAir.offsetTop - ROOM_ABOVE_NOW_PX) : 0
+}
+
+function alignToNow(node: HTMLElement): void {
+  node.scrollTop = nowTopIn(node)
 }
 
 function anchorOf(node: HTMLElement): { id: string; delta: number } | null {
@@ -45,6 +56,7 @@ export function ChannelDayList({
   programs,
   nowMin,
   nowLabel,
+  nowAsked = 0,
   openId,
   chosenId,
   onToggle,
@@ -60,6 +72,7 @@ export function ChannelDayList({
   programs: Program[]
   nowMin?: number
   nowLabel?: string
+  nowAsked?: number
   openId?: string
   onToggle: (program: Program) => void
   detailOf: (program: Program) => ReactNode
@@ -68,6 +81,20 @@ export function ChannelDayList({
   const moved = useRef(false)
   const anchor = useRef<{ id: string; delta: number } | null>(null)
   const firstId = programs[0]?.id
+
+  const backToNow = useEffectEvent(() => {
+    const node = list.current
+
+    if (node) {
+      node.scrollTo({ top: nowTopIn(node), behavior: scrollBehaviorNow() })
+    }
+  })
+
+  useEffect(() => {
+    if (nowAsked > 0) {
+      backToNow()
+    }
+  }, [nowAsked])
 
   useLayoutEffect(() => {
     const node = list.current
