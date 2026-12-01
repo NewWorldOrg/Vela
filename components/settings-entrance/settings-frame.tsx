@@ -26,10 +26,10 @@ export function SettingsFrame({
   children: ReactNode
 }) {
   const pathname = usePathname()
-  const main = useRef<HTMLElement>(null)
+  const content = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    main.current?.scrollTo({ top: 0 })
+    content.current?.scrollTo({ top: 0 })
   }, [pathname])
 
   return (
@@ -67,11 +67,17 @@ export function SettingsFrame({
             hasMigration={hasMigration}
           />
           <AdminMain
-            ref={main}
             scroll="within"
-            className={`overflow-y-auto overscroll-contain px-0 pt-0 pb-10 sideways:pt-3.5 [&_[data-slot=crumb]]:hidden ${A_SETTINGS_HEADING}`}
+            className={`flex flex-col px-0 pt-0 pb-0 [&_[data-slot=crumb]]:hidden ${A_SETTINGS_HEADING}`}
           >
-            {children}
+            <div
+              ref={content}
+              data-slot="settings-content"
+              tabIndex={0}
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-10 outline-none focus-visible:shadow-ring sideways:pt-3.5"
+            >
+              {children}
+            </div>
           </AdminMain>
         </div>
       </div>
