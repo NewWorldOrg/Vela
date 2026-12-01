@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs'
-import { useCallback, useState, type ComponentProps } from 'react'
+import { useCallback, useRef, useState, type ComponentProps } from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -22,6 +22,7 @@ import {
   SOUNDS_LABEL,
   VIEWING_DEFAULTS,
   type ViewingSettings,
+  type ViewingSwitch,
   type ViewingWrite,
 } from '@/lib/viewing'
 import { ViewingView } from '@/components/viewing/viewing-view'
@@ -56,6 +57,8 @@ type Story = StoryObj<typeof meta>
 function Kept(props: ComponentProps<typeof ViewingView>) {
   const [settings, setSettings] = useState(props.settings)
   const [residence, setResidence] = useState(props.residence)
+  const calls = useRef(0)
+  const written = useRef<{ order: number; change: ViewingSwitch }[]>([])
 
   return (
     <ViewingView
@@ -63,10 +66,23 @@ function Kept(props: ComponentProps<typeof ViewingView>) {
       settings={settings}
       residence={residence}
       onSwitch={async (change) => {
+        const order = calls.current
+
+        calls.current += 1
+
         const result = await props.onSwitch(change)
 
-        if (result.state === 'ok' && settings.state === 'ok') {
-          setSettings({ state: 'ok', value: { ...settings.value, ...change } })
+        if (result.state === 'ok' && props.settings.state === 'ok') {
+          written.current = [...written.current, { order, change }].sort(
+            (a, b) => a.order - b.order,
+          )
+          setSettings({
+            state: 'ok',
+            value: Object.assign(
+              { ...props.settings.value },
+              ...written.current.map((one) => one.change),
+            ),
+          })
         }
 
         return result
@@ -308,6 +324,104 @@ export const 切り替えを保存できない_サインインが切れている
     await waitFor(() => expect(line).toBeChecked())
     await expect(hybridcast).toBeChecked()
     await expect(hybridcast).toBeEnabled()
+  },
+}
+
+function answeringAfter(...answers: [number, ViewingWrite][]) {
+  let asked = 0
+
+  return fn(async (): Promise<ViewingWrite> => {
+    const [ms, answer] = answers[Math.min(asked, answers.length - 1)]
+
+    asked += 1
+    await new Promise((resolve) => setTimeout(resolve, ms))
+
+    return answer
+  })
+}
+
+const NOT_SAVED =
+  '保存できませんでした。時間をおいてからもう一度お試しください。'
+
+export const 保存が失敗したあと次の保存が通る: Story = {
+  args: {
+    onSwitch: answeringAfter([0, { state: 'notSaved' }], [0, { state: 'ok' }]),
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    const autoOpen = canvas.getByRole('switch', { name: AUTO_OPEN_LABEL })
+
+    await userEvent.click(autoOpen)
+
+    await expect(await canvas.findByText(NOT_SAVED)).toBeVisible()
+    await waitFor(() => expect(autoOpen).not.toBeChecked())
+
+    await userEvent.click(autoOpen)
+
+    await waitFor(() => expect(canvas.queryByText(NOT_SAVED)).toBeNull())
+    await expect(autoOpen).toBeChecked()
+    await expect(args.onSwitch).toHaveBeenCalledTimes(2)
+  },
+}
+
+export const 遅れて失敗した先の保存は後の成功を上書きしない: Story = {
+  args: {
+    onSwitch: answeringAfter(
+      [600, { state: 'notSaved' }],
+      [50, { state: 'ok' }],
+    ),
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    const autoOpen = canvas.getByRole('switch', { name: AUTO_OPEN_LABEL })
+    const sounds = canvas.getByRole('switch', { name: SOUNDS_LABEL })
+
+    await userEvent.click(autoOpen)
+    await userEvent.click(sounds)
+
+    await waitFor(() => expect(args.onSwitch).toHaveBeenCalledTimes(2))
+    await new Promise((resolve) => setTimeout(resolve, 900))
+
+    await expect(canvas.queryByText(NOT_SAVED)).toBeNull()
+    await expect(autoOpen).not.toBeChecked()
+    await expect(sounds).not.toBeChecked()
+  },
+}
+
+export const 通信を素早く切って入れる: Story = {
+  args: {
+    settings: stored({
+      allowsTheLine: true,
+      handsTheReceiverId: true,
+      allowsHybridcast: true,
+    }),
+    onSwitch: answeringAfter([300, { state: 'ok' }], [50, { state: 'ok' }]),
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    const line = canvas.getByRole('switch', { name: LINE_LABEL })
+    const receiverId = canvas.getByRole('switch', { name: RECEIVER_ID_LABEL })
+    const hybridcast = canvas.getByRole('switch', { name: HYBRIDCAST_LABEL })
+
+    await userEvent.click(line)
+    await userEvent.click(line)
+
+    await waitFor(() => expect(args.onSwitch).toHaveBeenCalledTimes(2))
+    await expect(args.onSwitch).toHaveBeenNthCalledWith(1, {
+      allowsTheLine: false,
+      handsTheReceiverId: false,
+      allowsHybridcast: false,
+    })
+    await expect(args.onSwitch).toHaveBeenNthCalledWith(2, {
+      allowsTheLine: true,
+    })
+    await new Promise((resolve) => setTimeout(resolve, 600))
+
+    await expect(line).toBeChecked()
+    await expect(receiverId).not.toBeChecked()
+    await expect(receiverId).toBeEnabled()
+    await expect(hybridcast).not.toBeChecked()
+    await expect(canvas.queryByText(NOT_SAVED)).toBeNull()
   },
 }
 

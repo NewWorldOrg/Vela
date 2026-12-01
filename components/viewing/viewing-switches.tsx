@@ -1,6 +1,12 @@
 'use client'
 
-import { useOptimistic, useState, useTransition, type ReactNode } from 'react'
+import {
+  useOptimistic,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from 'react'
 
 import {
   AUTO_OPEN_LABEL,
@@ -66,8 +72,12 @@ export function ViewingSwitches({
   )
   const [refusal, setRefusal] = useState<string>()
   const [, startTransition] = useTransition()
+  const latest = useRef(0)
 
   const turn = (change: ViewingSwitch) => {
+    const asked = latest.current + 1
+
+    latest.current = asked
     setRefusal(undefined)
 
     startTransition(async () => {
@@ -75,9 +85,13 @@ export function ViewingSwitches({
 
       const result = await onSwitch(change)
 
-      if (result.state !== 'ok') {
-        setRefusal(viewingRefusalOf(result.state))
+      if (asked !== latest.current) {
+        return
       }
+
+      setRefusal(
+        result.state === 'ok' ? undefined : viewingRefusalOf(result.state),
+      )
     })
   }
 
