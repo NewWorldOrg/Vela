@@ -1,5 +1,6 @@
 import {
   DELIVERIES_SHOWN,
+  DELIVERIES_UNREAD,
   NAME_LONGEST,
   RULE_SETS_AT_MOST,
   destinationKindOf,
@@ -7,6 +8,8 @@ import {
   newestFirst,
 } from '@/lib/notifications'
 import type {
+  DeliveryPage,
+  DeliveryPageRead,
   DestinationRevision,
   LeadMinutes,
   NotificationDelivery,
@@ -183,7 +186,47 @@ export async function getNotificationsScreen(): Promise<NotificationsScreen> {
     settings,
     destinations,
     ruleSets,
-    deliveries: newestFirst(sentTo.flat()),
+    deliveries: newestFirst(sentTo.flatMap(({ deliveries }) => deliveries)),
+    nextDeliveries: Object.fromEntries(
+      destinations.flatMap(({ id }, index) => {
+        const next = sentTo[index].next
+
+        return next === undefined ? [] : [[id, next]]
+      }),
+    ),
+  }
+}
+
+export async function readDeliveryPage(
+  destinationId: string,
+  after: string,
+): Promise<DeliveryPageRead> {
+  try {
+    const { data, error, response } = await carinaClient().GET(
+      '/api/notifications/deliveries',
+      {
+        params: {
+          query: { destinationId, perPage: DELIVERIES_SHOWN, after },
+        },
+      },
+    )
+
+    if (response.status === 401) {
+      return { state: 'unauthenticated' }
+    }
+
+    if (error || !data?.data) {
+      return { state: 'unread', message: DELIVERIES_UNREAD }
+    }
+
+    return {
+      state: 'ok',
+      ...toDeliveryPage(data.data.items, data.data.next, destinationId),
+    }
+  } catch (error) {
+    unstable_rethrow(error)
+
+    return { state: 'unread', message: DELIVERIES_UNREAD }
   }
 }
 
@@ -710,9 +753,7 @@ async function fetchSettings(): Promise<NotificationSettings> {
   return toSettings(data.data)
 }
 
-async function fetchDeliveries(
-  destinationId: string,
-): Promise<NotificationDelivery[]> {
+async function fetchDeliveries(destinationId: string): Promise<DeliveryPage> {
   const { data, error } = await carinaClient().GET(
     '/api/notifications/deliveries',
     { params: { query: { destinationId, perPage: DELIVERIES_SHOWN } } },
@@ -722,9 +763,18 @@ async function fetchDeliveries(
     throw new Error(whatItSaid(error, data) || UNREADABLE)
   }
 
-  return data.data.items
-    .map(toDelivery)
-    .map((one) => ({ ...one, destinationId }))
+  return toDeliveryPage(data.data.items, data.data.next, destinationId)
+}
+
+function toDeliveryPage(
+  items: DeliveryResponder[],
+  next: string | null,
+  destinationId: string,
+): DeliveryPage {
+  return {
+    deliveries: items.map(toDelivery).map((one) => ({ ...one, destinationId })),
+    next: next ?? undefined,
+  }
 }
 
 function toDestination(one: DestinationResponder): NotificationDestination {

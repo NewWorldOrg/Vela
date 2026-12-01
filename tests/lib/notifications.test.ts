@@ -4,6 +4,8 @@ import { test } from 'node:test'
 import {
   amongWatches,
   deliveriesShown,
+  deliveryLogOf,
+  deliveryPageToRead,
   deliverySaid,
   destinationKindOf,
   destinationsByDefault,
@@ -28,10 +30,12 @@ import {
   toggled,
   watchLine,
   webhookKindOf,
+  withDeliveryPage,
   withWhy,
   yetToStart,
   type CarinaDestinationKind,
   type DeliveryFailure,
+  type DeliveryLog,
   type DestinationKind,
   type NotificationDelivery,
   type NotificationEvent,
@@ -320,18 +324,147 @@ test('the log is narrowed to a destination only while that destination is held',
   assert.equal(narrowedTo(destinations, 'gone'), undefined)
 })
 
-test('the log lists fifty rows of every destination, or of the one it is narrowed to', () => {
-  const log = Array.from({ length: 120 }, (_, index) =>
-    sentAt(String(index), '2026-11-09T12:00:00Z', index % 2 === 0 ? 'a' : 'b'),
+function logOf(
+  rows: NotificationDelivery[],
+  next: Record<string, string> = {},
+): DeliveryLog {
+  return deliveryLogOf({ deliveries: newestFirst(rows), nextDeliveries: next })
+}
+
+const ids = (rows: readonly NotificationDelivery[]) => rows.map(({ id }) => id)
+
+test('a log narrowed to one destination lists every row read of it, the newest first', () => {
+  const log = logOf(
+    Array.from({ length: 120 }, (_, index) =>
+      sentAt(
+        String(index),
+        new Date(
+          Date.parse('2026-11-09T12:00:00Z') - index * 1000,
+        ).toISOString(),
+        index % 2 === 0 ? 'a' : 'b',
+      ),
+    ),
+    { b: 'b-after-119' },
   )
 
-  assert.deepEqual(
-    deliveriesShown(log, undefined).map(({ id }) => id),
-    log.slice(0, 50).map(({ id }) => id),
-  )
-  assert.equal(deliveriesShown(log, 'b').length, 50)
+  assert.equal(deliveriesShown(log, 'b').length, 60)
   assert.ok(deliveriesShown(log, 'b').every((one) => one.destinationId === 'b'))
   assert.deepEqual(deliveriesShown(log, 'gone'), [])
+})
+
+test('a log of every destination stops above the oldest row read of any destination that has older rows yet to read', () => {
+  const log = logOf(
+    [
+      sentAt('a1', '2026-11-09T12:00:00Z', 'a'),
+      sentAt('b1', '2026-11-09T11:30:00Z', 'b'),
+      sentAt('a2', '2026-11-09T11:00:00Z', 'a'),
+      sentAt('b2', '2026-11-09T10:00:00Z', 'b'),
+      sentAt('a3', '2026-11-09T09:00:00Z', 'a'),
+    ],
+    { a: 'after-a3', b: 'after-b2' },
+  )
+
+  assert.deepEqual(ids(deliveriesShown(log, undefined)), [
+    'a1',
+    'b1',
+    'a2',
+    'b2',
+  ])
+  assert.deepEqual(
+    ids(deliveriesShown({ ...log, next: { a: 'after-a3' } }, undefined)),
+    ['a1', 'b1', 'a2', 'b2', 'a3'],
+  )
+  assert.deepEqual(
+    ids(deliveriesShown({ ...log, next: { b: 'after-b2' } }, undefined)),
+    ['a1', 'b1', 'a2', 'b2'],
+  )
+  assert.deepEqual(ids(deliveriesShown({ ...log, next: {} }, undefined)), [
+    'a1',
+    'b1',
+    'a2',
+    'b2',
+    'a3',
+  ])
+})
+
+test('a row of another destination that shares the moment of the edge waits until the edge is read past', () => {
+  const log = logOf(
+    [
+      sentAt('a1', '2026-11-09T12:00:00Z', 'a'),
+      sentAt('a2', '2026-11-09T11:00:00Z', 'a'),
+      sentAt('b1', '2026-11-09T11:00:00Z', 'b'),
+    ],
+    { a: 'after-a2' },
+  )
+
+  assert.deepEqual(ids(deliveriesShown(log, undefined)), ['a1', 'a2'])
+})
+
+test('the next page asked for is the narrowed destination, or the one whose oldest row read is the newest', () => {
+  const log = logOf(
+    [
+      sentAt('a1', '2026-11-09T12:00:00Z', 'a'),
+      sentAt('b1', '2026-11-09T11:30:00Z', 'b'),
+      sentAt('c1', '2026-11-09T10:00:00Z', 'c'),
+    ],
+    { b: 'after-b1', c: 'after-c1' },
+  )
+
+  assert.deepEqual(deliveryPageToRead(log, undefined), {
+    destinationId: 'b',
+    after: 'after-b1',
+  })
+  assert.deepEqual(deliveryPageToRead(log, 'c'), {
+    destinationId: 'c',
+    after: 'after-c1',
+  })
+  assert.equal(deliveryPageToRead(log, 'a'), undefined)
+  assert.equal(deliveryPageToRead({ ...log, next: {} }, undefined), undefined)
+})
+
+test('a page read is added after what was read of its destination, keeps no row twice, and leaves the log at its end when it names no next', () => {
+  const log = logOf([sentAt('a1', '2026-11-09T12:00:00Z', 'a')], {
+    a: 'after-a1',
+  })
+
+  const read = withDeliveryPage(log, 'a', {
+    deliveries: [
+      sentAt('a1', '2026-11-09T12:00:00Z', 'a'),
+      sentAt('a2', '2026-11-09T11:00:00Z', 'a'),
+    ],
+    next: 'after-a2',
+  })
+  const ended = withDeliveryPage(read, 'a', {
+    deliveries: [sentAt('a3', '2026-11-09T10:00:00Z', 'a')],
+  })
+
+  assert.deepEqual(ids(deliveriesShown(read, 'a')), ['a1', 'a2'])
+  assert.deepEqual(read.next, { a: 'after-a2' })
+  assert.deepEqual(ids(deliveriesShown(ended, undefined)), ['a1', 'a2', 'a3'])
+  assert.deepEqual(ended.next, {})
+  assert.equal(deliveryPageToRead(ended, 'a'), undefined)
+  assert.deepEqual(ids(log.rows), ['a1'])
+})
+
+test('rows that share a moment keep the order they were read in', () => {
+  const log = withDeliveryPage(
+    logOf(
+      [
+        sentAt('a1', '2026-11-09T12:00:00Z', 'a'),
+        sentAt('a2', '2026-11-09T12:00:00Z', 'a'),
+      ],
+      { a: 'after-a2' },
+    ),
+    'a',
+    {
+      deliveries: [
+        sentAt('a3', '2026-11-09T12:00:00Z', 'a'),
+        sentAt('a4', '2026-11-09T11:00:00Z', 'a'),
+      ],
+    },
+  )
+
+  assert.deepEqual(ids(deliveriesShown(log, 'a')), ['a1', 'a2', 'a3', 'a4'])
 })
 
 test('rule sets stop at twenty', () => {

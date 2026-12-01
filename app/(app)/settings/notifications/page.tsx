@@ -11,6 +11,7 @@ import {
   changeRuleSet,
   dropDestination,
   dropRuleSet,
+  readMoreDeliveries,
   sendTrial,
   settleTheLead,
   turnDestination,
@@ -37,6 +38,7 @@ export default async function Page() {
         onToggleRuleSet: turnRuleSet,
         onRemoveRuleSet: dropRuleSet,
         onSettleLead: settleTheLead,
+        onReadDeliveries: readMoreDeliveries,
       }}
     />
   )

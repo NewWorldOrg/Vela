@@ -48,7 +48,16 @@ async function answer() {
 
   return {
     data: ok
-      ? { data: { id: ONE, delivered: true, failure: null } }
+      ? {
+          data: {
+            id: ONE,
+            delivered: true,
+            failure: null,
+            perPage: 50,
+            items: [],
+            next: null,
+          },
+        }
       : undefined,
     error: ok ? undefined : { message: store.said },
     response: { status: store.status, ok },
@@ -56,6 +65,7 @@ async function answer() {
 }
 
 const client = () => ({
+  GET: answer,
   POST: answer,
   PATCH: answer,
   PUT: answer,
@@ -82,6 +92,7 @@ const {
   changeRuleSet,
   dropDestination,
   dropRuleSet,
+  readMoreDeliveries,
   sendTrial,
   settleTheLead,
   turnDestination,
@@ -204,5 +215,14 @@ test('a browser that never reached the API leaves the page as it is', async () =
   store.down = true
 
   assert.equal((await addBrowser(BROWSER)).state, 'rejected')
+  assert.deepEqual(revalidated, [])
+})
+
+test('a later page of the deliveries is only read, and leaves the page as it is', async () => {
+  assert.deepEqual(await readMoreDeliveries(ONE, 'after-the-first-page'), {
+    state: 'ok',
+    deliveries: [],
+    next: undefined,
+  })
   assert.deepEqual(revalidated, [])
 })

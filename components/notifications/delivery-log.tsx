@@ -1,5 +1,7 @@
 'use client'
 
+import { useEffect, useEffectEvent, useRef } from 'react'
+
 import { cn } from '@/lib/utils'
 import {
   deliveryClock,
@@ -10,8 +12,12 @@ import {
   type NotificationDestination,
   type Verdict,
 } from '@/lib/notifications'
+import type { DeliveryReading } from '@/hooks/useDeliveryLog'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { ChipDot } from '@/components/vela/chip-dot'
+import { Spinner } from '@/components/vela/spinner'
+import { WAITING_LABEL } from '@/components/vela/waiting-rows'
 
 const CHIP_OF: Record<Verdict, 'ok' | 'warn' | 'err' | 'mute'> = {
   ok: 'ok',
@@ -33,24 +39,68 @@ const ROW_AREAS = cn(
   "upright:grid-cols-[minmax(0,1fr)_auto] upright:gap-x-2.5 upright:gap-y-1 upright:px-3.5 upright:py-2.5 upright:[grid-template-areas:'meta_st'_'ev_st']",
 )
 
+const IDLE: DeliveryReading = { state: 'idle' }
+
+const AHEAD = '0px 0px 120px 0px'
+
+const UNDER_THE_SETTINGS_HEADING =
+  'max-h-[calc(100dvh-var(--top-bar)-var(--tab-bar)-var(--safe-bottom)-114rem/16)]'
+
 export function DeliveryLog({
   deliveries,
   destinations,
   now,
+  more = false,
+  reading = IDLE,
+  onReadMore,
 }: {
   deliveries: NotificationDelivery[]
   destinations: Pick<NotificationDestination, 'id' | 'name'>[]
   now?: number
+  more?: boolean
+  reading?: DeliveryReading
+  onReadMore?: () => void
 }) {
   const names = new Map(destinations.map(({ id, name }) => [id, name]))
+  const frame = useRef<HTMLDivElement>(null)
+  const end = useRef<HTMLDivElement>(null)
+  const watching = more && reading.state === 'idle'
+  const seen = useEffectEvent(() => onReadMore?.())
+
+  useEffect(() => {
+    if (!watching || !end.current) {
+      return
+    }
+
+    const watcher = new IntersectionObserver(
+      (entries) => {
+        if (entries.some(({ isIntersecting }) => isIntersecting)) {
+          seen()
+        }
+      },
+      { root: frame.current, rootMargin: AHEAD },
+    )
+
+    watcher.observe(end.current)
+
+    return () => watcher.disconnect()
+  }, [watching])
 
   return (
-    <div className="mt-1 upright:overflow-hidden upright:rounded-lg upright:bg-surface">
+    <div
+      ref={frame}
+      data-slot="delivery-frame"
+      tabIndex={0}
+      className={cn(
+        UNDER_THE_SETTINGS_HEADING,
+        'mt-1 overflow-y-auto overscroll-contain outline-none [scrollbar-gutter:stable] focus-visible:shadow-ring upright:rounded-lg upright:bg-surface',
+      )}
+    >
       <div
         aria-hidden="true"
         className={cn(
           ROW_AREAS,
-          'h-[calc(34rem/16)] text-note font-semibold text-ink-2 upright:hidden',
+          'sticky top-0 z-10 h-[calc(34rem/16)] bg-bg text-note font-semibold text-ink-2 upright:hidden',
         )}
       >
         <span className="[grid-area:tm]">時刻</span>
@@ -58,7 +108,7 @@ export function DeliveryLog({
         <span className="[grid-area:to]">送り先</span>
         <span className="[grid-area:st]">状態</span>
       </div>
-      <ul aria-label="直近の配送">
+      <ul aria-label="直近の配送" aria-busy={reading.state === 'reading'}>
         {deliveries.map((delivery) => (
           <DeliveryRow
             key={delivery.id}
@@ -68,6 +118,23 @@ export function DeliveryLog({
           />
         ))}
       </ul>
+      {more && <div ref={end} data-slot="delivery-log-end" className="h-px" />}
+      {reading.state === 'reading' && (
+        <p className="flex min-h-[calc(46rem/16)] items-center justify-center gap-2 text-note text-ink-2">
+          <Spinner size="control" />
+          {WAITING_LABEL}
+        </p>
+      )}
+      <div aria-live="polite">
+        {reading.state === 'failed' && (
+          <p className="flex min-h-[calc(46rem/16)] items-center justify-center gap-3 px-4 text-note text-ink-2">
+            {reading.message}
+            <Button variant="tone" size="sm" onClick={() => onReadMore?.()}>
+              もう一度
+            </Button>
+          </p>
+        )}
+      </div>
     </div>
   )
 }

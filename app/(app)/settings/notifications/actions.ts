@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 
 import type {
+  DeliveryPageRead,
   DestinationRevision,
   LeadMinutes,
   NotificationWrite,
@@ -14,6 +15,7 @@ import { wasAnswered } from '@/lib/notifications'
 import type { BrowserWrite, PushSubscriptionDraft } from '@/lib/web-push'
 import {
   defineRuleSet,
+  readDeliveryPage,
   registerBrowser,
   registerDestination,
   removeDestination,
@@ -100,4 +102,11 @@ export async function settleTheLead(
   lead: LeadMinutes,
 ): Promise<NotificationWrite> {
   return readAgain(await settleLead(lead))
+}
+
+export async function readMoreDeliveries(
+  destinationId: string,
+  after: string,
+): Promise<DeliveryPageRead> {
+  return readDeliveryPage(destinationId, after)
 }

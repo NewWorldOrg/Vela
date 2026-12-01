@@ -5,7 +5,6 @@ import { useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { signedOut } from '@/lib/signed-out'
 import {
-  deliveriesShown,
   narrowedTo,
   type LeadMinutes,
   type NotificationsScreen,
@@ -13,6 +12,7 @@ import {
   type WebhookDraft,
 } from '@/lib/notifications'
 import { ownRowOf } from '@/lib/web-push'
+import { useDeliveryLog, type ReadDeliveries } from '@/hooks/useDeliveryLog'
 import { Banner } from '@/components/vela/banner'
 import { PageHeading } from '@/components/vela/page-heading'
 import { SettingsGroup } from '@/components/vela/settings-group'
@@ -38,6 +38,7 @@ export interface NotificationActions
   extends DestinationActions, RuleSetActions {
   onAddWebhook: (draft: WebhookDraft) => Promise<NotificationWrite>
   onSettleLead: (lead: LeadMinutes) => Promise<NotificationWrite>
+  onReadDeliveries: ReadDeliveries
 }
 
 export const NO_PUBLIC_ORIGIN =
@@ -82,7 +83,7 @@ export function NotificationsView({
   const [addingRuleSet, setAddingRuleSet] = useState(false)
   const [chosen, setChosen] = useState<string>()
   const logFor = narrowedTo(destinations, chosen)
-  const deliveries = deliveriesShown(screen.deliveries, logFor)
+  const log = useDeliveryLog(screen, logFor, actions.onReadDeliveries)
   const say = useToast()
   const mine = ownRowOf(destinations, browser?.fingerprint)
 
@@ -202,11 +203,15 @@ export function NotificationsView({
         >
           直近の配送
         </GroupTitle>
-        {deliveries.length > 0 ? (
+        {log.deliveries.length > 0 ? (
           <DeliveryLog
-            deliveries={deliveries}
+            key={logFor ?? ''}
+            deliveries={log.deliveries}
             destinations={destinations}
             now={now}
+            more={log.more}
+            reading={log.reading}
+            onReadMore={log.readMore}
           />
         ) : (
           <Nothing>配送の記録はありません</Nothing>

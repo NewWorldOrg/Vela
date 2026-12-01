@@ -1,8 +1,22 @@
 import { useState, type ComponentProps } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs'
-import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
+import {
+  expect,
+  fn,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+  type Mock,
+} from 'storybook/test'
 
-import type { NotificationWrite, TestSending } from '@/lib/notifications'
+import {
+  DELIVERIES_UNREAD,
+  type DeliveryPageRead,
+  type NotificationWrite,
+  type TestSending,
+} from '@/lib/notifications'
+import type { ReadDeliveries } from '@/hooks/useDeliveryLog'
 import {
   NO_PUBLIC_ORIGIN,
   NotificationsView,
@@ -17,6 +31,7 @@ import { PHONE } from '@/stories/rows-as-cards'
 import {
   DESTINATIONS,
   DISCORD_ROOM,
+  HISTORY_PAGE,
   EMPTY_NOTIFICATIONS_SCREEN,
   HOME_SLACK,
   IPAD_FINGERPRINT,
@@ -24,6 +39,9 @@ import {
   NOTIFICATIONS_NOW,
   NOTIFICATIONS_SCREEN,
   TWENTY_RULE_SETS,
+  historyOf,
+  pageAfter,
+  screenOfHistories,
 } from '@/stories/fixtures/notifications'
 
 const OK: NotificationWrite = { state: 'ok' }
@@ -85,6 +103,39 @@ const removeRuleSet = fn<NotificationActions['onRemoveRuleSet']>(async () => OK)
 
 const settleLead = fn<NotificationActions['onSettleLead']>(async () => OK)
 
+const SLACK_HISTORY = historyOf(HOME_SLACK, 140, 7)
+
+const DISCORD_HISTORY = historyOf(DISCORD_ROOM, 40, 31)
+
+const SHORTER_HISTORY = historyOf(IPAD_SAFARI, 70, 7)
+
+const HISTORIES = [SLACK_HISTORY, DISCORD_HISTORY, SHORTER_HISTORY]
+
+function historyFor(destinationId: string, after: string) {
+  return (
+    HISTORIES.find(
+      (history) =>
+        history[0].destinationId === destinationId &&
+        history.some(({ id }) => `after-${id}` === after),
+    ) ?? []
+  )
+}
+
+const readDeliveries = fn<ReadDeliveries>(async (destinationId, after) =>
+  pageAfter(historyFor(destinationId, after), after),
+)
+
+const readNothingYet = fn<ReadDeliveries>(
+  () => new Promise<DeliveryPageRead>(() => {}),
+)
+
+const readFailingOnce: Mock<ReadDeliveries> = fn(
+  async (destinationId, after): Promise<DeliveryPageRead> =>
+    readFailingOnce.mock.calls.length === 1
+      ? { state: 'unread', message: DELIVERIES_UNREAD }
+      : pageAfter(historyFor(destinationId, after), after),
+)
+
 const ACTIONS: NotificationActions = {
   onAddWebhook: addWebhook,
   onToggleDestination: toggleDestination,
@@ -96,6 +147,7 @@ const ACTIONS: NotificationActions = {
   onToggleRuleSet: toggleRuleSet,
   onRemoveRuleSet: removeRuleSet,
   onSettleLead: settleLead,
+  onReadDeliveries: readDeliveries,
 }
 
 const meta = {
@@ -533,9 +585,11 @@ export const 配送を送り先で絞る: Story = {
         ),
       ).toHaveLength(3),
     )
-    await expect(
-      canvas.getByRole('combobox', { name: '送り先' }),
-    ).toHaveTextContent('Discord の通知部屋')
+    await waitFor(() =>
+      expect(
+        canvas.getByRole('combobox', { name: '送り先' }),
+      ).toHaveTextContent('Discord の通知部屋'),
+    )
   },
 }
 
@@ -1490,5 +1544,248 @@ export const 電話_まだ送っていない送り先: Story = {
     await expect(under).toBeVisible()
     await expect(under).toHaveTextContent('…e5f6')
     await expect(under.querySelector('[data-slot="status-dot"]')).toBeNull()
+  },
+}
+
+function theLog(canvasElement: HTMLElement) {
+  const list = within(canvasElement).getByRole('list', { name: '直近の配送' })
+  const frame = list.closest<HTMLElement>('[data-slot="delivery-frame"]')!
+
+  return {
+    list,
+    frame,
+    rows: () => within(list).getAllByRole('listitem'),
+    toTheEnd: () => {
+      frame.scrollTop = frame.scrollHeight
+    },
+  }
+}
+
+const LONG_HISTORY = screenOfHistories(SLACK_HISTORY)
+
+export const 長い配送の記録: Story = {
+  args: { screen: LONG_HISTORY },
+  play: async ({ canvasElement }) => {
+    const { frame, rows } = theLog(canvasElement)
+    const header = frame.firstElementChild as HTMLElement
+    const content = frame.closest<HTMLElement>(
+      '[data-slot="settings-content"]',
+    )!
+
+    await expect(rows()).toHaveLength(HISTORY_PAGE)
+    await expect(frame).toHaveAttribute('tabindex', '0')
+    await expect(frame.scrollHeight).toBeGreaterThan(frame.clientHeight)
+    await expect(frame.getBoundingClientRect().height).toBeLessThan(
+      window.innerHeight,
+    )
+    await expect(content.scrollHeight).toBeLessThan(frame.scrollHeight)
+
+    content.scrollTop = content.scrollHeight
+
+    await waitFor(() =>
+      expect(header.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+        content.getBoundingClientRect().top,
+      ),
+    )
+    await expect(frame.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      content.getBoundingClientRect().bottom,
+    )
+
+    frame.scrollTop = 400
+
+    await waitFor(() =>
+      expect(
+        Math.abs(
+          header.getBoundingClientRect().top -
+            frame.getBoundingClientRect().top,
+        ),
+      ).toBeLessThanOrEqual(1),
+    )
+    await expect(readDeliveries).not.toHaveBeenCalled()
+  },
+}
+
+export const 配送の記録の続きを読む: Story = {
+  args: { screen: LONG_HISTORY },
+  play: async ({ canvasElement }) => {
+    const { frame, list, rows, toTheEnd } = theLog(canvasElement)
+    const content = frame.closest<HTMLElement>(
+      '[data-slot="settings-content"]',
+    )!
+    const pageHeight = content.scrollHeight
+
+    toTheEnd()
+
+    await waitFor(() => expect(rows()).toHaveLength(HISTORY_PAGE * 2))
+    await expect(content.scrollHeight).toBe(pageHeight)
+    await expect(readDeliveries).toHaveBeenCalledTimes(1)
+    await expect(readDeliveries).toHaveBeenCalledWith(
+      HOME_SLACK.id,
+      `after-${SLACK_HISTORY[HISTORY_PAGE - 1].id}`,
+    )
+    await expect(list).toHaveAttribute('aria-busy', 'false')
+    await expect(rows()[HISTORY_PAGE]).toHaveAttribute(
+      'data-delivery',
+      SLACK_HISTORY[HISTORY_PAGE].id,
+    )
+  },
+}
+
+export const 配送の記録を読んでいる: Story = {
+  args: {
+    screen: LONG_HISTORY,
+    actions: { ...ACTIONS, onReadDeliveries: readNothingYet },
+  },
+  play: async ({ canvasElement }) => {
+    const { frame, list, rows, toTheEnd } = theLog(canvasElement)
+
+    toTheEnd()
+
+    await waitFor(() => expect(list).toHaveAttribute('aria-busy', 'true'))
+    await expect(within(frame).getByText('読み込み中')).toBeVisible()
+    await expect(rows()).toHaveLength(HISTORY_PAGE)
+
+    toTheEnd()
+
+    await expect(readNothingYet).toHaveBeenCalledTimes(1)
+  },
+}
+
+export const 配送の記録の終わり: Story = {
+  args: { screen: screenOfHistories(SHORTER_HISTORY) },
+  play: async ({ canvasElement }) => {
+    const { frame, rows, toTheEnd } = theLog(canvasElement)
+
+    toTheEnd()
+
+    await waitFor(() => expect(rows()).toHaveLength(SHORTER_HISTORY.length))
+    await waitFor(() =>
+      expect(frame.querySelector('[data-slot="delivery-log-end"]')).toBeNull(),
+    )
+
+    toTheEnd()
+
+    await expect(readDeliveries).toHaveBeenCalledTimes(1)
+    await expect(within(frame).queryByText('読み込み中')).toBeNull()
+    await expect(rows().at(-1)).toHaveAttribute(
+      'data-delivery',
+      SHORTER_HISTORY.at(-1)!.id,
+    )
+  },
+}
+
+export const 配送の記録の続きを読めない: Story = {
+  args: {
+    screen: LONG_HISTORY,
+    actions: { ...ACTIONS, onReadDeliveries: readFailingOnce },
+  },
+  play: async ({ canvasElement }) => {
+    const { frame, list, rows, toTheEnd } = theLog(canvasElement)
+
+    toTheEnd()
+
+    await expect(
+      await within(frame).findByText(DELIVERIES_UNREAD),
+    ).toBeVisible()
+    await expect(list).toHaveAttribute('aria-busy', 'false')
+    await expect(rows()).toHaveLength(HISTORY_PAGE)
+    await expect(readFailingOnce).toHaveBeenCalledTimes(1)
+
+    await userEvent.click(
+      within(frame).getByRole('button', { name: 'もう一度' }),
+    )
+
+    await waitFor(() => expect(rows()).toHaveLength(HISTORY_PAGE * 2))
+    await expect(readFailingOnce).toHaveBeenCalledTimes(2)
+    await expect(readFailingOnce.mock.calls[1]).toEqual(
+      readFailingOnce.mock.calls[0],
+    )
+    await expect(within(frame).queryByText(DELIVERIES_UNREAD)).toBeNull()
+  },
+}
+
+export const 配送の記録を絞ると最新から: Story = {
+  args: { screen: screenOfHistories(SLACK_HISTORY, DISCORD_HISTORY) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const first = theLog(canvasElement)
+    const shownAtFirst = first.rows().length
+
+    first.toTheEnd()
+
+    await waitFor(() =>
+      expect(first.rows().length).toBeGreaterThan(shownAtFirst),
+    )
+    await expect(readDeliveries).toHaveBeenCalledTimes(1)
+
+    await userEvent.click(canvas.getByRole('combobox', { name: '送り先' }))
+    await userEvent.click(
+      await screen.findByRole('option', { name: DISCORD_ROOM.name }),
+    )
+
+    const narrowed = theLog(canvasElement)
+
+    await waitFor(() =>
+      expect(narrowed.rows()).toHaveLength(DISCORD_HISTORY.length),
+    )
+    await expect(narrowed.frame.scrollTop).toBe(0)
+    await expect(narrowed.rows()[0]).toHaveAttribute(
+      'data-delivery',
+      DISCORD_HISTORY[0].id,
+    )
+
+    await userEvent.click(
+      await canvas.findByRole('combobox', { name: '送り先' }),
+    )
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'すべての送り先' }),
+    )
+
+    const again = theLog(canvasElement)
+
+    await waitFor(() => expect(again.rows()).toHaveLength(shownAtFirst))
+    await expect(again.frame.scrollTop).toBe(0)
+
+    again.toTheEnd()
+
+    await waitFor(() =>
+      expect(again.rows().length).toBeGreaterThan(shownAtFirst),
+    )
+    await expect(readDeliveries).toHaveBeenCalledTimes(1)
+  },
+}
+
+export const 電話_長い配送の記録: Story = {
+  args: { screen: LONG_HISTORY },
+  parameters: { screen: PHONE, coarse: true },
+  play: async ({ canvasElement }) => {
+    const { frame, rows, toTheEnd } = theLog(canvasElement)
+
+    await expect(rows()).toHaveLength(HISTORY_PAGE)
+    await expect(frame.scrollHeight).toBeGreaterThan(frame.clientHeight)
+    await expect(frame.getBoundingClientRect().height).toBeLessThan(
+      window.innerHeight,
+    )
+    await expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth)
+
+    const content = frame.closest<HTMLElement>(
+      '[data-slot="settings-content"]',
+    )!
+
+    content.scrollTop = content.scrollHeight
+
+    await waitFor(() =>
+      expect(frame.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+        content.getBoundingClientRect().top,
+      ),
+    )
+    await expect(frame.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      content.getBoundingClientRect().bottom,
+    )
+
+    toTheEnd()
+
+    await waitFor(() => expect(rows()).toHaveLength(HISTORY_PAGE * 2))
+    await expect(readDeliveries).toHaveBeenCalledTimes(1)
   },
 }
