@@ -183,6 +183,9 @@ and colour that comes from the pictures. What that means in the code:
   `.mjs` file. `vela/no-comments` holds this for scripts and TypeScript, and
   `tests/scripts/no-comments.test.ts` for stylesheets. `repository/client/schema.ts`
   is generated and exempt
+- Before writing or changing markup, CSS or code that runs in the browser, look
+  the pattern up in the `modern-web-guidance` plugin that `.claude/settings.json`
+  enables (search, then retrieve the guide) and follow it
 
 ## Commands
 
