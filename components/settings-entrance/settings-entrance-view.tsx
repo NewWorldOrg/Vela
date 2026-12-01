@@ -36,7 +36,10 @@ const TILE = {
   quality: 'bg-tile-quality',
   tuners: 'bg-tile-tuners',
   channels: 'bg-tile-channels',
-  keeping: 'bg-tile-keeping',
+  authentication: 'bg-tile-authentication',
+  integrity: 'bg-tile-integrity',
+  notifications: 'bg-tile-notifications',
+  migration: 'bg-tile-migration',
 } as const
 
 export interface SettingsEntranceValues {
@@ -143,19 +146,19 @@ function groupsOf(
       href: '/settings/authentication',
       label: '認証',
       icon: LockIcon,
-      tile: TILE.keeping,
+      tile: TILE.authentication,
     },
     {
       href: '/settings/integrity',
       label: '整合性チェック',
       icon: QualityIcon,
-      tile: TILE.keeping,
+      tile: TILE.integrity,
     },
     {
       href: '/settings/notifications',
       label: '通知',
       icon: BellIcon,
-      tile: TILE.keeping,
+      tile: TILE.notifications,
     },
   ]
 
@@ -164,7 +167,7 @@ function groupsOf(
       href: '/settings/migration',
       label: '移行記録',
       icon: ListIcon,
-      tile: TILE.keeping,
+      tile: TILE.migration,
     })
   }
 

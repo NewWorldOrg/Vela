@@ -276,7 +276,10 @@
     --tile-quality: #2b8a3e;
     --tile-tuners: #495057;
     --tile-channels: #1098ad;
-    --tile-keeping: #868e96;
+    --tile-authentication: #f08c00;
+    --tile-integrity: #ae3ec9;
+    --tile-notifications: #e64980;
+    --tile-migration: #8f5b34;
     --on-tile: #ffffff;
 
     --g-neutral: #f7f7f8;
@@ -652,7 +655,10 @@
   --color-tile-quality: var(--tile-quality);
   --color-tile-tuners: var(--tile-tuners);
   --color-tile-channels: var(--tile-channels);
-  --color-tile-keeping: var(--tile-keeping);
+  --color-tile-authentication: var(--tile-authentication);
+  --color-tile-integrity: var(--tile-integrity);
+  --color-tile-notifications: var(--tile-notifications);
+  --color-tile-migration: var(--tile-migration);
   --color-on-tile: var(--on-tile);
   --color-toast: var(--toast);
   --color-on-toast: var(--on-toast);
