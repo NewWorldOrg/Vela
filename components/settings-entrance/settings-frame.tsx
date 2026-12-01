@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 
 import type { SystemStatus } from '@/repository/system'
@@ -26,6 +26,11 @@ export function SettingsFrame({
   children: ReactNode
 }) {
   const pathname = usePathname()
+  const main = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    main.current?.scrollTo({ top: 0 })
+  }, [pathname])
 
   return (
     <div
@@ -46,7 +51,7 @@ export function SettingsFrame({
           <nav
             aria-label="設定"
             data-slot="settings-side"
-            className="sticky top-(--top-bar) max-h-[calc(100dvh-var(--top-bar))] w-[calc(260rem/16)] shrink-0 self-start overflow-y-auto overscroll-contain [scrollbar-width:none] min-[1366px]:w-[calc(340rem/16)] max-[900px]:w-[calc(240rem/16)] phone:hidden"
+            className="w-[calc(260rem/16)] shrink-0 overflow-y-auto overscroll-contain pb-10 [scrollbar-width:none] min-[1366px]:w-[calc(340rem/16)] max-[900px]:w-[calc(240rem/16)] phone:hidden"
           >
             <SettingsEntranceView
               status={status}
@@ -62,7 +67,9 @@ export function SettingsFrame({
             hasMigration={hasMigration}
           />
           <AdminMain
-            className={`px-0 pt-3.5 pb-10 [&_[data-slot=crumb]]:hidden ${A_SETTINGS_HEADING}`}
+            ref={main}
+            scroll="within"
+            className={`overflow-y-auto overscroll-contain px-0 pt-3.5 pb-10 [&_[data-slot=crumb]]:hidden ${A_SETTINGS_HEADING}`}
           >
             {children}
           </AdminMain>
