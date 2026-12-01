@@ -43,7 +43,7 @@ export function SettingsFrame({
       >
         <p
           aria-hidden="true"
-          className="text-display font-bold tracking-[-0.03em] text-ink phone:hidden"
+          className="pb-4 text-display font-bold tracking-[-0.03em] text-ink phone:hidden"
         >
           設定
         </p>
@@ -69,7 +69,7 @@ export function SettingsFrame({
           <AdminMain
             ref={main}
             scroll="within"
-            className={`overflow-y-auto overscroll-contain px-0 pt-3.5 pb-10 [&_[data-slot=crumb]]:hidden ${A_SETTINGS_HEADING}`}
+            className={`overflow-y-auto overscroll-contain px-0 pt-0 pb-10 sideways:pt-3.5 [&_[data-slot=crumb]]:hidden ${A_SETTINGS_HEADING}`}
           >
             {children}
           </AdminMain>
