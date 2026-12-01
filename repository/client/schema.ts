@@ -3539,6 +3539,7 @@ export interface components {
       /** Format: int32 */
       perPage: number | string
       items: components['schemas']['NotificationDeliveryResponder'][]
+      next: null | string
     }
     NotificationDeliveryResponder: {
       /** Format: uuid */
@@ -10430,6 +10431,7 @@ export interface operations {
       query?: {
         destinationId?: string
         perPage?: number | string
+        after?: string
       }
       header?: never
       path?: never
