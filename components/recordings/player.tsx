@@ -36,7 +36,7 @@ import {
   dataBroadcastSays,
   pictureTransform,
 } from '@/lib/data-broadcast-view'
-import { AUTO_OPEN_SPELLING, DATA_BROADCAST_AUTO_OPEN } from '@/lib/stored-flag'
+import { VIEWING_DEFAULTS, type ViewingSettings } from '@/lib/viewing'
 import { cn } from '@/lib/utils'
 import { formatPlayerTime } from '@/lib/format'
 import {
@@ -79,7 +79,6 @@ import type {
 import { useDataBroadcast } from '@/hooks/useDataBroadcast'
 import { useRomSound } from '@/hooks/useRomSound'
 import { useKeptPosition } from '@/hooks/useKeptPosition'
-import { useStoredFlag } from '@/hooks/useStoredFlag'
 import {
   useStandingArtefact,
   type ListenForEncodeJobs,
@@ -277,7 +276,7 @@ export function Player({
   playlistHref = videoPlaylistHref,
   readDataBroadcast = readTheDataBroadcast,
   readDataBroadcastModule = readTheModule,
-  autoOpensDataBroadcast = false,
+  viewingSettings = VIEWING_DEFAULTS,
   captionStyle: storedCaptionStyle = PLAIN_CAPTION_STYLE,
   lead,
   side,
@@ -330,7 +329,7 @@ export function Player({
   ) => string
   readDataBroadcast?: ReadDataBroadcast
   readDataBroadcastModule?: ReadDataBroadcastModule
-  autoOpensDataBroadcast?: boolean
+  viewingSettings?: ViewingSettings
   captionStyle?: CaptionStyle
 }) {
   const router = useRouter()
@@ -360,14 +359,10 @@ export function Player({
         Date.parse(d.startedAt) / 1000,
       ),
   )
-  const [autoOpens] = useStoredFlag(
-    DATA_BROADCAST_AUTO_OPEN,
-    AUTO_OPEN_SPELLING,
-    autoOpensDataBroadcast,
-  )
+  const { autoOpensDataBroadcast: autoOpens, playsSounds } = viewingSettings
   const [muted, setMuted] = useState(false)
   const [volume, setVolume] = useState(1)
-  const romSounds = useRomSound(muted ? 0 : volume)
+  const romSounds = useRomSound(muted ? 0 : volume, playsSounds)
   const broadcast = useDataBroadcast(
     broadcastFeed,
     d.id,

@@ -37,7 +37,6 @@ import { REMOTE_KEYS, compact } from '@/stories/remote-in-the-column'
 import { inTheApp } from '@/stories/frames'
 import { hearingTheSounds, type HeardSound } from '@/stories/heard-sounds'
 import { romSoundGain } from '@/lib/data-broadcast-sound'
-import { DATA_BROADCAST_SOUNDS, forgettingCookie } from '@/lib/stored-flag'
 
 function detail(id: string) {
   const found = RECORDING_DETAIL_FIXTURES.find((r) => r.id === id)
@@ -638,7 +637,6 @@ export const 効果音: Story = {
     const hearing = hearingTheSounds()
 
     sounds.heard = hearing.heard
-    document.cookie = forgettingCookie(DATA_BROADCAST_SOUNDS)
 
     return hearing.stop
   },

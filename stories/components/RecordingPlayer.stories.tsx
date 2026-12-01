@@ -28,6 +28,7 @@ import { LIVE_PROFILE_FIXTURES_EVERY_FORMAT } from '@/repository/live.fixtures'
 import type { BrowserDecoding } from '@/lib/browser-decodes'
 import { FORMAT_COOKIE, type PlaybackFormat } from '@/lib/playback-format'
 import { forgettingCookie } from '@/lib/stored-flag'
+import { VIEWING_DEFAULTS } from '@/lib/viewing'
 import {
   PLAYS_AV1_IN_SOFTWARE,
   PLAYS_EVERY_FORMAT_LIGHTLY,
@@ -4969,7 +4970,7 @@ export const 録画のデータ放送は番組の経過時間を再生した位�
 export const データ放送を自動で開く: Story = {
   args: {
     ...BROADCAST_PLAYING,
-    autoOpensDataBroadcast: true,
+    viewingSettings: { ...VIEWING_DEFAULTS, autoOpensDataBroadcast: true },
     readDataBroadcast: readingTheBroadcast({
       state: 'read',
       timeline: { ...BROADCAST_THROUGHOUT, autoStart: true },
