@@ -79,8 +79,13 @@ mock.module('@/repository/client/carina', {
   namedExports: { carinaClient: client, revalidatingCarinaClient: client },
 })
 
-const { getResidence, getViewingSettings, settleResidence, switchViewing } =
-  await import('@/repository/data-broadcast-settings')
+const {
+  carryOverViewing,
+  getResidence,
+  getViewingSettings,
+  settleResidence,
+  switchViewing,
+} = await import('@/repository/data-broadcast-settings')
 
 const STORED = {
   postalCode: null,
@@ -91,6 +96,7 @@ const STORED = {
   allowsHybridcast: false,
   playsSounds: false,
   changedAt: '2026-12-01T12:00:00Z',
+  switchesChangedAt: null,
 }
 
 beforeEach(() => {
@@ -269,4 +275,46 @@ test('a switch Carina does not keep says whether it was the session', async () =
   assert.deepEqual(await switchViewing({ playsSounds: false }), {
     state: 'notSaved',
   })
+})
+
+test('what the old cookies held is carried over while nobody has switched on the server', async () => {
+  store.data = STORED
+
+  assert.equal(
+    await carryOverViewing({ allowsTheLine: true, playsSounds: false }),
+    'carried',
+  )
+  assert.deepEqual(sent, [
+    { method: 'GET', path: '/api/data-broadcast/settings' },
+    {
+      method: 'PATCH',
+      path: '/api/data-broadcast/settings',
+      body: { allowsCommunication: true, playsSounds: false },
+    },
+  ])
+})
+
+test('what the old cookies held is not carried over a switch already written on the server', async () => {
+  store.data = { ...STORED, switchesChangedAt: '2026-12-02T09:00:00Z' }
+
+  assert.equal(
+    await carryOverViewing({ allowsTheLine: true }),
+    'alreadySwitched',
+  )
+  assert.deepEqual(
+    sent.map(({ method }) => method),
+    ['GET'],
+  )
+})
+
+test('a carry over that cannot read or write the settings says it failed', async () => {
+  store.status = 500
+
+  assert.equal(await carryOverViewing({ playsSounds: false }), 'failed')
+
+  store.status = 200
+  store.data = STORED
+  store.throwing = true
+
+  assert.equal(await carryOverViewing({ playsSounds: false }), 'failed')
 })

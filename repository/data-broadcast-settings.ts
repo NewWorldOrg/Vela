@@ -4,7 +4,9 @@ import { unstable_rethrow } from 'next/navigation'
 import { residenceOf, type Residence } from '@/lib/bml/receiver-info'
 import {
   viewingSettingsOf,
+  viewingStandingOf,
   viewingSwitchSent,
+  type ViewingCarry,
   type ViewingSettings,
   type ViewingSwitch,
   type ViewingWrite,
@@ -105,4 +107,22 @@ export async function switchViewing(
 
     return { state: 'notSaved' }
   }
+}
+
+export async function carryOverViewing(
+  held: ViewingSwitch,
+): Promise<ViewingCarry> {
+  const standing = await readingOf(viewingStandingOf)
+
+  if (standing.state !== 'ok') {
+    return 'failed'
+  }
+
+  if (standing.value.switchedAt !== null) {
+    return 'alreadySwitched'
+  }
+
+  const written = await switchViewing(held)
+
+  return written.state === 'ok' ? 'carried' : 'failed'
 }

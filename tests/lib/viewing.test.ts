@@ -4,10 +4,13 @@ import { test } from 'node:test'
 import {
   VIEWING_DEFAULTS,
   VIEWING_UNREAD,
+  holdsOldViewingCookies,
   lineTurnedTo,
   viewingRefusalOf,
   viewingSettingsIn,
+  viewingHeldIn,
   viewingSettingsOf,
+  viewingStandingOf,
   viewingSwitchSent,
 } from '@/lib/viewing'
 
@@ -123,4 +126,72 @@ test('a switch that was not kept says whether it was the session', () => {
     viewingRefusalOf('notSaved'),
     '保存できませんでした。時間をおいてからもう一度お試しください。',
   )
+})
+
+test('the standing says when the switches were last written, or that nobody has switched', () => {
+  assert.deepEqual(
+    viewingStandingOf({ ...STORED, switchesChangedAt: null })?.switchedAt,
+    null,
+  )
+  assert.equal(
+    viewingStandingOf({ ...STORED, switchesChangedAt: '2026-12-01T12:00:00Z' })
+      ?.switchedAt,
+    '2026-12-01T12:00:00Z',
+  )
+  assert.equal(viewingStandingOf({ ...STORED, switchesChangedAt: 1 }), null)
+  assert.equal(viewingStandingOf(null), null)
+})
+
+test('the old cookies are read for what they held, a word for neither left out but still named to be removed', () => {
+  const jar: Record<string, string> = {
+    'vela-data-broadcast-auto-open': 'opens',
+    'vela-data-broadcast-network': 'allows',
+    'vela-data-broadcast-receiver-id': 'keeps',
+    'vela-data-broadcast-hybridcast': 'Allows',
+    'vela-data-broadcast-sounds': 'silent',
+    'vela-theme-mode': 'dark',
+  }
+
+  assert.deepEqual(
+    viewingHeldIn((name) => jar[name]),
+    {
+      names: [
+        'vela-data-broadcast-auto-open',
+        'vela-data-broadcast-network',
+        'vela-data-broadcast-receiver-id',
+        'vela-data-broadcast-hybridcast',
+        'vela-data-broadcast-sounds',
+      ],
+      settings: {
+        autoOpensDataBroadcast: true,
+        allowsTheLine: true,
+        handsTheReceiverId: false,
+        playsSounds: false,
+      },
+    },
+  )
+  assert.deepEqual(
+    viewingHeldIn(() => undefined),
+    { names: [], settings: {} },
+  )
+})
+
+test('a browser is seen to hold the old cookies only by their own names', () => {
+  assert.equal(
+    holdsOldViewingCookies(
+      'vela-theme-mode=dark; vela-data-broadcast-sounds=plays',
+    ),
+    true,
+  )
+  assert.equal(
+    holdsOldViewingCookies('vela-data-broadcast-network=allows'),
+    true,
+  )
+  assert.equal(
+    holdsOldViewingCookies(
+      'vela-theme-mode=dark; xvela-data-broadcast-sounds=plays',
+    ),
+    false,
+  )
+  assert.equal(holdsOldViewingCookies(''), false)
 })

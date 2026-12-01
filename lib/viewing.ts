@@ -24,6 +24,19 @@ export type ViewingSwitch = Partial<ViewingSettings>
 
 export type ViewingRefusal = 'unauthenticated' | 'notSaved'
 
+export type ViewingCarry =
+  'nothingHeld' | 'carried' | 'alreadySwitched' | 'failed'
+
+export interface ViewingHeld {
+  names: string[]
+  settings: ViewingSwitch
+}
+
+export interface ViewingStanding {
+  settings: ViewingSettings
+  switchedAt: string | null
+}
+
 export type ViewingWrite = { state: 'ok' } | { state: ViewingRefusal }
 
 export interface ViewingSwitchesSent {
@@ -50,6 +63,39 @@ export const VIEWING_UNREAD: ViewingSettings = {
   playsSounds: false,
 }
 
+export const OLD_VIEWING_COOKIES: Record<
+  string,
+  { setting: keyof ViewingSettings; yes: string; no: string }
+> = {
+  'vela-data-broadcast-auto-open': {
+    setting: 'autoOpensDataBroadcast',
+    yes: 'opens',
+    no: 'waits',
+  },
+  'vela-data-broadcast-network': {
+    setting: 'allowsTheLine',
+    yes: 'allows',
+    no: 'refuses',
+  },
+  'vela-data-broadcast-receiver-id': {
+    setting: 'handsTheReceiverId',
+    yes: 'hands',
+    no: 'keeps',
+  },
+  'vela-data-broadcast-hybridcast': {
+    setting: 'allowsHybridcast',
+    yes: 'allows',
+    no: 'refuses',
+  },
+  'vela-data-broadcast-sounds': {
+    setting: 'playsSounds',
+    yes: 'plays',
+    no: 'silent',
+  },
+}
+
+const OLD_NAMES = Object.keys(OLD_VIEWING_COOKIES)
+
 const SENT_AS: Record<keyof ViewingSettings, keyof ViewingSwitchesSent> = {
   autoOpensDataBroadcast: 'opensAutomatically',
   allowsTheLine: 'allowsCommunication',
@@ -74,6 +120,46 @@ export function viewingSettingsOf(value: unknown): ViewingSettings | null {
   return Object.fromEntries(
     SETTINGS.map((setting) => [setting, said[SENT_AS[setting]]]),
   ) as unknown as ViewingSettings
+}
+
+export function viewingStandingOf(value: unknown): ViewingStanding | null {
+  const settings = viewingSettingsOf(value)
+
+  if (settings === null) {
+    return null
+  }
+
+  const { switchesChangedAt } = value as Record<string, unknown>
+
+  if (switchesChangedAt !== null && typeof switchesChangedAt !== 'string') {
+    return null
+  }
+
+  return { settings, switchedAt: switchesChangedAt }
+}
+
+export function viewingHeldIn(
+  said: (name: string) => string | undefined,
+): ViewingHeld {
+  const names = OLD_NAMES.filter((name) => said(name) !== undefined)
+  const settings: ViewingSwitch = {}
+
+  for (const name of names) {
+    const { setting, yes, no } = OLD_VIEWING_COOKIES[name]
+    const value = said(name)
+
+    if (value === yes || value === no) {
+      settings[setting] = value === yes
+    }
+  }
+
+  return { names, settings }
+}
+
+export function holdsOldViewingCookies(jar: string): boolean {
+  return jar
+    .split(';')
+    .some((pair) => OLD_NAMES.includes(pair.split('=')[0].trim()))
 }
 
 export function viewingSwitchSent(change: ViewingSwitch): ViewingSwitchesSent {
