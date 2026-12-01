@@ -4,12 +4,10 @@ import { useRef, useState } from 'react'
 
 import {
   DELIVERIES_UNREAD,
-  deliveriesShown,
+  UNREAD_LOG,
   deliveryLogOf,
-  deliveryPageToRead,
   withDeliveryPage,
   type DeliveryLog,
-  type DeliveryPageAsked,
   type DeliveryPageRead,
   type NotificationDelivery,
   type NotificationsScreen,
@@ -22,11 +20,11 @@ export type DeliveryReading =
   | { state: 'failed'; message: string }
 
 export type ReadDeliveries = (
-  destinationId: string,
-  after: string,
+  destinationId: string | undefined,
+  after: string | undefined,
 ) => Promise<DeliveryPageRead>
 
-type LogScreen = Pick<NotificationsScreen, 'deliveries' | 'nextDeliveries'>
+type LogScreen = Pick<NotificationsScreen, 'deliveries' | 'deliveriesNext'>
 
 interface Kept {
   screen: LogScreen
@@ -40,25 +38,26 @@ const IDLE: DeliveryReading = { state: 'idle' }
 const SIGNED_OUT = signedOut('続きを表示')
 
 function fresh(screen: LogScreen, destinationId: string | undefined): Kept {
-  return { screen, destinationId, log: deliveryLogOf(screen), reading: IDLE }
+  return {
+    screen,
+    destinationId,
+    log: destinationId === undefined ? deliveryLogOf(screen) : UNREAD_LOG,
+    reading: IDLE,
+  }
 }
 
 function settled(
   kept: Kept,
-  asked: DeliveryPageAsked,
+  after: string | undefined,
   read: DeliveryPageRead,
 ): Kept {
-  if (kept.log.next[asked.destinationId] !== asked.after) {
+  if (kept.log.ended || kept.log.after !== after) {
     return { ...kept, reading: IDLE }
   }
 
   switch (read.state) {
     case 'ok':
-      return {
-        ...kept,
-        log: withDeliveryPage(kept.log, asked.destinationId, read),
-        reading: IDLE,
-      }
+      return { ...kept, log: withDeliveryPage(kept.log, read), reading: IDLE }
     case 'unauthenticated':
       return { ...kept, reading: { state: 'failed', message: SIGNED_OUT } }
     default:
@@ -68,10 +67,11 @@ function settled(
 
 async function readOrSayUnread(
   read: ReadDeliveries,
-  asked: DeliveryPageAsked,
+  destinationId: string | undefined,
+  after: string | undefined,
 ): Promise<DeliveryPageRead> {
   try {
-    return await read(asked.destinationId, asked.after)
+    return await read(destinationId, after)
   } catch {
     return { state: 'unread', message: DELIVERIES_UNREAD }
   }
@@ -100,18 +100,18 @@ export function useDeliveryLog(
     setKept(current)
   }
 
-  const asked = deliveryPageToRead(current.log, destinationId)
+  const { after, ended } = current.log
 
   const readMore = () => {
-    if (!asked || current.reading.state === 'reading') {
+    if (ended || current.reading.state === 'reading') {
       return
     }
 
     const known =
       pages.current.get(screen) ?? new Map<string, Promise<DeliveryPageRead>>()
-    const key = `${asked.destinationId}\n${asked.after}`
-    const reading = known.get(key) ?? readOrSayUnread(read, asked)
-
+    const key = `${destinationId ?? ''}\n${after ?? ''}`
+    const reading =
+      known.get(key) ?? readOrSayUnread(read, destinationId, after)
     const ours = (now: Kept) =>
       now.screen === screen && now.destinationId === destinationId
 
@@ -125,14 +125,14 @@ export function useDeliveryLog(
         known.delete(key)
       }
 
-      setKept((now) => (ours(now) ? settled(now, asked, answer) : now))
+      setKept((now) => (ours(now) ? settled(now, after, answer) : now))
     })
   }
 
   return {
-    deliveries: deliveriesShown(current.log, destinationId),
+    deliveries: current.log.rows,
     reading: current.reading,
-    more: asked !== undefined,
+    more: !ended,
     readMore,
   }
 }

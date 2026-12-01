@@ -5,7 +5,6 @@ import {
   RULE_SETS_AT_MOST,
   destinationKindOf,
   isLead,
-  newestFirst,
 } from '@/lib/notifications'
 import type {
   DeliveryPage,
@@ -173,42 +172,30 @@ export function whyItRefused(
 }
 
 export async function getNotificationsScreen(): Promise<NotificationsScreen> {
-  const [destinations, ruleSets, settings] = await Promise.all([
+  const [destinations, ruleSets, settings, sent] = await Promise.all([
     fetchDestinations(),
     fetchRuleSets(),
     fetchSettings(),
+    fetchDeliveries(),
   ])
-  const sentTo = await Promise.all(
-    destinations.map(({ id }) => fetchDeliveries(id)),
-  )
 
   return {
     settings,
     destinations,
     ruleSets,
-    deliveries: newestFirst(sentTo.flatMap(({ deliveries }) => deliveries)),
-    nextDeliveries: Object.fromEntries(
-      destinations.flatMap(({ id }, index) => {
-        const next = sentTo[index].next
-
-        return next === undefined ? [] : [[id, next]]
-      }),
-    ),
+    deliveries: sent.deliveries,
+    deliveriesNext: sent.next,
   }
 }
 
 export async function readDeliveryPage(
-  destinationId: string,
-  after: string,
+  destinationId: string | undefined,
+  after: string | undefined,
 ): Promise<DeliveryPageRead> {
   try {
     const { data, error, response } = await carinaClient().GET(
       '/api/notifications/deliveries',
-      {
-        params: {
-          query: { destinationId, perPage: DELIVERIES_SHOWN, after },
-        },
-      },
+      { params: { query: deliveriesAsked(destinationId, after) } },
     )
 
     if (response.status === 401) {
@@ -221,7 +208,7 @@ export async function readDeliveryPage(
 
     return {
       state: 'ok',
-      ...toDeliveryPage(data.data.items, data.data.next, destinationId),
+      ...toDeliveryPage(data.data.items, data.data.next),
     }
   } catch (error) {
     unstable_rethrow(error)
@@ -753,28 +740,35 @@ async function fetchSettings(): Promise<NotificationSettings> {
   return toSettings(data.data)
 }
 
-async function fetchDeliveries(destinationId: string): Promise<DeliveryPage> {
+async function fetchDeliveries(): Promise<DeliveryPage> {
   const { data, error } = await carinaClient().GET(
     '/api/notifications/deliveries',
-    { params: { query: { destinationId, perPage: DELIVERIES_SHOWN } } },
+    { params: { query: deliveriesAsked(undefined, undefined) } },
   )
 
   if (error || !data?.data) {
     throw new Error(whatItSaid(error, data) || UNREADABLE)
   }
 
-  return toDeliveryPage(data.data.items, data.data.next, destinationId)
+  return toDeliveryPage(data.data.items, data.data.next)
+}
+
+function deliveriesAsked(
+  destinationId: string | undefined,
+  after: string | undefined,
+) {
+  return {
+    perPage: DELIVERIES_SHOWN,
+    ...(destinationId === undefined ? {} : { destinationId }),
+    ...(after === undefined ? {} : { after }),
+  }
 }
 
 function toDeliveryPage(
   items: DeliveryResponder[],
   next: string | null,
-  destinationId: string,
 ): DeliveryPage {
-  return {
-    deliveries: items.map(toDelivery).map((one) => ({ ...one, destinationId })),
-    next: next ?? undefined,
-  }
+  return { deliveries: items.map(toDelivery), next: next ?? undefined }
 }
 
 function toDestination(one: DestinationResponder): NotificationDestination {
@@ -801,11 +795,10 @@ function toRuleSet(one: RuleResponder): NotificationRuleSet {
   }
 }
 
-function toDelivery(
-  one: DeliveryResponder,
-): Omit<NotificationDelivery, 'destinationId'> {
+function toDelivery(one: DeliveryResponder): NotificationDelivery {
   return {
     id: one.id,
+    destinationId: one.destinationId,
     kind: one.kind,
     occurredAt: one.occurredAt,
     state: one.state,

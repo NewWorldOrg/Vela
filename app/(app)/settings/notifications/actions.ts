@@ -105,8 +105,8 @@ export async function settleTheLead(
 }
 
 export async function readMoreDeliveries(
-  destinationId: string,
-  after: string,
+  destinationId: string | undefined,
+  after: string | undefined,
 ): Promise<DeliveryPageRead> {
   return readDeliveryPage(destinationId, after)
 }

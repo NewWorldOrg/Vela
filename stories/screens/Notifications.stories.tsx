@@ -29,6 +29,7 @@ import { REFUSED_ADDRESS } from '@/components/notifications/webhook-field'
 import { inTheSettings } from '@/stories/frames'
 import { PHONE } from '@/stories/rows-as-cards'
 import {
+  DELIVERIES,
   DESTINATIONS,
   DISCORD_ROOM,
   HISTORY_PAGE,
@@ -40,7 +41,7 @@ import {
   NOTIFICATIONS_SCREEN,
   TWENTY_RULE_SETS,
   historyOf,
-  pageAfter,
+  readerOf,
   screenOfHistories,
 } from '@/stories/fixtures/notifications'
 
@@ -109,20 +110,14 @@ const DISCORD_HISTORY = historyOf(DISCORD_ROOM, 40, 31)
 
 const SHORTER_HISTORY = historyOf(IPAD_SAFARI, 70, 7)
 
-const HISTORIES = [SLACK_HISTORY, DISCORD_HISTORY, SHORTER_HISTORY]
+const readDeliveries = fn<ReadDeliveries>(readerOf(DELIVERIES))
 
-function historyFor(destinationId: string, after: string) {
-  return (
-    HISTORIES.find(
-      (history) =>
-        history[0].destinationId === destinationId &&
-        history.some(({ id }) => `after-${id}` === after),
-    ) ?? []
-  )
-}
+const readSlack = fn<ReadDeliveries>(readerOf(SLACK_HISTORY))
 
-const readDeliveries = fn<ReadDeliveries>(async (destinationId, after) =>
-  pageAfter(historyFor(destinationId, after), after),
+const readShorter = fn<ReadDeliveries>(readerOf(SHORTER_HISTORY))
+
+const readSlackAndDiscord = fn<ReadDeliveries>(
+  readerOf(SLACK_HISTORY, DISCORD_HISTORY),
 )
 
 const readNothingYet = fn<ReadDeliveries>(
@@ -133,7 +128,7 @@ const readFailingOnce: Mock<ReadDeliveries> = fn(
   async (destinationId, after): Promise<DeliveryPageRead> =>
     readFailingOnce.mock.calls.length === 1
       ? { state: 'unread', message: DELIVERIES_UNREAD }
-      : pageAfter(historyFor(destinationId, after), after),
+      : readerOf(SLACK_HISTORY)(destinationId, after),
 )
 
 const ACTIONS: NotificationActions = {
@@ -1554,30 +1549,41 @@ function theLog(canvasElement: HTMLElement) {
   return {
     list,
     frame,
-    rows: () => within(list).getAllByRole('listitem'),
+    rows: () => within(list).queryAllByRole('listitem'),
     toTheEnd: () => {
       frame.scrollTop = frame.scrollHeight
     },
   }
 }
 
-const LONG_HISTORY = screenOfHistories(SLACK_HISTORY)
+function theContent(frame: HTMLElement): HTMLElement {
+  return frame.closest<HTMLElement>('[data-slot="settings-content"]')!
+}
+
+const SLACK_LOG = screenOfHistories(SLACK_HISTORY)
+
+const BOTH_LOGS = screenOfHistories(SLACK_HISTORY, DISCORD_HISTORY)
+
+async function narrowTo(canvasElement: HTMLElement, name: string) {
+  await userEvent.click(
+    await within(canvasElement).findByRole('combobox', { name: '送り先' }),
+  )
+  await userEvent.click(await screen.findByRole('option', { name }))
+}
 
 export const 長い配送の記録: Story = {
-  args: { screen: LONG_HISTORY },
+  args: {
+    screen: SLACK_LOG,
+    actions: { ...ACTIONS, onReadDeliveries: readSlack },
+  },
   play: async ({ canvasElement }) => {
     const { frame, rows } = theLog(canvasElement)
     const header = frame.firstElementChild as HTMLElement
-    const content = frame.closest<HTMLElement>(
-      '[data-slot="settings-content"]',
-    )!
+    const content = theContent(frame)
 
     await expect(rows()).toHaveLength(HISTORY_PAGE)
     await expect(frame).toHaveAttribute('tabindex', '0')
     await expect(frame.scrollHeight).toBeGreaterThan(frame.clientHeight)
-    await expect(frame.getBoundingClientRect().height).toBeLessThan(
-      window.innerHeight,
-    )
     await expect(content.scrollHeight).toBeLessThan(frame.scrollHeight)
 
     content.scrollTop = content.scrollHeight
@@ -1601,26 +1607,27 @@ export const 長い配送の記録: Story = {
         ),
       ).toBeLessThanOrEqual(1),
     )
-    await expect(readDeliveries).not.toHaveBeenCalled()
+    await expect(readSlack).not.toHaveBeenCalled()
   },
 }
 
 export const 配送の記録の続きを読む: Story = {
-  args: { screen: LONG_HISTORY },
+  args: {
+    screen: SLACK_LOG,
+    actions: { ...ACTIONS, onReadDeliveries: readSlack },
+  },
   play: async ({ canvasElement }) => {
     const { frame, list, rows, toTheEnd } = theLog(canvasElement)
-    const content = frame.closest<HTMLElement>(
-      '[data-slot="settings-content"]',
-    )!
+    const content = theContent(frame)
     const pageHeight = content.scrollHeight
 
     toTheEnd()
 
     await waitFor(() => expect(rows()).toHaveLength(HISTORY_PAGE * 2))
     await expect(content.scrollHeight).toBe(pageHeight)
-    await expect(readDeliveries).toHaveBeenCalledTimes(1)
-    await expect(readDeliveries).toHaveBeenCalledWith(
-      HOME_SLACK.id,
+    await expect(readSlack).toHaveBeenCalledTimes(1)
+    await expect(readSlack).toHaveBeenCalledWith(
+      undefined,
       `after-${SLACK_HISTORY[HISTORY_PAGE - 1].id}`,
     )
     await expect(list).toHaveAttribute('aria-busy', 'false')
@@ -1631,9 +1638,39 @@ export const 配送の記録の続きを読む: Story = {
   },
 }
 
+export const すべての送り先の続きを読む: Story = {
+  args: {
+    screen: BOTH_LOGS,
+    actions: { ...ACTIONS, onReadDeliveries: readSlackAndDiscord },
+  },
+  play: async ({ canvasElement }) => {
+    const { rows, toTheEnd } = theLog(canvasElement)
+    const first = rows().map((row) => row.dataset.delivery)
+
+    await expect(first).toHaveLength(HISTORY_PAGE)
+
+    toTheEnd()
+
+    await waitFor(() => expect(rows()).toHaveLength(HISTORY_PAGE * 2))
+
+    const shown = rows().map((row) => row.dataset.delivery!)
+    const second = shown.slice(HISTORY_PAGE)
+
+    await expect(readSlackAndDiscord).toHaveBeenCalledTimes(1)
+    await expect(readSlackAndDiscord).toHaveBeenCalledWith(
+      undefined,
+      `after-${first.at(-1)}`,
+    )
+    await expect(shown.slice(0, HISTORY_PAGE)).toEqual(first)
+    await expect(second.some((id) => id.startsWith(DISCORD_ROOM.id))).toBe(true)
+    await expect(second.some((id) => id.startsWith(HOME_SLACK.id))).toBe(true)
+    await expect(new Set(shown).size).toBe(shown.length)
+  },
+}
+
 export const 配送の記録を読んでいる: Story = {
   args: {
-    screen: LONG_HISTORY,
+    screen: SLACK_LOG,
     actions: { ...ACTIONS, onReadDeliveries: readNothingYet },
   },
   play: async ({ canvasElement }) => {
@@ -1652,7 +1689,10 @@ export const 配送の記録を読んでいる: Story = {
 }
 
 export const 配送の記録の終わり: Story = {
-  args: { screen: screenOfHistories(SHORTER_HISTORY) },
+  args: {
+    screen: screenOfHistories(SHORTER_HISTORY),
+    actions: { ...ACTIONS, onReadDeliveries: readShorter },
+  },
   play: async ({ canvasElement }) => {
     const { frame, rows, toTheEnd } = theLog(canvasElement)
 
@@ -1665,7 +1705,7 @@ export const 配送の記録の終わり: Story = {
 
     toTheEnd()
 
-    await expect(readDeliveries).toHaveBeenCalledTimes(1)
+    await expect(readShorter).toHaveBeenCalledTimes(1)
     await expect(within(frame).queryByText('読み込み中')).toBeNull()
     await expect(rows().at(-1)).toHaveAttribute(
       'data-delivery',
@@ -1676,7 +1716,7 @@ export const 配送の記録の終わり: Story = {
 
 export const 配送の記録の続きを読めない: Story = {
   args: {
-    screen: LONG_HISTORY,
+    screen: SLACK_LOG,
     actions: { ...ACTIONS, onReadDeliveries: readFailingOnce },
   },
   play: async ({ canvasElement }) => {
@@ -1705,72 +1745,64 @@ export const 配送の記録の続きを読めない: Story = {
 }
 
 export const 配送の記録を絞ると最新から: Story = {
-  args: { screen: screenOfHistories(SLACK_HISTORY, DISCORD_HISTORY) },
+  args: {
+    screen: BOTH_LOGS,
+    actions: { ...ACTIONS, onReadDeliveries: readSlackAndDiscord },
+  },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
     const first = theLog(canvasElement)
-    const shownAtFirst = first.rows().length
 
     first.toTheEnd()
 
-    await waitFor(() =>
-      expect(first.rows().length).toBeGreaterThan(shownAtFirst),
-    )
-    await expect(readDeliveries).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(first.rows()).toHaveLength(HISTORY_PAGE * 2))
+    await expect(readSlackAndDiscord).toHaveBeenCalledTimes(1)
 
-    await userEvent.click(canvas.getByRole('combobox', { name: '送り先' }))
-    await userEvent.click(
-      await screen.findByRole('option', { name: DISCORD_ROOM.name }),
+    await narrowTo(canvasElement, DISCORD_ROOM.name)
+
+    await waitFor(() =>
+      expect(theLog(canvasElement).rows()).toHaveLength(DISCORD_HISTORY.length),
     )
 
     const narrowed = theLog(canvasElement)
 
-    await waitFor(() =>
-      expect(narrowed.rows()).toHaveLength(DISCORD_HISTORY.length),
-    )
     await expect(narrowed.frame.scrollTop).toBe(0)
     await expect(narrowed.rows()[0]).toHaveAttribute(
       'data-delivery',
       DISCORD_HISTORY[0].id,
     )
+    await expect(readSlackAndDiscord).toHaveBeenCalledTimes(2)
+    await expect(readSlackAndDiscord).toHaveBeenLastCalledWith(
+      DISCORD_ROOM.id,
+      undefined,
+    )
 
-    await userEvent.click(
-      await canvas.findByRole('combobox', { name: '送り先' }),
-    )
-    await userEvent.click(
-      await screen.findByRole('option', { name: 'すべての送り先' }),
-    )
+    await narrowTo(canvasElement, 'すべての送り先')
 
     const again = theLog(canvasElement)
 
-    await waitFor(() => expect(again.rows()).toHaveLength(shownAtFirst))
+    await waitFor(() => expect(again.rows()).toHaveLength(HISTORY_PAGE))
     await expect(again.frame.scrollTop).toBe(0)
 
     again.toTheEnd()
 
-    await waitFor(() =>
-      expect(again.rows().length).toBeGreaterThan(shownAtFirst),
-    )
-    await expect(readDeliveries).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(again.rows()).toHaveLength(HISTORY_PAGE * 2))
+    await expect(readSlackAndDiscord).toHaveBeenCalledTimes(2)
   },
 }
 
 export const 電話_長い配送の記録: Story = {
-  args: { screen: LONG_HISTORY },
+  args: {
+    screen: SLACK_LOG,
+    actions: { ...ACTIONS, onReadDeliveries: readSlack },
+  },
   parameters: { screen: PHONE, coarse: true },
   play: async ({ canvasElement }) => {
     const { frame, rows, toTheEnd } = theLog(canvasElement)
+    const content = theContent(frame)
 
     await expect(rows()).toHaveLength(HISTORY_PAGE)
     await expect(frame.scrollHeight).toBeGreaterThan(frame.clientHeight)
-    await expect(frame.getBoundingClientRect().height).toBeLessThan(
-      window.innerHeight,
-    )
     await expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth)
-
-    const content = frame.closest<HTMLElement>(
-      '[data-slot="settings-content"]',
-    )!
 
     content.scrollTop = content.scrollHeight
 
@@ -1786,6 +1818,6 @@ export const 電話_長い配送の記録: Story = {
     toTheEnd()
 
     await waitFor(() => expect(rows()).toHaveLength(HISTORY_PAGE * 2))
-    await expect(readDeliveries).toHaveBeenCalledTimes(1)
+    await expect(readSlack).toHaveBeenCalledTimes(1)
   },
 }

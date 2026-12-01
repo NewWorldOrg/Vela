@@ -1,4 +1,3 @@
-import { newestFirst } from '@/lib/notifications'
 import type {
   DeliveryPageRead,
   NotificationDelivery,
@@ -140,7 +139,6 @@ export const NOTIFICATIONS_SCREEN: NotificationsScreen = {
   destinations: DESTINATIONS,
   ruleSets: RULE_SETS,
   deliveries: DELIVERIES,
-  nextDeliveries: {},
 }
 
 export const EMPTY_NOTIFICATIONS_SCREEN: NotificationsScreen = {
@@ -148,7 +146,6 @@ export const EMPTY_NOTIFICATIONS_SCREEN: NotificationsScreen = {
   destinations: [],
   ruleSets: [],
   deliveries: [],
-  nextDeliveries: {},
 }
 
 const HISTORY_KINDS: NotificationDelivery['kind'][] = [
@@ -200,24 +197,43 @@ export function pageAfter(
   }
 }
 
+function inTheOrderOfTheApi(
+  ...histories: NotificationDelivery[][]
+): NotificationDelivery[] {
+  return histories
+    .flat()
+    .sort(
+      (one, other) =>
+        Date.parse(other.occurredAt) - Date.parse(one.occurredAt) ||
+        other.id.localeCompare(one.id),
+    )
+}
+
 export function screenOfHistories(
   ...histories: NotificationDelivery[][]
 ): NotificationsScreen {
-  const pages = histories.map((history) => pageAfter(history, undefined))
+  const first = pageAfter(inTheOrderOfTheApi(...histories), undefined)
 
   return {
     ...NOTIFICATIONS_SCREEN,
-    deliveries: newestFirst(
-      pages.flatMap((page) => (page.state === 'ok' ? page.deliveries : [])),
-    ),
-    nextDeliveries: Object.fromEntries(
-      pages.flatMap((page, nth) =>
-        page.state === 'ok' && page.next
-          ? [[histories[nth][0].destinationId, page.next]]
-          : [],
-      ),
-    ),
+    deliveries: first.state === 'ok' ? first.deliveries : [],
+    deliveriesNext: first.state === 'ok' ? first.next : undefined,
   }
+}
+
+export function readerOf(...histories: NotificationDelivery[][]) {
+  const every = inTheOrderOfTheApi(...histories)
+
+  return async (
+    destinationId: string | undefined,
+    after: string | undefined,
+  ): Promise<DeliveryPageRead> =>
+    pageAfter(
+      destinationId === undefined
+        ? every
+        : every.filter((one) => one.destinationId === destinationId),
+      after,
+    )
 }
 
 export const TWENTY_RULE_SETS: NotificationRuleSet[] = Array.from(

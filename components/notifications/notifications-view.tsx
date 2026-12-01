@@ -203,7 +203,7 @@ export function NotificationsView({
         >
           直近の配送
         </GroupTitle>
-        {log.deliveries.length > 0 ? (
+        {log.deliveries.length > 0 || log.more ? (
           <DeliveryLog
             key={logFor ?? ''}
             deliveries={log.deliveries}

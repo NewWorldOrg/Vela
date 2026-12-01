@@ -101,7 +101,7 @@ export interface NotificationsScreen {
   destinations: NotificationDestination[]
   ruleSets: NotificationRuleSet[]
   deliveries: NotificationDelivery[]
-  nextDeliveries: Record<string, string>
+  deliveriesNext?: string
 }
 
 export interface DeliveryPage {
@@ -116,12 +116,8 @@ export type DeliveryPageRead =
 
 export interface DeliveryLog {
   rows: NotificationDelivery[]
-  next: Readonly<Record<string, string>>
-}
-
-export interface DeliveryPageAsked {
-  destinationId: string
-  after: string
+  after?: string
+  ended: boolean
 }
 
 export interface ProgrammeWatch {
@@ -569,14 +565,6 @@ export const DELIVERIES_SHOWN = 50
 
 export const DELIVERIES_UNREAD = '続きを読めませんでした'
 
-export function newestFirst(
-  deliveries: readonly NotificationDelivery[],
-): NotificationDelivery[] {
-  return [...deliveries].sort(
-    (one, other) => Date.parse(other.occurredAt) - Date.parse(one.occurredAt),
-  )
-}
-
 export function narrowedTo(
   destinations: readonly Pick<NotificationDestination, 'id'>[],
   chosen: string | undefined,
@@ -584,80 +572,29 @@ export function narrowedTo(
   return destinations.some(({ id }) => id === chosen) ? chosen : undefined
 }
 
+export const UNREAD_LOG: DeliveryLog = { rows: [], ended: false }
+
 export function deliveryLogOf(
-  screen: Pick<NotificationsScreen, 'deliveries' | 'nextDeliveries'>,
+  screen: Pick<NotificationsScreen, 'deliveries' | 'deliveriesNext'>,
 ): DeliveryLog {
-  return { rows: screen.deliveries, next: screen.nextDeliveries }
+  return {
+    rows: screen.deliveries,
+    after: screen.deliveriesNext,
+    ended: screen.deliveriesNext === undefined,
+  }
 }
 
 export function withDeliveryPage(
   log: DeliveryLog,
-  destinationId: string,
   page: DeliveryPage,
 ): DeliveryLog {
   const held = new Set(log.rows.map(({ id }) => id))
-  const rest = Object.fromEntries(
-    Object.entries(log.next).filter(([id]) => id !== destinationId),
-  )
 
   return {
-    rows: newestFirst([
-      ...log.rows,
-      ...page.deliveries.filter(({ id }) => !held.has(id)),
-    ]),
-    next:
-      page.next === undefined ? rest : { ...rest, [destinationId]: page.next },
+    rows: [...log.rows, ...page.deliveries.filter(({ id }) => !held.has(id))],
+    after: page.next,
+    ended: page.next === undefined,
   }
-}
-
-function oldestReadOf(log: DeliveryLog, destinationId: string): number {
-  return log.rows.reduce(
-    (oldest, one) =>
-      one.destinationId === destinationId
-        ? Math.min(oldest, Date.parse(one.occurredAt))
-        : oldest,
-    Infinity,
-  )
-}
-
-function edgesOf(log: DeliveryLog): [string, number][] {
-  return Object.keys(log.next).map((id) => [id, oldestReadOf(log, id)])
-}
-
-export function deliveriesShown(
-  log: DeliveryLog,
-  destinationId: string | undefined,
-): NotificationDelivery[] {
-  if (destinationId !== undefined) {
-    return log.rows.filter((one) => one.destinationId === destinationId)
-  }
-
-  const edges = edgesOf(log)
-  const hidden = log.rows.findIndex((one) =>
-    edges.some(
-      ([id, edge]) =>
-        id !== one.destinationId && Date.parse(one.occurredAt) <= edge,
-    ),
-  )
-
-  return hidden < 0 ? log.rows : log.rows.slice(0, hidden)
-}
-
-export function deliveryPageToRead(
-  log: DeliveryLog,
-  destinationId: string | undefined,
-): DeliveryPageAsked | undefined {
-  const reading =
-    destinationId ??
-    edgesOf(log).reduce<[string, number] | undefined>(
-      (newest, edge) => (newest && newest[1] >= edge[1] ? newest : edge),
-      undefined,
-    )?.[0]
-  const after = reading === undefined ? undefined : log.next[reading]
-
-  return reading === undefined || after === undefined
-    ? undefined
-    : { destinationId: reading, after }
 }
 
 export function destinationsByDefault(

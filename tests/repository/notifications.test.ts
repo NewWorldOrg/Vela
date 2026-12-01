@@ -79,9 +79,12 @@ const RULE = {
   changedAt: '2026-01-01T00:00:00Z',
 }
 
+const EVERY = 'every destination'
+
 function delivery(id: string, occurredAt: string, more: object = {}) {
   return {
     id,
+    destinationId: HOME,
     kind: 'recordingFailed',
     title: '見本の見出し',
     occurredAt,
@@ -263,8 +266,9 @@ const client = () => ({
       case '/api/notifications/deliveries':
         return envelope({
           perPage: query?.perPage,
-          items: store.deliveries[String(query?.destinationId)] ?? [],
-          next: store.nextDeliveries[String(query?.destinationId)] ?? null,
+          items: store.deliveries[String(query?.destinationId ?? EVERY)] ?? [],
+          next:
+            store.nextDeliveries[String(query?.destinationId ?? EVERY)] ?? null,
         })
       case '/api/notifications/watches':
         return envelope({ items: store.watches })
@@ -408,32 +412,28 @@ test('a lead the screen cannot offer is not shown as another one', async () => {
   await assert.rejects(getNotificationsScreen(), /通知の設定を読めませんでした/)
 })
 
-test('the deliveries of every destination are asked for, fifty each', async () => {
+test('the deliveries of every destination are asked for once, fifty at a time and naming no destination', async () => {
   await getNotificationsScreen()
 
   assert.deepEqual(
     sent
       .filter((one) => one.path === '/api/notifications/deliveries')
       .map((one) => one.query),
-    [
-      { destinationId: HOME, perPage: 50 },
-      { destinationId: GAMES, perPage: 50 },
-    ],
+    [{ perPage: 50 }],
   )
 })
 
-test('the deliveries come as one list, the newest first, each with the destination it went to', async () => {
+test('the deliveries come in the order the API answered, each with the destination the API says it went to', async () => {
   store.deliveries = {
-    [HOME]: [
+    [EVERY]: [
       delivery('d-1', '2026-01-02T10:00:00Z'),
-      delivery('d-3', '2026-01-02T08:00:00Z'),
-    ],
-    [GAMES]: [
-      delivery('d-2', '2026-01-02T09:00:00Z', {
+      delivery('d-2', '2026-01-02T10:00:00Z', {
+        destinationId: GAMES,
         kind: 'encodeFailed',
         state: 'givenUp',
         failure: 'rejected',
       }),
+      delivery('d-3', '2026-01-02T08:00:00Z'),
     ],
   }
 
@@ -442,82 +442,85 @@ test('the deliveries come as one list, the newest first, each with the destinati
   assert.deepEqual(screen.deliveries, [
     {
       id: 'd-1',
+      destinationId: HOME,
       kind: 'recordingFailed',
       occurredAt: '2026-01-02T10:00:00Z',
-      destinationId: HOME,
       state: 'sent',
       failure: undefined,
     },
     {
       id: 'd-2',
-      kind: 'encodeFailed',
-      occurredAt: '2026-01-02T09:00:00Z',
       destinationId: GAMES,
+      kind: 'encodeFailed',
+      occurredAt: '2026-01-02T10:00:00Z',
       state: 'givenUp',
       failure: 'rejected',
     },
     {
       id: 'd-3',
+      destinationId: HOME,
       kind: 'recordingFailed',
       occurredAt: '2026-01-02T08:00:00Z',
-      destinationId: HOME,
       state: 'sent',
       failure: undefined,
     },
   ])
+  assert.equal(screen.deliveriesNext, undefined)
 })
 
-test('the screen keeps where the next page of each destination starts, for the destinations that have older deliveries', async () => {
-  store.deliveries = {
-    [HOME]: [delivery('d-1', '2026-01-02T10:00:00Z')],
-    [GAMES]: [delivery('d-2', '2026-01-02T09:00:00Z')],
-  }
-  store.nextDeliveries = { [HOME]: 'after-d-1' }
+test('the screen keeps where the next page of every destination starts', async () => {
+  store.deliveries = { [EVERY]: [delivery('d-1', '2026-01-02T10:00:00Z')] }
+  store.nextDeliveries = { [EVERY]: 'after-d-1' }
 
   const screen = await getNotificationsScreen()
 
-  assert.deepEqual(screen.nextDeliveries, { [HOME]: 'after-d-1' })
+  assert.equal(screen.deliveriesNext, 'after-d-1')
 })
 
-test('a later page of a destination is asked for fifty after where the page before it ended, with the destination on every row', async () => {
+test('a later page of every destination is asked for fifty after where the page before it ended, naming no destination', async () => {
   store.deliveries = {
-    [HOME]: [
+    [EVERY]: [
       delivery('d-51', '2026-01-02T08:00:00Z'),
-      delivery('d-52', '2026-01-02T07:00:00Z'),
+      delivery('d-52', '2026-01-02T07:00:00Z', { destinationId: GAMES }),
     ],
   }
-  store.nextDeliveries = { [HOME]: 'after-d-52' }
+  store.nextDeliveries = { [EVERY]: 'after-d-52' }
 
-  const read = await readDeliveryPage(HOME, 'after-d-50')
+  const read = await readDeliveryPage(undefined, 'after-d-50')
 
   assert.deepEqual(
-    sent.filter((one) => one.path === '/api/notifications/deliveries'),
-    [
-      {
-        method: 'GET',
-        path: '/api/notifications/deliveries',
-        query: { destinationId: HOME, perPage: 50, after: 'after-d-50' },
-      },
-    ],
+    sent
+      .filter((one) => one.path === '/api/notifications/deliveries')
+      .map((one) => one.query),
+    [{ perPage: 50, after: 'after-d-50' }],
   )
-  assert.equal(read.state, 'ok')
   assert.deepEqual(
     read.state === 'ok' &&
       read.deliveries.map(({ id, destinationId }) => [id, destinationId]),
     [
       ['d-51', HOME],
-      ['d-52', HOME],
+      ['d-52', GAMES],
     ],
   )
   assert.equal(read.state === 'ok' && read.next, 'after-d-52')
 })
 
-test('the last page of a destination names no next', async () => {
-  store.deliveries = { [HOME]: [delivery('d-51', '2026-01-02T08:00:00Z')] }
+test('the first page of one destination names it and no position, and a later one names both', async () => {
+  store.deliveries = { [HOME]: [delivery('d-1', '2026-01-02T08:00:00Z')] }
 
-  const read = await readDeliveryPage(HOME, 'after-d-50')
+  const first = await readDeliveryPage(HOME, undefined)
+  await readDeliveryPage(HOME, 'after-d-1')
 
-  assert.deepEqual(read.state === 'ok' && read.next, undefined)
+  assert.deepEqual(
+    sent
+      .filter((one) => one.path === '/api/notifications/deliveries')
+      .map((one) => one.query),
+    [
+      { perPage: 50, destinationId: HOME },
+      { perPage: 50, destinationId: HOME, after: 'after-d-1' },
+    ],
+  )
+  assert.deepEqual(first.state === 'ok' && first.next, undefined)
 })
 
 test('a later page that cannot be read says so quietly, and one asked for signed out says that', async () => {
@@ -531,30 +534,17 @@ test('a later page that cannot be read says so quietly, and one asked for signed
   store.unread = ''
   store.readStatus = 401
 
-  assert.deepEqual(await readDeliveryPage(HOME, 'after-d-50'), {
+  assert.deepEqual(await readDeliveryPage(undefined, 'after-d-50'), {
     state: 'unauthenticated',
   })
 
   store.readStatus = 200
   store.down = 'everything'
 
-  assert.deepEqual(await readDeliveryPage(HOME, 'after-d-50'), {
+  assert.deepEqual(await readDeliveryPage(undefined, 'after-d-50'), {
     state: 'unread',
     message: '続きを読めませんでした',
   })
-})
-
-test('with no destination, no delivery is asked for', async () => {
-  store.destinations = []
-  store.rules = []
-
-  const screen = await getNotificationsScreen()
-
-  assert.deepEqual(screen.deliveries, [])
-  assert.equal(
-    sent.some((one) => one.path === '/api/notifications/deliveries'),
-    false,
-  )
 })
 
 test('a screen that cannot be read says so', async () => {
