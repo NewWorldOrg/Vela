@@ -12,7 +12,6 @@ import { FORMAT_COOKIE, formatChoiceOf } from '@/lib/playback-format'
 import { EPG_COLLECTION_EVENT, PROGRAMS_EVENT } from '@/repository/events'
 import { getLiveScreen } from '@/repository/live'
 import { getViewingSettings } from '@/repository/data-broadcast-settings'
-import { viewingSettingsIn } from '@/lib/viewing'
 import { RefreshOnSignal } from '@/components/vela/refresh-on-signal'
 import { LiveView } from '@/components/live/live-view'
 import { recordTheProgramme, takeTheRecordingBack, takeTicket } from './actions'
@@ -51,7 +50,7 @@ export default async function Page({
           jar.get(LIVE_SUB_CHANNELS_FOLDED)?.value,
           FOLD_SPELLING,
         )}
-        viewingSettings={viewingSettingsIn(viewing)}
+        viewingSettings={viewing}
         captionStyle={captionStyleOf(jar.get(CAPTION_STYLE_COOKIE)?.value)}
         formatChoice={formatChoiceOf(jar.get(FORMAT_COOKIE)?.value)}
       />

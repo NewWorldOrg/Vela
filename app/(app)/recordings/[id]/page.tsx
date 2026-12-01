@@ -24,7 +24,6 @@ import {
   flagOf,
 } from '@/lib/stored-flag'
 import { isRecordingId } from '@/lib/recordings'
-import { viewingSettingsIn } from '@/lib/viewing'
 import { getViewingSettings } from '@/repository/data-broadcast-settings'
 import {
   decodesCarinaTakes,
@@ -147,7 +146,7 @@ export default async function Page({
         startAt={secondsIn(at)}
         startsHeld={theHoldAsked(paused)}
         startsPlaying={thePlayAsked(play)}
-        viewingSettings={viewingSettingsIn(viewing)}
+        viewingSettings={viewing}
         captionStyle={captionStyleOf(jar.get(CAPTION_STYLE_COOKIE)?.value)}
         onRemakeThumbnail={redrawThumbnail}
         onDelete={throwRecordingAway}

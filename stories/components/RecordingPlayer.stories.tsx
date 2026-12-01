@@ -4970,7 +4970,10 @@ export const 録画のデータ放送は番組の経過時間を再生した位�
 export const データ放送を自動で開く: Story = {
   args: {
     ...BROADCAST_PLAYING,
-    viewingSettings: { ...VIEWING_DEFAULTS, autoOpensDataBroadcast: true },
+    viewingSettings: {
+      state: 'ok',
+      value: { ...VIEWING_DEFAULTS, autoOpensDataBroadcast: true },
+    },
     readDataBroadcast: readingTheBroadcast({
       state: 'read',
       timeline: { ...BROADCAST_THROUGHOUT, autoStart: true },

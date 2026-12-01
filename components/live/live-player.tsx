@@ -39,7 +39,12 @@ import {
   VOLUME_STEP_PERCENT,
 } from '@/lib/player-keys'
 import { DataBroadcastFeed } from '@/lib/data-broadcast-feed'
-import { VIEWING_DEFAULTS, type ViewingSettings } from '@/lib/viewing'
+import {
+  VIEWING_DEFAULTS,
+  viewingSettingsIn,
+  type ViewingSettings,
+} from '@/lib/viewing'
+import type { Reading } from '@/repository/system'
 import {
   SAID_FAILED,
   bandPlace,
@@ -223,6 +228,11 @@ const LATENCY_TONE = {
 const LIVE_SENDS_PLACE =
   'inset-x-0 top-[calc(50%-4rem/16)] mx-auto -translate-y-1/2'
 
+const READ_AS_DEFAULTS: Reading<ViewingSettings> = {
+  state: 'ok',
+  value: VIEWING_DEFAULTS,
+}
+
 export function LivePlayer({
   channel,
   profiles,
@@ -236,7 +246,7 @@ export function LivePlayer({
   startupDeadlineMs = STARTUP_DEADLINE_MS,
   restsMs = RESTS,
   takeCapture = takeItNow,
-  viewingSettings = VIEWING_DEFAULTS,
+  viewingSettings = READ_AS_DEFAULTS,
   lineRelayOf = liveLineRelay,
   remoteInTheColumn = false,
   remoteSlot = null,
@@ -274,7 +284,7 @@ export function LivePlayer({
   startupDeadlineMs?: number
   restsMs?: number
   takeCapture?: TakeCapture
-  viewingSettings?: ViewingSettings
+  viewingSettings?: Reading<ViewingSettings>
   lineRelayOf?: (channel: string) => LineRelay
   remoteInTheColumn?: boolean
   remoteSlot?: HTMLElement | null
@@ -396,7 +406,8 @@ export function LivePlayer({
     handsTheReceiverId,
     allowsHybridcast,
     playsSounds,
-  } = viewingSettings
+  } = viewingSettingsIn(viewingSettings)
+  const settingsUnread = viewingSettings.state !== 'ok'
   const relay = useMemo(
     () =>
       networkId === undefined || serviceId === undefined
@@ -1434,7 +1445,7 @@ export function LivePlayer({
                   startup={broadcast.view.startup}
                   onRuntime={broadcast.connect}
                   onMessage={hearBroadcast}
-                  says={dataBroadcastSays(broadcast.view)}
+                  says={dataBroadcastSays(broadcast.view, settingsUnread)}
                 />
               )}
               {opened && runningApp && (

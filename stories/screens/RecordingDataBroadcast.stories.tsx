@@ -37,6 +37,7 @@ import { REMOTE_KEYS, compact } from '@/stories/remote-in-the-column'
 import { inTheApp } from '@/stories/frames'
 import { hearingTheSounds, type HeardSound } from '@/stories/heard-sounds'
 import { romSoundGain } from '@/lib/data-broadcast-sound'
+import { SAID_SETTINGS_UNREAD } from '@/lib/data-broadcast-view'
 
 function detail(id: string) {
   const found = RECORDING_DETAIL_FIXTURES.find((r) => r.id === id)
@@ -659,6 +660,41 @@ export const 効果音: Story = {
     await expect(sounds.heard()).toEqual([
       { sound: 7, gain: romSoundGain(true, 0.4) },
     ])
+  },
+}
+
+export const 視聴の設定が読めない: Story = {
+  args: {
+    viewingSettings: { state: 'unavailable' },
+    readDataBroadcast: async () => ({
+      state: 'read',
+      timeline: throughout(SOUNDING_CATALOG),
+    }),
+    readDataBroadcastModule: readingModulesOf(soundingModules),
+  },
+  beforeEach: () => {
+    const hearing = hearingTheSounds()
+
+    sounds.heard = hearing.heard
+
+    return hearing.stop
+  },
+  play: async ({ canvasElement }) => {
+    const toggle = await inThePlayer(canvasElement).findByRole(
+      'button',
+      { name: 'データ放送' },
+      { timeout: 10000 },
+    )
+
+    await afterTheArrival(canvasElement)
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(toggle)
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await shrunkTo(canvasElement, ON_THE_WEATHER)
+    await expect(
+      onTheScreen(canvasElement, 'data-broadcast-says'),
+    ).toHaveTextContent(SAID_SETTINGS_UNREAD)
+    await expect(sounds.heard()).toEqual([])
   },
 }
 

@@ -36,7 +36,12 @@ import {
   dataBroadcastSays,
   pictureTransform,
 } from '@/lib/data-broadcast-view'
-import { VIEWING_DEFAULTS, type ViewingSettings } from '@/lib/viewing'
+import {
+  VIEWING_DEFAULTS,
+  viewingSettingsIn,
+  type ViewingSettings,
+} from '@/lib/viewing'
+import type { Reading } from '@/repository/system'
 import { cn } from '@/lib/utils'
 import { formatPlayerTime } from '@/lib/format'
 import {
@@ -249,6 +254,11 @@ interface PictureAsked {
 
 const NO_FORMAT_TO_SETTLE: FormatSettled = { settled: true, format: undefined }
 
+const READ_AS_DEFAULTS: Reading<ViewingSettings> = {
+  state: 'ok',
+  value: VIEWING_DEFAULTS,
+}
+
 export function Player({
   detail: d,
   plan: opened,
@@ -276,7 +286,7 @@ export function Player({
   playlistHref = videoPlaylistHref,
   readDataBroadcast = readTheDataBroadcast,
   readDataBroadcastModule = readTheModule,
-  viewingSettings = VIEWING_DEFAULTS,
+  viewingSettings = READ_AS_DEFAULTS,
   captionStyle: storedCaptionStyle = PLAIN_CAPTION_STYLE,
   lead,
   side,
@@ -329,7 +339,7 @@ export function Player({
   ) => string
   readDataBroadcast?: ReadDataBroadcast
   readDataBroadcastModule?: ReadDataBroadcastModule
-  viewingSettings?: ViewingSettings
+  viewingSettings?: Reading<ViewingSettings>
   captionStyle?: CaptionStyle
 }) {
   const router = useRouter()
@@ -359,7 +369,9 @@ export function Player({
         Date.parse(d.startedAt) / 1000,
       ),
   )
-  const { autoOpensDataBroadcast: autoOpens, playsSounds } = viewingSettings
+  const { autoOpensDataBroadcast: autoOpens, playsSounds } =
+    viewingSettingsIn(viewingSettings)
+  const settingsUnread = viewingSettings.state !== 'ok'
   const [muted, setMuted] = useState(false)
   const [volume, setVolume] = useState(1)
   const romSounds = useRomSound(muted ? 0 : volume, playsSounds)
@@ -1896,7 +1908,7 @@ export function Player({
                   }}
                   onRuntime={broadcast.connect}
                   onMessage={hearBroadcast}
-                  says={dataBroadcastSays(broadcast.view)}
+                  says={dataBroadcastSays(broadcast.view, settingsUnread)}
                 />
               )}
             </div>

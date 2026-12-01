@@ -8,6 +8,7 @@ import type { AppStart } from '@/lib/bml/ait'
 import {
   SAID_FAILED,
   SAID_LINE_OFF,
+  SAID_SETTINGS_UNREAD,
   SAID_RECEIVING,
   SAID_UNOPENED,
   appEndSaid,
@@ -15,6 +16,7 @@ import {
 } from '@/lib/data-broadcast-view'
 import { LIVE_CHANNELS_FOLDED, forgettingCookie } from '@/lib/stored-flag'
 import { VIEWING_DEFAULTS, type ViewingSettings } from '@/lib/viewing'
+import type { Reading } from '@/repository/system'
 import { romSoundGain } from '@/lib/data-broadcast-sound'
 import { frameOf, progressPayload, type LiveStartup } from '@/lib/live-wire'
 import {
@@ -1278,15 +1280,17 @@ function relayAnswering(
   })
 }
 
-function viewingWith(settings: Partial<ViewingSettings>): ViewingSettings {
-  return { ...VIEWING_DEFAULTS, ...settings }
+function viewingWith(
+  settings: Partial<ViewingSettings>,
+): Reading<ViewingSettings> {
+  return { state: 'ok', value: { ...VIEWING_DEFAULTS, ...settings } }
 }
 
 function onTheLine(
   allowsTheLine: boolean,
   handsTheReceiverId = false,
   allowsHybridcast = false,
-): ViewingSettings {
+): Reading<ViewingSettings> {
   return viewingWith({ allowsTheLine, handsTheReceiverId, allowsHybridcast })
 }
 
@@ -1851,6 +1855,32 @@ export const 効果音_消音: Story = {
     await openedOnTheLine(canvasElement)
     await shrunkTo(canvasElement, AFTER_THE_SOUND)
     await expect(sounds.heard()).toEqual([])
+  },
+}
+
+export const 視聴の設定が読めない: Story = {
+  args: {
+    viewingSettings: { state: 'unavailable' },
+    openSocket: carrying(
+      catalogPayload({ ...SOUNDING_CATALOG, autoStart: true }),
+      ...soundingModules().map(modulePayload),
+    ),
+  },
+  beforeEach: hearingWith(),
+  play: async ({ canvasElement }) => {
+    const toggle = await inThePlayer(canvasElement).findByRole('button', {
+      name: 'データ放送',
+    })
+
+    await afterTheArrival(canvasElement)
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await openedOnTheLine(canvasElement)
+    await shrunkTo(canvasElement, AFTER_THE_SOUND)
+    await expect(
+      onTheScreen(canvasElement, 'data-broadcast-says'),
+    ).toHaveTextContent(SAID_SETTINGS_UNREAD)
+    await expect(sounds.heard()).toEqual([])
+    await expect(sounds.made()).toBe(0)
   },
 }
 

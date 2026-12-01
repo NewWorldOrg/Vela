@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import {
   VIEWING_DEFAULTS,
+  VIEWING_UNREAD,
   lineTurnedTo,
   viewingRefusalOf,
   viewingSettingsIn,
@@ -44,7 +45,7 @@ test('an answer missing a switch, or giving one as anything but true or false, i
   assert.equal(viewingSettingsOf('settings'), null)
 })
 
-test('settings that cannot be read stand at the defaults: the sounds on and the rest off', () => {
+test('the defaults have the sounds on and the rest off, and settings that cannot be read turn everything off, the sounds included', () => {
   assert.deepEqual(VIEWING_DEFAULTS, {
     autoOpensDataBroadcast: false,
     allowsTheLine: false,
@@ -52,13 +53,17 @@ test('settings that cannot be read stand at the defaults: the sounds on and the 
     allowsHybridcast: false,
     playsSounds: true,
   })
-  assert.deepEqual(
-    viewingSettingsIn({ state: 'unavailable' }),
-    VIEWING_DEFAULTS,
-  )
+  assert.deepEqual(VIEWING_UNREAD, {
+    autoOpensDataBroadcast: false,
+    allowsTheLine: false,
+    handsTheReceiverId: false,
+    allowsHybridcast: false,
+    playsSounds: false,
+  })
+  assert.deepEqual(viewingSettingsIn({ state: 'unavailable' }), VIEWING_UNREAD)
   assert.deepEqual(
     viewingSettingsIn({ state: 'unauthenticated' }),
-    VIEWING_DEFAULTS,
+    VIEWING_UNREAD,
   )
 
   const read = { ...VIEWING_DEFAULTS, playsSounds: false }

@@ -42,6 +42,14 @@ export const VIEWING_DEFAULTS: ViewingSettings = {
   playsSounds: true,
 }
 
+export const VIEWING_UNREAD: ViewingSettings = {
+  autoOpensDataBroadcast: false,
+  allowsTheLine: false,
+  handsTheReceiverId: false,
+  allowsHybridcast: false,
+  playsSounds: false,
+}
+
 const SENT_AS: Record<keyof ViewingSettings, keyof ViewingSwitchesSent> = {
   autoOpensDataBroadcast: 'opensAutomatically',
   allowsTheLine: 'allowsCommunication',
@@ -79,7 +87,7 @@ export function viewingSwitchSent(change: ViewingSwitch): ViewingSwitchesSent {
 export function viewingSettingsIn(
   reading: Reading<ViewingSettings>,
 ): ViewingSettings {
-  return reading.state === 'ok' ? reading.value : VIEWING_DEFAULTS
+  return reading.state === 'ok' ? reading.value : VIEWING_UNREAD
 }
 
 export function lineTurnedTo(
