@@ -7,6 +7,7 @@ import {
   UNREAD_LOG,
   deliveryLogOf,
   withDeliveryPage,
+  withFirstPageAgain,
   type DeliveryLog,
   type DeliveryPageRead,
   type NotificationDelivery,
@@ -24,7 +25,10 @@ export type ReadDeliveries = (
   after: string | undefined,
 ) => Promise<DeliveryPageRead>
 
-type LogScreen = Pick<NotificationsScreen, 'deliveries' | 'deliveriesNext'>
+type LogScreen = Pick<
+  NotificationsScreen,
+  'destinations' | 'deliveries' | 'deliveriesNext'
+>
 
 interface Kept {
   screen: LogScreen
@@ -65,6 +69,25 @@ function settled(
   }
 }
 
+function readAgain(kept: Kept, screen: LogScreen): Kept {
+  const first =
+    kept.destinationId === undefined
+      ? screen.deliveries
+      : screen.deliveries.filter(
+          (one) => one.destinationId === kept.destinationId,
+        )
+
+  return {
+    ...kept,
+    screen,
+    log: withFirstPageAgain(
+      kept.log,
+      first,
+      new Set(screen.destinations.map(({ id }) => id)),
+    ),
+  }
+}
+
 async function readOrSayUnread(
   read: ReadDeliveries,
   destinationId: string | undefined,
@@ -75,6 +98,18 @@ async function readOrSayUnread(
   } catch {
     return { state: 'unread', message: DELIVERIES_UNREAD }
   }
+}
+
+function currentOf(
+  kept: Kept,
+  screen: LogScreen,
+  destinationId: string | undefined,
+): Kept {
+  if (kept.destinationId !== destinationId) {
+    return fresh(screen, destinationId)
+  }
+
+  return kept.screen === screen ? kept : readAgain(kept, screen)
 }
 
 export function useDeliveryLog(
@@ -88,13 +123,8 @@ export function useDeliveryLog(
   readMore: () => void
 } {
   const [kept, setKept] = useState(() => fresh(screen, destinationId))
-  const pages = useRef(
-    new WeakMap<LogScreen, Map<string, Promise<DeliveryPageRead>>>(),
-  )
-  const current =
-    kept.screen === screen && kept.destinationId === destinationId
-      ? kept
-      : fresh(screen, destinationId)
+  const pages = useRef(new Map<string, Promise<DeliveryPageRead>>())
+  const current = currentOf(kept, screen, destinationId)
 
   if (current !== kept) {
     setKept(current)
@@ -107,15 +137,13 @@ export function useDeliveryLog(
       return
     }
 
-    const known =
-      pages.current.get(screen) ?? new Map<string, Promise<DeliveryPageRead>>()
+    const known = pages.current
     const key = `${destinationId ?? ''}\n${after ?? ''}`
     const reading =
       known.get(key) ?? readOrSayUnread(read, destinationId, after)
-    const ours = (now: Kept) =>
-      now.screen === screen && now.destinationId === destinationId
+    const ours = (now: Kept) => now.destinationId === destinationId
 
-    pages.current.set(screen, known.set(key, reading))
+    known.set(key, reading)
     setKept((now) =>
       ours(now) ? { ...now, reading: { state: 'reading' } } : now,
     )

@@ -584,6 +584,24 @@ export function deliveryLogOf(
   }
 }
 
+export function withFirstPageAgain(
+  log: DeliveryLog,
+  first: readonly NotificationDelivery[],
+  destinations: ReadonlySet<string>,
+): DeliveryLog {
+  const fresh = new Set(first.map(({ id }) => id))
+
+  return {
+    ...log,
+    rows: [
+      ...first,
+      ...log.rows.filter(
+        (one) => !fresh.has(one.id) && destinations.has(one.destinationId),
+      ),
+    ],
+  }
+}
+
 export function withDeliveryPage(
   log: DeliveryLog,
   page: DeliveryPage,

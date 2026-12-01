@@ -29,6 +29,7 @@ import {
   watchLine,
   webhookKindOf,
   withDeliveryPage,
+  withFirstPageAgain,
   withWhy,
   yetToStart,
   type CarinaDestinationKind,
@@ -363,6 +364,59 @@ test('a page read goes after the rows already read in the order it came, keeps n
   assert.equal(ended.after, undefined)
   assert.equal(ended.ended, true)
   assert.deepEqual(ids(log.rows), ['a1'])
+})
+
+test('a first page read again goes on top of what was read, each row once in its fresh state, and keeps everything below', () => {
+  const log = withDeliveryPage(
+    deliveryLogOf({
+      deliveries: [
+        sentAt('a2', '2026-11-09T12:00:00Z', 'a'),
+        sentAt('b1', '2026-11-09T11:00:00Z', 'b'),
+      ],
+      deliveriesNext: 'after-b1',
+    }),
+    {
+      deliveries: [
+        sentAt('a1', '2026-11-09T10:00:00Z', 'a'),
+        sentAt('b0', '2026-11-09T09:00:00Z', 'b'),
+      ],
+      next: 'after-b0',
+    },
+  )
+  const fresh = {
+    ...sentAt('a2', '2026-11-09T12:00:00Z', 'a'),
+    state: 'failed' as const,
+  }
+
+  const again = withFirstPageAgain(
+    log,
+    [sentAt('a3', '2026-11-09T12:30:00Z', 'a'), fresh],
+    new Set(['a', 'b']),
+  )
+
+  assert.deepEqual(ids(again.rows), ['a3', 'a2', 'b1', 'a1', 'b0'])
+  assert.equal(again.rows[1].state, 'failed')
+  assert.equal(again.after, 'after-b0')
+  assert.equal(again.ended, false)
+})
+
+test('a first page read again leaves out the rows of a destination that is gone', () => {
+  const log = deliveryLogOf({
+    deliveries: [
+      sentAt('a1', '2026-11-09T12:00:00Z', 'a'),
+      sentAt('b1', '2026-11-09T11:00:00Z', 'b'),
+      sentAt('a0', '2026-11-09T10:00:00Z', 'a'),
+    ],
+  })
+
+  const again = withFirstPageAgain(
+    log,
+    [sentAt('a1', '2026-11-09T12:00:00Z', 'a')],
+    new Set(['a']),
+  )
+
+  assert.deepEqual(ids(again.rows), ['a1', 'a0'])
+  assert.equal(again.ended, true)
 })
 
 test('rule sets stop at twenty', () => {

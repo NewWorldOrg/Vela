@@ -90,6 +90,8 @@ export function DeliveryLog({
     <div
       ref={frame}
       data-slot="delivery-frame"
+      role="region"
+      aria-label="直近の配送"
       tabIndex={0}
       className={cn(
         UNDER_THE_SETTINGS_HEADING,
