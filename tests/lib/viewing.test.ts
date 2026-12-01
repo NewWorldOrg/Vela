@@ -2,97 +2,120 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
-  DATA_BROADCAST_HYBRIDCAST,
-  DATA_BROADCAST_SOUNDS,
-  HYBRIDCAST_SPELLING,
-  SOUNDS_SPELLING,
-  cookieIn,
-} from '@/lib/stored-flag'
-import { viewingSettingsOf } from '@/lib/viewing'
+  VIEWING_DEFAULTS,
+  lineTurnedTo,
+  viewingRefusalOf,
+  viewingSettingsIn,
+  viewingSettingsOf,
+  viewingSwitchSent,
+} from '@/lib/viewing'
 
-const JAR =
-  'vela-theme-mode=dark; vela-data-broadcast-network=allows; vela-data-broadcast-receiver-id=hands; vela-data-broadcast-hybridcast=allows; vela-data-broadcast-sounds=silent'
+const STORED = {
+  postalCode: null,
+  prefecture: null,
+  opensAutomatically: true,
+  allowsCommunication: true,
+  handsTheReceiverId: false,
+  allowsHybridcast: true,
+  playsSounds: false,
+  changedAt: '2026-12-01T12:00:00Z',
+}
 
-test('the viewing settings read from the request’s cookies and from the browser’s own are the same', () => {
-  const request = new Map(
-    JAR.split('; ').map((pair) => pair.split('=') as [string, string]),
-  )
-
-  assert.deepEqual(
-    viewingSettingsOf((key) => request.get(key)),
-    viewingSettingsOf((key) => cookieIn(JAR, key)),
-  )
-  assert.deepEqual(
-    viewingSettingsOf((key) => cookieIn(JAR, key)),
-    {
-      autoOpensDataBroadcast: false,
-      allowsTheLine: true,
-      handsTheReceiverId: true,
-      allowsHybridcast: true,
-      playsSounds: false,
-    },
-  )
+test('the viewing settings are read from what Carina keeps for the installation', () => {
+  assert.deepEqual(viewingSettingsOf(STORED), {
+    autoOpensDataBroadcast: true,
+    allowsTheLine: true,
+    handsTheReceiverId: false,
+    allowsHybridcast: true,
+    playsSounds: false,
+  })
 })
 
-test('a setting with no cookie starts as it is by default: the sounds on and the rest off', () => {
+test('an answer missing a switch, or giving one as anything but true or false, is not read', () => {
+  const { playsSounds: _left, ...withoutTheSounds } = STORED
+
+  assert.equal(viewingSettingsOf(withoutTheSounds), null)
+  assert.equal(
+    viewingSettingsOf({ ...STORED, allowsCommunication: 'true' }),
+    null,
+  )
+  assert.equal(viewingSettingsOf({ ...STORED, opensAutomatically: 1 }), null)
+  assert.equal(viewingSettingsOf(null), null)
+  assert.equal(viewingSettingsOf('settings'), null)
+})
+
+test('settings that cannot be read stand at the defaults: the sounds on and the rest off', () => {
+  assert.deepEqual(VIEWING_DEFAULTS, {
+    autoOpensDataBroadcast: false,
+    allowsTheLine: false,
+    handsTheReceiverId: false,
+    allowsHybridcast: false,
+    playsSounds: true,
+  })
   assert.deepEqual(
-    viewingSettingsOf(() => undefined),
-    {
-      autoOpensDataBroadcast: false,
+    viewingSettingsIn({ state: 'unavailable' }),
+    VIEWING_DEFAULTS,
+  )
+  assert.deepEqual(
+    viewingSettingsIn({ state: 'unauthenticated' }),
+    VIEWING_DEFAULTS,
+  )
+
+  const read = { ...VIEWING_DEFAULTS, playsSounds: false }
+
+  assert.equal(viewingSettingsIn({ state: 'ok', value: read }), read)
+})
+
+test('a change sends only the switches it names, under the names Carina takes', () => {
+  assert.deepEqual(viewingSwitchSent({ autoOpensDataBroadcast: true }), {
+    opensAutomatically: true,
+  })
+  assert.deepEqual(
+    viewingSwitchSent({
       allowsTheLine: false,
+      handsTheReceiverId: false,
+      allowsHybridcast: false,
+      playsSounds: true,
+    }),
+    {
+      allowsCommunication: false,
       handsTheReceiverId: false,
       allowsHybridcast: false,
       playsSounds: true,
     },
   )
+  assert.deepEqual(viewingSwitchSent({}), {})
 })
 
-test('a cookie saying anything but yes reads as off', () => {
+test('turning the line off turns off the identifier and Hybridcast with it, and turning it on touches nothing else', () => {
+  const everything = {
+    ...VIEWING_DEFAULTS,
+    allowsTheLine: true,
+    handsTheReceiverId: true,
+    allowsHybridcast: true,
+  }
+
+  assert.deepEqual(lineTurnedTo(false, everything), {
+    allowsTheLine: false,
+    handsTheReceiverId: false,
+    allowsHybridcast: false,
+  })
   assert.deepEqual(
-    viewingSettingsOf(
-      (key) =>
-        ({
-          'vela-data-broadcast-auto-open': 'waits',
-          'vela-data-broadcast-network': 'Allows',
-          'vela-data-broadcast-receiver-id': 'keeps',
-          'vela-data-broadcast-hybridcast': 'Allows',
-          'vela-data-broadcast-sounds': 'Plays',
-        })[key],
-    ),
-    {
-      autoOpensDataBroadcast: false,
-      allowsTheLine: false,
-      handsTheReceiverId: false,
-      allowsHybridcast: false,
-      playsSounds: false,
-    },
+    lineTurnedTo(false, { ...everything, allowsHybridcast: false }),
+    { allowsTheLine: false, handsTheReceiverId: false },
   )
+  assert.deepEqual(lineTurnedTo(true, VIEWING_DEFAULTS), {
+    allowsTheLine: true,
+  })
 })
 
-test('the Hybridcast setting is kept under the cookie Carina reads, saying allows', () => {
-  assert.equal(DATA_BROADCAST_HYBRIDCAST, 'vela-data-broadcast-hybridcast')
-  assert.equal(HYBRIDCAST_SPELLING.yes, 'allows')
+test('a switch that was not kept says whether it was the session', () => {
   assert.equal(
-    viewingSettingsOf((key) =>
-      key === 'vela-data-broadcast-hybridcast' ? 'allows' : undefined,
-    ).allowsHybridcast,
-    true,
-  )
-})
-
-test('the sounds setting is kept under its own cookie, saying plays or silent', () => {
-  assert.equal(DATA_BROADCAST_SOUNDS, 'vela-data-broadcast-sounds')
-  assert.deepEqual(SOUNDS_SPELLING, { yes: 'plays', no: 'silent' })
-  assert.equal(
-    viewingSettingsOf((key) =>
-      key === DATA_BROADCAST_SOUNDS ? 'plays' : undefined,
-    ).playsSounds,
-    true,
+    viewingRefusalOf('unauthenticated'),
+    'サインインが切れているため、保存できませんでした。',
   )
   assert.equal(
-    viewingSettingsOf((key) =>
-      key === DATA_BROADCAST_SOUNDS ? 'silent' : undefined,
-    ).playsSounds,
-    false,
+    viewingRefusalOf('notSaved'),
+    '保存できませんでした。時間をおいてからもう一度お試しください。',
   )
 })

@@ -1,16 +1,6 @@
-import {
-  AUTO_OPEN_SPELLING,
-  DATA_BROADCAST_AUTO_OPEN,
-  DATA_BROADCAST_HYBRIDCAST,
-  DATA_BROADCAST_LINE,
-  DATA_BROADCAST_RECEIVER_ID,
-  DATA_BROADCAST_SOUNDS,
-  HYBRIDCAST_SPELLING,
-  LINE_SPELLING,
-  RECEIVER_ID_SPELLING,
-  SOUNDS_SPELLING,
-  flagOf,
-} from '@/lib/stored-flag'
+import { signedOut } from '@/lib/signed-out'
+import { couldNot } from '@/lib/try-again'
+import type { Reading } from '@/repository/system'
 
 export const AUTO_OPEN_LABEL = 'データ放送を自動で開く'
 
@@ -30,23 +20,85 @@ export interface ViewingSettings {
   playsSounds: boolean
 }
 
-export function viewingSettingsOf(
-  said: (key: string) => string | undefined,
-): ViewingSettings {
-  return {
-    autoOpensDataBroadcast: flagOf(
-      said(DATA_BROADCAST_AUTO_OPEN),
-      AUTO_OPEN_SPELLING,
-    ),
-    allowsTheLine: flagOf(said(DATA_BROADCAST_LINE), LINE_SPELLING),
-    handsTheReceiverId: flagOf(
-      said(DATA_BROADCAST_RECEIVER_ID),
-      RECEIVER_ID_SPELLING,
-    ),
-    allowsHybridcast: flagOf(
-      said(DATA_BROADCAST_HYBRIDCAST),
-      HYBRIDCAST_SPELLING,
-    ),
-    playsSounds: flagOf(said(DATA_BROADCAST_SOUNDS), SOUNDS_SPELLING, true),
+export type ViewingSwitch = Partial<ViewingSettings>
+
+export type ViewingRefusal = 'unauthenticated' | 'notSaved'
+
+export type ViewingWrite = { state: 'ok' } | { state: ViewingRefusal }
+
+export interface ViewingSwitchesSent {
+  opensAutomatically?: boolean
+  allowsCommunication?: boolean
+  handsTheReceiverId?: boolean
+  allowsHybridcast?: boolean
+  playsSounds?: boolean
+}
+
+export const VIEWING_DEFAULTS: ViewingSettings = {
+  autoOpensDataBroadcast: false,
+  allowsTheLine: false,
+  handsTheReceiverId: false,
+  allowsHybridcast: false,
+  playsSounds: true,
+}
+
+const SENT_AS: Record<keyof ViewingSettings, keyof ViewingSwitchesSent> = {
+  autoOpensDataBroadcast: 'opensAutomatically',
+  allowsTheLine: 'allowsCommunication',
+  handsTheReceiverId: 'handsTheReceiverId',
+  allowsHybridcast: 'allowsHybridcast',
+  playsSounds: 'playsSounds',
+}
+
+const SETTINGS = Object.keys(SENT_AS) as (keyof ViewingSettings)[]
+
+export function viewingSettingsOf(value: unknown): ViewingSettings | null {
+  if (typeof value !== 'object' || value === null) {
+    return null
   }
+
+  const said = value as Record<string, unknown>
+
+  if (SETTINGS.some((setting) => typeof said[SENT_AS[setting]] !== 'boolean')) {
+    return null
+  }
+
+  return Object.fromEntries(
+    SETTINGS.map((setting) => [setting, said[SENT_AS[setting]]]),
+  ) as unknown as ViewingSettings
+}
+
+export function viewingSwitchSent(change: ViewingSwitch): ViewingSwitchesSent {
+  return Object.fromEntries(
+    SETTINGS.filter((setting) => change[setting] !== undefined).map(
+      (setting) => [SENT_AS[setting], change[setting]],
+    ),
+  )
+}
+
+export function viewingSettingsIn(
+  reading: Reading<ViewingSettings>,
+): ViewingSettings {
+  return reading.state === 'ok' ? reading.value : VIEWING_DEFAULTS
+}
+
+export function lineTurnedTo(
+  allows: boolean,
+  settings: ViewingSettings,
+): ViewingSwitch {
+  if (allows) {
+    return { allowsTheLine: true }
+  }
+
+  return {
+    allowsTheLine: false,
+    ...(settings.handsTheReceiverId && { handsTheReceiverId: false }),
+    ...(settings.allowsHybridcast && { allowsHybridcast: false }),
+  }
+}
+
+export function viewingRefusalOf(refusal: ViewingRefusal): string {
+  return refusal === 'unauthenticated'
+    ? signedOut('保存')
+    : couldNot('保存できませんでした')
 }

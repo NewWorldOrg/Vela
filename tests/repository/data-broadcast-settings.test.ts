@@ -68,14 +68,30 @@ const client = () => ({
 
     return answer({ ...options?.body, changedAt: '2026-10-23T12:00:00Z' })
   },
+  PATCH: async (path: string, options?: { body?: Record<string, unknown> }) => {
+    sent.push({ method: 'PATCH', path, body: options?.body })
+
+    return answer({ ...options?.body, changedAt: '2026-12-01T12:00:00Z' })
+  },
 })
 
 mock.module('@/repository/client/carina', {
   namedExports: { carinaClient: client, revalidatingCarinaClient: client },
 })
 
-const { getResidence, settleResidence } =
+const { getResidence, getViewingSettings, settleResidence, switchViewing } =
   await import('@/repository/data-broadcast-settings')
+
+const STORED = {
+  postalCode: null,
+  prefecture: null,
+  opensAutomatically: false,
+  allowsCommunication: true,
+  handsTheReceiverId: true,
+  allowsHybridcast: false,
+  playsSounds: false,
+  changedAt: '2026-12-01T12:00:00Z',
+}
 
 beforeEach(() => {
   sent.length = 0
@@ -158,4 +174,99 @@ test('a residence Carina refuses says whether it was the values or the session',
   store.throwing = true
 
   assert.deepEqual(await settleResidence(residence), { state: 'notSaved' })
+})
+
+test('the switches are read from the same settings as the residence', async () => {
+  store.data = STORED
+
+  assert.deepEqual(await getViewingSettings(), {
+    state: 'ok',
+    value: {
+      autoOpensDataBroadcast: false,
+      allowsTheLine: true,
+      handsTheReceiverId: true,
+      allowsHybridcast: false,
+      playsSounds: false,
+    },
+  })
+  assert.deepEqual(
+    sent.map(({ method, path }) => `${method} ${path}`),
+    ['GET /api/data-broadcast/settings'],
+  )
+})
+
+test('switches that cannot be read say whether it was the session', async () => {
+  store.status = 401
+
+  assert.deepEqual(await getViewingSettings(), { state: 'unauthenticated' })
+
+  store.status = 500
+
+  assert.deepEqual(await getViewingSettings(), { state: 'unavailable' })
+
+  store.status = 200
+  store.data = { postalCode: null, prefecture: null, changedAt: null }
+
+  assert.deepEqual(await getViewingSettings(), { state: 'unavailable' })
+
+  store.throwing = true
+
+  assert.deepEqual(await getViewingSettings(), { state: 'unavailable' })
+})
+
+test('a switch is sent alone under the name Carina takes, and the line turned off takes the others with it in one change', async () => {
+  assert.deepEqual(await switchViewing({ autoOpensDataBroadcast: true }), {
+    state: 'ok',
+  })
+  assert.deepEqual(
+    await switchViewing({
+      allowsTheLine: false,
+      handsTheReceiverId: false,
+      allowsHybridcast: false,
+    }),
+    { state: 'ok' },
+  )
+  assert.deepEqual(sent, [
+    {
+      method: 'PATCH',
+      path: '/api/data-broadcast/settings',
+      body: { opensAutomatically: true },
+    },
+    {
+      method: 'PATCH',
+      path: '/api/data-broadcast/settings',
+      body: {
+        allowsCommunication: false,
+        handsTheReceiverId: false,
+        allowsHybridcast: false,
+      },
+    },
+  ])
+})
+
+test('a switch Carina does not keep says whether it was the session', async () => {
+  store.status = 401
+
+  assert.deepEqual(await switchViewing({ playsSounds: false }), {
+    state: 'unauthenticated',
+  })
+
+  store.status = 400
+
+  assert.deepEqual(await switchViewing({ playsSounds: false }), {
+    state: 'notSaved',
+  })
+
+  store.status = 500
+
+  assert.deepEqual(await switchViewing({ playsSounds: false }), {
+    state: 'notSaved',
+  })
+
+  store.status = 200
+  store.throwing = true
+
+  assert.deepEqual(await switchViewing({ playsSounds: false }), {
+    state: 'notSaved',
+  })
 })

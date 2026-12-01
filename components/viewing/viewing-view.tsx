@@ -1,162 +1,51 @@
 'use client'
 
-import type { ReactNode } from 'react'
-
-import {
-  AUTO_OPEN_LABEL,
-  HYBRIDCAST_LABEL,
-  LINE_LABEL,
-  RECEIVER_ID_LABEL,
-  SOUNDS_LABEL,
-} from '@/lib/viewing'
-import {
-  AUTO_OPEN_SPELLING,
-  DATA_BROADCAST_AUTO_OPEN,
-  DATA_BROADCAST_HYBRIDCAST,
-  DATA_BROADCAST_LINE,
-  DATA_BROADCAST_RECEIVER_ID,
-  DATA_BROADCAST_SOUNDS,
-  HYBRIDCAST_SPELLING,
-  LINE_SPELLING,
-  RECEIVER_ID_SPELLING,
-  SOUNDS_SPELLING,
-} from '@/lib/stored-flag'
-import { useStoredFlag } from '@/hooks/useStoredFlag'
-import { Switch } from '@/components/ui/switch'
 import { PageHeading } from '@/components/vela/page-heading'
-import {
-  SETTINGS_GROUP_TITLE,
-  SettingsGroup,
-  SettingsRow,
-} from '@/components/vela/settings-group'
+import { SETTINGS_GROUP_TITLE } from '@/components/vela/settings-group'
 import { UnreadSurface } from '@/components/segments/unread-surface'
 import {
   ResidencePanel,
   RESIDENCE_SLOT,
   type SettleResidence,
 } from '@/components/viewing/residence-panel'
+import {
+  ViewingSwitches,
+  VIEWING_SWITCHES_SLOT,
+  type SwitchViewing,
+} from '@/components/viewing/viewing-switches'
 import type { Residence } from '@/lib/bml/receiver-info'
 import { RESIDENCE_HEADING } from '@/lib/residence'
+import type { ViewingSettings } from '@/lib/viewing'
 import type { Reading } from '@/repository/system'
 
-const AUTO_OPEN_ID = 'viewing-data-broadcast-auto-open'
-
-const LINE_ID = 'viewing-data-broadcast-line'
-
-const RECEIVER_ID_ID = 'viewing-data-broadcast-receiver-id'
-
-const HYBRIDCAST_ID = 'viewing-data-broadcast-hybridcast'
-
-const SOUNDS_ID = 'viewing-data-broadcast-sounds'
-
-function Row({
-  id,
-  label,
-  children,
-}: {
-  id: string
-  label: string
-  children: ReactNode
-}) {
-  return (
-    <SettingsRow name={<label htmlFor={id}>{label}</label>}>
-      {children}
-    </SettingsRow>
-  )
-}
+const AFTER_THE_HEADING = 'mt-[calc(18rem/16)]'
 
 export function ViewingView({
-  autoOpensDataBroadcast = false,
-  allowsTheLine = false,
-  handsTheReceiverId = false,
-  allowsHybridcast = false,
-  playsSounds = true,
+  settings,
+  onSwitch,
   residence,
   onSettleResidence,
 }: {
-  autoOpensDataBroadcast?: boolean
-  allowsTheLine?: boolean
-  handsTheReceiverId?: boolean
-  allowsHybridcast?: boolean
-  playsSounds?: boolean
+  settings: Reading<ViewingSettings>
+  onSwitch: SwitchViewing
   residence: Reading<Residence>
   onSettleResidence: SettleResidence
 }) {
-  const [autoOpens, setAutoOpens] = useStoredFlag(
-    DATA_BROADCAST_AUTO_OPEN,
-    AUTO_OPEN_SPELLING,
-    autoOpensDataBroadcast,
-  )
-  const [allows, setAllows] = useStoredFlag(
-    DATA_BROADCAST_LINE,
-    LINE_SPELLING,
-    allowsTheLine,
-  )
-  const [hands, setHands] = useStoredFlag(
-    DATA_BROADCAST_RECEIVER_ID,
-    RECEIVER_ID_SPELLING,
-    handsTheReceiverId,
-  )
-  const [hybridcast, setHybridcast] = useStoredFlag(
-    DATA_BROADCAST_HYBRIDCAST,
-    HYBRIDCAST_SPELLING,
-    allowsHybridcast,
-  )
-  const [sounds, setSounds] = useStoredFlag(
-    DATA_BROADCAST_SOUNDS,
-    SOUNDS_SPELLING,
-    playsSounds,
-  )
-
   return (
     <>
       <PageHeading>視聴</PageHeading>
 
-      <SettingsGroup className="mt-[calc(18rem/16)]">
-        <Row id={AUTO_OPEN_ID} label={AUTO_OPEN_LABEL}>
-          <Switch
-            id={AUTO_OPEN_ID}
-            checked={autoOpens}
-            onCheckedChange={setAutoOpens}
-          />
-        </Row>
-        <Row id={LINE_ID} label={LINE_LABEL}>
-          <Switch
-            id={LINE_ID}
-            checked={allows}
-            onCheckedChange={(next) => {
-              if (!next && hands) {
-                setHands(false)
-              }
-
-              if (!next && hybridcast) {
-                setHybridcast(false)
-              }
-
-              setAllows(next)
-            }}
-          />
-        </Row>
-        <Row id={RECEIVER_ID_ID} label={RECEIVER_ID_LABEL}>
-          <Switch
-            id={RECEIVER_ID_ID}
-            checked={allows && hands}
-            disabled={!allows}
-            onCheckedChange={setHands}
-          />
-        </Row>
-        <Row id={HYBRIDCAST_ID} label={HYBRIDCAST_LABEL}>
-          <Switch
-            id={HYBRIDCAST_ID}
-            checked={allows && hybridcast}
-            disabled={!allows}
-            onCheckedChange={setHybridcast}
-          />
-        </Row>
-        <Row id={SOUNDS_ID} label={SOUNDS_LABEL}>
-          <Switch id={SOUNDS_ID} checked={sounds} onCheckedChange={setSounds} />
-        </Row>
-      </SettingsGroup>
+      {settings.state === 'ok' ? (
+        <ViewingSwitches
+          className={AFTER_THE_HEADING}
+          settings={settings.value}
+          onSwitch={onSwitch}
+        />
+      ) : (
+        <div className={AFTER_THE_HEADING}>
+          <UnreadSurface slot={VIEWING_SWITCHES_SLOT} reading={settings} />
+        </div>
+      )}
 
       {residence.state === 'ok' ? (
         <ResidencePanel
