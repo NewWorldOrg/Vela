@@ -17470,6 +17470,7 @@
       "NotificationDeliveryResponder": {
         "required": [
           "id",
+          "destinationId",
           "kind",
           "title",
           "occurredAt",
@@ -17483,6 +17484,10 @@
         "type": "object",
         "properties": {
           "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "destinationId": {
             "type": "string",
             "format": "uuid"
           },

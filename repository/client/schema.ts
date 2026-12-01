@@ -3544,6 +3544,8 @@ export interface components {
     NotificationDeliveryResponder: {
       /** Format: uuid */
       id: string
+      /** Format: uuid */
+      destinationId: string
       kind: components['schemas']['NoticeKind']
       title: string
       /** Format: date-time */
