@@ -94,7 +94,7 @@ export function RuleSetForm({
       />
       <div
         data-slot="dialog-body"
-        className="-mx-1 flex min-h-0 flex-col gap-4 overflow-y-auto px-1 pb-1"
+        className="-mx-1 flex min-h-0 flex-col gap-4 overflow-y-auto px-1 pb-1.5 -mb-0.5"
       >
         <Field>
           <NoticeLabel htmlFor={`${id}-name`}>名前</NoticeLabel>

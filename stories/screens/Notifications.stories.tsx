@@ -1214,6 +1214,12 @@ export const ルールセットを変更: Story = {
     await expect(
       dialog.getByRole('button', { name: '困ったときだけ を削除' }),
     ).toBeVisible()
+
+    const body = document.querySelector<HTMLElement>(
+      '[role="dialog"] [data-slot="dialog-body"]',
+    )!
+
+    await expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight)
   },
 }
 

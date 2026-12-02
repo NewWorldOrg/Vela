@@ -261,6 +261,12 @@ export const 押すと分と送り先を選ぶ面が開く: Story = {
         to.getByRole('button', { name: destination.name }),
       ).toHaveAttribute('aria-pressed', 'true')
     }
+
+    const body = document.querySelector<HTMLElement>(
+      '[role="dialog"] [data-slot="dialog-body"]',
+    )!
+
+    await expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight)
   },
 }
 
