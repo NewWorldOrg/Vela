@@ -73,11 +73,14 @@ export function ViewingSwitches({
   const [refusal, setRefusal] = useState<string>()
   const [, startTransition] = useTransition()
   const latest = useRef(0)
+  const lastChanged = useRef(new Map<keyof ViewingSettings, number>())
 
   const turn = (change: ViewingSwitch) => {
     const asked = latest.current + 1
+    const keys = Object.keys(change) as (keyof ViewingSettings)[]
 
     latest.current = asked
+    keys.forEach((key) => lastChanged.current.set(key, asked))
     setRefusal(undefined)
 
     startTransition(async () => {
@@ -85,13 +88,15 @@ export function ViewingSwitches({
 
       const result = await onSwitch(change)
 
-      if (asked !== latest.current) {
+      if (result.state === 'ok') {
         return
       }
 
-      setRefusal(
-        result.state === 'ok' ? undefined : viewingRefusalOf(result.state),
-      )
+      if (keys.every((key) => lastChanged.current.get(key) !== asked)) {
+        return
+      }
+
+      setRefusal(viewingRefusalOf(result.state))
     })
   }
 

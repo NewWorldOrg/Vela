@@ -364,29 +364,149 @@ export const 保存が失敗したあと次の保存が通る: Story = {
   },
 }
 
-export const 遅れて失敗した先の保存は後の成功を上書きしない: Story = {
-  args: {
-    onSwitch: answeringAfter(
-      [600, { state: 'notSaved' }],
-      [50, { state: 'ok' }],
-    ),
-  },
-  play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement)
-    const autoOpen = canvas.getByRole('switch', { name: AUTO_OPEN_LABEL })
-    const sounds = canvas.getByRole('switch', { name: SOUNDS_LABEL })
+export const 先の保存が遅れて失敗すると後で別の切り替えが通っても文言を出す: Story =
+  {
+    args: {
+      onSwitch: answeringAfter(
+        [800, { state: 'notSaved' }],
+        [50, { state: 'ok' }],
+      ),
+    },
+    play: async ({ args, canvasElement }) => {
+      const canvas = within(canvasElement)
+      const autoOpen = canvas.getByRole('switch', { name: AUTO_OPEN_LABEL })
+      const sounds = canvas.getByRole('switch', { name: SOUNDS_LABEL })
 
-    await userEvent.click(autoOpen)
-    await userEvent.click(sounds)
+      await userEvent.click(autoOpen)
+      await userEvent.click(sounds)
 
-    await waitFor(() => expect(args.onSwitch).toHaveBeenCalledTimes(2))
-    await new Promise((resolve) => setTimeout(resolve, 900))
+      await waitFor(() => expect(args.onSwitch).toHaveBeenCalledTimes(2))
+      await expect(args.onSwitch).toHaveBeenNthCalledWith(1, {
+        autoOpensDataBroadcast: true,
+      })
+      await expect(args.onSwitch).toHaveBeenNthCalledWith(2, {
+        playsSounds: false,
+      })
 
-    await expect(canvas.queryByText(NOT_SAVED)).toBeNull()
-    await expect(autoOpen).not.toBeChecked()
-    await expect(sounds).not.toBeChecked()
-  },
-}
+      await expect(
+        await canvas.findByText(NOT_SAVED, {}, { timeout: 3000 }),
+      ).toBeVisible()
+      await waitFor(() => expect(autoOpen).not.toBeChecked())
+      await expect(sounds).not.toBeChecked()
+    },
+  }
+
+export const 同じ切り替えの先の保存が遅れて失敗しても後の保存が通れば文言を出さない: Story =
+  {
+    args: {
+      onSwitch: answeringAfter(
+        [800, { state: 'notSaved' }],
+        [50, { state: 'ok' }],
+      ),
+    },
+    play: async ({ args, canvasElement }) => {
+      const canvas = within(canvasElement)
+      const autoOpen = canvas.getByRole('switch', { name: AUTO_OPEN_LABEL })
+
+      await userEvent.click(autoOpen)
+      await userEvent.click(autoOpen)
+
+      await waitFor(() => expect(args.onSwitch).toHaveBeenCalledTimes(2))
+      await expect(args.onSwitch).toHaveBeenNthCalledWith(1, {
+        autoOpensDataBroadcast: true,
+      })
+      await expect(args.onSwitch).toHaveBeenNthCalledWith(2, {
+        autoOpensDataBroadcast: false,
+      })
+      await new Promise((resolve) => setTimeout(resolve, 1200))
+
+      await expect(canvas.queryByText(NOT_SAVED)).toBeNull()
+      await expect(autoOpen).not.toBeChecked()
+    },
+  }
+
+export const 通信を切る保存が遅れて失敗し_識別子を変え直していなければ文言を出す: Story =
+  {
+    args: {
+      settings: stored({
+        allowsTheLine: true,
+        handsTheReceiverId: true,
+        allowsHybridcast: true,
+      }),
+      onSwitch: answeringAfter(
+        [800, { state: 'notSaved' }],
+        [50, { state: 'ok' }],
+      ),
+    },
+    play: async ({ args, canvasElement }) => {
+      const canvas = within(canvasElement)
+      const line = canvas.getByRole('switch', { name: LINE_LABEL })
+      const receiverId = canvas.getByRole('switch', {
+        name: RECEIVER_ID_LABEL,
+      })
+      const hybridcast = canvas.getByRole('switch', { name: HYBRIDCAST_LABEL })
+
+      await userEvent.click(line)
+      await userEvent.click(line)
+      await userEvent.click(hybridcast)
+
+      await waitFor(() => expect(args.onSwitch).toHaveBeenCalledTimes(3))
+      await expect(args.onSwitch).toHaveBeenNthCalledWith(1, {
+        allowsTheLine: false,
+        handsTheReceiverId: false,
+        allowsHybridcast: false,
+      })
+      await expect(args.onSwitch).toHaveBeenNthCalledWith(3, {
+        allowsHybridcast: true,
+      })
+
+      await expect(
+        await canvas.findByText(NOT_SAVED, {}, { timeout: 3000 }),
+      ).toBeVisible()
+      await waitFor(() => expect(receiverId).toBeChecked())
+      await expect(line).toBeChecked()
+      await expect(hybridcast).toBeChecked()
+    },
+  }
+
+export const 通信を切る保存が遅れて失敗しても_3つとも変え直していれば文言を出さない: Story =
+  {
+    args: {
+      settings: stored({
+        allowsTheLine: true,
+        handsTheReceiverId: true,
+        allowsHybridcast: true,
+      }),
+      onSwitch: answeringAfter(
+        [800, { state: 'notSaved' }],
+        [50, { state: 'ok' }],
+      ),
+    },
+    play: async ({ args, canvasElement }) => {
+      const canvas = within(canvasElement)
+      const line = canvas.getByRole('switch', { name: LINE_LABEL })
+      const receiverId = canvas.getByRole('switch', {
+        name: RECEIVER_ID_LABEL,
+      })
+      const hybridcast = canvas.getByRole('switch', { name: HYBRIDCAST_LABEL })
+
+      await userEvent.click(line)
+      await userEvent.click(line)
+      await userEvent.click(hybridcast)
+      await userEvent.click(receiverId)
+
+      await waitFor(() => expect(args.onSwitch).toHaveBeenCalledTimes(4))
+      await expect(args.onSwitch).toHaveBeenNthCalledWith(4, {
+        handsTheReceiverId: true,
+      })
+      await new Promise((resolve) => setTimeout(resolve, 1200))
+
+      await expect(canvas.queryByText(NOT_SAVED)).toBeNull()
+      await expect(line).toBeChecked()
+      await expect(receiverId).toBeChecked()
+      await expect(hybridcast).toBeChecked()
+    },
+  }
 
 export const 通信を素早く切って入れる: Story = {
   args: {
