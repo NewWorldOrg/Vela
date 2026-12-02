@@ -10,7 +10,11 @@ import type {
   WatchOffer,
   WatchWrite,
 } from '@/lib/notifications'
-import { NOTIFY_START, STOP_NOTIFYING } from '@/lib/notifications-wording'
+import {
+  LEAD_NAME,
+  NOTIFY_START,
+  STOP_NOTIFYING,
+} from '@/lib/notifications-wording'
 import { NotifyBell } from '@/components/notifications/notify-bell'
 import { NotifyLeadChip } from '@/components/notifications/notify-lead-chip'
 import { NotifyStartButton } from '@/components/notifications/notify-start-button'
@@ -247,7 +251,7 @@ export const 押すと分と送り先を選ぶ面が開く: Story = {
     )
 
     const form = await theAskForm()
-    const leads = within(form.getByRole('group', { name: '何分前' }))
+    const leads = within(form.getByRole('group', { name: LEAD_NAME }))
 
     await expect(leads.getByRole('button', { name: '3 分前' })).toHaveAttribute(
       'aria-pressed',
@@ -261,6 +265,8 @@ export const 押すと分と送り先を選ぶ面が開く: Story = {
         to.getByRole('button', { name: destination.name }),
       ).toHaveAttribute('aria-pressed', 'true')
     }
+
+    await expect(form.getByText(LEAD_NAME)).toBeVisible()
 
     const body = document.querySelector<HTMLElement>(
       '[role="dialog"] [data-slot="dialog-body"]',
@@ -300,7 +306,7 @@ export const 選んだ分と送り先で頼む: Story = {
     const form = await theAskForm()
 
     await userEvent.click(
-      within(form.getByRole('group', { name: '何分前' })).getByRole('button', {
+      within(form.getByRole('group', { name: LEAD_NAME })).getByRole('button', {
         name: '10 分前',
       }),
     )

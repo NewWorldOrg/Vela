@@ -28,6 +28,7 @@ import {
   type DestinationActions,
 } from '@/components/notifications/destination-list'
 import { LeadChoice } from '@/components/notifications/lead-choice'
+import { LEAD_NAME } from '@/lib/notifications-wording'
 import { AddRuleSetButton } from '@/components/notifications/add-rule-set-button'
 import {
   RuleSetList,
@@ -43,8 +44,6 @@ export interface NotificationActions
 
 export const NO_PUBLIC_ORIGIN =
   'リンクを載せるには公開のアドレスの設定が要ります'
-
-const LEAD_NAME = '通知時刻'
 
 const SIGNED_OUT = signedOut('変更')
 

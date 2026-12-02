@@ -3146,9 +3146,12 @@ export const 番組の詳細から視聴予約する: Story = {
     )
 
     await userEvent.click(
-      within(form.getByRole('group', { name: '何分前' })).getByRole('button', {
-        name: '5 分前',
-      }),
+      within(form.getByRole('group', { name: '通知時刻' })).getByRole(
+        'button',
+        {
+          name: '5 分前',
+        },
+      ),
     )
     await userEvent.click(form.getByRole('button', { name: '視聴予約する' }))
 
