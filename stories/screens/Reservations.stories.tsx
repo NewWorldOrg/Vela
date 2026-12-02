@@ -1537,7 +1537,7 @@ function startsOf(list: HTMLElement): string[] {
     .map((row) => /\d{2}:\d{2}/.exec(row.textContent ?? '')?.[0] ?? '')
 }
 
-export const 放送開始の通知は予約のあいだに開始の順で並ぶ: Story = {
+export const 視聴予約は録画予約のあいだに開始の順で並ぶ: Story = {
   args: { result: shown(RESERVATION_FIXTURES), notices: NOTICES },
   play: async ({ canvasElement }) => {
     await afterTheArrival(canvasElement)
@@ -1576,7 +1576,7 @@ export const 放送開始の通知は予約のあいだに開始の順で並ぶ:
   },
 }
 
-export const 放送開始の通知は行のばつで取り消す: Story = {
+export const 視聴予約は行のばつで取り消す: Story = {
   args: { result: shown(RESERVATION_FIXTURES), notices: NOTICES },
   play: async ({ canvasElement }) => {
     await afterTheArrival(canvasElement)
@@ -1585,21 +1585,21 @@ export const 放送開始の通知は行のばつで取り消す: Story = {
 
     await userEvent.click(
       within(watchRow(listOf(canvasElement), BAY_CUP)).getByRole('button', {
-        name: `${BAY_CUP.title} の通知を取り消す`,
+        name: `${BAY_CUP.title} の視聴予約を取り消す`,
       }),
     )
 
     await waitFor(() => expect(takenBack).toHaveBeenCalledWith(BAY_CUP.id))
     await expect(
-      await screen.findByText(`通知を取り消しました ${BAY_CUP.title}`),
+      await screen.findByText(`視聴予約を取り消しました ${BAY_CUP.title}`),
     ).toBeVisible()
   },
 }
 
 const NOTICE_ALREADY_SENT =
-  'この通知はもう済んでいるため、取り消せませんでした。'
+  'この視聴予約はもう済んでいるため、取り消せませんでした。'
 
-export const 放送開始の通知の取り消しを断られる: Story = {
+export const 視聴予約の取り消しを断られる: Story = {
   args: {
     result: shown(RESERVATION_FIXTURES),
     notices: {
@@ -1615,7 +1615,7 @@ export const 放送開始の通知の取り消しを断られる: Story = {
 
     const cancel = within(watchRow(listOf(canvasElement), BAY_CUP)).getByRole(
       'button',
-      { name: `${BAY_CUP.title} の通知を取り消す` },
+      { name: `${BAY_CUP.title} の視聴予約を取り消す` },
     )
 
     await userEvent.click(cancel)
@@ -1630,7 +1630,7 @@ export const 放送開始の通知の取り消しを断られる: Story = {
   },
 }
 
-export const 放送開始の通知は選ぶ対象にならない: Story = {
+export const 視聴予約は選ぶ対象にならない: Story = {
   args: { result: shown(RESERVATION_FIXTURES), notices: NOTICES },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -1653,7 +1653,7 @@ export const 放送開始の通知は選ぶ対象にならない: Story = {
   },
 }
 
-export const 予約が無くても放送開始の通知は並ぶ: Story = {
+export const 録画予約が無くても視聴予約は並ぶ: Story = {
   args: { result: shown([]), notices: NOTICES },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -1670,7 +1670,7 @@ export const 予約が無くても放送開始の通知は並ぶ: Story = {
   },
 }
 
-export const 番組変更だけに絞ると放送開始の通知は出ない: Story = {
+export const 番組変更だけに絞ると視聴予約は出ない: Story = {
   args: {
     result: shown(
       EPG_DRIFT_FIXTURES.filter((one) => one.epg?.diverged),
@@ -1691,7 +1691,7 @@ export const 番組変更だけに絞ると放送開始の通知は出ない: St
   },
 }
 
-export const 電話の幅でも放送開始の通知は予約のあいだに並ぶ: Story = {
+export const 電話の幅でも視聴予約は録画予約のあいだに並ぶ: Story = {
   args: { result: shown(RESERVATION_FIXTURES), notices: NOTICES },
   parameters: { screen: PHONE, coarse: true },
   play: async ({ canvasElement }) => {
@@ -1709,7 +1709,7 @@ export const 電話の幅でも放送開始の通知は予約のあいだに並�
     )
 
     const takeBack = within(row).getByRole('button', {
-      name: `${HARBOUR_AT_NIGHT.title} の通知を取り消す`,
+      name: `${HARBOUR_AT_NIGHT.title} の視聴予約を取り消す`,
     })
 
     await expect(takeBack.getBoundingClientRect().width).toBeGreaterThanOrEqual(
@@ -1724,7 +1724,7 @@ export const 電話の幅でも放送開始の通知は予約のあいだに並�
   },
 }
 
-export const 横向きの電話でも放送開始の通知は一覧に並ぶ: Story = {
+export const 横向きの電話でも視聴予約は一覧に並ぶ: Story = {
   args: { result: shown(RESERVATION_FIXTURES), notices: NOTICES },
   parameters: { screen: { width: 844, height: 390 }, coarse: true },
   play: async ({ canvasElement }) => {

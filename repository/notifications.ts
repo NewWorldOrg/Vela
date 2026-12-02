@@ -91,7 +91,7 @@ export const WHEN_REMOVING_A_RULE_SET: NotificationAsking = {
 
 export const WHEN_SETTLING_THE_LEAD: NotificationAsking = {
   did: '変更',
-  fell: '単発の通知の既定を変更できませんでした',
+  fell: '通知時刻を変更できませんでした',
 }
 
 const UNREADABLE = '通知の設定を読めませんでした'
@@ -101,28 +101,28 @@ const BROWSER_REFUSED: Partial<Record<number, string>> = {
   409: NO_PUBLIC_ORIGIN_HERE,
 }
 
-const NOT_WATCHED = '通知を設定できませんでした'
+const NOT_WATCHED = '視聴予約できませんでした'
 
 const NOT_IN_THE_GUIDE =
-  'この番組は番組表にもうないため、通知を設定できませんでした。番組表を読み直してください。'
+  'この番組は番組表にもうないため、視聴予約できませんでした。番組表を読み直してください。'
 
 const WATCH_REFUSED: Partial<Record<number, string>> = {
-  400: '選んだ送り先が使えなくなったため、通知を設定できませんでした。画面を読み直してください。',
+  400: '選んだ送り先が使えなくなったため、視聴予約できませんでした。画面を読み直してください。',
   404: NOT_IN_THE_GUIDE,
 }
 
 const ALREADY_STARTED =
-  'この番組はもう始まっているため、通知を設定できませんでした。'
+  'この番組はもう始まっているため、視聴予約できませんでした。'
 
 const ALREADY_WATCHED =
-  'この番組の通知はすでに設定してあるか、もう送ったため、設定できませんでした。'
+  'この番組はすでに視聴予約してあるか、もう通知を送ったため、視聴予約できませんでした。'
 
 const UNWATCH_REFUSED: Partial<Record<number, string>> = {
-  404: 'この通知は残っていないため、取り消せませんでした。',
-  409: 'この通知はもう済んでいるため、取り消せませんでした。',
+  404: 'この視聴予約は残っていないため、取り消せませんでした。',
+  409: 'この視聴予約はもう済んでいるため、取り消せませんでした。',
 }
 
-const NOT_UNWATCHED = '通知を取り消せませんでした'
+const NOT_UNWATCHED = '視聴予約を取り消せませんでした'
 
 const REFUSAL_SAYINGS: [RegExp, string][] = [
   [/not one a notice can be sent to/i, 'この URL は受け付けられません。'],

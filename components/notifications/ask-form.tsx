@@ -94,7 +94,7 @@ export function AskForm({
           キャンセル
         </Button>
         <Button disabled={pending || sendTo.length === 0} onClick={ask}>
-          通知する
+          視聴予約する
         </Button>
       </NoticeDialogFooter>
     </>

@@ -89,7 +89,7 @@ function WatchRow({
         </div>
         <button
           type="button"
-          aria-label={`${watch.title} の通知を取り消す`}
+          aria-label={`${watch.title} の視聴予約を取り消す`}
           disabled={pending}
           onClick={() =>
             start(async () => {

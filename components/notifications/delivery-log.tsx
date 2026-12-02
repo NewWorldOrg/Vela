@@ -91,7 +91,7 @@ export function DeliveryLog({
       ref={frame}
       data-slot="delivery-frame"
       role="region"
-      aria-label="直近の配送"
+      aria-label="通知の履歴"
       tabIndex={0}
       className={cn(
         UNDER_THE_SETTINGS_HEADING,
@@ -110,7 +110,7 @@ export function DeliveryLog({
         <span className="[grid-area:to]">送り先</span>
         <span className="[grid-area:st]">状態</span>
       </div>
-      <ul aria-label="直近の配送" aria-busy={reading.state === 'reading'}>
+      <ul aria-label="通知の履歴" aria-busy={reading.state === 'reading'}>
         {deliveries.map((delivery) => (
           <DeliveryRow
             key={delivery.id}

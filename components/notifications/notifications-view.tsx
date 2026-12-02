@@ -44,7 +44,7 @@ export interface NotificationActions
 export const NO_PUBLIC_ORIGIN =
   'リンクを載せるには公開のアドレスの設定が要ります'
 
-const LEAD_NAME = '単発の通知の既定'
+const LEAD_NAME = '通知時刻'
 
 const SIGNED_OUT = signedOut('変更')
 
@@ -170,7 +170,7 @@ export function NotificationsView({
       </section>
 
       <section>
-        <GroupTitle>単発の通知</GroupTitle>
+        <GroupTitle>視聴予約</GroupTitle>
         <SettingsGroup>
           <div className="flex min-h-14 items-center gap-4 px-4 py-2 upright:flex-col upright:items-stretch upright:gap-2.5 upright:px-3.5 upright:pt-3 upright:pb-3.5">
             <span className="min-w-0 flex-1 text-[calc(14.5rem/16)] leading-5 font-medium text-ink">
@@ -201,7 +201,7 @@ export function NotificationsView({
             )
           }
         >
-          直近の配送
+          通知の履歴
         </GroupTitle>
         {log.deliveries.length > 0 || log.more ? (
           <DeliveryLog
@@ -214,7 +214,7 @@ export function NotificationsView({
             onReadMore={log.readMore}
           />
         ) : (
-          <Nothing>配送の記録はありません</Nothing>
+          <Nothing>通知の履歴はありません</Nothing>
         )}
       </section>
     </>

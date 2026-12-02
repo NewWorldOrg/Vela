@@ -664,7 +664,7 @@ const ahead: ProgramDetail = {
   nowMin: standard.program.startMin - 1,
 }
 
-export const 放送前は録画予約の隣で放送開始の通知を頼む: Story = {
+export const 放送前は録画予約の隣で視聴予約する: Story = {
   args: { detail: ahead, noticing: NOTICING },
   beforeEach: () => {
     watchIt.mockClear()
@@ -682,7 +682,7 @@ export const 放送前は録画予約の隣で放送開始の通知を頼む: St
       await screen.findByRole('dialog', { name: NOTIFY_START }),
     )
 
-    await userEvent.click(form.getByRole('button', { name: '通知する' }))
+    await userEvent.click(form.getByRole('button', { name: '視聴予約する' }))
     await waitFor(() =>
       expect(watchIt).toHaveBeenCalledWith(standard.program.id, {
         leadMinutes: 3,
@@ -695,7 +695,7 @@ export const 放送前は録画予約の隣で放送開始の通知を頼む: St
   },
 }
 
-export const 放送開始を通知する番組は取り消すボタンになる: Story = {
+export const 視聴予約した番組は取り消すボタンになる: Story = {
   args: {
     detail: {
       ...ahead,
@@ -721,9 +721,9 @@ export const 放送開始を通知する番組は取り消すボタンになる:
   },
 }
 
-const NOTICE_GONE = 'この通知は残っていないため、取り消せませんでした。'
+const NOTICE_GONE = 'この視聴予約は残っていないため、取り消せませんでした。'
 
-export const 通知の取り消しを断られるとボタンは取り消すのまま残る: Story = {
+export const 視聴予約の取り消しを断られるとボタンは取り消すのまま残る: Story = {
   args: {
     detail: {
       ...ahead,
@@ -757,7 +757,7 @@ export const 通知の取り消しを断られるとボタンは取り消すの�
   },
 }
 
-export const 放送中の番組には放送開始の通知を置かない: Story = {
+export const 放送中の番組には視聴予約を置かない: Story = {
   args: { detail: { ...standard, nowMin: NOW_MIN }, noticing: NOTICING },
   play: async ({ canvasElement }) => {
     await expect(
@@ -766,7 +766,7 @@ export const 放送中の番組には放送開始の通知を置かない: Story
   },
 }
 
-export const 電話でも録画予約の隣で放送開始の通知を頼む: Story = {
+export const 電話でも録画予約の隣で視聴予約する: Story = {
   args: { detail: ahead, noticing: NOTICING },
   parameters: { screen: PHONE },
   play: async ({ canvasElement }) => {

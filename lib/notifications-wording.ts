@@ -3,11 +3,11 @@
 import { signedOut } from '@/lib/signed-out'
 import { type NotificationWrite, type WatchWrite } from '@/lib/notifications'
 
-export const NOTIFY_START = '放送開始を通知'
+export const NOTIFY_START = '視聴予約'
 
-export const STOP_NOTIFYING = '通知を取り消す'
+export const STOP_NOTIFYING = '視聴予約を取り消す'
 
-const SIGNED_OUT = signedOut('通知の設定')
+const SIGNED_OUT = signedOut('操作')
 
 export function refusalOf(
   result: Exclude<NotificationWrite | WatchWrite, { state: 'ok' }>,

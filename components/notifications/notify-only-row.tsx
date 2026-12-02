@@ -23,7 +23,7 @@ import {
 import { RowTimes } from '@/components/reservations/row-times'
 import { NotifyBell } from '@/components/notifications/notify-bell'
 
-export const NOTIFY_ONLY = '通知'
+export const NOTIFY_ONLY = '視聴予約'
 
 const SIGNED_OUT = signedOut('操作')
 
@@ -32,7 +32,7 @@ export function takenBackWords(
   title: string,
 ): string {
   if (result.state === 'ok') {
-    return `通知を取り消しました　${title}`
+    return `視聴予約を取り消しました　${title}`
   }
 
   return result.state === 'unauthenticated' ? SIGNED_OUT : result.message
@@ -78,7 +78,7 @@ export function NotifyOnlyRow({
           <Badge variant="info">{NOTIFY_ONLY}</Badge>
           <IconButton
             variant="quiet"
-            aria-label={`${watch.title} の通知を取り消す`}
+            aria-label={`${watch.title} の視聴予約を取り消す`}
             disabled={pending}
             onClick={() =>
               startTransition(async () => {

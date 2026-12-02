@@ -973,7 +973,7 @@ test('a single notice for a programme the guide no longer has is refused before 
     {
       state: 'rejected',
       message:
-        'この番組は番組表にもうないため、通知を設定できませんでした。番組表を読み直してください。',
+        'この番組は番組表にもうないため、視聴予約できませんでした。番組表を読み直してください。',
     },
   )
   assert.ok(!sent.some(({ method }) => method === 'POST'))
@@ -989,32 +989,32 @@ test('what refuses a single notice is said by its status and the time, never in 
   assert.deepEqual(await asked(BEFORE_IT_STARTS), {
     state: 'rejected',
     message:
-      'この番組は番組表にもうないため、通知を設定できませんでした。番組表を読み直してください。',
+      'この番組は番組表にもうないため、視聴予約できませんでした。番組表を読み直してください。',
   })
 
   store.writeStatus = 400
   assert.deepEqual(await asked(BEFORE_IT_STARTS), {
     state: 'rejected',
     message:
-      '選んだ送り先が使えなくなったため、通知を設定できませんでした。画面を読み直してください。',
+      '選んだ送り先が使えなくなったため、視聴予約できませんでした。画面を読み直してください。',
   })
 
   store.writeStatus = 409
   assert.deepEqual(await asked(AFTER_IT_STARTED), {
     state: 'rejected',
-    message: 'この番組はもう始まっているため、通知を設定できませんでした。',
+    message: 'この番組はもう始まっているため、視聴予約できませんでした。',
   })
   assert.deepEqual(await asked(BEFORE_IT_STARTS), {
     state: 'rejected',
     message:
-      'この番組の通知はすでに設定してあるか、もう送ったため、設定できませんでした。',
+      'この番組はすでに視聴予約してあるか、もう通知を送ったため、視聴予約できませんでした。',
   })
 
   store.writeStatus = 500
   assert.deepEqual(await asked(BEFORE_IT_STARTS), {
     state: 'rejected',
     message:
-      '通知を設定できませんでした。時間をおいてからもう一度お試しください。',
+      '視聴予約できませんでした。時間をおいてからもう一度お試しください。',
   })
 
   store.writeStatus = 401
@@ -1034,7 +1034,7 @@ test('a single notice Carina took without saying which is not counted as set', a
     {
       state: 'rejected',
       message:
-        '通知を設定できませんでした。時間をおいてからもう一度お試しください。',
+        '視聴予約できませんでした。時間をおいてからもう一度お試しください。',
     },
   )
 })
@@ -1053,20 +1053,20 @@ test('what refuses taking a single notice back is said by its status', async () 
   store.writeStatus = 404
   assert.deepEqual(await cancelWatch(WATCH_ONE), {
     state: 'rejected',
-    message: 'この通知は残っていないため、取り消せませんでした。',
+    message: 'この視聴予約は残っていないため、取り消せませんでした。',
   })
 
   store.writeStatus = 409
   assert.deepEqual(await cancelWatch(WATCH_ONE), {
     state: 'rejected',
-    message: 'この通知はもう済んでいるため、取り消せませんでした。',
+    message: 'この視聴予約はもう済んでいるため、取り消せませんでした。',
   })
 
   store.writeStatus = 503
   assert.deepEqual(await cancelWatch(WATCH_ONE), {
     state: 'rejected',
     message:
-      '通知を取り消せませんでした。時間をおいてからもう一度お試しください。',
+      '視聴予約を取り消せませんでした。時間をおいてからもう一度お試しください。',
   })
 
   store.writeStatus = 401
@@ -1127,15 +1127,15 @@ test('a write that never reached Carina is refused in the words of what was aske
   )
   assert.deepEqual(
     await settleLead(0),
-    refused('単発の通知の既定を変更できませんでした'),
+    refused('通知時刻を変更できませんでした'),
   )
   assert.deepEqual(
     await askForWatch(DOCUMENTARY, { leadMinutes: 3, destinations: [HOME] }),
-    refused('通知を設定できませんでした'),
+    refused('視聴予約できませんでした'),
   )
   assert.deepEqual(
     await cancelWatch(WATCH_ONE),
-    refused('通知を取り消せませんでした'),
+    refused('視聴予約を取り消せませんでした'),
   )
 })
 
@@ -1151,7 +1151,7 @@ test('a single notice whose asking never arrived is refused the same way, the pr
     {
       state: 'rejected',
       message:
-        '通知を設定できませんでした。時間をおいてからもう一度お試しください。',
+        '視聴予約できませんでした。時間をおいてからもう一度お試しください。',
       unreached: true,
     },
   )

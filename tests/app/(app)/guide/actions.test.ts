@@ -140,13 +140,13 @@ test('a single notice whose asking or taking back never reached the API leaves t
   assert.deepEqual(await watchProgramme(DOCUMENTARY, DRAFT), {
     state: 'rejected',
     message:
-      '通知を設定できませんでした。時間をおいてからもう一度お試しください。',
+      '視聴予約できませんでした。時間をおいてからもう一度お試しください。',
     unreached: true,
   })
   assert.deepEqual(await unwatchProgramme(WATCH), {
     state: 'rejected',
     message:
-      '通知を取り消せませんでした。時間をおいてからもう一度お試しください。',
+      '視聴予約を取り消せませんでした。時間をおいてからもう一度お試しください。',
     unreached: true,
   })
   assert.deepEqual(revalidated, [])

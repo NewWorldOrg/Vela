@@ -3078,7 +3078,7 @@ async function theBellSitsInTheCorner(cell: HTMLElement): Promise<void> {
   const drawn = bell.getBoundingClientRect()
   const room = cell.getBoundingClientRect()
 
-  await expect(bell).toHaveTextContent('放送開始を通知')
+  await expect(bell).toHaveTextContent('視聴予約')
   await expect(drawn.width).toBeGreaterThan(0)
   await expect(drawn.top).toBeGreaterThanOrEqual(room.top)
   await expect(drawn.bottom).toBeLessThanOrEqual(room.bottom + 0.5)
@@ -3087,7 +3087,7 @@ async function theBellSitsInTheCorner(cell: HTMLElement): Promise<void> {
   await expect(cell.querySelector('[data-booking-mark]')).toBeNull()
 }
 
-export const 放送開始を通知する番組は札の角にベルが付く: Story = {
+export const 視聴予約した番組は札の角にベルが付く: Story = {
   args: { guide: WITH_A_NOTICE, noticing: NOTICING },
   parameters: { screen: A_LAPTOP },
   beforeEach: () => {
@@ -3119,7 +3119,7 @@ export const 放送開始を通知する番組は札の角にベルが付く: St
   },
 }
 
-export const 番組の詳細から放送開始の通知を頼む: Story = {
+export const 番組の詳細から視聴予約する: Story = {
   args: { guide: base, noticing: NOTICING },
   parameters: { screen: A_LAPTOP },
   beforeEach: () => {
@@ -3150,7 +3150,7 @@ export const 番組の詳細から放送開始の通知を頼む: Story = {
         name: '5 分前',
       }),
     )
-    await userEvent.click(form.getByRole('button', { name: '通知する' }))
+    await userEvent.click(form.getByRole('button', { name: '視聴予約する' }))
 
     await waitFor(() =>
       expect(watchIt).toHaveBeenCalledWith(TOLD_WHEN_IT_STARTS.id, {
@@ -3164,7 +3164,7 @@ export const 番組の詳細から放送開始の通知を頼む: Story = {
   },
 }
 
-export const 始まった番組には放送開始の通知を置かない: Story = {
+export const 始まった番組には視聴予約を置かない: Story = {
   args: { guide: base, noticing: NOTICING },
   parameters: { screen: A_LAPTOP },
   play: async ({ canvasElement }) => {
@@ -3196,7 +3196,7 @@ export const 始まった番組には放送開始の通知を置かない: Story
   },
 }
 
-export const 電話では放送開始を通知する番組の行にベルが付く: Story = {
+export const 電話では視聴予約した番組の行にベルが付く: Story = {
   args: { guide: WITH_A_NOTICE, noticing: NOTICING },
   parameters: { screen: PHONE },
   play: async ({ canvasElement }) => {
@@ -3211,7 +3211,7 @@ export const 電話では放送開始を通知する番組の行にベルが付�
 
     const bell = row.querySelector<HTMLElement>('[data-slot="notify-bell"]')!
 
-    await expect(bell).toHaveTextContent('放送開始を通知')
+    await expect(bell).toHaveTextContent('視聴予約')
     await expect(bell.getBoundingClientRect().width).toBeGreaterThan(0)
 
     row.scrollIntoView({ block: 'center' })
@@ -3224,7 +3224,7 @@ export const 電話では放送開始を通知する番組の行にベルが付�
   },
 }
 
-export const 電話の詳細から放送開始の通知を頼む: Story = {
+export const 電話の詳細から視聴予約する: Story = {
   args: { guide: base, noticing: NOTICING },
   parameters: { screen: PHONE },
   beforeEach: () => {
@@ -3246,7 +3246,7 @@ export const 電話の詳細から放送開始の通知を頼む: Story = {
       await screen.findByRole('dialog', { name: NOTIFY_START }),
     )
 
-    await userEvent.click(form.getByRole('button', { name: '通知する' }))
+    await userEvent.click(form.getByRole('button', { name: '視聴予約する' }))
     await waitFor(() =>
       expect(watchIt).toHaveBeenCalledWith(TOLD_WHEN_IT_STARTS.id, {
         leadMinutes: 3,

@@ -245,13 +245,13 @@ export const 通常: Story = {
       ),
     ).toBeVisible()
     await expect(
-      within(canvas.getByRole('group', { name: '単発の通知の既定' })).getByRole(
+      within(canvas.getByRole('group', { name: '通知時刻' })).getByRole(
         'button',
         { name: '3 分前' },
       ),
     ).toHaveAttribute('aria-pressed', 'true')
     await expect(
-      within(canvas.getByRole('list', { name: '直近の配送' })).getAllByRole(
+      within(canvas.getByRole('list', { name: '通知の履歴' })).getAllByRole(
         'listitem',
       ),
     ).toHaveLength(8)
@@ -277,7 +277,7 @@ export const 何もない: Story = {
 
     await expect(canvas.getByText('送り先がありません')).toBeVisible()
     await expect(canvas.getByText('ルールセットがありません')).toBeVisible()
-    await expect(canvas.getByText('配送の記録はありません')).toBeVisible()
+    await expect(canvas.getByText('通知の履歴はありません')).toBeVisible()
 
     const ruleSets = canvas.getByRole('heading', { name: 'ルールセット' })
       .parentElement as HTMLElement
@@ -453,7 +453,7 @@ const NOT_REACHED_REMOVING =
   '送り先を削除できませんでした。時間をおいてからもう一度お試しください。'
 
 const LEAD_NOT_SETTLED =
-  '単発の通知の既定を変更できませんでした。時間をおいてからもう一度お試しください。'
+  '通知時刻を変更できませんでした。時間をおいてからもう一度お試しください。'
 
 const TESTED_TOO_SOON =
   '続けてテスト送信はできません。1 分ほどおいてからお試しください。'
@@ -500,13 +500,15 @@ export const 送り先の切り替えを断られる: Story = {
   },
 }
 
-export const 単発の通知の既定を断られる: Story = {
+export const 通知時刻を断られる: Story = {
   args: {
     actions: { ...ACTIONS, onSettleLead: turnedAway(LEAD_NOT_SETTLED) },
   },
   play: async ({ canvasElement }) => {
     const lead = within(
-      within(canvasElement).getByRole('group', { name: '単発の通知の既定' }),
+      within(canvasElement).getByRole('group', {
+        name: '通知時刻',
+      }),
     )
 
     await userEvent.click(lead.getByRole('button', { name: '5 分前' }))
@@ -547,10 +549,12 @@ export const テスト送信を断られる: Story = {
   },
 }
 
-export const 単発の通知の既定を変える: Story = {
+export const 通知時刻を変える: Story = {
   play: async ({ canvasElement }) => {
     const lead = within(
-      within(canvasElement).getByRole('group', { name: '単発の通知の既定' }),
+      within(canvasElement).getByRole('group', {
+        name: '通知時刻',
+      }),
     )
 
     settleLead.mockClear()
@@ -565,7 +569,7 @@ export const 単発の通知の既定を変える: Story = {
   },
 }
 
-export const 配送を送り先で絞る: Story = {
+export const 通知の履歴を送り先で絞る: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
@@ -576,7 +580,7 @@ export const 配送を送り先で絞る: Story = {
 
     await waitFor(() =>
       expect(
-        within(canvas.getByRole('list', { name: '直近の配送' })).getAllByRole(
+        within(canvas.getByRole('list', { name: '通知の履歴' })).getAllByRole(
           'listitem',
         ),
       ).toHaveLength(3),
@@ -1544,7 +1548,7 @@ export const 電話_まだ送っていない送り先: Story = {
 }
 
 function theLog(canvasElement: HTMLElement) {
-  const list = within(canvasElement).getByRole('list', { name: '直近の配送' })
+  const list = within(canvasElement).getByRole('list', { name: '通知の履歴' })
   const frame = list.closest<HTMLElement>('[data-slot="delivery-frame"]')!
 
   return {
@@ -1573,7 +1577,7 @@ async function narrowTo(canvasElement: HTMLElement, name: string) {
   await within(canvasElement).findByRole('combobox', { name: '送り先' })
 }
 
-export const 長い配送の記録: Story = {
+export const 長い通知の履歴: Story = {
   args: {
     screen: SLACK_LOG,
     actions: { ...ACTIONS, onReadDeliveries: readSlack },
@@ -1613,7 +1617,7 @@ export const 長い配送の記録: Story = {
   },
 }
 
-export const 配送の記録の続きを読む: Story = {
+export const 通知の履歴の続きを読む: Story = {
   args: {
     screen: SLACK_LOG,
     actions: { ...ACTIONS, onReadDeliveries: readSlack },
@@ -1670,7 +1674,7 @@ export const すべての送り先の続きを読む: Story = {
   },
 }
 
-export const 配送の記録を読んでいる: Story = {
+export const 通知の履歴を読んでいる: Story = {
   args: {
     screen: SLACK_LOG,
     actions: { ...ACTIONS, onReadDeliveries: readNothingYet },
@@ -1690,7 +1694,7 @@ export const 配送の記録を読んでいる: Story = {
   },
 }
 
-export const 配送の記録の終わり: Story = {
+export const 通知の履歴の終わり: Story = {
   args: {
     screen: screenOfHistories(SHORTER_HISTORY),
     actions: { ...ACTIONS, onReadDeliveries: readShorter },
@@ -1716,7 +1720,7 @@ export const 配送の記録の終わり: Story = {
   },
 }
 
-export const 配送の記録の続きを読めない: Story = {
+export const 通知の履歴の続きを読めない: Story = {
   args: {
     screen: SLACK_LOG,
     actions: { ...ACTIONS, onReadDeliveries: readFailingOnce },
@@ -1746,7 +1750,7 @@ export const 配送の記録の続きを読めない: Story = {
   },
 }
 
-export const 配送の記録を絞ると最新から: Story = {
+export const 通知の履歴を絞ると最新から: Story = {
   args: {
     screen: BOTH_LOGS,
     actions: { ...ACTIONS, onReadDeliveries: readSlackAndDiscord },
@@ -1792,7 +1796,7 @@ export const 配送の記録を絞ると最新から: Story = {
   },
 }
 
-export const 電話_長い配送の記録: Story = {
+export const 電話_長い通知の履歴: Story = {
   args: {
     screen: SLACK_LOG,
     actions: { ...ACTIONS, onReadDeliveries: readSlack },
