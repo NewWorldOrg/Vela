@@ -481,7 +481,7 @@ export function lastResultSaid(
   if (lastFailure === undefined) {
     return {
       verdict: 'ok',
-      words: `届いた ${formatRecentMoment(lastResultAt, now)}`,
+      words: `送信済み ${formatRecentMoment(lastResultAt, now)}`,
     }
   }
 
@@ -496,7 +496,7 @@ export function lastResultSaid(
 
 const DELIVERY_SAID: Record<DeliveryState, Said> = {
   queued: { verdict: 'calm', words: '送信待ち' },
-  sent: { verdict: 'ok', words: '届いた' },
+  sent: { verdict: 'ok', words: '送信済み' },
   failed: { verdict: 'warn', words: '送り直し中' },
   givenUp: { verdict: 'err', words: '届かなかった' },
 }
@@ -513,7 +513,7 @@ export function deliverySaid(delivery: NotificationDelivery): Said {
 
 export function testSaid(sending: Extract<TestSending, { state: 'ok' }>): Said {
   return sending.delivered
-    ? { verdict: 'ok', words: '届いた' }
+    ? { verdict: 'ok', words: '送信済み' }
     : {
         verdict: 'err',
         words: '届かなかった',
@@ -558,7 +558,7 @@ export function ruleSetsGoingWith<
 export function goingToo(names: readonly string[]): string | undefined {
   return names.length === 0
     ? undefined
-    : `ルールセット${names.map((name) => `「${name}」`).join('')}も削除します。`
+    : `通知ルール${names.map((name) => `「${name}」`).join('')}も削除します。`
 }
 
 export const DELIVERIES_SHOWN = 50

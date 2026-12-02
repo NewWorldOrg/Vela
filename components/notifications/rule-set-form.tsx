@@ -60,7 +60,7 @@ export function RuleSetForm({
   const [pending, startTransition] = useTransition()
   const tellOfTheGone = useTellingOfTheGone()
   const ready = nameFits(name) && sendTo.length > 0 && !pending
-  const title = ruleSet ? 'ルールセットを変更' : 'ルールセットを追加'
+  const title = ruleSet ? '通知ルールを変更' : '通知ルールを追加'
 
   const save = () => {
     setRefusal(undefined)
@@ -90,7 +90,7 @@ export function RuleSetForm({
     <>
       <NoticeDialogHeader
         title={title}
-        description="ルールセットの名前と出来事と送り先を決めます。"
+        description="通知ルールの名前とイベントと送り先を決めます。"
       />
       <div
         data-slot="dialog-body"
@@ -115,7 +115,7 @@ export function RuleSetForm({
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <NoticeGroupLabel id={`${id}-events`}>出来事</NoticeGroupLabel>
+          <NoticeGroupLabel id={`${id}-events`}>イベント</NoticeGroupLabel>
           <div
             role="group"
             aria-labelledby={`${id}-events`}
@@ -168,7 +168,7 @@ export function RuleSetForm({
       <NoticeDialogFooter>
         {ruleSet && onRemove && (
           <RemoveButton
-            what="ルールセット"
+            what="通知ルール"
             name={ruleSet.name}
             onRemove={onRemove}
             onRemoved={onClose}

@@ -171,7 +171,7 @@ test('the last result of a destination is good, worth another try or over', () =
 
   assert.deepEqual(lastResultSaid({ readable: true, lastResultAt }, now), {
     verdict: 'ok',
-    words: '届いた 21:03',
+    words: '送信済み 21:03',
   })
 
   for (const lastFailure of [
@@ -229,7 +229,7 @@ test('a delivery wears its reason only while it has not arrived', () => {
     state: 'sent',
   }
 
-  assert.deepEqual(deliverySaid(delivery), { verdict: 'ok', words: '届いた' })
+  assert.deepEqual(deliverySaid(delivery), { verdict: 'ok', words: '送信済み' })
   assert.equal(
     withWhy(
       deliverySaid({ ...delivery, state: 'failed', failure: 'timedOut' }),
@@ -256,7 +256,7 @@ test('a delivery wears its reason only while it has not arrived', () => {
 })
 
 test('a test send says whether it arrived, and why not when it did not', () => {
-  assert.equal(withWhy(testSaid({ state: 'ok', delivered: true })), '届いた')
+  assert.equal(withWhy(testSaid({ state: 'ok', delivered: true })), '送信済み')
   assert.equal(
     withWhy(testSaid({ state: 'ok', delivered: false, failure: 'timedOut' })),
     '届かなかった · 時間切れ',
@@ -282,7 +282,7 @@ test('the rule sets that send to one destination alone go with it', () => {
   assert.deepEqual(ruleSetsGoingWith('c', ruleSets), [])
   assert.equal(
     goingToo(['録画の記録', '留守の週']),
-    'ルールセット「録画の記録」「留守の週」も削除します。',
+    '通知ルール「録画の記録」「留守の週」も削除します。',
   )
   assert.equal(goingToo([]), undefined)
 })

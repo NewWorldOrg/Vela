@@ -71,7 +71,7 @@ const DESTINATION_GAMES = {
 
 const RULE = {
   id: FAILURES,
-  name: '見本のルールセット',
+  name: '見本の通知ルール',
   enabled: true,
   events: ['recordingFailed', 'encodeFailed'],
   destinations: [HOME],
@@ -375,7 +375,7 @@ test('the screen is read from the destinations, the rule sets and the settings',
   assert.deepEqual(screen.ruleSets, [
     {
       id: FAILURES,
-      name: '見本のルールセット',
+      name: '見本の通知ルール',
       enabled: true,
       events: ['recordingFailed', 'encodeFailed'],
       destinations: [HOME],
@@ -680,7 +680,7 @@ test('a rule set is made of its name, its switch, its events and its destination
   store.writeStatus = 201
 
   const result = await defineRuleSet({
-    name: '見本のルールセット 2',
+    name: '見本の通知ルール 2',
     enabled: true,
     events: ['recordingCompleted'],
     destinations: [HOME, GAMES],
@@ -693,7 +693,7 @@ test('a rule set is made of its name, its switch, its events and its destination
       path: '/api/notifications/rules',
       at: undefined,
       body: {
-        name: '見本のルールセット 2',
+        name: '見本の通知ルール 2',
         enabled: true,
         events: ['recordingCompleted'],
         destinations: [HOME, GAMES],
@@ -704,7 +704,7 @@ test('a rule set is made of its name, its switch, its events and its destination
 
 test('a rule set is changed, switched and removed by its id', async () => {
   await reviseRuleSet(FAILURES, {
-    name: '見本のルールセット',
+    name: '見本の通知ルール',
     enabled: true,
     events: [],
     destinations: [GAMES],
@@ -718,7 +718,7 @@ test('a rule set is changed, switched and removed by its id', async () => {
       path: '/api/notifications/rules/{id}',
       at: { id: FAILURES },
       body: {
-        name: '見本のルールセット',
+        name: '見本の通知ルール',
         enabled: true,
         events: [],
         destinations: [GAMES],
@@ -805,12 +805,12 @@ test('a change or a removal of what is no longer there says so, and that it is g
     }),
     {
       ...gone,
-      message: 'このルールセットは残っていないため、変更できませんでした。',
+      message: 'この通知ルールは残っていないため、変更できませんでした。',
     },
   )
   assert.deepEqual(await removeRuleSet(FAILURES), {
     ...gone,
-    message: 'このルールセットは残っていないため、削除できませんでした。',
+    message: 'この通知ルールは残っていないため、削除できませんでした。',
   })
 })
 
@@ -828,7 +828,7 @@ test('the twenty-first rule set is refused with the number that are held', async
     }),
     {
       state: 'rejected',
-      message: 'ルールセットは 20 本までのため、追加できませんでした。',
+      message: '通知ルールは 20 本までのため、追加できませんでした。',
     },
   )
 })
@@ -853,7 +853,7 @@ test('what Carina says about a refusal is put in the words of the screen', () =>
       WHEN_CHANGING_A_RULE_SET,
       'No set of rules is held under that id.',
     ),
-    'このルールセットは残っていないため、変更できませんでした。',
+    'この通知ルールは残っていないため、変更できませんでした。',
   )
   assert.equal(
     whyItRefused(
@@ -1083,7 +1083,7 @@ test('a write that never reached Carina is refused in the words of what was aske
     unreached: true,
   })
   const rule = {
-    name: '見本のルールセット',
+    name: '見本の通知ルール',
     enabled: true,
     events: ['recordingFailed' as const],
     destinations: [HOME],
@@ -1111,19 +1111,19 @@ test('a write that never reached Carina is refused in the words of what was aske
   )
   assert.deepEqual(
     await defineRuleSet(rule),
-    refused('ルールセットを追加できませんでした'),
+    refused('通知ルールを追加できませんでした'),
   )
   assert.deepEqual(
     await reviseRuleSet(FAILURES, rule),
-    refused('ルールセットを変更できませんでした'),
+    refused('通知ルールを変更できませんでした'),
   )
   assert.deepEqual(
     await switchRuleSet(FAILURES, false),
-    refused('ルールセットを変更できませんでした'),
+    refused('通知ルールを変更できませんでした'),
   )
   assert.deepEqual(
     await removeRuleSet(FAILURES),
-    refused('ルールセットを削除できませんでした'),
+    refused('通知ルールを削除できませんでした'),
   )
   assert.deepEqual(
     await settleLead(0),

@@ -241,7 +241,7 @@ export const TWENTY_RULE_SETS: NotificationRuleSet[] = Array.from(
   (_, nth) => ({
     ...ONLY_WHEN_TROUBLED,
     id: `rule-${nth + 1}`,
-    name: `ルールセット ${nth + 1}`,
+    name: `通知ルール ${nth + 1}`,
   }),
 )
 

@@ -42,7 +42,7 @@ export function RuleSetList({
     <>
       {ruleSets.length > 0 && (
         <ul
-          aria-label="ルールセット"
+          aria-label="通知ルール"
           className="overflow-hidden rounded-lg bg-surface [&_[data-slot=switch][data-state=unchecked]]:bg-[color-mix(in_srgb,var(--ink)_17%,var(--surface))]"
         >
           {ruleSets.map((ruleSet) => (
