@@ -100,7 +100,7 @@ const {
 } = await import('@/app/(app)/settings/notifications/actions')
 
 const RULES = {
-  name: '見本のルールセット',
+  name: '見本の通知ルール',
   enabled: true,
   events: [],
   destinations: [ONE],

@@ -30,7 +30,7 @@ export function RemoveDialog({
   onRemove,
   onRemoved,
 }: {
-  what: '送り先' | 'ルールセット'
+  what: '送り先' | '通知ルール'
   name: string
   also?: string
   open: boolean

@@ -106,7 +106,7 @@ export function DeliveryLog({
         )}
       >
         <span className="[grid-area:tm]">時刻</span>
-        <span className="[grid-area:ev]">出来事</span>
+        <span className="[grid-area:ev]">イベント</span>
         <span className="[grid-area:to]">送り先</span>
         <span className="[grid-area:st]">状態</span>
       </div>

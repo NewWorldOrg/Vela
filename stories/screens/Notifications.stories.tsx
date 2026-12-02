@@ -276,10 +276,10 @@ export const 何もない: Story = {
     const canvas = within(canvasElement)
 
     await expect(canvas.getByText('送り先がありません')).toBeVisible()
-    await expect(canvas.getByText('ルールセットがありません')).toBeVisible()
+    await expect(canvas.getByText('通知ルールがありません')).toBeVisible()
     await expect(canvas.getByText('通知の履歴はありません')).toBeVisible()
 
-    const ruleSets = canvas.getByRole('heading', { name: 'ルールセット' })
+    const ruleSets = canvas.getByRole('heading', { name: '通知ルール' })
       .parentElement as HTMLElement
 
     await expect(
@@ -336,13 +336,13 @@ export const 開けない送り先: Story = {
   },
 }
 
-export const ルールセットが上限: Story = {
+export const 通知ルールが上限: Story = {
   args: {
     screen: { ...NOTIFICATIONS_SCREEN, ruleSets: TWENTY_RULE_SETS },
   },
   play: async ({ canvasElement }) => {
     const ruleSets = within(canvasElement).getByRole('heading', {
-      name: 'ルールセット',
+      name: '通知ルール',
     }).parentElement as HTMLElement
 
     await expect(
@@ -364,7 +364,7 @@ export const テスト送信: Story = {
 
     await waitFor(() => expect(testDestination).toHaveBeenCalledTimes(2))
     await expect(
-      await destinations.findByText('テスト送信 · 届いた'),
+      await destinations.findByText('テスト送信 · 送信済み'),
     ).toBeVisible()
     await expect(
       await destinations.findByText('テスト送信 · 届かなかった · 時間切れ'),
@@ -427,7 +427,7 @@ export const 切り替えを断られる: Story = {
       ...ACTIONS,
       onToggleRuleSet: async () => ({
         state: 'rejected',
-        message: 'このルールセットは残っていないため、変更できませんでした。',
+        message: 'この通知ルールは残っていないため、変更できませんでした。',
       }),
     },
   },
@@ -439,7 +439,7 @@ export const 切り替えを断られる: Story = {
 
     await expect(
       await screen.findByText(
-        'このルールセットは残っていないため、変更できませんでした。',
+        'この通知ルールは残っていないため、変更できませんでした。',
       ),
     ).toBeVisible()
     await waitFor(() => expect(away).not.toBeChecked())
@@ -458,13 +458,13 @@ const LEAD_NOT_SETTLED =
 const TESTED_TOO_SOON =
   '続けてテスト送信はできません。1 分ほどおいてからお試しください。'
 
-const RULE_SETS_FULL = 'ルールセットは 20 本までのため、追加できませんでした。'
+const RULE_SETS_FULL = '通知ルールは 20 本までのため、追加できませんでした。'
 
 const CHOSEN_DESTINATION_GONE =
   '選んだ送り先が残っていないため、変更できませんでした。'
 
 const RULE_SET_NOT_REMOVED =
-  'ルールセットを削除できませんでした。時間をおいてからもう一度お試しください。'
+  '通知ルールを削除できませんでした。時間をおいてからもう一度お試しください。'
 
 function turnedAway(message: string) {
   return async (): Promise<NotificationWrite> => ({
@@ -1022,7 +1022,7 @@ export const 送り先を削除: Story = {
     await expect(asked.getByText('この送り先を削除します')).toBeVisible()
     await expect(asked.getByText('Discord の通知部屋')).toBeVisible()
     await expect(
-      asked.getByText('ルールセット「録画の記録」も削除します。'),
+      asked.getByText('通知ルール「録画の記録」も削除します。'),
     ).toBeVisible()
 
     await userEvent.click(asked.getByRole('button', { name: '削除する' }))
@@ -1038,11 +1038,10 @@ const DESTINATION_GONE = 'この送り先は残っていないため、変更で
 const DESTINATION_GONE_REMOVING =
   'この送り先は残っていないため、削除できませんでした。'
 
-const RULE_SET_GONE =
-  'このルールセットは残っていないため、変更できませんでした。'
+const RULE_SET_GONE = 'この通知ルールは残っていないため、変更できませんでした。'
 
 const RULE_SET_GONE_REMOVING =
-  'このルールセットは残っていないため、削除できませんでした。'
+  'この通知ルールは残っていないため、削除できませんでした。'
 
 function RemovedElsewhere(props: ComponentProps<typeof NotificationsView>) {
   const [held, setHeld] = useState(props.screen)
@@ -1126,7 +1125,7 @@ export const よそで消された送り先を削除する: Story = {
   },
 }
 
-export const よそで消されたルールセットを保存する: Story = {
+export const よそで消された通知ルールを保存する: Story = {
   render: (args) => <RemovedElsewhere {...args} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -1134,7 +1133,7 @@ export const よそで消されたルールセットを保存する: Story = {
     await fromTheMenu(canvasElement, '困ったときだけ', '変更')
 
     const dialog = within(
-      await screen.findByRole('dialog', { name: 'ルールセットを変更' }),
+      await screen.findByRole('dialog', { name: '通知ルールを変更' }),
     )
 
     await userEvent.click(
@@ -1151,7 +1150,7 @@ export const よそで消されたルールセットを保存する: Story = {
   },
 }
 
-export const よそで消されたルールセットを削除する: Story = {
+export const よそで消された通知ルールを削除する: Story = {
   render: (args) => <RemovedElsewhere {...args} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -1159,7 +1158,7 @@ export const よそで消されたルールセットを削除する: Story = {
     await fromTheMenu(canvasElement, '困ったときだけ', '変更')
 
     const dialog = within(
-      await screen.findByRole('dialog', { name: 'ルールセットを変更' }),
+      await screen.findByRole('dialog', { name: '通知ルールを変更' }),
     )
 
     await userEvent.click(
@@ -1178,7 +1177,7 @@ export const よそで消されたルールセットを削除する: Story = {
   },
 }
 
-export const 送り先を削除_ほかにも送るルールセット: Story = {
+export const 送り先を削除_ほかにも送る通知ルール: Story = {
   play: async ({ canvasElement }) => {
     await fromTheMenu(canvasElement, '家の Slack', '削除')
 
@@ -1189,14 +1188,14 @@ export const 送り先を削除_ほかにも送るルールセット: Story = {
   },
 }
 
-export const ルールセットを変更: Story = {
+export const 通知ルールを変更: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
     await fromTheMenu(canvasElement, '困ったときだけ', '変更')
 
     const dialog = within(
-      await screen.findByRole('dialog', { name: 'ルールセットを変更' }),
+      await screen.findByRole('dialog', { name: '通知ルールを変更' }),
     )
     const recording = within(dialog.getByRole('group', { name: '録画' }))
     const to = within(dialog.getByRole('group', { name: '送り先' }))
@@ -1223,14 +1222,14 @@ export const ルールセットを変更: Story = {
   },
 }
 
-export const ルールセットを保存する: Story = {
+export const 通知ルールを保存する: Story = {
   play: async ({ canvasElement }) => {
     reviseRuleSet.mockClear()
 
     await fromTheMenu(canvasElement, '困ったときだけ', '変更')
 
     const dialog = within(
-      await screen.findByRole('dialog', { name: 'ルールセットを変更' }),
+      await screen.findByRole('dialog', { name: '通知ルールを変更' }),
     )
     const recording = within(dialog.getByRole('group', { name: '録画' }))
 
@@ -1248,7 +1247,7 @@ export const ルールセットを保存する: Story = {
   },
 }
 
-export const ルールセットの保存を断られる: Story = {
+export const 通知ルールの保存を断られる: Story = {
   args: {
     actions: {
       ...ACTIONS,
@@ -1259,7 +1258,7 @@ export const ルールセットの保存を断られる: Story = {
     await fromTheMenu(canvasElement, '困ったときだけ', '変更')
 
     const dialog = within(
-      await screen.findByRole('dialog', { name: 'ルールセットを変更' }),
+      await screen.findByRole('dialog', { name: '通知ルールを変更' }),
     )
     const recording = within(dialog.getByRole('group', { name: '録画' }))
     const to = within(dialog.getByRole('group', { name: '送り先' }))
@@ -1285,7 +1284,7 @@ export const ルールセットの保存を断られる: Story = {
   },
 }
 
-export const ルールセットの削除を断られる: Story = {
+export const 通知ルールの削除を断られる: Story = {
   args: {
     actions: {
       ...ACTIONS,
@@ -1296,7 +1295,7 @@ export const ルールセットの削除を断られる: Story = {
     await fromTheMenu(canvasElement, '困ったときだけ', '変更')
 
     const dialog = within(
-      await screen.findByRole('dialog', { name: 'ルールセットを変更' }),
+      await screen.findByRole('dialog', { name: '通知ルールを変更' }),
     )
 
     await userEvent.click(
@@ -1314,19 +1313,19 @@ export const ルールセットの削除を断られる: Story = {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     await expect(
       within(
-        await screen.findByRole('dialog', { name: 'ルールセットを変更' }),
+        await screen.findByRole('dialog', { name: '通知ルールを変更' }),
       ).getByLabelText('名前'),
     ).toHaveValue('困ったときだけ')
   },
 }
 
-export const ルールセットの追加を断られる: Story = {
+export const 通知ルールの追加を断られる: Story = {
   args: {
     actions: { ...ACTIONS, onAddRuleSet: turnedAway(RULE_SETS_FULL) },
   },
   play: async ({ canvasElement }) => {
     const ruleSets = within(canvasElement).getByRole('heading', {
-      name: 'ルールセット',
+      name: '通知ルール',
     }).parentElement as HTMLElement
 
     await userEvent.click(
@@ -1334,7 +1333,7 @@ export const ルールセットの追加を断られる: Story = {
     )
 
     const dialog = within(
-      await screen.findByRole('dialog', { name: 'ルールセットを追加' }),
+      await screen.findByRole('dialog', { name: '通知ルールを追加' }),
     )
     const recording = within(dialog.getByRole('group', { name: '録画' }))
     const to = within(dialog.getByRole('group', { name: '送り先' }))
@@ -1355,10 +1354,10 @@ export const ルールセットの追加を断られる: Story = {
   },
 }
 
-export const ルールセットを追加: Story = {
+export const 通知ルールを追加: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const ruleSets = canvas.getByRole('heading', { name: 'ルールセット' })
+    const ruleSets = canvas.getByRole('heading', { name: '通知ルール' })
       .parentElement as HTMLElement
 
     addRuleSet.mockClear()
@@ -1368,7 +1367,7 @@ export const ルールセットを追加: Story = {
     )
 
     const dialog = within(
-      await screen.findByRole('dialog', { name: 'ルールセットを追加' }),
+      await screen.findByRole('dialog', { name: '通知ルールを追加' }),
     )
     const save = dialog.getByRole('button', { name: '保存' })
 
@@ -1458,7 +1457,7 @@ export const 電話_この端末: Story = {
       .querySelector<HTMLElement>(`[data-destination="${IPAD_SAFARI.id}"]`)!
 
     const [chip] = shownIn(own, THIS_DEVICE)
-    const result = within(own).getByText('届いた 21:03')
+    const result = within(own).getByText('送信済み 21:03')
 
     await expect(shownIn(own, THIS_DEVICE)).toHaveLength(1)
     await expect(
@@ -1476,13 +1475,13 @@ export const 電話_この端末: Story = {
   },
 }
 
-export const 電話_ルールセットを変更: Story = {
+export const 電話_通知ルールを変更: Story = {
   parameters: { screen: PHONE, coarse: true },
   play: async ({ canvasElement }) => {
     await fromTheMenu(canvasElement, '録画の記録', '変更')
 
     const dialog = await screen.findByRole('dialog', {
-      name: 'ルールセットを変更',
+      name: '通知ルールを変更',
     })
 
     await expect(within(dialog).getByLabelText('名前')).toHaveValue(

@@ -156,9 +156,9 @@ export function NotificationsView({
             />
           }
         >
-          ルールセット
+          通知ルール
         </GroupTitle>
-        {ruleSets.length === 0 && <Nothing>ルールセットがありません</Nothing>}
+        {ruleSets.length === 0 && <Nothing>通知ルールがありません</Nothing>}
         <RuleSetList
           ruleSets={ruleSets}
           destinations={destinations}

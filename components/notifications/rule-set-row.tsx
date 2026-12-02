@@ -92,7 +92,7 @@ export function RuleSetRow({
         onRemove={() => setRemoving(true)}
       />
       <RemoveDialog
-        what="ルールセット"
+        what="通知ルール"
         name={name}
         open={removing}
         onOpenChange={setRemoving}

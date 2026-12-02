@@ -76,17 +76,17 @@ export const WHEN_TRYING_A_DESTINATION: NotificationAsking = {
 
 export const WHEN_ADDING_A_RULE_SET: NotificationAsking = {
   did: '追加',
-  fell: 'ルールセットを追加できませんでした',
+  fell: '通知ルールを追加できませんでした',
 }
 
 export const WHEN_CHANGING_A_RULE_SET: NotificationAsking = {
   did: '変更',
-  fell: 'ルールセットを変更できませんでした',
+  fell: '通知ルールを変更できませんでした',
 }
 
 export const WHEN_REMOVING_A_RULE_SET: NotificationAsking = {
   did: '削除',
-  fell: 'ルールセットを削除できませんでした',
+  fell: '通知ルールを削除できませんでした',
 }
 
 export const WHEN_SETTLING_THE_LEAD: NotificationAsking = {
@@ -141,10 +141,10 @@ const REFUSAL_REASONS: [RegExp, string][] = [
     /no destination is (registered|held) under/i,
     'この送り先は残っていないため、',
   ],
-  [/no set of rules is held under/i, 'このルールセットは残っていないため、'],
+  [/no set of rules is held under/i, 'この通知ルールは残っていないため、'],
   [
     /at most \d+ sets of rules are held/i,
-    `ルールセットは ${RULE_SETS_AT_MOST} 本までのため、`,
+    `通知ルールは ${RULE_SETS_AT_MOST} 本までのため、`,
   ],
   [/sends to at least one destination/i, '選んだ送り先が残っていないため、'],
   [

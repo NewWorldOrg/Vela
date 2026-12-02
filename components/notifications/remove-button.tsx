@@ -12,7 +12,7 @@ export function RemoveButton({
   onRemove,
   onRemoved,
 }: {
-  what: '送り先' | 'ルールセット'
+  what: '送り先' | '通知ルール'
   name: string
   onRemove: () => Promise<NotificationWrite>
   onRemoved?: () => void
