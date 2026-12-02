@@ -1,4 +1,5 @@
 import type {
+  DeliveryPageRead,
   NotificationDelivery,
   NotificationDestination,
   NotificationRuleSet,
@@ -145,6 +146,94 @@ export const EMPTY_NOTIFICATIONS_SCREEN: NotificationsScreen = {
   destinations: [],
   ruleSets: [],
   deliveries: [],
+}
+
+const HISTORY_KINDS: NotificationDelivery['kind'][] = [
+  'recordingStarted',
+  'recordingCompleted',
+  'encodeCompleted',
+  'programmeMoved',
+]
+
+export function historyOf(
+  to: NotificationDestination,
+  count: number,
+  everyMinutes: number,
+): NotificationDelivery[] {
+  return Array.from({ length: count }, (_, nth) =>
+    delivery(
+      `${to.id}-${nth + 1}`,
+      new Date(
+        Date.parse('2026-11-09T12:20:00Z') - nth * everyMinutes * 60_000,
+      ).toISOString(),
+      HISTORY_KINDS[nth % HISTORY_KINDS.length],
+      to,
+      nth % 17 === 5 ? 'failed' : 'sent',
+      nth % 17 === 5 ? 'timedOut' : undefined,
+    ),
+  )
+}
+
+export const HISTORY_PAGE = 50
+
+export function pageAfter(
+  history: readonly NotificationDelivery[],
+  after: string | undefined,
+): DeliveryPageRead {
+  const from =
+    after === undefined
+      ? 0
+      : history.findIndex(({ id }) => `after-${id}` === after) + 1
+  const deliveries = history.slice(from, from + HISTORY_PAGE)
+  const last = deliveries.at(-1)
+
+  return {
+    state: 'ok',
+    deliveries,
+    next:
+      last && from + HISTORY_PAGE < history.length
+        ? `after-${last.id}`
+        : undefined,
+  }
+}
+
+function inTheOrderOfTheApi(
+  ...histories: NotificationDelivery[][]
+): NotificationDelivery[] {
+  return histories
+    .flat()
+    .sort(
+      (one, other) =>
+        Date.parse(other.occurredAt) - Date.parse(one.occurredAt) ||
+        other.id.localeCompare(one.id),
+    )
+}
+
+export function screenOfHistories(
+  ...histories: NotificationDelivery[][]
+): NotificationsScreen {
+  const first = pageAfter(inTheOrderOfTheApi(...histories), undefined)
+
+  return {
+    ...NOTIFICATIONS_SCREEN,
+    deliveries: first.state === 'ok' ? first.deliveries : [],
+    deliveriesNext: first.state === 'ok' ? first.next : undefined,
+  }
+}
+
+export function readerOf(...histories: NotificationDelivery[][]) {
+  const every = inTheOrderOfTheApi(...histories)
+
+  return async (
+    destinationId: string | undefined,
+    after: string | undefined,
+  ): Promise<DeliveryPageRead> =>
+    pageAfter(
+      destinationId === undefined
+        ? every
+        : every.filter((one) => one.destinationId === destinationId),
+      after,
+    )
 }
 
 export const TWENTY_RULE_SETS: NotificationRuleSet[] = Array.from(

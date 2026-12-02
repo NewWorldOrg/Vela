@@ -3546,10 +3546,13 @@ export interface components {
       /** Format: int32 */
       perPage: number | string
       items: components['schemas']['NotificationDeliveryResponder'][]
+      next: null | string
     }
     NotificationDeliveryResponder: {
       /** Format: uuid */
       id: string
+      /** Format: uuid */
+      destinationId: string
       kind: components['schemas']['NoticeKind']
       title: string
       /** Format: date-time */
@@ -10444,6 +10447,7 @@ export interface operations {
       query?: {
         destinationId?: string
         perPage?: number | string
+        after?: string
       }
       header?: never
       path?: never

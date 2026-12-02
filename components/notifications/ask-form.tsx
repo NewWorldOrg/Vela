@@ -18,7 +18,7 @@ import {
   NoticeGroupLabel,
 } from '@/components/notifications/notice-dialog-content'
 import { PickChip, PickChips } from '@/components/notifications/pick-chip'
-import { refusalOf, NOTIFY_START } from '@/lib/notifications-wording'
+import { refusalOf, LEAD_NAME, NOTIFY_START } from '@/lib/notifications-wording'
 
 export function AskForm({
   offer,
@@ -57,14 +57,14 @@ export function AskForm({
     <>
       <NoticeDialogHeader
         title={NOTIFY_START}
-        description="何分前に、どこへ通知するかを選びます。"
+        description="通知時刻と送り先を選びます。"
       />
       <div
         data-slot="dialog-body"
-        className="-mx-1 flex min-h-0 flex-col gap-4 overflow-y-auto px-1 pb-1"
+        className="-mx-1 flex min-h-0 flex-col gap-4 overflow-y-auto px-1 pb-1.5 -mb-0.5"
       >
         <div className="flex flex-col gap-1.5">
-          <NoticeGroupLabel>何分前</NoticeGroupLabel>
+          <NoticeGroupLabel>{LEAD_NAME}</NoticeGroupLabel>
           <LeadChoice
             value={lead}
             onValueChange={setLead}
@@ -94,7 +94,7 @@ export function AskForm({
           キャンセル
         </Button>
         <Button disabled={pending || sendTo.length === 0} onClick={ask}>
-          通知する
+          視聴予約する
         </Button>
       </NoticeDialogFooter>
     </>

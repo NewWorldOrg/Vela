@@ -1,12 +1,14 @@
 import {
   DELIVERIES_SHOWN,
+  DELIVERIES_UNREAD,
   NAME_LONGEST,
   RULE_SETS_AT_MOST,
   destinationKindOf,
   isLead,
-  newestFirst,
 } from '@/lib/notifications'
 import type {
+  DeliveryPage,
+  DeliveryPageRead,
   DestinationRevision,
   LeadMinutes,
   NotificationDelivery,
@@ -89,7 +91,7 @@ export const WHEN_REMOVING_A_RULE_SET: NotificationAsking = {
 
 export const WHEN_SETTLING_THE_LEAD: NotificationAsking = {
   did: '変更',
-  fell: '単発の通知の既定を変更できませんでした',
+  fell: '通知時刻を変更できませんでした',
 }
 
 const UNREADABLE = '通知の設定を読めませんでした'
@@ -99,28 +101,28 @@ const BROWSER_REFUSED: Partial<Record<number, string>> = {
   409: NO_PUBLIC_ORIGIN_HERE,
 }
 
-const NOT_WATCHED = '通知を設定できませんでした'
+const NOT_WATCHED = '視聴予約できませんでした'
 
 const NOT_IN_THE_GUIDE =
-  'この番組は番組表にもうないため、通知を設定できませんでした。番組表を読み直してください。'
+  'この番組は番組表にもうないため、視聴予約できませんでした。番組表を読み直してください。'
 
 const WATCH_REFUSED: Partial<Record<number, string>> = {
-  400: '選んだ送り先が使えなくなったため、通知を設定できませんでした。画面を読み直してください。',
+  400: '選んだ送り先が使えなくなったため、視聴予約できませんでした。画面を読み直してください。',
   404: NOT_IN_THE_GUIDE,
 }
 
 const ALREADY_STARTED =
-  'この番組はもう始まっているため、通知を設定できませんでした。'
+  'この番組はもう始まっているため、視聴予約できませんでした。'
 
 const ALREADY_WATCHED =
-  'この番組の通知はすでに設定してあるか、もう送ったため、設定できませんでした。'
+  'この番組はすでに視聴予約してあるか、もう通知を送ったため、視聴予約できませんでした。'
 
 const UNWATCH_REFUSED: Partial<Record<number, string>> = {
-  404: 'この通知は残っていないため、取り消せませんでした。',
-  409: 'この通知はもう済んでいるため、取り消せませんでした。',
+  404: 'この視聴予約は残っていないため、取り消せませんでした。',
+  409: 'この視聴予約はもう済んでいるため、取り消せませんでした。',
 }
 
-const NOT_UNWATCHED = '通知を取り消せませんでした'
+const NOT_UNWATCHED = '視聴予約を取り消せませんでした'
 
 const REFUSAL_SAYINGS: [RegExp, string][] = [
   [/not one a notice can be sent to/i, 'この URL は受け付けられません。'],
@@ -170,20 +172,48 @@ export function whyItRefused(
 }
 
 export async function getNotificationsScreen(): Promise<NotificationsScreen> {
-  const [destinations, ruleSets, settings] = await Promise.all([
+  const [destinations, ruleSets, settings, sent] = await Promise.all([
     fetchDestinations(),
     fetchRuleSets(),
     fetchSettings(),
+    fetchDeliveries(),
   ])
-  const sentTo = await Promise.all(
-    destinations.map(({ id }) => fetchDeliveries(id)),
-  )
 
   return {
     settings,
     destinations,
     ruleSets,
-    deliveries: newestFirst(sentTo.flat()),
+    deliveries: sent.deliveries,
+    deliveriesNext: sent.next,
+  }
+}
+
+export async function readDeliveryPage(
+  destinationId: string | undefined,
+  after: string | undefined,
+): Promise<DeliveryPageRead> {
+  try {
+    const { data, error, response } = await carinaClient().GET(
+      '/api/notifications/deliveries',
+      { params: { query: deliveriesAsked(destinationId, after) } },
+    )
+
+    if (response.status === 401) {
+      return { state: 'unauthenticated' }
+    }
+
+    if (error || !data?.data) {
+      return { state: 'unread', message: DELIVERIES_UNREAD }
+    }
+
+    return {
+      state: 'ok',
+      ...toDeliveryPage(data.data.items, data.data.next),
+    }
+  } catch (error) {
+    unstable_rethrow(error)
+
+    return { state: 'unread', message: DELIVERIES_UNREAD }
   }
 }
 
@@ -710,21 +740,35 @@ async function fetchSettings(): Promise<NotificationSettings> {
   return toSettings(data.data)
 }
 
-async function fetchDeliveries(
-  destinationId: string,
-): Promise<NotificationDelivery[]> {
+async function fetchDeliveries(): Promise<DeliveryPage> {
   const { data, error } = await carinaClient().GET(
     '/api/notifications/deliveries',
-    { params: { query: { destinationId, perPage: DELIVERIES_SHOWN } } },
+    { params: { query: deliveriesAsked(undefined, undefined) } },
   )
 
   if (error || !data?.data) {
     throw new Error(whatItSaid(error, data) || UNREADABLE)
   }
 
-  return data.data.items
-    .map(toDelivery)
-    .map((one) => ({ ...one, destinationId }))
+  return toDeliveryPage(data.data.items, data.data.next)
+}
+
+function deliveriesAsked(
+  destinationId: string | undefined,
+  after: string | undefined,
+) {
+  return {
+    perPage: DELIVERIES_SHOWN,
+    ...(destinationId === undefined ? {} : { destinationId }),
+    ...(after === undefined ? {} : { after }),
+  }
+}
+
+function toDeliveryPage(
+  items: DeliveryResponder[],
+  next: string | null,
+): DeliveryPage {
+  return { deliveries: items.map(toDelivery), next: next ?? undefined }
 }
 
 function toDestination(one: DestinationResponder): NotificationDestination {
@@ -751,11 +795,10 @@ function toRuleSet(one: RuleResponder): NotificationRuleSet {
   }
 }
 
-function toDelivery(
-  one: DeliveryResponder,
-): Omit<NotificationDelivery, 'destinationId'> {
+function toDelivery(one: DeliveryResponder): NotificationDelivery {
   return {
     id: one.id,
+    destinationId: one.destinationId,
     kind: one.kind,
     occurredAt: one.occurredAt,
     state: one.state,

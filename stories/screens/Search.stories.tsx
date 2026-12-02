@@ -1664,7 +1664,7 @@ async function besideTheRow(
   return beside
 }
 
-export const 横向きの電話の詳細でも録画予約の隣で放送開始の通知を頼む: Story = {
+export const 横向きの電話の詳細でも録画予約の隣で視聴予約する: Story = {
   args: {
     result: {
       condition,
@@ -1706,7 +1706,7 @@ export const 横向きの電話の詳細でも録画予約の隣で放送開始�
       await screen.findByRole('dialog', { name: NOTIFY_START }),
     )
 
-    await userEvent.click(form.getByRole('button', { name: '通知する' }))
+    await userEvent.click(form.getByRole('button', { name: '視聴予約する' }))
     await waitFor(() =>
       expect(watchIt).toHaveBeenCalledWith(CINEMA_AHEAD.id, {
         leadMinutes: 3,

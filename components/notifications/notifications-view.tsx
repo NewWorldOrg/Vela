@@ -5,7 +5,6 @@ import { useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { signedOut } from '@/lib/signed-out'
 import {
-  deliveriesShown,
   narrowedTo,
   type LeadMinutes,
   type NotificationsScreen,
@@ -13,6 +12,7 @@ import {
   type WebhookDraft,
 } from '@/lib/notifications'
 import { ownRowOf } from '@/lib/web-push'
+import { useDeliveryLog, type ReadDeliveries } from '@/hooks/useDeliveryLog'
 import { Banner } from '@/components/vela/banner'
 import { PageHeading } from '@/components/vela/page-heading'
 import { SettingsGroup } from '@/components/vela/settings-group'
@@ -28,6 +28,7 @@ import {
   type DestinationActions,
 } from '@/components/notifications/destination-list'
 import { LeadChoice } from '@/components/notifications/lead-choice'
+import { LEAD_NAME } from '@/lib/notifications-wording'
 import { AddRuleSetButton } from '@/components/notifications/add-rule-set-button'
 import {
   RuleSetList,
@@ -38,12 +39,11 @@ export interface NotificationActions
   extends DestinationActions, RuleSetActions {
   onAddWebhook: (draft: WebhookDraft) => Promise<NotificationWrite>
   onSettleLead: (lead: LeadMinutes) => Promise<NotificationWrite>
+  onReadDeliveries: ReadDeliveries
 }
 
 export const NO_PUBLIC_ORIGIN =
   'リンクを載せるには公開のアドレスの設定が要ります'
-
-const LEAD_NAME = '単発の通知の既定'
 
 const SIGNED_OUT = signedOut('変更')
 
@@ -82,7 +82,7 @@ export function NotificationsView({
   const [addingRuleSet, setAddingRuleSet] = useState(false)
   const [chosen, setChosen] = useState<string>()
   const logFor = narrowedTo(destinations, chosen)
-  const deliveries = deliveriesShown(screen.deliveries, logFor)
+  const log = useDeliveryLog(screen, logFor, actions.onReadDeliveries)
   const say = useToast()
   const mine = ownRowOf(destinations, browser?.fingerprint)
 
@@ -169,7 +169,7 @@ export function NotificationsView({
       </section>
 
       <section>
-        <GroupTitle>単発の通知</GroupTitle>
+        <GroupTitle>視聴予約</GroupTitle>
         <SettingsGroup>
           <div className="flex min-h-14 items-center gap-4 px-4 py-2 upright:flex-col upright:items-stretch upright:gap-2.5 upright:px-3.5 upright:pt-3 upright:pb-3.5">
             <span className="min-w-0 flex-1 text-[calc(14.5rem/16)] leading-5 font-medium text-ink">
@@ -200,16 +200,20 @@ export function NotificationsView({
             )
           }
         >
-          直近の配送
+          通知の履歴
         </GroupTitle>
-        {deliveries.length > 0 ? (
+        {log.deliveries.length > 0 || log.more ? (
           <DeliveryLog
-            deliveries={deliveries}
+            key={logFor ?? ''}
+            deliveries={log.deliveries}
             destinations={destinations}
             now={now}
+            more={log.more}
+            reading={log.reading}
+            onReadMore={log.readMore}
           />
         ) : (
-          <Nothing>配送の記録はありません</Nothing>
+          <Nothing>通知の履歴はありません</Nothing>
         )}
       </section>
     </>

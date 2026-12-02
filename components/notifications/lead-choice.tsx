@@ -3,6 +3,7 @@
 import { cn } from '@/lib/utils'
 import { LEADS, isLead, leadLabel, type LeadMinutes } from '@/lib/notifications'
 import { SegmentedControl } from '@/components/vela/segmented-control'
+import { LEAD_NAME } from '@/lib/notifications-wording'
 
 const OPTIONS = LEADS.map((lead) => ({
   value: String(lead),
@@ -14,7 +15,7 @@ export function LeadChoice({
   onValueChange,
   disabled,
   className,
-  'aria-label': ariaLabel = '何分前',
+  'aria-label': ariaLabel = LEAD_NAME,
 }: {
   value: LeadMinutes
   onValueChange: (lead: LeadMinutes) => void

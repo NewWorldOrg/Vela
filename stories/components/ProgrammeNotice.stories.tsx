@@ -10,7 +10,11 @@ import type {
   WatchOffer,
   WatchWrite,
 } from '@/lib/notifications'
-import { NOTIFY_START, STOP_NOTIFYING } from '@/lib/notifications-wording'
+import {
+  LEAD_NAME,
+  NOTIFY_START,
+  STOP_NOTIFYING,
+} from '@/lib/notifications-wording'
 import { NotifyBell } from '@/components/notifications/notify-bell'
 import { NotifyLeadChip } from '@/components/notifications/notify-lead-chip'
 import { NotifyStartButton } from '@/components/notifications/notify-start-button'
@@ -40,7 +44,7 @@ const OFFER: WatchOffer = {
 }
 
 const ALREADY_SET =
-  'この番組の通知はすでに設定してあるか、もう送ったため、設定できませんでした。'
+  'この番組はすでに視聴予約してあるか、もう通知を送ったため、視聴予約できませんでした。'
 
 const asked = fn<(programmeId: string, draft: WatchDraft) => void>()
 
@@ -126,7 +130,7 @@ function DetailWithTheNotice({
 }
 
 const meta = {
-  title: 'Components/番組と局/単発の通知',
+  title: 'Components/番組と局/視聴予約',
   component: DetailWithTheNotice,
   parameters: { layout: 'centered' },
   args: { watching: false },
@@ -180,7 +184,7 @@ function GuideCells() {
             {cell.line}
           </p>
           <NotifyBell
-            label="放送開始を通知"
+            label="視聴予約"
             className="absolute top-[calc(7rem/16)] right-2 [&_svg]:size-[calc(15rem/16)]"
           />
         </div>
@@ -247,7 +251,7 @@ export const 押すと分と送り先を選ぶ面が開く: Story = {
     )
 
     const form = await theAskForm()
-    const leads = within(form.getByRole('group', { name: '何分前' }))
+    const leads = within(form.getByRole('group', { name: LEAD_NAME }))
 
     await expect(leads.getByRole('button', { name: '3 分前' })).toHaveAttribute(
       'aria-pressed',
@@ -261,6 +265,14 @@ export const 押すと分と送り先を選ぶ面が開く: Story = {
         to.getByRole('button', { name: destination.name }),
       ).toHaveAttribute('aria-pressed', 'true')
     }
+
+    await expect(form.getByText(LEAD_NAME)).toBeVisible()
+
+    const body = document.querySelector<HTMLElement>(
+      '[role="dialog"] [data-slot="dialog-body"]',
+    )!
+
+    await expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight)
   },
 }
 
@@ -277,7 +289,9 @@ export const 送り先を全部外すと頼めない: Story = {
       await userEvent.click(to.getByRole('button', { name: destination.name }))
     }
 
-    await expect(form.getByRole('button', { name: '通知する' })).toBeDisabled()
+    await expect(
+      form.getByRole('button', { name: '視聴予約する' }),
+    ).toBeDisabled()
   },
 }
 
@@ -292,7 +306,7 @@ export const 選んだ分と送り先で頼む: Story = {
     const form = await theAskForm()
 
     await userEvent.click(
-      within(form.getByRole('group', { name: '何分前' })).getByRole('button', {
+      within(form.getByRole('group', { name: LEAD_NAME })).getByRole('button', {
         name: '10 分前',
       }),
     )
@@ -301,7 +315,7 @@ export const 選んだ分と送り先で頼む: Story = {
         name: 'Discord の通知部屋',
       }),
     )
-    await userEvent.click(form.getByRole('button', { name: '通知する' }))
+    await userEvent.click(form.getByRole('button', { name: '視聴予約する' }))
 
     await waitFor(() =>
       expect(asked).toHaveBeenCalledWith(PROGRAMME, {
@@ -325,7 +339,7 @@ export const 知らせから取り消す: Story = {
 
     await userEvent.click(canvas.getByRole('button', { name: NOTIFY_START }))
     await userEvent.click(
-      (await theAskForm()).getByRole('button', { name: '通知する' }),
+      (await theAskForm()).getByRole('button', { name: '視聴予約する' }),
     )
 
     await expect(
@@ -352,10 +366,12 @@ export const 断られると面の中に理由が出る: Story = {
 
     const form = await theAskForm()
 
-    await userEvent.click(form.getByRole('button', { name: '通知する' }))
+    await userEvent.click(form.getByRole('button', { name: '視聴予約する' }))
 
     await expect(await form.findByText(ALREADY_SET)).toBeVisible()
-    await expect(form.getByRole('button', { name: '通知する' })).toBeEnabled()
+    await expect(
+      form.getByRole('button', { name: '視聴予約する' }),
+    ).toBeEnabled()
   },
 }
 
@@ -375,9 +391,7 @@ export const 取り消すボタンで取り消す: Story = {
 export const 番組表のベル: Story = {
   render: () => <GuideCells />,
   play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getAllByText('放送開始を通知'),
-    ).toHaveLength(2)
+    await expect(within(canvasElement).getAllByText('視聴予約')).toHaveLength(2)
   },
 }
 
@@ -404,7 +418,7 @@ export const 予約一覧の行_取り消す: Story = {
 
     await userEvent.click(
       within(canvasElement).getByRole('button', {
-        name: 'サッカー中継 湾岸カップ 準決勝 の通知を取り消す',
+        name: 'サッカー中継 湾岸カップ 準決勝 の視聴予約を取り消す',
       }),
     )
 
@@ -413,7 +427,7 @@ export const 予約一覧の行_取り消す: Story = {
     )
     await expect(
       await screen.findByText(
-        '通知を取り消しました サッカー中継 湾岸カップ 準決勝',
+        '視聴予約を取り消しました サッカー中継 湾岸カップ 準決勝',
       ),
     ).toBeVisible()
   },
@@ -447,7 +461,7 @@ export const 電話で頼む面: Story = {
     )
 
     await expect(
-      (await theAskForm()).getByRole('button', { name: '通知する' }),
+      (await theAskForm()).getByRole('button', { name: '視聴予約する' }),
     ).toBeEnabled()
   },
 }

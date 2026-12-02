@@ -19,7 +19,7 @@ import {
 } from '@/lib/guide-metrics'
 import { BellIcon } from '@/components/vela/icons'
 
-export const WATCHED_SAYS = '放送開始を通知'
+export const WATCHED_SAYS = '視聴予約'
 
 const MARK_SAYS: Record<BookingMark, string> = {
   booked: RESERVATION_STANDING_TERMS.scheduled.label,

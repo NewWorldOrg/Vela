@@ -6398,6 +6398,13 @@
               ],
               "format": "int32"
             }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -17530,7 +17537,8 @@
       "NotificationDeliveryListResponder": {
         "required": [
           "perPage",
-          "items"
+          "items",
+          "next"
         ],
         "type": "object",
         "properties": {
@@ -17547,12 +17555,19 @@
             "items": {
               "$ref": "#/components/schemas/NotificationDeliveryResponder"
             }
+          },
+          "next": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
       "NotificationDeliveryResponder": {
         "required": [
           "id",
+          "destinationId",
           "kind",
           "title",
           "occurredAt",
@@ -17566,6 +17581,10 @@
         "type": "object",
         "properties": {
           "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "destinationId": {
             "type": "string",
             "format": "uuid"
           },

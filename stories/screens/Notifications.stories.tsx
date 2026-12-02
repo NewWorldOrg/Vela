@@ -1,8 +1,23 @@
 import { useState, type ComponentProps } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs'
-import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
+import {
+  expect,
+  fn,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+  type Mock,
+} from 'storybook/test'
 
-import type { NotificationWrite, TestSending } from '@/lib/notifications'
+import {
+  DELIVERIES_UNREAD,
+  type DeliveryPageRead,
+  type NotificationDelivery,
+  type NotificationWrite,
+  type TestSending,
+} from '@/lib/notifications'
+import type { ReadDeliveries } from '@/hooks/useDeliveryLog'
 import {
   NO_PUBLIC_ORIGIN,
   NotificationsView,
@@ -15,8 +30,10 @@ import { REFUSED_ADDRESS } from '@/components/notifications/webhook-field'
 import { inTheSettings } from '@/stories/frames'
 import { PHONE } from '@/stories/rows-as-cards'
 import {
+  DELIVERIES,
   DESTINATIONS,
   DISCORD_ROOM,
+  HISTORY_PAGE,
   EMPTY_NOTIFICATIONS_SCREEN,
   HOME_SLACK,
   IPAD_FINGERPRINT,
@@ -24,6 +41,9 @@ import {
   NOTIFICATIONS_NOW,
   NOTIFICATIONS_SCREEN,
   TWENTY_RULE_SETS,
+  historyOf,
+  readerOf,
+  screenOfHistories,
 } from '@/stories/fixtures/notifications'
 
 const OK: NotificationWrite = { state: 'ok' }
@@ -85,6 +105,33 @@ const removeRuleSet = fn<NotificationActions['onRemoveRuleSet']>(async () => OK)
 
 const settleLead = fn<NotificationActions['onSettleLead']>(async () => OK)
 
+const SLACK_HISTORY = historyOf(HOME_SLACK, 140, 7)
+
+const DISCORD_HISTORY = historyOf(DISCORD_ROOM, 40, 31)
+
+const SHORTER_HISTORY = historyOf(IPAD_SAFARI, 70, 7)
+
+const readDeliveries = fn<ReadDeliveries>(readerOf(DELIVERIES))
+
+const readSlack = fn<ReadDeliveries>(readerOf(SLACK_HISTORY))
+
+const readShorter = fn<ReadDeliveries>(readerOf(SHORTER_HISTORY))
+
+const readSlackAndDiscord = fn<ReadDeliveries>(
+  readerOf(SLACK_HISTORY, DISCORD_HISTORY),
+)
+
+const readNothingYet = fn<ReadDeliveries>(
+  () => new Promise<DeliveryPageRead>(() => {}),
+)
+
+const readFailingOnce: Mock<ReadDeliveries> = fn(
+  async (destinationId, after): Promise<DeliveryPageRead> =>
+    readFailingOnce.mock.calls.length === 1
+      ? { state: 'unread', message: DELIVERIES_UNREAD }
+      : readerOf(SLACK_HISTORY)(destinationId, after),
+)
+
 const ACTIONS: NotificationActions = {
   onAddWebhook: addWebhook,
   onToggleDestination: toggleDestination,
@@ -96,6 +143,7 @@ const ACTIONS: NotificationActions = {
   onToggleRuleSet: toggleRuleSet,
   onRemoveRuleSet: removeRuleSet,
   onSettleLead: settleLead,
+  onReadDeliveries: readDeliveries,
 }
 
 const meta = {
@@ -197,13 +245,13 @@ export const 通常: Story = {
       ),
     ).toBeVisible()
     await expect(
-      within(canvas.getByRole('group', { name: '単発の通知の既定' })).getByRole(
+      within(canvas.getByRole('group', { name: '通知時刻' })).getByRole(
         'button',
         { name: '3 分前' },
       ),
     ).toHaveAttribute('aria-pressed', 'true')
     await expect(
-      within(canvas.getByRole('list', { name: '直近の配送' })).getAllByRole(
+      within(canvas.getByRole('list', { name: '通知の履歴' })).getAllByRole(
         'listitem',
       ),
     ).toHaveLength(8)
@@ -229,7 +277,7 @@ export const 何もない: Story = {
 
     await expect(canvas.getByText('送り先がありません')).toBeVisible()
     await expect(canvas.getByText('ルールセットがありません')).toBeVisible()
-    await expect(canvas.getByText('配送の記録はありません')).toBeVisible()
+    await expect(canvas.getByText('通知の履歴はありません')).toBeVisible()
 
     const ruleSets = canvas.getByRole('heading', { name: 'ルールセット' })
       .parentElement as HTMLElement
@@ -405,7 +453,7 @@ const NOT_REACHED_REMOVING =
   '送り先を削除できませんでした。時間をおいてからもう一度お試しください。'
 
 const LEAD_NOT_SETTLED =
-  '単発の通知の既定を変更できませんでした。時間をおいてからもう一度お試しください。'
+  '通知時刻を変更できませんでした。時間をおいてからもう一度お試しください。'
 
 const TESTED_TOO_SOON =
   '続けてテスト送信はできません。1 分ほどおいてからお試しください。'
@@ -452,13 +500,15 @@ export const 送り先の切り替えを断られる: Story = {
   },
 }
 
-export const 単発の通知の既定を断られる: Story = {
+export const 通知時刻を断られる: Story = {
   args: {
     actions: { ...ACTIONS, onSettleLead: turnedAway(LEAD_NOT_SETTLED) },
   },
   play: async ({ canvasElement }) => {
     const lead = within(
-      within(canvasElement).getByRole('group', { name: '単発の通知の既定' }),
+      within(canvasElement).getByRole('group', {
+        name: '通知時刻',
+      }),
     )
 
     await userEvent.click(lead.getByRole('button', { name: '5 分前' }))
@@ -499,10 +549,12 @@ export const テスト送信を断られる: Story = {
   },
 }
 
-export const 単発の通知の既定を変える: Story = {
+export const 通知時刻を変える: Story = {
   play: async ({ canvasElement }) => {
     const lead = within(
-      within(canvasElement).getByRole('group', { name: '単発の通知の既定' }),
+      within(canvasElement).getByRole('group', {
+        name: '通知時刻',
+      }),
     )
 
     settleLead.mockClear()
@@ -517,7 +569,7 @@ export const 単発の通知の既定を変える: Story = {
   },
 }
 
-export const 配送を送り先で絞る: Story = {
+export const 通知の履歴を送り先で絞る: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
@@ -528,14 +580,16 @@ export const 配送を送り先で絞る: Story = {
 
     await waitFor(() =>
       expect(
-        within(canvas.getByRole('list', { name: '直近の配送' })).getAllByRole(
+        within(canvas.getByRole('list', { name: '通知の履歴' })).getAllByRole(
           'listitem',
         ),
       ).toHaveLength(3),
     )
-    await expect(
-      canvas.getByRole('combobox', { name: '送り先' }),
-    ).toHaveTextContent('Discord の通知部屋')
+    await waitFor(() =>
+      expect(
+        canvas.getByRole('combobox', { name: '送り先' }),
+      ).toHaveTextContent('Discord の通知部屋'),
+    )
   },
 }
 
@@ -1160,6 +1214,12 @@ export const ルールセットを変更: Story = {
     await expect(
       dialog.getByRole('button', { name: '困ったときだけ を削除' }),
     ).toBeVisible()
+
+    const body = document.querySelector<HTMLElement>(
+      '[role="dialog"] [data-slot="dialog-body"]',
+    )!
+
+    await expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight)
   },
 }
 
@@ -1490,5 +1550,453 @@ export const 電話_まだ送っていない送り先: Story = {
     await expect(under).toBeVisible()
     await expect(under).toHaveTextContent('…e5f6')
     await expect(under.querySelector('[data-slot="status-dot"]')).toBeNull()
+  },
+}
+
+function theLog(canvasElement: HTMLElement) {
+  const list = within(canvasElement).getByRole('list', { name: '通知の履歴' })
+  const frame = list.closest<HTMLElement>('[data-slot="delivery-frame"]')!
+
+  return {
+    list,
+    frame,
+    rows: () => within(list).queryAllByRole('listitem'),
+    toTheEnd: () => {
+      frame.scrollTop = frame.scrollHeight
+    },
+  }
+}
+
+function theContent(frame: HTMLElement): HTMLElement {
+  return frame.closest<HTMLElement>('[data-slot="settings-content"]')!
+}
+
+const SLACK_LOG = screenOfHistories(SLACK_HISTORY)
+
+const BOTH_LOGS = screenOfHistories(SLACK_HISTORY, DISCORD_HISTORY)
+
+async function narrowTo(canvasElement: HTMLElement, name: string) {
+  await userEvent.click(
+    await within(canvasElement).findByRole('combobox', { name: '送り先' }),
+  )
+  await userEvent.click(await screen.findByRole('option', { name }))
+  await within(canvasElement).findByRole('combobox', { name: '送り先' })
+}
+
+export const 長い通知の履歴: Story = {
+  args: {
+    screen: SLACK_LOG,
+    actions: { ...ACTIONS, onReadDeliveries: readSlack },
+  },
+  play: async ({ canvasElement }) => {
+    const { frame, rows } = theLog(canvasElement)
+    const header = frame.firstElementChild as HTMLElement
+    const content = theContent(frame)
+
+    await expect(rows()).toHaveLength(HISTORY_PAGE)
+    await expect(frame).toHaveAttribute('tabindex', '0')
+    await expect(frame.scrollHeight).toBeGreaterThan(frame.clientHeight)
+    await expect(content.scrollHeight).toBeLessThan(frame.scrollHeight)
+
+    content.scrollTop = content.scrollHeight
+
+    await waitFor(() =>
+      expect(header.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+        content.getBoundingClientRect().top,
+      ),
+    )
+    await expect(frame.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      content.getBoundingClientRect().bottom,
+    )
+
+    frame.scrollTop = 400
+
+    await waitFor(() =>
+      expect(
+        Math.abs(
+          header.getBoundingClientRect().top -
+            frame.getBoundingClientRect().top,
+        ),
+      ).toBeLessThanOrEqual(1),
+    )
+    await expect(readSlack).not.toHaveBeenCalled()
+  },
+}
+
+export const 通知の履歴の続きを読む: Story = {
+  args: {
+    screen: SLACK_LOG,
+    actions: { ...ACTIONS, onReadDeliveries: readSlack },
+  },
+  play: async ({ canvasElement }) => {
+    const { frame, list, rows, toTheEnd } = theLog(canvasElement)
+    const content = theContent(frame)
+    const pageHeight = content.scrollHeight
+
+    toTheEnd()
+
+    await waitFor(() => expect(rows()).toHaveLength(HISTORY_PAGE * 2))
+    await expect(content.scrollHeight).toBe(pageHeight)
+    await expect(readSlack).toHaveBeenCalledTimes(1)
+    await expect(readSlack).toHaveBeenCalledWith(
+      undefined,
+      `after-${SLACK_HISTORY[HISTORY_PAGE - 1].id}`,
+    )
+    await expect(list).toHaveAttribute('aria-busy', 'false')
+    await expect(rows()[HISTORY_PAGE]).toHaveAttribute(
+      'data-delivery',
+      SLACK_HISTORY[HISTORY_PAGE].id,
+    )
+  },
+}
+
+export const すべての送り先の続きを読む: Story = {
+  args: {
+    screen: BOTH_LOGS,
+    actions: { ...ACTIONS, onReadDeliveries: readSlackAndDiscord },
+  },
+  play: async ({ canvasElement }) => {
+    const { rows, toTheEnd } = theLog(canvasElement)
+    const first = rows().map((row) => row.dataset.delivery)
+
+    await expect(first).toHaveLength(HISTORY_PAGE)
+
+    toTheEnd()
+
+    await waitFor(() => expect(rows()).toHaveLength(HISTORY_PAGE * 2))
+
+    const shown = rows().map((row) => row.dataset.delivery!)
+    const second = shown.slice(HISTORY_PAGE)
+
+    await expect(readSlackAndDiscord).toHaveBeenCalledTimes(1)
+    await expect(readSlackAndDiscord).toHaveBeenCalledWith(
+      undefined,
+      `after-${first.at(-1)}`,
+    )
+    await expect(shown.slice(0, HISTORY_PAGE)).toEqual(first)
+    await expect(second.some((id) => id.startsWith(DISCORD_ROOM.id))).toBe(true)
+    await expect(second.some((id) => id.startsWith(HOME_SLACK.id))).toBe(true)
+    await expect(new Set(shown).size).toBe(shown.length)
+  },
+}
+
+export const 通知の履歴を読んでいる: Story = {
+  args: {
+    screen: SLACK_LOG,
+    actions: { ...ACTIONS, onReadDeliveries: readNothingYet },
+  },
+  play: async ({ canvasElement }) => {
+    const { frame, list, rows, toTheEnd } = theLog(canvasElement)
+
+    toTheEnd()
+
+    await waitFor(() => expect(list).toHaveAttribute('aria-busy', 'true'))
+    await expect(within(frame).getByText('読み込み中')).toBeVisible()
+    await expect(rows()).toHaveLength(HISTORY_PAGE)
+
+    toTheEnd()
+
+    await expect(readNothingYet).toHaveBeenCalledTimes(1)
+  },
+}
+
+export const 通知の履歴の終わり: Story = {
+  args: {
+    screen: screenOfHistories(SHORTER_HISTORY),
+    actions: { ...ACTIONS, onReadDeliveries: readShorter },
+  },
+  play: async ({ canvasElement }) => {
+    const { frame, rows, toTheEnd } = theLog(canvasElement)
+
+    toTheEnd()
+
+    await waitFor(() => expect(rows()).toHaveLength(SHORTER_HISTORY.length))
+    await waitFor(() =>
+      expect(frame.querySelector('[data-slot="delivery-log-end"]')).toBeNull(),
+    )
+
+    toTheEnd()
+
+    await expect(readShorter).toHaveBeenCalledTimes(1)
+    await expect(within(frame).queryByText('読み込み中')).toBeNull()
+    await expect(rows().at(-1)).toHaveAttribute(
+      'data-delivery',
+      SHORTER_HISTORY.at(-1)!.id,
+    )
+  },
+}
+
+export const 通知の履歴の続きを読めない: Story = {
+  args: {
+    screen: SLACK_LOG,
+    actions: { ...ACTIONS, onReadDeliveries: readFailingOnce },
+  },
+  play: async ({ canvasElement }) => {
+    const { frame, list, rows, toTheEnd } = theLog(canvasElement)
+
+    toTheEnd()
+
+    await expect(
+      await within(frame).findByText(DELIVERIES_UNREAD),
+    ).toBeVisible()
+    await expect(list).toHaveAttribute('aria-busy', 'false')
+    await expect(rows()).toHaveLength(HISTORY_PAGE)
+    await expect(readFailingOnce).toHaveBeenCalledTimes(1)
+
+    await userEvent.click(
+      within(frame).getByRole('button', { name: 'もう一度' }),
+    )
+
+    await waitFor(() => expect(rows()).toHaveLength(HISTORY_PAGE * 2))
+    await expect(readFailingOnce).toHaveBeenCalledTimes(2)
+    await expect(readFailingOnce.mock.calls[1]).toEqual(
+      readFailingOnce.mock.calls[0],
+    )
+    await expect(within(frame).queryByText(DELIVERIES_UNREAD)).toBeNull()
+  },
+}
+
+export const 通知の履歴を絞ると最新から: Story = {
+  args: {
+    screen: BOTH_LOGS,
+    actions: { ...ACTIONS, onReadDeliveries: readSlackAndDiscord },
+  },
+  play: async ({ canvasElement }) => {
+    const first = theLog(canvasElement)
+
+    first.toTheEnd()
+
+    await waitFor(() => expect(first.rows()).toHaveLength(HISTORY_PAGE * 2))
+    await expect(readSlackAndDiscord).toHaveBeenCalledTimes(1)
+
+    await narrowTo(canvasElement, DISCORD_ROOM.name)
+
+    await waitFor(() =>
+      expect(theLog(canvasElement).rows()).toHaveLength(DISCORD_HISTORY.length),
+    )
+
+    const narrowed = theLog(canvasElement)
+
+    await expect(narrowed.frame.scrollTop).toBe(0)
+    await expect(narrowed.rows()[0]).toHaveAttribute(
+      'data-delivery',
+      DISCORD_HISTORY[0].id,
+    )
+    await expect(readSlackAndDiscord).toHaveBeenCalledTimes(2)
+    await expect(readSlackAndDiscord).toHaveBeenLastCalledWith(
+      DISCORD_ROOM.id,
+      undefined,
+    )
+
+    await narrowTo(canvasElement, 'すべての送り先')
+
+    const again = theLog(canvasElement)
+
+    await waitFor(() => expect(again.rows()).toHaveLength(HISTORY_PAGE))
+    await expect(again.frame.scrollTop).toBe(0)
+
+    again.toTheEnd()
+
+    await waitFor(() => expect(again.rows()).toHaveLength(HISTORY_PAGE * 2))
+    await expect(readSlackAndDiscord).toHaveBeenCalledTimes(2)
+  },
+}
+
+export const 電話_長い通知の履歴: Story = {
+  args: {
+    screen: SLACK_LOG,
+    actions: { ...ACTIONS, onReadDeliveries: readSlack },
+  },
+  parameters: { screen: PHONE, coarse: true },
+  play: async ({ canvasElement }) => {
+    const { frame, rows, toTheEnd } = theLog(canvasElement)
+    const content = theContent(frame)
+
+    await expect(rows()).toHaveLength(HISTORY_PAGE)
+    await expect(frame.scrollHeight).toBeGreaterThan(frame.clientHeight)
+    await expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth)
+
+    content.scrollTop = content.scrollHeight
+
+    await waitFor(() =>
+      expect(frame.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+        content.getBoundingClientRect().top,
+      ),
+    )
+    await expect(frame.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      content.getBoundingClientRect().bottom,
+    )
+
+    toTheEnd()
+
+    await waitFor(() => expect(rows()).toHaveLength(HISTORY_PAGE * 2))
+    await expect(readSlack).toHaveBeenCalledTimes(1)
+  },
+}
+
+const SENT_JUST_NOW: NotificationDelivery = {
+  id: `${HOME_SLACK.id}-just-now`,
+  kind: 'recordingCompleted',
+  occurredAt: '2026-11-09T12:25:00Z',
+  destinationId: HOME_SLACK.id,
+  state: 'sent',
+}
+
+function ReadAgainAfterWrites(props: ComponentProps<typeof NotificationsView>) {
+  const [held, setHeld] = useState(props.screen)
+
+  return (
+    <NotificationsView
+      {...props}
+      screen={held}
+      actions={{
+        ...props.actions,
+        onToggleDestination: async (id, enabled) => {
+          const result = await toggleDestination(id, enabled)
+
+          setHeld((was) => ({
+            ...was,
+            deliveries: [SENT_JUST_NOW, ...was.deliveries].slice(
+              0,
+              HISTORY_PAGE,
+            ),
+          }))
+
+          return result
+        },
+        onRemoveDestination: async (id) => {
+          const result = await removeDestination(id)
+
+          setHeld((was) => ({
+            ...was,
+            destinations: was.destinations.filter((one) => one.id !== id),
+            deliveries: was.deliveries.filter(
+              (one) => one.destinationId !== id,
+            ),
+          }))
+
+          return result
+        },
+      }}
+    />
+  )
+}
+
+export const 書き込んだあとも読んだ行と位置が残る: Story = {
+  args: {
+    screen: SLACK_LOG,
+    actions: { ...ACTIONS, onReadDeliveries: readSlack },
+  },
+  render: (args) => <ReadAgainAfterWrites {...args} />,
+  play: async ({ canvasElement }) => {
+    const { frame, rows, toTheEnd } = theLog(canvasElement)
+
+    toTheEnd()
+
+    await waitFor(() => expect(rows()).toHaveLength(HISTORY_PAGE * 2))
+
+    frame.scrollTop = 1200
+
+    const read = rows().map((row) => row.dataset.delivery)
+    const at = frame.scrollTop
+
+    await userEvent.click(
+      within(canvasElement).getByRole('switch', {
+        name: '家の Slack を有効にする',
+      }),
+    )
+
+    await waitFor(() => expect(rows()).toHaveLength(HISTORY_PAGE * 2 + 1))
+    await expect(rows()[0]).toHaveAttribute('data-delivery', SENT_JUST_NOW.id)
+    await expect(
+      rows()
+        .map((row) => row.dataset.delivery)
+        .slice(1),
+    ).toEqual(read)
+    await expect(frame.scrollTop).toBeGreaterThanOrEqual(at)
+    await expect(readSlack).toHaveBeenCalledTimes(1)
+  },
+}
+
+export const 絞ったまま書き込んでも記録が残る: Story = {
+  args: {
+    screen: BOTH_LOGS,
+    actions: { ...ACTIONS, onReadDeliveries: readSlackAndDiscord },
+  },
+  render: (args) => <ReadAgainAfterWrites {...args} />,
+  play: async ({ canvasElement }) => {
+    await narrowTo(canvasElement, HOME_SLACK.name)
+
+    await waitFor(() =>
+      expect(theLog(canvasElement).rows()).toHaveLength(HISTORY_PAGE),
+    )
+
+    const { frame, rows, toTheEnd } = theLog(canvasElement)
+
+    toTheEnd()
+
+    await waitFor(() => expect(rows()).toHaveLength(HISTORY_PAGE * 2))
+
+    const read = rows().map((row) => row.dataset.delivery)
+
+    frame.scrollTop = 900
+
+    await userEvent.click(
+      within(canvasElement).getByRole('switch', {
+        name: '家の Slack を有効にする',
+      }),
+    )
+
+    await expect(rows().length).toBeGreaterThanOrEqual(HISTORY_PAGE * 2)
+    await waitFor(() => expect(rows()).toHaveLength(HISTORY_PAGE * 2 + 1))
+    await expect(
+      rows()
+        .map((row) => row.dataset.delivery)
+        .slice(1),
+    ).toEqual(read)
+    await expect(frame.scrollTop).toBeGreaterThanOrEqual(900)
+    await expect(readSlackAndDiscord).toHaveBeenCalledTimes(2)
+  },
+}
+
+export const 絞った送り先を削除すると最新から: Story = {
+  args: {
+    screen: BOTH_LOGS,
+    actions: { ...ACTIONS, onReadDeliveries: readSlackAndDiscord },
+  },
+  render: (args) => <ReadAgainAfterWrites {...args} />,
+  play: async ({ canvasElement }) => {
+    await narrowTo(canvasElement, DISCORD_ROOM.name)
+
+    await waitFor(() =>
+      expect(theLog(canvasElement).rows()).toHaveLength(DISCORD_HISTORY.length),
+    )
+
+    theLog(canvasElement).frame.scrollTop = 600
+
+    await fromTheMenu(canvasElement, DISCORD_ROOM.name, '削除')
+    await userEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: '削除する',
+      }),
+    )
+
+    await waitFor(() =>
+      expect(
+        within(canvasElement).getByRole('combobox', { name: '送り先' }),
+      ).toHaveTextContent('すべての送り先'),
+    )
+
+    const again = theLog(canvasElement)
+    const firstOfEvery = BOTH_LOGS.deliveries.filter(
+      (one) => one.destinationId !== DISCORD_ROOM.id,
+    )
+
+    await waitFor(() =>
+      expect(again.rows().map((row) => row.dataset.delivery)).toEqual(
+        firstOfEvery.map(({ id }) => id),
+      ),
+    )
+    await expect(again.frame.scrollTop).toBe(0)
   },
 }
