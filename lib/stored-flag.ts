@@ -5,19 +5,6 @@ export interface FlagSpelling {
 
 export const FOLD_SPELLING: FlagSpelling = { yes: 'folded', no: 'open' }
 
-export const AUTO_OPEN_SPELLING: FlagSpelling = { yes: 'opens', no: 'waits' }
-
-export const LINE_SPELLING: FlagSpelling = { yes: 'allows', no: 'refuses' }
-
-export const RECEIVER_ID_SPELLING: FlagSpelling = { yes: 'hands', no: 'keeps' }
-
-export const HYBRIDCAST_SPELLING: FlagSpelling = {
-  yes: 'allows',
-  no: 'refuses',
-}
-
-export const SOUNDS_SPELLING: FlagSpelling = { yes: 'plays', no: 'silent' }
-
 export const GUIDE_SUB_CHANNELS_FOLDED = 'vela-guide-sub-channels-folded'
 
 export const LIVE_CHANNELS_FOLDED = 'vela-live-channels-folded'
@@ -25,16 +12,6 @@ export const LIVE_CHANNELS_FOLDED = 'vela-live-channels-folded'
 export const LIVE_SUB_CHANNELS_FOLDED = 'vela-live-sub-channels-folded'
 
 export const RECORDING_SERIES_FOLDED = 'vela-recording-series-folded'
-
-export const DATA_BROADCAST_AUTO_OPEN = 'vela-data-broadcast-auto-open'
-
-export const DATA_BROADCAST_LINE = 'vela-data-broadcast-network'
-
-export const DATA_BROADCAST_RECEIVER_ID = 'vela-data-broadcast-receiver-id'
-
-export const DATA_BROADCAST_HYBRIDCAST = 'vela-data-broadcast-hybridcast'
-
-export const DATA_BROADCAST_SOUNDS = 'vela-data-broadcast-sounds'
 
 const KEPT_S = 31536000
 

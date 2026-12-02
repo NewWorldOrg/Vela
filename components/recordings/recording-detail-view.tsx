@@ -47,6 +47,8 @@ import {
   PLAYER_COLUMN,
   PLAYER_GLYPH_BUTTON,
 } from '@/lib/player-palette'
+import type { ViewingSettings } from '@/lib/viewing'
+import type { Reading } from '@/repository/system'
 import { PlayerSeat } from '@/components/recordings/player-seat'
 import type { Player } from '@/components/recordings/player'
 import { DetailStat } from '@/components/recordings/detail-stat'
@@ -214,7 +216,7 @@ export function RecordingDetailView({
   startAt,
   startsHeld = false,
   startsPlaying = false,
-  autoOpensDataBroadcast = false,
+  viewingSettings,
   captionStyle,
   modelVersion,
   onNoteSkip,
@@ -250,7 +252,7 @@ export function RecordingDetailView({
   startAt?: number
   startsHeld?: boolean
   startsPlaying?: boolean
-  autoOpensDataBroadcast?: boolean
+  viewingSettings?: Reading<ViewingSettings>
   captionStyle?: CaptionStyle
   modelVersion?: number
   onNoteSkip: NoteSkip
@@ -394,7 +396,7 @@ export function RecordingDetailView({
                 startAt={opens.at}
                 playsAtOnce={opens.playing}
                 holdsAtOnce={opens.held}
-                autoOpensDataBroadcast={autoOpensDataBroadcast}
+                viewingSettings={viewingSettings}
                 captionStyle={captionStyle}
                 lead={
                   <>

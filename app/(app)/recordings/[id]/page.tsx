@@ -19,13 +19,12 @@ import { DECODES_COOKIE, decodesOf } from '@/lib/browser-decodes'
 import { CAPTION_STYLE_COOKIE, captionStyleOf } from '@/lib/caption-style'
 import { FORMAT_COOKIE, formatChoiceOf } from '@/lib/playback-format'
 import {
-  AUTO_OPEN_SPELLING,
-  DATA_BROADCAST_AUTO_OPEN,
   FOLD_SPELLING,
   RECORDING_SERIES_FOLDED,
   flagOf,
 } from '@/lib/stored-flag'
 import { isRecordingId } from '@/lib/recordings'
+import { getViewingSettings } from '@/repository/data-broadcast-settings'
 import {
   decodesCarinaTakes,
   getPlaybackPlan,
@@ -89,10 +88,6 @@ export default async function Page({
 
   const jar = await cookies()
   const decodes = decodesOf(jar.get(DECODES_COOKIE)?.value)
-  const autoOpensDataBroadcast = flagOf(
-    jar.get(DATA_BROADCAST_AUTO_OPEN)?.value,
-    AUTO_OPEN_SPELLING,
-  )
 
   const [
     detail,
@@ -104,6 +99,7 @@ export default async function Page({
     artefact,
     modelVersion,
     everyRecording,
+    viewing,
   ] = await Promise.all([
     getRecording(id),
     decodesCarinaTakes(decodes).then((told) =>
@@ -124,6 +120,7 @@ export default async function Page({
 
       return undefined
     }),
+    getViewingSettings(),
   ])
 
   if (!detail) {
@@ -149,7 +146,7 @@ export default async function Page({
         startAt={secondsIn(at)}
         startsHeld={theHoldAsked(paused)}
         startsPlaying={thePlayAsked(play)}
-        autoOpensDataBroadcast={autoOpensDataBroadcast}
+        viewingSettings={viewing}
         captionStyle={captionStyleOf(jar.get(CAPTION_STYLE_COOKIE)?.value)}
         onRemakeThumbnail={redrawThumbnail}
         onDelete={throwRecordingAway}

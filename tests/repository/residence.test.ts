@@ -12,9 +12,10 @@ const document: { paths: Record<string, Record<string, unknown>> } = JSON.parse(
   ),
 )
 
-test('the residence is read and changed on the one path the document names for the data broadcast settings', () => {
+test('the residence and the switches are read and changed on the one path the document names for the data broadcast settings', () => {
   assert.deepEqual(Object.keys(document.paths[RESIDENCE_PATH]).sort(), [
     'get',
+    'patch',
     'put',
   ])
 })

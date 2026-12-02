@@ -40,15 +40,11 @@ import {
 } from '@/lib/player-keys'
 import { DataBroadcastFeed } from '@/lib/data-broadcast-feed'
 import {
-  AUTO_OPEN_SPELLING,
-  DATA_BROADCAST_AUTO_OPEN,
-  DATA_BROADCAST_HYBRIDCAST,
-  DATA_BROADCAST_LINE,
-  DATA_BROADCAST_RECEIVER_ID,
-  HYBRIDCAST_SPELLING,
-  LINE_SPELLING,
-  RECEIVER_ID_SPELLING,
-} from '@/lib/stored-flag'
+  VIEWING_DEFAULTS,
+  viewingSettingsIn,
+  type ViewingSettings,
+} from '@/lib/viewing'
+import type { Reading } from '@/repository/system'
 import {
   SAID_FAILED,
   bandPlace,
@@ -118,7 +114,6 @@ import {
 import { capturedName, capturedOn } from '@/lib/capture-name'
 import { useDataBroadcast } from '@/hooks/useDataBroadcast'
 import { useRomSound } from '@/hooks/useRomSound'
-import { useStoredFlag } from '@/hooks/useStoredFlag'
 import { useReceiverId } from '@/hooks/useReceiverId'
 import { useFullscreen } from '@/hooks/useFullscreen'
 import { useHeight } from '@/hooks/useHeight'
@@ -233,6 +228,11 @@ const LATENCY_TONE = {
 const LIVE_SENDS_PLACE =
   'inset-x-0 top-[calc(50%-4rem/16)] mx-auto -translate-y-1/2'
 
+const READ_AS_DEFAULTS: Reading<ViewingSettings> = {
+  state: 'ok',
+  value: VIEWING_DEFAULTS,
+}
+
 export function LivePlayer({
   channel,
   profiles,
@@ -246,7 +246,7 @@ export function LivePlayer({
   startupDeadlineMs = STARTUP_DEADLINE_MS,
   restsMs = RESTS,
   takeCapture = takeItNow,
-  autoOpensDataBroadcast = false,
+  viewingSettings = READ_AS_DEFAULTS,
   lineRelayOf = liveLineRelay,
   remoteInTheColumn = false,
   remoteSlot = null,
@@ -284,7 +284,7 @@ export function LivePlayer({
   startupDeadlineMs?: number
   restsMs?: number
   takeCapture?: TakeCapture
-  autoOpensDataBroadcast?: boolean
+  viewingSettings?: Reading<ViewingSettings>
   lineRelayOf?: (channel: string) => LineRelay
   remoteInTheColumn?: boolean
   remoteSlot?: HTMLElement | null
@@ -400,11 +400,14 @@ export function LivePlayer({
   useEffect(() => {
     tellPhase(phase)
   }, [phase])
-  const [autoOpens] = useStoredFlag(
-    DATA_BROADCAST_AUTO_OPEN,
-    AUTO_OPEN_SPELLING,
-    autoOpensDataBroadcast,
-  )
+  const {
+    autoOpensDataBroadcast: autoOpens,
+    allowsTheLine,
+    handsTheReceiverId,
+    allowsHybridcast,
+    playsSounds,
+  } = viewingSettingsIn(viewingSettings)
+  const settingsUnread = viewingSettings.state !== 'ok'
   const relay = useMemo(
     () =>
       networkId === undefined || serviceId === undefined
@@ -412,28 +415,13 @@ export function LivePlayer({
         : lineRelayOf(liveChannelOf(networkId, serviceId)),
     [networkId, serviceId, lineRelayOf],
   )
-  const [allowsTheLine] = useStoredFlag(
-    DATA_BROADCAST_LINE,
-    LINE_SPELLING,
-    false,
-  )
-  const [handsTheReceiverId] = useStoredFlag(
-    DATA_BROADCAST_RECEIVER_ID,
-    RECEIVER_ID_SPELLING,
-    false,
-  )
-  const [allowsHybridcast] = useStoredFlag(
-    DATA_BROADCAST_HYBRIDCAST,
-    HYBRIDCAST_SPELLING,
-    false,
-  )
   const receiverId = useReceiverId(relay, allowsTheLine && handsTheReceiverId)
   const line = liveLine(
     { allowsTheLine, handsTheReceiverId, allowsHybridcast },
     receiverId,
     relay,
   )
-  const romSounds = useRomSound(muted ? 0 : volume)
+  const romSounds = useRomSound(muted ? 0 : volume, playsSounds)
   const broadcast = useDataBroadcast(
     broadcastFeed,
     key,
@@ -1457,7 +1445,7 @@ export function LivePlayer({
                   startup={broadcast.view.startup}
                   onRuntime={broadcast.connect}
                   onMessage={hearBroadcast}
-                  says={dataBroadcastSays(broadcast.view)}
+                  says={dataBroadcastSays(broadcast.view, settingsUnread)}
                 />
               )}
               {opened && runningApp && (

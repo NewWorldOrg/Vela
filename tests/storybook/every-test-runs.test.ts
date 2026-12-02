@@ -11,6 +11,7 @@ const THE_SUITE = [
   'tests/app/(app)/guide/actions.test.ts',
   'tests/app/(app)/settings/notifications/actions.test.ts',
   'tests/app/(app)/settings/segments/actions.test.ts',
+  'tests/app/(app)/settings/viewing/actions.test.ts',
   'tests/app/a-fold-comes-with-the-page.test.ts',
   'tests/app/the-app-goes-on-the-home-screen.test.ts',
   'tests/app/the-curtain-comes-with-the-page.test.ts',

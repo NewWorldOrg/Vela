@@ -10,6 +10,7 @@ import {
   KEYS_UNTIL_TOLD,
   SAID_LINE_OFF,
   SAID_RECEIVING,
+  SAID_SETTINGS_UNREAD,
   SAID_UNOPENED,
   SAID_UNREACHED,
   SAID_UNSUPPORTED,
@@ -205,6 +206,12 @@ test('a page still coming in is said only after three seconds of waiting, and no
   })
 
   assert.equal(dataBroadcastSays(came), null)
+})
+
+test('while the viewing settings could not be read, an open data broadcast says so, and a closed one says nothing', () => {
+  assert.equal(dataBroadcastSays(after(OPEN), true), SAID_SETTINGS_UNREAD)
+  assert.equal(dataBroadcastSays(after(OPEN), false), null)
+  assert.equal(dataBroadcastSays(DATA_BROADCAST_CLOSED, true), null)
 })
 
 test('the timer of an earlier wait does not speak for a later one', () => {
