@@ -39,6 +39,8 @@ import {
   type FormatChoice,
   type FormatProbe,
 } from '@/lib/playback-format'
+import type { ViewingSettings } from '@/lib/viewing'
+import type { Reading } from '@/repository/system'
 import { useFormatAnswers } from '@/hooks/useFormatAnswers'
 import { browserProbe } from '@/lib/format-answers'
 import { Button } from '@/components/ui/button'
@@ -129,7 +131,7 @@ export function LiveView({
   takeCapture,
   channelsFolded = false,
   subChannelsFolded = false,
-  autoOpensDataBroadcast = false,
+  viewingSettings,
   lineRelayOf,
   captionStyle,
   formatChoice = 'auto',
@@ -150,7 +152,7 @@ export function LiveView({
   restsMs?: number
   takeCapture?: TakeCapture
   channelsFolded?: boolean
-  autoOpensDataBroadcast?: boolean
+  viewingSettings?: Reading<ViewingSettings>
   subChannelsFolded?: boolean
   lineRelayOf?: (channel: string) => LineRelay
   captionStyle?: CaptionStyle
@@ -457,7 +459,7 @@ export function LiveView({
           startupDeadlineMs={startupDeadlineMs}
           restsMs={restsMs}
           takeCapture={takeCapture}
-          autoOpensDataBroadcast={autoOpensDataBroadcast}
+          viewingSettings={viewingSettings}
           captionStyle={captionStyle}
           formatChoice={formatChoice}
           askBrowser={askBrowser}

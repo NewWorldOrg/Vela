@@ -1770,7 +1770,7 @@ export interface paths {
     delete?: never
     options?: never
     head?: never
-    patch?: never
+    patch: operations['patchDataBroadcastSettings']
     trace?: never
   }
   '/api/auth/password': {
@@ -2805,8 +2805,15 @@ export interface components {
       postalCode: null | string
       /** Format: int32 */
       prefecture: null | number | string
+      opensAutomatically: boolean
+      allowsCommunication: boolean
+      handsTheReceiverId: boolean
+      allowsHybridcast: boolean
+      playsSounds: boolean
       /** Format: date-time */
       changedAt: null | string
+      /** Format: date-time */
+      switchesChangedAt: null | string
     }
     DataBroadcastTimelineResponder: {
       /** Format: int32 */
@@ -3696,6 +3703,13 @@ export interface components {
       shortestLength: number | string
       /** Format: int32 */
       longestLength: number | string
+    }
+    PatchDataBroadcastSettingsRequest: {
+      opensAutomatically?: null | boolean
+      allowsCommunication?: null | boolean
+      handsTheReceiverId?: null | boolean
+      allowsHybridcast?: null | boolean
+      playsSounds?: null | boolean
     }
     PatchSegmentSettingsRequest: {
       /** Format: double */
@@ -13139,6 +13153,58 @@ export interface operations {
           null | components['schemas']['PutDataBroadcastSettingsRequest']
         'application/*+json':
           null | components['schemas']['PutDataBroadcastSettingsRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfDataBroadcastSettingsResponder']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfDataBroadcastSettingsResponder']
+        }
+      }
+      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfDataBroadcastSettingsResponder']
+        }
+      }
+    }
+  }
+  patchDataBroadcastSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json':
+          null | components['schemas']['PatchDataBroadcastSettingsRequest']
+        'application/*+json':
+          null | components['schemas']['PatchDataBroadcastSettingsRequest']
       }
     }
     responses: {

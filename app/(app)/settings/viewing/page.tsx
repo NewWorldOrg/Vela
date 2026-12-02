@@ -1,19 +1,24 @@
 import type { Metadata } from 'next'
-import { cookies } from 'next/headers'
 
-import { viewingSettingsOf } from '@/lib/viewing'
-import { getResidence } from '@/repository/data-broadcast-settings'
+import {
+  getResidence,
+  getViewingSettings,
+} from '@/repository/data-broadcast-settings'
 import { ViewingView } from '@/components/viewing/viewing-view'
-import { settleTheResidence } from './actions'
+import { settleTheResidence, switchTheViewing } from './actions'
 
 export const metadata: Metadata = { title: '視聴' }
 
 export default async function Page() {
-  const [jar, residence] = await Promise.all([cookies(), getResidence()])
+  const [settings, residence] = await Promise.all([
+    getViewingSettings(),
+    getResidence(),
+  ])
 
   return (
     <ViewingView
-      {...viewingSettingsOf((key) => jar.get(key)?.value)}
+      settings={settings}
+      onSwitch={switchTheViewing}
       residence={residence}
       onSettleResidence={settleTheResidence}
     />

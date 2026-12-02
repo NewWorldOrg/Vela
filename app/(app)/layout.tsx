@@ -5,6 +5,7 @@ import { Curtain } from '@/components/vela/curtain'
 import { Toasts } from '@/components/vela/toasts'
 import { KeptRowsAcrossTurns } from '@/components/vela/kept-rows-across-turns'
 import { PushRenewal } from '@/components/notifications/push-renewal'
+import { ViewingCarryOver } from '@/components/viewing/viewing-carry-over'
 
 import { ConflictsBadge } from './_shell/conflicts-badge'
 import { ConflictsCount } from './_shell/conflicts-count'
@@ -15,6 +16,7 @@ import {
   readBrowserRows,
   readServerKey,
 } from './_shell/actions'
+import { carryOverViewingCookies } from './settings/viewing/actions'
 
 export default function AppLayout({
   children,
@@ -23,6 +25,7 @@ export default function AppLayout({
     <AppFrame>
       <Curtain />
       <KeptRowsAcrossTurns />
+      <ViewingCarryOver carry={carryOverViewingCookies} />
       <PushRenewal
         readKey={readServerKey}
         rows={readBrowserRows}

@@ -8,24 +8,15 @@ import type { AppStart } from '@/lib/bml/ait'
 import {
   SAID_FAILED,
   SAID_LINE_OFF,
+  SAID_SETTINGS_UNREAD,
   SAID_RECEIVING,
   SAID_UNOPENED,
   appEndSaid,
   SAID_UNREACHED,
 } from '@/lib/data-broadcast-view'
-import {
-  DATA_BROADCAST_HYBRIDCAST,
-  DATA_BROADCAST_LINE,
-  DATA_BROADCAST_RECEIVER_ID,
-  DATA_BROADCAST_SOUNDS,
-  HYBRIDCAST_SPELLING,
-  LINE_SPELLING,
-  LIVE_CHANNELS_FOLDED,
-  RECEIVER_ID_SPELLING,
-  SOUNDS_SPELLING,
-  forgettingCookie,
-  storingCookie,
-} from '@/lib/stored-flag'
+import { LIVE_CHANNELS_FOLDED, forgettingCookie } from '@/lib/stored-flag'
+import { VIEWING_DEFAULTS, type ViewingSettings } from '@/lib/viewing'
+import type { Reading } from '@/repository/system'
 import { romSoundGain } from '@/lib/data-broadcast-sound'
 import { frameOf, progressPayload, type LiveStartup } from '@/lib/live-wire'
 import {
@@ -290,7 +281,7 @@ export const まだ届いていない: Story = {
 export const 自動で開く: Story = {
   args: {
     openSocket: carrying(ASKING_TO_START, ...modules()),
-    autoOpensDataBroadcast: true,
+    viewingSettings: viewingWith({ autoOpensDataBroadcast: true }),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -325,7 +316,7 @@ export const 設定が切なら自動で開かない: Story = {
 }
 
 export const 放送が求めていなければ自動で開かない: Story = {
-  args: { autoOpensDataBroadcast: true },
+  args: { viewingSettings: viewingWith({ autoOpensDataBroadcast: true }) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const toggle = await inThePlayer(canvasElement).findByRole('button', {
@@ -1289,35 +1280,27 @@ function relayAnswering(
   })
 }
 
-function lineSetTo(
-  allowed: boolean,
+function viewingWith(
+  settings: Partial<ViewingSettings>,
+): Reading<ViewingSettings> {
+  return { state: 'ok', value: { ...VIEWING_DEFAULTS, ...settings } }
+}
+
+function onTheLine(
+  allowsTheLine: boolean,
   handsTheReceiverId = false,
   allowsHybridcast = false,
-) {
-  return () => {
-    asked.transmitted.length = 0
-    asked.fetched.length = 0
-    asked.aits.length = 0
-    asked.started.length = 0
-    document.cookie = allowed
-      ? storingCookie(DATA_BROADCAST_LINE, LINE_SPELLING.yes)
-      : forgettingCookie(DATA_BROADCAST_LINE)
-    document.cookie = handsTheReceiverId
-      ? storingCookie(DATA_BROADCAST_RECEIVER_ID, RECEIVER_ID_SPELLING.yes)
-      : forgettingCookie(DATA_BROADCAST_RECEIVER_ID)
-    document.cookie = allowsHybridcast
-      ? storingCookie(DATA_BROADCAST_HYBRIDCAST, HYBRIDCAST_SPELLING.yes)
-      : forgettingCookie(DATA_BROADCAST_HYBRIDCAST)
+): Reading<ViewingSettings> {
+  return viewingWith({ allowsTheLine, handsTheReceiverId, allowsHybridcast })
+}
 
-    const stopListening = listenToTheApplication()
+function listeningOnTheLine() {
+  asked.transmitted.length = 0
+  asked.fetched.length = 0
+  asked.aits.length = 0
+  asked.started.length = 0
 
-    return () => {
-      stopListening()
-      document.cookie = forgettingCookie(DATA_BROADCAST_LINE)
-      document.cookie = forgettingCookie(DATA_BROADCAST_RECEIVER_ID)
-      document.cookie = forgettingCookie(DATA_BROADCAST_HYBRIDCAST)
-    }
-  }
+  return listenToTheApplication()
 }
 
 async function openedOnTheLine(canvasElement: HTMLElement) {
@@ -1334,10 +1317,11 @@ async function openedOnTheLine(canvasElement: HTMLElement) {
 
 export const 通信を使うページ: Story = {
   args: {
+    viewingSettings: onTheLine(true),
     openSocket: carrying(...LINE),
     lineRelayOf: relayAnswering({ result: 1, status: 200, body: '1' }),
   },
-  beforeEach: lineSetTo(true),
+  beforeEach: listeningOnTheLine,
   play: async ({ canvasElement }) => {
     await openedOnTheLine(canvasElement)
     await shrunkTo(canvasElement, ON_THE_WEATHER)
@@ -1359,10 +1343,11 @@ const CARD: ReceiverId = { caSystemId: 5, cardId: '0A0B0C0D0E0F' }
 
 export const 識別子を渡す: Story = {
   args: {
+    viewingSettings: onTheLine(true, true),
     openSocket: carrying(...LINE),
     lineRelayOf: relayAnswering({ result: 1, status: 200, body: '1' }, CARD),
   },
-  beforeEach: lineSetTo(true, true),
+  beforeEach: listeningOnTheLine,
   play: async ({ canvasElement }) => {
     await openedOnTheLine(canvasElement)
     await shrunkTo(canvasElement, ON_THE_WEATHER)
@@ -1375,10 +1360,11 @@ export const 識別子を渡す: Story = {
 
 export const 識別子は設定で渡さない: Story = {
   args: {
+    viewingSettings: onTheLine(true, false),
     openSocket: carrying(...LINE),
     lineRelayOf: relayAnswering({ result: 1, status: 200, body: '1' }, CARD),
   },
-  beforeEach: lineSetTo(true, false),
+  beforeEach: listeningOnTheLine,
   play: async ({ canvasElement }) => {
     await openedOnTheLine(canvasElement)
     await shrunkTo(canvasElement, ON_THE_WEATHER)
@@ -1391,10 +1377,11 @@ export const 識別子は設定で渡さない: Story = {
 
 export const 通信が設定で切: Story = {
   args: {
+    viewingSettings: onTheLine(false),
     openSocket: carrying(...LINE),
     lineRelayOf: relayAnswering({ result: 1, status: 200, body: '1' }),
   },
-  beforeEach: lineSetTo(false),
+  beforeEach: listeningOnTheLine,
   play: async ({ canvasElement }) => {
     await openedOnTheLine(canvasElement)
 
@@ -1411,10 +1398,11 @@ export const 通信が設定で切: Story = {
 
 export const 放送局のサーバにつながらない: Story = {
   args: {
+    viewingSettings: onTheLine(true),
     openSocket: carrying(...LINE),
     lineRelayOf: relayAnswering({ result: -400, status: Number.NaN, body: '' }),
   },
-  beforeEach: lineSetTo(true),
+  beforeEach: listeningOnTheLine,
   play: async ({ canvasElement }) => {
     await openedOnTheLine(canvasElement)
 
@@ -1492,10 +1480,11 @@ async function backAtTheDocuments(canvasElement: HTMLElement, why: string) {
 export const Hybridcast: Story = {
   parameters: { screen: { width: 1600, height: 1000 } },
   args: {
+    viewingSettings: onTheLine(true, false, true),
     openSocket: carrying(...HYBRIDCAST),
     lineRelayOf: relayAnswering({ result: 1, status: 200, body: '1' }),
   },
-  beforeEach: lineSetTo(true, false, true),
+  beforeEach: listeningOnTheLine,
   play: async ({ canvasElement }) => {
     await openedOnTheLine(canvasElement)
 
@@ -1529,10 +1518,11 @@ const KEYED_HYBRIDCAST = [
 export const Hybridcast_メニューの決定で始まる: Story = {
   parameters: { screen: { width: 1600, height: 1000 } },
   args: {
+    viewingSettings: onTheLine(true, false, true),
     openSocket: carrying(...KEYED_HYBRIDCAST),
     lineRelayOf: relayAnswering({ result: 1, status: 200, body: '' }),
   },
-  beforeEach: lineSetTo(true, false, true),
+  beforeEach: listeningOnTheLine,
   play: async ({ canvasElement }) => {
     await openedOnTheLine(canvasElement)
     await shrunkTo(canvasElement, AT_THE_START)
@@ -1550,10 +1540,11 @@ export const Hybridcast_メニューの決定で始まる: Story = {
 export const Hybridcast_キー: Story = {
   parameters: { screen: { width: 1600, height: 1000 } },
   args: {
+    viewingSettings: onTheLine(true, false, true),
     openSocket: carrying(...HYBRIDCAST),
     lineRelayOf: relayAnswering({ result: 1, status: 200, body: '1' }),
   },
-  beforeEach: lineSetTo(true, false, true),
+  beforeEach: listeningOnTheLine,
   play: async ({ canvasElement }) => {
     await openedOnTheLine(canvasElement)
     await runningOnTheBand(canvasElement)
@@ -1575,6 +1566,7 @@ export const Hybridcast_d_をアプリが取る: Story = {
   name: 'Hybridcast d をアプリが取る',
   parameters: { screen: { width: 1600, height: 1000 } },
   args: {
+    viewingSettings: onTheLine(true, false, true),
     openSocket: carrying(...HYBRIDCAST),
     lineRelayOf: relayAnswering(
       { result: 1, status: 200, body: '1' },
@@ -1582,7 +1574,7 @@ export const Hybridcast_d_をアプリが取る: Story = {
       startedAt('?dbutton'),
     ),
   },
-  beforeEach: lineSetTo(true, false, true),
+  beforeEach: listeningOnTheLine,
   play: async ({ canvasElement }) => {
     await openedOnTheLine(canvasElement)
     await runningOnTheBand(canvasElement)
@@ -1606,10 +1598,11 @@ export const Hybridcast_d_をアプリが取る: Story = {
 
 export const Hybridcast_フォーカスはプレイヤーに残る: Story = {
   args: {
+    viewingSettings: onTheLine(true, false, true),
     openSocket: carrying(...HYBRIDCAST),
     lineRelayOf: relayAnswering({ result: 1, status: 200, body: '1' }),
   },
-  beforeEach: lineSetTo(true, false, true),
+  beforeEach: listeningOnTheLine,
   play: async ({ canvasElement }) => {
     await openedOnTheLine(canvasElement)
     await theApplicationRuns(canvasElement)
@@ -1628,10 +1621,11 @@ export const Hybridcast_フォーカスはプレイヤーに残る: Story = {
 
 export const Hybridcast_アプリが閉じる: Story = {
   args: {
+    viewingSettings: onTheLine(true, false, true),
     openSocket: carrying(...HYBRIDCAST),
     lineRelayOf: relayAnswering({ result: 1, status: 200, body: '1' }),
   },
-  beforeEach: lineSetTo(true, false, true),
+  beforeEach: listeningOnTheLine,
   play: async ({ canvasElement }) => {
     await openedOnTheLine(canvasElement)
     await theApplicationRuns(canvasElement)
@@ -1646,10 +1640,11 @@ export const Hybridcast_アプリが閉じる: Story = {
 
 export const Hybridcast_データ放送へ: Story = {
   args: {
+    viewingSettings: onTheLine(true, false, true),
     openSocket: carrying(...HYBRIDCAST),
     lineRelayOf: relayAnswering({ result: 1, status: 200, body: '1' }),
   },
-  beforeEach: lineSetTo(true, false, true),
+  beforeEach: listeningOnTheLine,
   play: async ({ canvasElement }) => {
     await openedOnTheLine(canvasElement)
     await theApplicationRuns(canvasElement)
@@ -1665,10 +1660,11 @@ export const Hybridcast_データ放送へ: Story = {
 
 export const Hybridcast_枠が中継を離れる: Story = {
   args: {
+    viewingSettings: onTheLine(true, false, true),
     openSocket: carrying(...HYBRIDCAST),
     lineRelayOf: relayAnswering({ result: 1, status: 200, body: '1' }),
   },
-  beforeEach: lineSetTo(true, false, true),
+  beforeEach: listeningOnTheLine,
   play: async ({ canvasElement }) => {
     await openedOnTheLine(canvasElement)
     await theApplicationRuns(canvasElement)
@@ -1700,10 +1696,11 @@ export const Hybridcast_枠が中継を離れる: Story = {
 export const Hybridcast_起動中_PC: Story = {
   parameters: { screen: { width: 1600, height: 1000 } },
   args: {
+    viewingSettings: onTheLine(true, false, true),
     openSocket: carrying(...HYBRIDCAST),
     lineRelayOf: relayAnswering({ result: 1, status: 200, body: '1' }),
   },
-  beforeEach: lineSetTo(true, false, true),
+  beforeEach: listeningOnTheLine,
   play: async ({ canvasElement }) => {
     await openedOnTheLine(canvasElement)
 
@@ -1733,10 +1730,11 @@ export const Hybridcast_iPad: Story = {
   name: 'Hybridcast iPad',
   parameters: { screen: { width: 820, height: 1180 }, coarse: true },
   args: {
+    viewingSettings: onTheLine(true, false, true),
     openSocket: carrying(...HYBRIDCAST),
     lineRelayOf: relayAnswering({ result: 1, status: 200, body: '1' }),
   },
-  beforeEach: lineSetTo(true, false, true),
+  beforeEach: listeningOnTheLine,
   play: async ({ canvasElement }) => {
     await openedOnTheLine(canvasElement)
 
@@ -1759,12 +1757,13 @@ export const Hybridcast_iPad: Story = {
 
 export const Hybridcast_開けない: Story = {
   args: {
+    viewingSettings: onTheLine(true, false, true),
     openSocket: carrying(...HYBRIDCAST),
     lineRelayOf: relayAnswering({ result: 1, status: 200, body: '1' }, null, {
       said: 'unreached',
     }),
   },
-  beforeEach: lineSetTo(true, false, true),
+  beforeEach: listeningOnTheLine,
   play: async ({ canvasElement }) => {
     await openedOnTheLine(canvasElement)
 
@@ -1785,10 +1784,11 @@ export const Hybridcast_開けない: Story = {
 
 export const Hybridcast_設定が切: Story = {
   args: {
+    viewingSettings: onTheLine(true, false, false),
     openSocket: carrying(...HYBRIDCAST),
     lineRelayOf: relayAnswering({ result: 1, status: 200, body: '1' }),
   },
-  beforeEach: lineSetTo(true, false, false),
+  beforeEach: listeningOnTheLine,
   play: async ({ canvasElement }) => {
     await openedOnTheLine(canvasElement)
     await shrunkTo(canvasElement, AT_THE_START)
@@ -1813,20 +1813,14 @@ const sounds: { heard: () => HeardSound[]; made: () => number } = {
   made: () => 0,
 }
 
-function hearingWith(setting?: 'yes' | 'no', asWebKit = false) {
+function hearingWith(asWebKit = false) {
   return () => {
     const hearing = hearingTheSounds({ asWebKit })
 
     sounds.heard = hearing.heard
     sounds.made = hearing.made
-    document.cookie = setting
-      ? storingCookie(DATA_BROADCAST_SOUNDS, SOUNDS_SPELLING[setting])
-      : forgettingCookie(DATA_BROADCAST_SOUNDS)
 
-    return () => {
-      hearing.stop()
-      document.cookie = forgettingCookie(DATA_BROADCAST_SOUNDS)
-    }
+    return hearing.stop
   }
 }
 
@@ -1864,9 +1858,38 @@ export const 効果音_消音: Story = {
   },
 }
 
+export const 視聴の設定が読めない: Story = {
+  args: {
+    viewingSettings: { state: 'unavailable' },
+    openSocket: carrying(
+      catalogPayload({ ...SOUNDING_CATALOG, autoStart: true }),
+      ...soundingModules().map(modulePayload),
+    ),
+  },
+  beforeEach: hearingWith(),
+  play: async ({ canvasElement }) => {
+    const toggle = await inThePlayer(canvasElement).findByRole('button', {
+      name: 'データ放送',
+    })
+
+    await afterTheArrival(canvasElement)
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await openedOnTheLine(canvasElement)
+    await shrunkTo(canvasElement, AFTER_THE_SOUND)
+    await expect(
+      onTheScreen(canvasElement, 'data-broadcast-says'),
+    ).toHaveTextContent(SAID_SETTINGS_UNREAD)
+    await expect(sounds.heard()).toEqual([])
+    await expect(sounds.made()).toBe(0)
+  },
+}
+
 export const 効果音_設定が切: Story = {
-  args: { openSocket: carrying(...SOUNDING) },
-  beforeEach: hearingWith('no'),
+  args: {
+    viewingSettings: viewingWith({ playsSounds: false }),
+    openSocket: carrying(...SOUNDING),
+  },
+  beforeEach: hearingWith(),
   play: async ({ canvasElement }) => {
     await openedOnTheLine(canvasElement)
     await shrunkTo(canvasElement, AFTER_THE_SOUND)
@@ -1908,7 +1931,7 @@ export const 効果音_閉じたままなら音を用意しない: Story = {
 
 export const 効果音_押して鳴らせるようになる: Story = {
   args: { openSocket: carrying(...SOUNDING) },
-  beforeEach: hearingWith(undefined, true),
+  beforeEach: hearingWith(true),
   play: async ({ canvasElement }) => {
     await openedOnTheLine(canvasElement)
     await shrunkTo(canvasElement, AFTER_THE_SOUND)
@@ -1924,9 +1947,9 @@ export const 効果音_押す前の音は後から鳴らさない: Story = {
       catalogPayload({ ...SOUNDING_CATALOG, autoStart: true }),
       ...soundingModules().map(modulePayload),
     ),
-    autoOpensDataBroadcast: true,
+    viewingSettings: viewingWith({ autoOpensDataBroadcast: true }),
   },
-  beforeEach: hearingWith(undefined, true),
+  beforeEach: hearingWith(true),
   play: async ({ canvasElement }) => {
     const toggle = await inThePlayer(canvasElement).findByRole('button', {
       name: 'データ放送',
@@ -1967,9 +1990,9 @@ export const 効果音_キーボードのキーで鳴らせるようになる: S
       catalogPayload({ ...SOUNDING_CATALOG, autoStart: true }),
       ...soundingModules().map(modulePayload),
     ),
-    autoOpensDataBroadcast: true,
+    viewingSettings: viewingWith({ autoOpensDataBroadcast: true }),
   },
-  beforeEach: hearingWith(undefined, true),
+  beforeEach: hearingWith(true),
   play: async ({ canvasElement }) => {
     await openedWithoutAPress(canvasElement)
     press(onTheScreen(canvasElement, 'live-player'), 'Enter')
@@ -1987,9 +2010,9 @@ export const 効果音_開いたまま音量を変えると鳴らせるように
       catalogPayload({ ...SOUNDING_CATALOG, autoStart: true }),
       ...soundingModules({ later: true }).map(modulePayload),
     ),
-    autoOpensDataBroadcast: true,
+    viewingSettings: viewingWith({ autoOpensDataBroadcast: true }),
   },
-  beforeEach: hearingWith(undefined, true),
+  beforeEach: hearingWith(true),
   play: async ({ canvasElement }) => {
     await openedWithoutAPress(canvasElement)
     fireEvent.change(
@@ -2009,11 +2032,12 @@ export const 効果音_開いたまま音量を変えると鳴らせるように
 export const Hybridcast_効果音: Story = {
   parameters: { screen: { width: 1600, height: 1000 } },
   args: {
+    viewingSettings: onTheLine(true, false, true),
     openSocket: carrying(...HYBRIDCAST),
     lineRelayOf: relayAnswering({ result: 1, status: 200, body: '1' }),
   },
   beforeEach: () => {
-    const lineGoes = lineSetTo(true, false, true)()
+    const lineGoes = listeningOnTheLine()
     const hearingGoes = hearingWith()()
 
     return () => {

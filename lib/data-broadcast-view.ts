@@ -25,6 +25,9 @@ export const SAID_UNREACHED = '放送局のサーバにつながりませんで�
 
 export const SAID_UNOPENED = 'Hybridcast のアプリを開けませんでした。'
 
+export const SAID_SETTINGS_UNREAD =
+  '視聴の設定を読めなかったため、通信と効果音を切にしています。'
+
 export const UNOPENED_LASTS_MS = 3000
 
 export const LINE_SAID_LASTS_MS = 3000
@@ -539,7 +542,10 @@ const SAID_OF_THE_LINE: Record<LineSaid, string> = {
   unreached: SAID_UNREACHED,
 }
 
-export function dataBroadcastSays(view: DataBroadcastView): string | null {
+export function dataBroadcastSays(
+  view: DataBroadcastView,
+  settingsUnread = false,
+): string | null {
   if (!view.open) {
     return null
   }
@@ -550,6 +556,10 @@ export function dataBroadcastSays(view: DataBroadcastView): string | null {
 
   if (view.unopened) {
     return SAID_UNOPENED
+  }
+
+  if (settingsUnread) {
+    return SAID_SETTINGS_UNREAD
   }
 
   if (view.line) {

@@ -9875,6 +9875,75 @@
           }
         }
       },
+      "patch": {
+        "tags": [
+          "data-broadcast"
+        ],
+        "operationId": "patchDataBroadcastSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PatchDataBroadcastSettingsRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PatchDataBroadcastSettingsRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfDataBroadcastSettingsResponder"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfDataBroadcastSettingsResponder"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
+          },
+          "500": {
+            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfDataBroadcastSettingsResponder"
+                }
+              }
+            }
+          }
+        }
+      },
       "put": {
         "tags": [
           "data-broadcast"
@@ -14635,7 +14704,13 @@
         "required": [
           "postalCode",
           "prefecture",
-          "changedAt"
+          "opensAutomatically",
+          "allowsCommunication",
+          "handsTheReceiverId",
+          "allowsHybridcast",
+          "playsSounds",
+          "changedAt",
+          "switchesChangedAt"
         ],
         "type": "object",
         "properties": {
@@ -14654,7 +14729,29 @@
             ],
             "format": "int32"
           },
+          "opensAutomatically": {
+            "type": "boolean"
+          },
+          "allowsCommunication": {
+            "type": "boolean"
+          },
+          "handsTheReceiverId": {
+            "type": "boolean"
+          },
+          "allowsHybridcast": {
+            "type": "boolean"
+          },
+          "playsSounds": {
+            "type": "boolean"
+          },
           "changedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "switchesChangedAt": {
             "type": [
               "null",
               "string"
@@ -18041,6 +18138,42 @@
             "format": "int32"
           }
         }
+      },
+      "PatchDataBroadcastSettingsRequest": {
+        "type": "object",
+        "properties": {
+          "opensAutomatically": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "allowsCommunication": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "handsTheReceiverId": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "allowsHybridcast": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "playsSounds": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "PatchSegmentSettingsRequest": {
         "type": "object",
