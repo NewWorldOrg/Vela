@@ -15,6 +15,7 @@ const THE_SUITE = [
   'tests/app/a-fold-comes-with-the-page.test.ts',
   'tests/app/the-app-goes-on-the-home-screen.test.ts',
   'tests/app/the-curtain-comes-with-the-page.test.ts',
+  'tests/app/the-focus-ring-survives-forced-colors.test.ts',
   'tests/app/the-frames-stay-on-vela.test.ts',
   'tests/app/the-system-theme-needs-no-script.test.ts',
   'tests/app/the-worker-is-read-afresh.test.ts',
