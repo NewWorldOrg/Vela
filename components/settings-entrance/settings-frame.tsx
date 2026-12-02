@@ -35,7 +35,7 @@ export function SettingsFrame({
   return (
     <div
       data-slot="settings-frame"
-      className="flex min-h-0 flex-1 flex-col px-6 pt-3.5 min-[1366px]:px-10 phone:p-0"
+      className="flex min-h-0 flex-1 flex-col px-6 pt-3.5 [--settings-edge:max(1.5rem,calc((100vw-80rem)/2))] min-[1366px]:px-10 min-[1366px]:[--settings-edge:max(2.5rem,calc((100vw-80rem)/2))] phone:p-0 phone:[--settings-edge:0px]"
     >
       <div
         data-slot="settings-composition"
@@ -74,7 +74,7 @@ export function SettingsFrame({
               ref={content}
               data-slot="settings-content"
               tabIndex={0}
-              className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-10 outline-none focus-visible:shadow-ring sideways:pt-3.5"
+              className="-mr-(--settings-edge) min-h-0 flex-1 overflow-y-auto overscroll-contain pr-(--settings-edge) pb-10 outline-none [scrollbar-gutter:stable] focus-visible:shadow-ring sideways:pt-3.5"
             >
               {children}
             </div>
