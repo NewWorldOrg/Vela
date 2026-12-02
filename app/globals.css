@@ -556,6 +556,13 @@
   }
 }
 
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
 @font-face {
   font-family: 'Denpa Font';
   font-style: normal;
