@@ -16,7 +16,6 @@ import {
   COLUMN_MIN_REM,
   GUTTER_PX,
   gridMinWidthOf,
-  isDrawn,
   isOnAir,
   joinedColumnsOf,
   minutesBeforeMeasuringOf,
@@ -313,10 +312,10 @@ test('a grid laid out at no width is drawn as it was before measuring', () => {
 test('a column is drawn from the start of the range up to, not including, its end', () => {
   const range = { from: 3, to: 6 }
 
-  assert.equal(isDrawn(range, 2), false)
-  assert.equal(isDrawn(range, 3), true)
-  assert.equal(isDrawn(range, 5), true)
-  assert.equal(isDrawn(range, 6), false)
+  assert.equal(groupIsDrawn(range, 2, 1), false)
+  assert.equal(groupIsDrawn(range, 3, 1), true)
+  assert.equal(groupIsDrawn(range, 5, 1), true)
+  assert.equal(groupIsDrawn(range, 6, 1), false)
 })
 
 const WHOLE = { networkId: 41000, serviceId: 5100 }

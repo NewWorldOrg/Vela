@@ -630,10 +630,6 @@ export function drawnColumnsOf(
   }
 }
 
-export function isDrawn(range: ColumnRange, nth: number): boolean {
-  return range.from <= nth && nth < range.to
-}
-
 export function groupIsDrawn(
   range: ColumnRange,
   first: number,
