@@ -13,7 +13,7 @@ import type { Route } from 'next'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 
 import { addressWith } from '@/lib/path'
-import { foldedGuideOf, foldsAColumn, isOnAir } from '@/lib/guide'
+import { guideLayoutOf, isOnAir } from '@/lib/guide'
 import { yetToStart, type Noticing } from '@/lib/notifications'
 import { cn } from '@/lib/utils'
 import { useSubChannelsFolded } from '@/hooks/useSubChannelsFolded'
@@ -109,15 +109,11 @@ export function GuideView({
   const searchParams = useSearchParams()
   const [selected, setSelected] = useState<Program | null>(null)
   const [folded, fold] = useSubChannelsFolded(subChannelsFolded)
-  const foldable = useMemo(
-    () => foldsAColumn(guide.channels, guide.programs),
-    [guide.channels, guide.programs],
+  const layout = useMemo(
+    () => guideLayoutOf(guide.channels, guide.programs, folded),
+    [guide.channels, guide.programs, folded],
   )
-  const foldedGuide = useMemo(
-    () => foldedGuideOf(guide.channels, guide.programs),
-    [guide.channels, guide.programs],
-  )
-  const shownGuide = folded && foldable ? foldedGuide : guide
+  const foldable = layout.foldable
   const glyphLoads = useMemo(
     () =>
       glyphLoadsOf(
@@ -135,7 +131,7 @@ export function GuideView({
   )
 
   const shown = selected
-    ? (shownGuide.programs.find(
+    ? (guide.programs.find(
         (one) => one.id === selected.id && one.channelId === selected.channelId,
       ) ?? selected)
     : null
@@ -148,13 +144,13 @@ export function GuideView({
   const phone = usePhoneUpright()
   const [listedId, setListedId] = useState<string>()
   const listed =
-    shownGuide.channels.find((c) => c.id === listedId) ?? shownGuide.channels[0]
+    layout.channels.find((c) => c.id === listedId) ?? layout.channels[0]
   const listedPrograms = useMemo(
     () =>
-      shownGuide.programs
+      guide.programs
         .filter((p) => p.channelId === listed?.id)
         .sort((a, b) => a.startMin - b.startMin),
-    [shownGuide.programs, listed?.id],
+    [guide.programs, listed?.id],
   )
   const toolsId = useId()
   const daysId = useId()
@@ -502,7 +498,7 @@ export function GuideView({
         </Banner>
       )}
 
-      {shownGuide.channels.length === 0 ? (
+      {layout.channels.length === 0 ? (
         <EmptyState
           titleLevel={2}
           title={`${CHANNEL_KINDS.find((k) => k.value === guide.kind)?.label} の番組情報が不足しています(カバレッジ ${guide.coverageDays ?? 0} 日)`}
@@ -512,7 +508,7 @@ export function GuideView({
             </Button>
           }
         />
-      ) : shownGuide.programs.length === 0 ? (
+      ) : guide.programs.length === 0 ? (
         <EmptyState titleLevel={2} title="この日の番組情報がありません" />
       ) : (
         <>
@@ -522,7 +518,7 @@ export function GuideView({
               className="hidden min-h-0 flex-1 flex-col upright:flex"
             >
               <ChannelStrip
-                channels={shownGuide.channels}
+                channels={layout.channels}
                 shown={new Set([listed.id])}
                 onPick={(c) => {
                   setListedId(c.id)
@@ -552,8 +548,8 @@ export function GuideView({
             <div className="flex min-h-0 flex-1 flex-col upright:hidden">
               <GuideGrid
                 key={guide.kind}
-                channels={shownGuide.channels}
-                programs={shownGuide.programs}
+                channels={layout.channels}
+                groups={layout.groups}
                 dayKey={guide.day.date}
                 windowStartHour={guide.windowStartHour}
                 windowHours={guide.windowHours}
@@ -571,9 +567,7 @@ export function GuideView({
             <ProgramPanel
               program={detailed ?? shown}
               extras={extrasState}
-              channel={shownGuide.channels.find(
-                (c) => c.id === shown.channelId,
-              )}
+              channel={guide.channels.find((c) => c.id === shown.channelId)}
               dayLabel={guide.day.label}
               onAir={isOnAir(shown, guide.nowMin)}
               ahead={aheadOf(shown)}

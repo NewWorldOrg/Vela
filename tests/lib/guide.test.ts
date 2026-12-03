@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import type { GuideRelationKind } from '@/lib/guide'
+import type { GuideLayout, GuideRelationKind } from '@/lib/guide'
 import {
   bookingMarkOf,
   broadcastDateOf,
@@ -11,7 +11,8 @@ import {
   grownColumnsOf,
   holdsEveryColumn,
   foldedGuideOf,
-  foldsAColumn,
+  guideLayoutOf,
+  groupIsDrawn,
   COLUMN_MIN_REM,
   GUTTER_PX,
   gridMinWidthOf,
@@ -29,7 +30,6 @@ import {
   relationDestinationOf,
   sharesWith,
   servicesSettled,
-  unscheduledSpansOf,
   wholeDayOf,
   windowStartOf,
 } from '@/lib/guide'
@@ -571,71 +571,6 @@ test('each network is settled on its own', () => {
   )
 })
 
-const EVENING_MIN = 8 * 60
-
-test('a column carrying nothing is unscheduled the whole window', () => {
-  assert.deepEqual(unscheduledSpansOf([], EVENING_MIN), [
-    { startMin: 0, durationMin: EVENING_MIN },
-  ])
-})
-
-test('a column carrying programmes end to end has no unscheduled run', () => {
-  assert.deepEqual(
-    unscheduledSpansOf(
-      [
-        { startMin: 0, durationMin: 120 },
-        { startMin: 120, durationMin: EVENING_MIN - 120 },
-      ],
-      EVENING_MIN,
-    ),
-    [],
-  )
-})
-
-test('the hours between two programmes are unscheduled', () => {
-  assert.deepEqual(
-    unscheduledSpansOf(
-      [
-        { startMin: 0, durationMin: 120 },
-        { startMin: 210, durationMin: EVENING_MIN - 210 },
-      ],
-      EVENING_MIN,
-    ),
-    [{ startMin: 120, durationMin: 90 }],
-  )
-})
-
-test('the hours before the first and after the last are unscheduled', () => {
-  assert.deepEqual(
-    unscheduledSpansOf([{ startMin: 60, durationMin: 60 }], EVENING_MIN),
-    [
-      { startMin: 0, durationMin: 60 },
-      { startMin: 120, durationMin: EVENING_MIN - 120 },
-    ],
-  )
-})
-
-test('programmes out of order, overlapping or overrunning still leave the same runs', () => {
-  assert.deepEqual(
-    unscheduledSpansOf(
-      [
-        { startMin: 400, durationMin: 200 },
-        { startMin: 0, durationMin: 60 },
-        { startMin: 30, durationMin: 60 },
-      ],
-      EVENING_MIN,
-    ),
-    [{ startMin: 90, durationMin: 310 }],
-  )
-})
-
-test('a programme that started before the window does not shift the runs back', () => {
-  assert.deepEqual(
-    unscheduledSpansOf([{ startMin: -30, durationMin: 60 }], EVENING_MIN),
-    [{ startMin: 30, durationMin: EVENING_MIN - 30 }],
-  )
-})
-
 const AT_NINE = { startMin: 120, durationMin: 60 }
 
 test('a programme that has begun and not ended is on air', () => {
@@ -732,33 +667,213 @@ test('a column that has not split is never folded away', () => {
   )
 })
 
-test('a day with a column repeating another has a fold to offer', () => {
-  assert.equal(foldsAColumn(LINE_UP, CELLS), true)
+const STATIONS = [
+  { id: 'a-1', name: '総合1' },
+  { id: 'b-1', name: 'ローカル1' },
+  { id: 'a-2', name: '総合2', sub: true, whole: 'a-1' },
+  { id: 'a-3', name: '総合3', sub: true, whole: 'a-1' },
+  { id: 'c-2', name: '本局の無い枝番', sub: true, whole: 'c-1' },
+]
+
+const on = (
+  channelId: string,
+  title: string,
+  startMin: number,
+  durationMin: number,
+  id = `${channelId}-${startMin}`,
+) => ({ id, channelId, title, startMin, durationMin })
+
+type Laid = GuideLayout<(typeof STATIONS)[number], ReturnType<typeof on>>
+
+const columnsOfLayout = (layout: Laid) =>
+  layout.groups.map((group) => group.columns.map((column) => column.id))
+
+const piecesOf = (layout: Laid, first: string) =>
+  (
+    layout.groups.find((group) => group.columns[0].id === first)?.pieces ?? []
+  ).map(
+    (piece) =>
+      `${piece.program.title} ${piece.column}+${piece.span} ${piece.startMin}-${piece.startMin + piece.durationMin}${piece.head ? ' head' : ''}`,
+  )
+
+test('a sub carrying only what its station carries gets no column', () => {
+  const layout = guideLayoutOf(
+    STATIONS,
+    [
+      on('a-1', 'ニュース', 0, 60, 'n'),
+      on('a-2', 'ニュース', 0, 60, 'n'),
+      on('a-3', 'ニュース', 0, 60, 'n'),
+    ],
+    false,
+  )
+
+  assert.deepEqual(columnsOfLayout(layout), [['a-1'], ['b-1'], ['c-2']])
+  assert.equal(layout.foldable, false)
 })
 
-test('a day whose splits all have something of their own folds nothing', () => {
-  assert.equal(
-    foldsAColumn(LINE_UP, [
-      evening('a-1', 'ニュース', 0, 60),
-      evening('a-2', '高校野球', 0, 60),
-      evening('b-1', '演芸', 0, 60),
-      evening('b-2', '囲碁', 0, 60),
-    ]),
+test('a sub programme Carina marks as shared is the same broadcast whatever its name', () => {
+  const layout = guideLayoutOf(
+    STATIONS,
+    [on('a-1', 'ニュース', 0, 60, 'n'), on('a-2', '別の名前', 0, 60, 'n')],
     false,
+  )
+
+  assert.deepEqual(columnsOfLayout(layout)[0], ['a-1'])
+})
+
+test('a sub programme named as the overlapping one of its station is the same broadcast once both are NFKC', () => {
+  const layout = guideLayoutOf(
+    STATIONS,
+    [on('a-1', 'ＮＨＫニュース７', 0, 60), on('a-2', 'NHKニュース7', 30, 60)],
+    false,
+  )
+
+  assert.deepEqual(columnsOfLayout(layout)[0], ['a-1'])
+})
+
+test('a sub programme at a time its station has nothing is a split', () => {
+  const layout = guideLayoutOf(
+    STATIONS,
+    [on('a-1', 'ニュース', 0, 60), on('a-2', 'ニュース', 60, 60)],
+    false,
+  )
+
+  assert.deepEqual(columnsOfLayout(layout)[0], ['a-1', 'a-2'])
+})
+
+test('a sub with a split of its own gets a column right after its station', () => {
+  const layout = guideLayoutOf(
+    STATIONS,
+    [
+      on('a-1', 'ニュース', 0, 60),
+      on('a-3', '高校野球', 0, 60),
+      on('a-2', 'ニュース', 0, 60),
+    ],
+    false,
+  )
+
+  assert.deepEqual(columnsOfLayout(layout), [['a-1', 'a-3'], ['b-1'], ['c-2']])
+  assert.deepEqual(
+    layout.channels.map((channel) => channel.id),
+    ['a-1', 'a-3', 'b-1', 'c-2'],
+  )
+  assert.deepEqual(
+    layout.groups.map((group) => group.first),
+    [0, 2, 3],
+  )
+  assert.equal(layout.foldable, true)
+})
+
+test('folded, only the stations stand, and the fold is still offered', () => {
+  const layout = guideLayoutOf(
+    STATIONS,
+    [on('a-1', 'ニュース', 0, 60), on('a-2', '高校野球', 0, 60)],
+    true,
+  )
+
+  assert.deepEqual(columnsOfLayout(layout), [['a-1'], ['b-1'], ['c-2']])
+  assert.deepEqual(piecesOf(layout, 'a-1'), ['ニュース 0+1 0-60 head'])
+  assert.equal(layout.foldable, true)
+})
+
+test('a sub whose station is not listed stands as a column of its own', () => {
+  const layout = guideLayoutOf(STATIONS, [on('c-2', '再放送', 0, 60)], true)
+
+  assert.deepEqual(piecesOf(layout, 'c-2'), ['再放送 0+1 0-60 head'])
+})
+
+test('a station programme stretches over the subs showing no split at that time', () => {
+  const layout = guideLayoutOf(
+    STATIONS,
+    [
+      on('a-1', 'ニュース', 0, 60),
+      on('a-1', 'ドラマ', 60, 60),
+      on('a-2', '高校野球', 60, 60),
+      on('a-2', 'ニュース', 0, 60),
+    ],
+    false,
+  )
+
+  assert.deepEqual(piecesOf(layout, 'a-1'), [
+    'ニュース 0+2 0-60 head',
+    'ドラマ 0+1 60-120 head',
+    '高校野球 1+1 60-120 head',
+  ])
+})
+
+test('a split starting and ending inside a station programme cuts it into pieces of each width', () => {
+  const layout = guideLayoutOf(
+    STATIONS,
+    [on('a-1', '映画', 0, 120), on('a-2', '中継', 30, 60)],
+    false,
+  )
+
+  assert.deepEqual(piecesOf(layout, 'a-1'), [
+    '映画 0+2 0-30 head',
+    '映画 0+1 30-90',
+    '映画 0+2 90-120',
+    '中継 1+1 30-90 head',
+  ])
+})
+
+test('splits back to back keep the station piece in one', () => {
+  const layout = guideLayoutOf(
+    STATIONS,
+    [
+      on('a-1', '映画', 0, 120),
+      on('a-2', '中継', 0, 60),
+      on('a-2', '第二試合', 60, 60),
+    ],
+    false,
+  )
+
+  assert.deepEqual(piecesOf(layout, 'a-1'), [
+    '映画 0+1 0-120 head',
+    '中継 1+1 0-60 head',
+    '第二試合 1+1 60-120 head',
+  ])
+})
+
+test('a station programme reaches a sub past a split one as a piece of its own', () => {
+  const layout = guideLayoutOf(
+    STATIONS,
+    [
+      on('a-1', '映画', 0, 60),
+      on('a-2', '中継', 0, 60),
+      on('a-3', '囲碁', 60, 60),
+    ],
+    false,
+  )
+
+  assert.deepEqual(piecesOf(layout, 'a-1'), [
+    '映画 0+1 0-60 head',
+    '中継 1+1 0-60 head',
+    '映画 2+1 0-60',
+    '囲碁 2+1 60-120 head',
+  ])
+})
+
+test('every piece holds the programme it was cut from', () => {
+  const film = on('a-1', '映画', 0, 120)
+  const layout = guideLayoutOf(
+    STATIONS,
+    [film, on('a-2', '中継', 30, 60)],
+    false,
+  )
+
+  assert.deepEqual(
+    layout.groups[0].pieces
+      .filter((piece) => piece.column === 0)
+      .map((piece) => piece.program),
+    [film, film, film],
   )
 })
 
-test('a day with no split at all folds nothing', () => {
-  assert.equal(
-    foldsAColumn(
-      [
-        { id: 'a-1', name: '総合1' },
-        { id: 'b-1', name: 'ローカル1' },
-      ],
-      [evening('a-1', 'ニュース', 0, 60)],
-    ),
-    false,
-  )
+test('a group is drawn when any of its columns is', () => {
+  assert.equal(groupIsDrawn({ from: 3, to: 6 }, 1, 3), true)
+  assert.equal(groupIsDrawn({ from: 3, to: 6 }, 0, 3), false)
+  assert.equal(groupIsDrawn({ from: 3, to: 6 }, 5, 2), true)
+  assert.equal(groupIsDrawn({ from: 3, to: 6 }, 6, 1), false)
 })
 
 test('a programme is drawn when any of it falls within the range', () => {

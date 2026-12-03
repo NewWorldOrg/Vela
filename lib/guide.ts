@@ -180,36 +180,6 @@ export interface GuideSpan {
   durationMin: number
 }
 
-export function unscheduledSpansOf(
-  carried: readonly GuideSpan[],
-  windowMin: number,
-): GuideSpan[] {
-  const taken = carried
-    .map((span) => ({
-      from: Math.max(0, span.startMin),
-      to: Math.min(windowMin, span.startMin + span.durationMin),
-    }))
-    .filter((span) => span.to > span.from)
-    .sort((a, b) => a.from - b.from)
-
-  const spans: GuideSpan[] = []
-  let open = 0
-
-  for (const span of taken) {
-    if (span.from > open) {
-      spans.push({ startMin: open, durationMin: span.from - open })
-    }
-
-    open = Math.max(open, span.to)
-  }
-
-  if (open < windowMin) {
-    spans.push({ startMin: open, durationMin: windowMin - open })
-  }
-
-  return spans
-}
-
 export interface FoldableColumn {
   id: string
   sub?: boolean
@@ -272,11 +242,250 @@ export function foldedGuideOf<C extends FoldableColumn, P extends FoldableCell>(
   }
 }
 
-export function foldsAColumn<C extends FoldableColumn, P extends FoldableCell>(
+export interface GuideCell extends FoldableCell {
+  id: string
+}
+
+export interface GuidePiece<P> {
+  program: P
+  column: number
+  span: number
+  startMin: number
+  durationMin: number
+  head: boolean
+}
+
+export interface GuideGroup<C, P> {
+  first: number
+  columns: C[]
+  pieces: GuidePiece<P>[]
+}
+
+export interface GuideLayout<C, P> {
+  channels: C[]
+  groups: GuideGroup<C, P>[]
+  foldable: boolean
+}
+
+interface GuideRunOfColumns {
+  column: number
+  span: number
+}
+
+function endOf(span: GuideSpan): number {
+  return span.startMin + span.durationMin
+}
+
+function overlaps(one: GuideSpan, other: GuideSpan): boolean {
+  return (
+    one.startMin === other.startMin ||
+    (one.startMin < endOf(other) && other.startMin < endOf(one))
+  )
+}
+
+function nameOf(cell: FoldableCell): string {
+  return cell.title.normalize('NFKC')
+}
+
+function isSplit<P extends GuideCell>(
+  program: P,
+  station: readonly P[],
+): boolean {
+  return !station.some(
+    (mine) =>
+      overlaps(mine, program) &&
+      (mine.id === program.id || nameOf(mine) === nameOf(program)),
+  )
+}
+
+function carriedOn<P extends FoldableCell>(
+  programs: readonly P[],
+): Map<string, P[]> {
+  const carried = new Map<string, P[]>()
+
+  for (const program of programs) {
+    const held = carried.get(program.channelId)
+
+    if (held) {
+      held.push(program)
+    } else {
+      carried.set(program.channelId, [program])
+    }
+  }
+
+  return carried
+}
+
+function runsOf(
+  lanes: readonly (readonly GuideSpan[])[],
+  from: number,
+  to: number,
+): GuideRunOfColumns[] {
+  const runs: GuideRunOfColumns[] = [{ column: 0, span: 1 }]
+
+  for (const [nth, lane] of lanes.entries()) {
+    const column = nth + 1
+    const last = runs[runs.length - 1]
+
+    if (lane.some((split) => split.startMin < to && endOf(split) > from)) {
+      continue
+    }
+
+    if (last.column + last.span === column) {
+      last.span += 1
+    } else {
+      runs.push({ column, span: 1 })
+    }
+  }
+
+  return runs
+}
+
+function sameRuns(
+  one: readonly GuideRunOfColumns[],
+  other: readonly GuideRunOfColumns[],
+): boolean {
+  return (
+    one.length === other.length &&
+    one.every(
+      (run, nth) =>
+        run.column === other[nth].column && run.span === other[nth].span,
+    )
+  )
+}
+
+function piecesCutFrom<P extends GuideSpan>(
+  program: P,
+  lanes: readonly (readonly GuideSpan[])[],
+): GuidePiece<P>[] {
+  const end = endOf(program)
+  const cuts = [
+    ...new Set([
+      program.startMin,
+      end,
+      ...lanes
+        .flat()
+        .flatMap((split) => [split.startMin, endOf(split)])
+        .filter((at) => at > program.startMin && at < end),
+    ]),
+  ].sort((one, other) => one - other)
+  const pieces: GuidePiece<P>[] = []
+  const lay = (runs: readonly GuideRunOfColumns[], from: number, to: number) =>
+    pieces.push(
+      ...runs.map((run) => ({
+        program,
+        column: run.column,
+        span: run.span,
+        startMin: from,
+        durationMin: to - from,
+        head: run.column === 0 && from === program.startMin,
+      })),
+    )
+
+  if (cuts.length < 2) {
+    lay([{ column: 0, span: 1 }], program.startMin, program.startMin)
+
+    return pieces
+  }
+
+  let runs = runsOf(lanes, cuts[0], cuts[1])
+  let from = cuts[0]
+
+  for (let nth = 1; nth + 1 < cuts.length; nth++) {
+    const next = runsOf(lanes, cuts[nth], cuts[nth + 1])
+
+    if (!sameRuns(next, runs)) {
+      lay(runs, from, cuts[nth])
+      from = cuts[nth]
+      runs = next
+    }
+  }
+
+  lay(runs, from, end)
+
+  return pieces
+}
+
+function piecesOf<P extends GuideSpan>(
+  own: readonly P[],
+  lanes: readonly (readonly P[])[],
+): GuidePiece<P>[] {
+  return [
+    ...own.flatMap((program) => piecesCutFrom(program, lanes)),
+    ...lanes.flatMap((lane, nth) =>
+      lane.map((split) => ({
+        program: split,
+        column: nth + 1,
+        span: 1,
+        startMin: split.startMin,
+        durationMin: split.durationMin,
+        head: true,
+      })),
+    ),
+  ].sort(
+    (one, other) => one.column - other.column || one.startMin - other.startMin,
+  )
+}
+
+export function guideLayoutOf<C extends FoldableColumn, P extends GuideCell>(
   channels: readonly C[],
   programs: readonly P[],
-): boolean {
-  return foldedGuideOf(channels, programs).channels.length < channels.length
+  folded: boolean,
+): GuideLayout<C, P> {
+  const listed = new Set(channels.map((channel) => channel.id))
+  const stationOf = (channel: C): string | undefined =>
+    channel.sub &&
+    channel.whole !== undefined &&
+    channel.whole !== channel.id &&
+    listed.has(channel.whole)
+      ? channel.whole
+      : undefined
+  const carried = carriedOn(programs)
+  const splits = new Map<string, P[]>()
+
+  for (const channel of channels) {
+    const station = stationOf(channel)
+    const own = (station !== undefined && carried.get(channel.id)) || []
+    const split = own.filter((program) =>
+      isSplit(program, (station !== undefined && carried.get(station)) || []),
+    )
+
+    if (split.length > 0) {
+      splits.set(channel.id, split)
+    }
+  }
+
+  const groups: GuideGroup<C, P>[] = []
+  let first = 0
+
+  for (const station of channels) {
+    if (stationOf(station) !== undefined) {
+      continue
+    }
+
+    const subs = folded
+      ? []
+      : channels.filter(
+          (channel) =>
+            stationOf(channel) === station.id && splits.has(channel.id),
+        )
+
+    groups.push({
+      first,
+      columns: [station, ...subs],
+      pieces: piecesOf(
+        carried.get(station.id) ?? [],
+        subs.map((sub) => splits.get(sub.id) ?? []),
+      ),
+    })
+    first += subs.length + 1
+  }
+
+  return {
+    channels: groups.flatMap((group) => group.columns),
+    groups,
+    foldable: splits.size > 0,
+  }
 }
 
 export type BookingMark = 'booked' | 'recording'
@@ -423,6 +632,14 @@ export function drawnColumnsOf(
 
 export function isDrawn(range: ColumnRange, nth: number): boolean {
   return range.from <= nth && nth < range.to
+}
+
+export function groupIsDrawn(
+  range: ColumnRange,
+  first: number,
+  columns: number,
+): boolean {
+  return range.from < first + columns && first < range.to
 }
 
 export function joinedColumnsOf(
