@@ -2,41 +2,45 @@
 
 import { Fragment, memo } from 'react'
 
-import { fallsWithin, type MinuteRange, unscheduledSpansOf } from '@/lib/guide'
+import { fallsWithin, type GuidePiece, type MinuteRange } from '@/lib/guide'
 import { cn } from '@/lib/utils'
-import type { Channel } from '@/repository/channels'
 import type { Program } from '@/repository/programs'
-import { HOUR_REM, cellTimeOf, remOfMinutes } from '@/lib/guide-metrics'
+import { cellTimeOf, remOfMinutes } from '@/lib/guide-metrics'
 import { ProgramCell } from '@/components/guide/program-cell'
 import { ReservePlus } from '@/components/guide/reserve-plus'
 import type { GridReserving } from '@/components/guide/guide-grid'
 
 export const COLUMN_FLEX = '1 1 0'
 
-const UNSCHEDULED_LABEL_REM = 3.25
-
 const PLUS_MIN_DURATION = 15
 
-export const GuideColumn = memo(function GuideColumn({
-  channel: c,
+function onAirUntil(
+  piece: GuidePiece<Program>,
+  nowMin: number,
+): string | undefined {
+  const into = Math.min(nowMin, piece.startMin + piece.durationMin)
+
+  return into > piece.startMin ? remOfMinutes(into - piece.startMin) : undefined
+}
+
+export const GuideGroup = memo(function GuideGroup({
+  columns,
   joined,
   filled,
-  carried,
+  pieces,
   from,
   to,
-  windowHours,
   nowMin,
   selectedId,
   onSelect,
   reserving,
 }: {
-  channel: Channel
+  columns: number
   joined: boolean
   filled: boolean
-  carried?: Program[]
+  pieces?: GuidePiece<Program>[]
   from: number
   to: number
-  windowHours: number
   nowMin?: number
   selectedId?: string
   onSelect: (program: Program) => void
@@ -46,55 +50,40 @@ export const GuideColumn = memo(function GuideColumn({
 
   return (
     <div
-      data-guide-column
-      data-guide-sub={c.sub ? '' : undefined}
-      style={{ flex: COLUMN_FLEX }}
+      data-guide-group
+      data-columns={columns}
+      style={{
+        flex: `${columns} 1 0`,
+        gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+      }}
       className={cn(
         !filled ? 'invisible' : joined && 'joins',
-        'relative min-w-0 [contain:size_layout_style]',
+        'relative grid min-w-0 [contain:size_layout_style]',
       )}
     >
-      {c.sub &&
-        carried &&
-        unscheduledSpansOf(carried, windowHours * 60).map((span) => {
-          return (
-            <div
-              key={span.startMin}
-              data-guide-unscheduled
-              style={{
-                top: remOfMinutes(span.startMin),
-                height: remOfMinutes(span.durationMin),
-              }}
-              className="absolute right-0.5 left-0.5 flex items-center justify-center overflow-hidden rounded-sm"
-            >
-              {(span.durationMin / 60) * HOUR_REM >= UNSCHEDULED_LABEL_REM && (
-                <span className="text-micro tracking-[0.2em] text-ink-2 [writing-mode:vertical-rl]">
-                  編成なし
-                </span>
-              )}
-            </div>
-          )
-        })}
-
-      {carried
-        ?.filter((p) => fallsWithin(minutes, p))
-        .map((p) => {
+      {pieces
+        ?.filter((piece) => fallsWithin(minutes, piece))
+        .map((piece) => {
+          const p = piece.program
           const time = cellTimeOf(p, nowMin)
+          const area = `${piece.column + 1} / span ${piece.span}`
 
           return (
-            <Fragment key={p.id}>
+            <Fragment key={`${p.id}|${piece.column}|${piece.startMin}`}>
               <ProgramCell
                 program={p}
+                piece={piece}
                 time={time}
                 splitAt={
                   nowMin !== undefined && time === 'onAir'
-                    ? remOfMinutes(nowMin - p.startMin)
+                    ? onAirUntil(piece, nowMin)
                     : undefined
                 }
                 selected={p.id === selectedId}
                 onSelect={onSelect}
               />
               {reserving &&
+                piece.head &&
                 time === 'ahead' &&
                 !p.booking &&
                 !p.watch &&
@@ -103,7 +92,10 @@ export const GuideColumn = memo(function GuideColumn({
                     programmeId={p.id}
                     title={p.title}
                     {...reserving}
-                    style={{ top: `calc(${remOfMinutes(p.startMin)} + 8px)` }}
+                    style={{
+                      top: `calc(${remOfMinutes(piece.startMin)} + 8px)`,
+                      gridColumn: area,
+                    }}
                   />
                 )}
             </Fragment>

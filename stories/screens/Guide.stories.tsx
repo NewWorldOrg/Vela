@@ -7,6 +7,7 @@ import {
   COLUMN_MIN_REM,
   GUTTER_PX,
   bookingMarkOf,
+  guideLayoutOf,
   isOnAir,
   NOW_LINE_THICKNESS_PX,
 } from '@/lib/guide'
@@ -105,9 +106,15 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const IN_GRID_ORDER = CHANNEL_FIXTURES.flatMap((channel) =>
-  PROGRAM_FIXTURES.filter((program) => program.channelId === channel.id),
-)
+const piecesInGridOrder = (programs: Program[]) =>
+  guideLayoutOf(CHANNEL_FIXTURES, programs, false).groups.flatMap(
+    (group) => group.pieces,
+  )
+
+const inGridOrder = (programs: Program[]): Program[] =>
+  piecesInGridOrder(programs).map((piece) => piece.program)
+
+const IN_GRID_ORDER = inGridOrder(PROGRAM_FIXTURES)
 
 const reserveIt = async (programmeId: string): Promise<ReservationWrite> => {
   reserved.push(programmeId)
@@ -132,11 +139,14 @@ export const 通常: Story = {
       ),
     )
 
-    await expect(cells).toHaveLength(IN_GRID_ORDER.length)
+    const pieces = piecesInGridOrder(PROGRAM_FIXTURES)
 
-    for (const [index, program] of IN_GRID_ORDER.entries()) {
+    await expect(cells).toHaveLength(pieces.length)
+
+    for (const [index, { program, head }] of pieces.entries()) {
       await expect(cells[index]).toHaveTextContent(halfWidthOf(program.title))
       if (
+        head &&
         program.description &&
         shown(partOfCell(cells[index], '.guide-cell-desc'))
       ) {
@@ -180,13 +190,11 @@ export const 放送マーク: Story = {
       ),
     )
 
-    const inGridOrder = CHANNEL_FIXTURES.flatMap((channel) =>
-      MARKED_PROGRAMS.filter((program) => program.channelId === channel.id),
-    )
+    const marked = inGridOrder(MARKED_PROGRAMS)
 
-    await expect(cells).toHaveLength(inGridOrder.length)
+    await expect(cells).toHaveLength(marked.length)
 
-    for (const [index, program] of inGridOrder.entries()) {
+    for (const [index, program] of marked.entries()) {
       await expect(cells[index]).toHaveTextContent(program.title)
     }
   },
@@ -324,9 +332,7 @@ export const 予約の印: Story = {
         '[data-opens="program-panel"]',
       ),
     )
-    const inOrder = CHANNEL_FIXTURES.flatMap((channel) =>
-      withBookings.filter((program) => program.channelId === channel.id),
-    )
+    const inOrder = inGridOrder(withBookings)
 
     await expect(cells).toHaveLength(inOrder.length)
 
@@ -383,7 +389,7 @@ async function columnsFilled(canvasElement: HTMLElement): Promise<void> {
     () => {
       fastForward(canvasElement.ownerDocument)
       expect(
-        canvasElement.querySelector('[data-guide-column].invisible'),
+        canvasElement.querySelector('[data-guide-group].invisible'),
       ).toBeNull()
       expect(
         canvasElement.querySelector('[data-guide-scroll]') === null ||
@@ -612,7 +618,7 @@ export const 列が余れば分け合う: Story = {
 
     const scroller = partOf(canvasElement, '[data-guide-scroll]')
     const columns = Array.from(
-      canvasElement.querySelectorAll<HTMLElement>('[data-guide-column]'),
+      canvasElement.querySelectorAll<HTMLElement>('[data-guide-group]'),
     )
 
     await expect(columns).toHaveLength(FEW_SERVICES.length)
@@ -654,30 +660,34 @@ export const 副チャンネルも同じ列: Story = {
     const split = SERVICES_ONE_OF_THEM_SPLIT.findIndex((channel) => channel.sub)
     await expect(split).toBeGreaterThan(-1)
 
-    const columns = Array.from(
-      canvasElement.querySelectorAll<HTMLElement>('[data-guide-column]'),
+    const groups = Array.from(
+      canvasElement.querySelectorAll<HTMLElement>('[data-guide-group]'),
     )
     const headings = Array.from(
       canvasElement.querySelectorAll<HTMLElement>('[data-guide-heading]'),
     )
     const whole = split === 0 ? 1 : 0
 
-    await expect(columns).toHaveLength(SERVICES_ONE_OF_THEM_SPLIT.length)
     await expect(headings).toHaveLength(SERVICES_ONE_OF_THEM_SPLIT.length)
+    await expect(groups.map((group) => group.dataset.columns)).toEqual([
+      '2',
+      '1',
+      '1',
+    ])
 
-    const body = columns[0].parentElement as HTMLElement
+    const body = groups[0].parentElement as HTMLElement
 
-    for (const column of columns) {
-      await expect(getComputedStyle(column).contain).toBe('size layout style')
-      await expect(column.offsetHeight).toBe(body.offsetHeight)
-    }
-    await expect(widthOf(columns[split])).toBeGreaterThan(columnMinPx())
-
-    for (const index of SERVICES_ONE_OF_THEM_SPLIT.keys()) {
-      await expect(widthOf(columns[index])).toBeCloseTo(
-        widthOf(columns[split]),
+    for (const group of groups) {
+      await expect(getComputedStyle(group).contain).toBe('size layout style')
+      await expect(group.offsetHeight).toBe(body.offsetHeight)
+      await expect(widthOf(group)).toBeCloseTo(
+        Number(group.dataset.columns) * widthOf(headings[split]),
         0,
       )
+    }
+    await expect(widthOf(headings[split])).toBeGreaterThan(columnMinPx())
+
+    for (const index of SERVICES_ONE_OF_THEM_SPLIT.keys()) {
       await expect(widthOf(headings[index])).toBeCloseTo(
         widthOf(headings[split]),
         0,
@@ -708,13 +718,6 @@ const aerial = {
   })),
 }
 
-const UNSCHEDULED = [
-  { startMin: 0, durationMin: EVENING_MIN },
-  { startMin: EVENING_MIN + 120, durationMin: 90 },
-  { startMin: EVENING_MIN + 270, durationMin: 150 },
-  { startMin: EVENING_MIN + 480, durationMin: 24 * 60 - EVENING_MIN - 480 },
-]
-
 const A_LISTING_THAT_DID_NOT_ARRIVE = 'p014'
 
 const SPLIT_LINE_UP = base.programs.filter(
@@ -724,7 +727,47 @@ const SPLIT_LINE_UP = base.programs.filter(
     ) && program.id !== A_LISTING_THAT_DID_NOT_ARRIVE,
 )
 
-export const 副チャンネルは別番組の時間帯だけ: Story = {
+const CUT_BY_A_SPLIT = 'p005'
+
+const SPLIT_INSIDE_IT = 'p010'
+
+const STRETCHED_OVER_THE_SUB = 'p006'
+
+function piecesOfProgramme(
+  canvasElement: HTMLElement,
+  programmeId: string,
+): HTMLElement[] {
+  const title = halfWidthOf(
+    PROGRAM_FIXTURES.find((program) => program.id === programmeId)?.title ?? '',
+  )
+
+  return Array.from(
+    canvasElement.querySelectorAll<HTMLElement>('[data-opens="program-panel"]'),
+  ).filter((cell) => cell.textContent?.includes(title))
+}
+
+function spanOf(part: HTMLElement): { left: number; right: number } {
+  const { left, right } = part.getBoundingClientRect()
+
+  return { left, right }
+}
+
+async function coversColumns(
+  piece: HTMLElement,
+  from: HTMLElement,
+  to: HTMLElement,
+): Promise<void> {
+  await expect(spanOf(piece).left).toBeCloseTo(
+    spanOf(from).left + HALF_GAP_PX,
+    0,
+  )
+  await expect(spanOf(piece).right).toBeCloseTo(
+    spanOf(to).right - HALF_GAP_PX,
+    0,
+  )
+}
+
+export const 副チャンネルは別番組の時間だけ列を分ける: Story = {
   args: {
     guide: {
       ...base,
@@ -735,115 +778,103 @@ export const 副チャンネルは別番組の時間帯だけ: Story = {
   parameters: { screen: A_WIDE_SCREEN },
   play: async ({ canvasElement }) => {
     await columnsFilled(canvasElement)
+    await afterTheArrival(canvasElement)
 
-    const split = SERVICES_ONE_OF_THEM_SPLIT.findIndex((channel) => channel.sub)
-    const columns = Array.from(
-      canvasElement.querySelectorAll<HTMLElement>('[data-guide-column]'),
+    const headings = Array.from(
+      canvasElement.querySelectorAll<HTMLElement>('[data-guide-heading]'),
     )
-    const bands = Array.from(
-      columns[split].querySelectorAll<HTMLElement>('[data-guide-unscheduled]'),
+    const [station, sub] = headings
+
+    await expect(canvasElement).not.toHaveTextContent('編成なし')
+    await expect(
+      canvasElement.querySelectorAll('[data-guide-unscheduled]'),
+    ).toHaveLength(0)
+
+    const [upper, lower] = piecesOfProgramme(canvasElement, CUT_BY_A_SPLIT)
+    const cut = PROGRAM_FIXTURES.find(
+      (program) => program.id === CUT_BY_A_SPLIT,
+    ) as Program
+    const inside = PROGRAM_FIXTURES.find(
+      (program) => program.id === SPLIT_INSIDE_IT,
+    ) as Program
+
+    await expect(piecesOfProgramme(canvasElement, CUT_BY_A_SPLIT)).toHaveLength(
+      2,
+    )
+    await coversColumns(upper, station, sub)
+    await coversColumns(lower, station, station)
+    await expect(upper.offsetTop).toBeCloseTo(
+      ((EVENING_MIN + cut.startMin) / 60) * hourPx() + HALF_GAP_PX,
+      0,
+    )
+    await expect(upper.offsetTop + upper.offsetHeight).toBeCloseTo(
+      ((EVENING_MIN + inside.startMin) / 60) * hourPx() - HALF_GAP_PX,
+      0,
+    )
+    await expect(lower.offsetTop).toBeCloseTo(
+      ((EVENING_MIN + inside.startMin) / 60) * hourPx() + HALF_GAP_PX,
+      0,
+    )
+    await expect(lower.offsetTop + lower.offsetHeight).toBeCloseTo(
+      ((EVENING_MIN + cut.startMin + cut.durationMin) / 60) * hourPx() -
+        HALF_GAP_PX,
+      0,
     )
 
-    await expect(bands).toHaveLength(UNSCHEDULED.length)
-
-    for (const [index, run] of UNSCHEDULED.entries()) {
-      await expect(bands[index]).toHaveTextContent('編成なし')
-      await expect(bands[index].offsetTop).toBeCloseTo(
-        (run.startMin / 60) * hourPx(),
-        0,
-      )
-      await expect(bands[index].offsetHeight).toBeCloseTo(
-        (run.durationMin / 60) * hourPx(),
-        0,
-      )
+    for (const piece of [upper, lower]) {
+      await expect(piece).toHaveTextContent(halfWidthOf(cut.title))
     }
 
-    const cells = Array.from(
-      columns[split].querySelectorAll<HTMLElement>(
-        '[data-opens="program-panel"]',
+    await expect(upper.querySelector('.guide-cell-start')).toHaveTextContent(
+      cut.startLabel,
+    )
+    await expect(lower.querySelector('.guide-cell-start')).toBeNull()
+    await expect(
+      upper.nextElementSibling?.matches('[data-slot="reserve-plus"]'),
+    ).toBe(true)
+    await expect(
+      canvasElement.querySelectorAll(
+        `[data-slot="reserve-plus"][aria-label="${cut.title}を予約"]`,
       ),
-    )
+    ).toHaveLength(1)
 
-    await expect(cells.length).toBeGreaterThan(0)
+    const [split] = piecesOfProgramme(canvasElement, SPLIT_INSIDE_IT)
 
-    for (const cell of cells) {
-      for (const band of bands) {
-        await expect(
-          cell.offsetTop >= band.offsetTop + band.offsetHeight ||
-            cell.offsetTop + cell.offsetHeight <= band.offsetTop,
-        ).toBe(true)
-      }
-    }
+    await coversColumns(split, sub, sub)
 
-    const holed = SERVICES_ONE_OF_THEM_SPLIT.findIndex(
-      (channel) =>
-        channel.id ===
-        PROGRAM_FIXTURES.find(
-          (program) => program.id === A_LISTING_THAT_DID_NOT_ARRIVE,
-        )?.channelId,
-    )
+    const stretched = piecesOfProgramme(canvasElement, STRETCHED_OVER_THE_SUB)
+
+    await expect(stretched).toHaveLength(1)
+    await coversColumns(stretched[0], station, sub)
+
+    const holed = Array.from(
+      canvasElement.querySelectorAll<HTMLElement>('[data-guide-group]'),
+    )[1]
     const holedCells = Array.from(
-      columns[holed].querySelectorAll<HTMLElement>(
-        '[data-opens="program-panel"]',
-      ),
+      holed.querySelectorAll<HTMLElement>('[data-opens="program-panel"]'),
     )
       .map((cell) => [cell.offsetTop, cell.offsetTop + cell.offsetHeight])
       .sort((a, b) => a[0] - b[0])
 
-    await expect(holed).not.toBe(split)
     await expect(
       holedCells.some(
         ([top], index) => index > 0 && top > holedCells[index - 1][1],
       ),
     ).toBe(true)
 
-    for (const [index, column] of columns.entries()) {
-      if (index === split) {
-        continue
-      }
+    lower.scrollIntoView({ block: 'center' })
+    await userEvent.click(lower)
 
-      await expect(
-        column.querySelectorAll('[data-guide-unscheduled]'),
-      ).toHaveLength(0)
+    const surface = await openedPanel(canvasElement)
+
+    await expect(surface).toHaveTextContent(halfWidthOf(cut.title))
+
+    for (const piece of [upper, lower]) {
+      await expect(piece).toHaveAttribute('aria-pressed', 'true')
     }
+    await expect(split).toHaveAttribute('aria-pressed', 'false')
   },
 }
-
-const A_SHORT_RETURN = [
-  {
-    id: 'q001',
-    channelId: '151-1521',
-    title: '夕方の実況',
-    genre: 'sports' as const,
-    genreLabel: 'スポーツ',
-    startMin: 0,
-    durationMin: 60,
-    startLabel: '19:00',
-    endLabel: '20:00',
-  },
-  {
-    id: 'q002',
-    channelId: '151-1521',
-    title: '第二試合',
-    genre: 'sports' as const,
-    genreLabel: 'スポーツ',
-    startMin: 80,
-    durationMin: 70,
-    startLabel: '20:20',
-    endLabel: '21:30',
-  },
-  {
-    id: 'q003',
-    channelId: '151-1521',
-    title: '深夜の再放送',
-    genre: 'doc' as const,
-    genreLabel: 'ドキュメンタリー/教養',
-    startMin: 240,
-    durationMin: 240,
-    startLabel: '23:00',
-    endLabel: '03:00',
-  },
-]
 
 const READ_IN_CELLS_CHANNEL = CHANNEL_FIXTURES[0].id
 
@@ -1059,40 +1090,6 @@ function partOfCell(cell: HTMLElement, selector: string): HTMLElement {
   return part
 }
 
-export const 編成なしの短い帯は名前を落とす: Story = {
-  args: {
-    guide: {
-      ...base,
-      channels: SERVICES_ONE_OF_THEM_SPLIT,
-      programs: A_SHORT_RETURN.map((program) => ({
-        ...program,
-        startMin: program.startMin + EVENING_MIN,
-      })),
-    },
-  },
-  parameters: { screen: A_WIDE_SCREEN },
-  play: async ({ canvasElement }) => {
-    await columnsFilled(canvasElement)
-
-    const split = SERVICES_ONE_OF_THEM_SPLIT.findIndex((channel) => channel.sub)
-    const columns = Array.from(
-      canvasElement.querySelectorAll<HTMLElement>('[data-guide-column]'),
-    )
-    const bands = Array.from(
-      columns[split].querySelectorAll<HTMLElement>('[data-guide-unscheduled]'),
-    )
-
-    await expect(bands).toHaveLength(4)
-
-    const [, brief, long] = bands
-
-    await expect(brief.offsetHeight).toBeCloseTo(hourPx() / 3, 0)
-    await expect(brief.querySelector('span')).toBeNull()
-    await expect(long.offsetHeight).toBeCloseTo(hourPx() * 1.5, 0)
-    await expect(long).toHaveTextContent('編成なし')
-  },
-}
-
 export const 列が多ければ横に流れる: Story = {
   args: { guide: aerial },
   parameters: { screen: A_WIDE_SCREEN },
@@ -1102,8 +1099,8 @@ export const 列が多ければ横に流れる: Story = {
     await afterTheArrival(canvasElement)
 
     const scroller = partOf(canvasElement, '[data-guide-scroll]')
-    const columns = Array.from(
-      canvasElement.querySelectorAll<HTMLElement>('[data-guide-column]'),
+    const groups = Array.from(
+      canvasElement.querySelectorAll<HTMLElement>('[data-guide-group]'),
     )
     const headings = Array.from(
       canvasElement.querySelectorAll<HTMLElement>('[data-guide-heading]'),
@@ -1115,10 +1112,13 @@ export const 列が多ければ横に流れる: Story = {
       AERIAL_CHANNEL_FIXTURES.filter((channel) => channel.sub).length,
     ).toBeGreaterThan(0)
 
-    for (const index of AERIAL_CHANNEL_FIXTURES.keys()) {
-      await expect(widthOf(columns[index])).toBeCloseTo(columnMinPx(), 0)
-      await expect(widthOf(headings[index])).toBeCloseTo(
-        widthOf(columns[index]),
+    for (const heading of headings) {
+      await expect(widthOf(heading)).toBeCloseTo(columnMinPx(), 0)
+    }
+
+    for (const group of groups) {
+      await expect(widthOf(group)).toBeCloseTo(
+        Number(group.dataset.columns) * columnMinPx(),
         0,
       )
     }
@@ -1370,10 +1370,12 @@ export const 起き上がったあとも描いた枠は消さない: Story = {
 
     const cells = drawnCells()
 
-    for (const [index, program] of IN_GRID_ORDER.entries()) {
-      await expect(cells[index]).toHaveTextContent(program.title)
+    for (const [index, piece] of piecesInGridOrder(
+      PROGRAM_FIXTURES,
+    ).entries()) {
+      await expect(cells[index]).toHaveTextContent(piece.program.title)
       await expect(cells[index].offsetTop).toBeCloseTo(
-        ((program.startMin + EVENING_MIN) / 60) * hourPx() + HALF_GAP_PX,
+        ((piece.startMin + EVENING_MIN) / 60) * hourPx() + HALF_GAP_PX,
         0,
       )
     }
@@ -1732,6 +1734,23 @@ const drawnOn = (channelId: string) =>
 const repeatedOnto = (channelId: string, from: Program[]) =>
   from.map((program) => ({ ...program, channelId }))
 
+const inFullWidth = (title: string) =>
+  title.replace(/[0-9A-Za-z]/g, (letter) =>
+    String.fromCharCode(letter.charCodeAt(0) + 0xfee0),
+  )
+
+const repeatedUnderItsName = (channelId: string, from: Program[]) =>
+  from.map((program, nth) =>
+    nth % 2 === 0
+      ? { ...program, channelId }
+      : {
+          ...program,
+          id: `${program.id}-again`,
+          channelId,
+          title: inFullWidth(program.title),
+        },
+  )
+
 const BETWEEN_ITS_OWN = drawnOn(STATION.id).filter((program) =>
   drawnOn(SPLIT_WITH_ITS_OWN.id).every(
     (mine) =>
@@ -1744,7 +1763,7 @@ const A_STATION_AS_IT_GOES_OUT = [
   ...drawnOn(STATION.id),
   ...drawnOn(SPLIT_WITH_ITS_OWN.id),
   ...repeatedOnto(SPLIT_WITH_ITS_OWN.id, BETWEEN_ITS_OWN),
-  ...repeatedOnto(SPLIT_REPEATING_IT.id, drawnOn(STATION.id)),
+  ...repeatedUnderItsName(SPLIT_REPEATING_IT.id, drawnOn(STATION.id)),
   ...drawnOn(A_STATION_AND_ITS_SPLITS[3].id),
 ]
 
@@ -1768,8 +1787,9 @@ export const 副チャンネルを出している: Story = {
 
     const columns = columnsOf(canvasElement)
 
-    await expect(columns).toHaveLength(A_STATION_AND_ITS_SPLITS.length)
-    await expect(columns.join(' ')).toContain(SPLIT_REPEATING_IT.name)
+    await expect(columns).toHaveLength(A_STATION_AND_ITS_SPLITS.length - 1)
+    await expect(columns.join(' ')).toContain(SPLIT_WITH_ITS_OWN.name)
+    await expect(columns.join(' ')).not.toContain(SPLIT_REPEATING_IT.name)
 
     const press = within(canvasElement).getByRole('button', {
       name: '副チャンネル',
@@ -1794,40 +1814,36 @@ export const 副チャンネルを畳んでいる: Story = {
 
     const columns = columnsOf(canvasElement)
 
-    await expect(columns.join(' ')).not.toContain(SPLIT_REPEATING_IT.name)
-    await expect(columns.join(' ')).toContain(SPLIT_WITH_ITS_OWN.name)
-    await expect(columns).toHaveLength(A_STATION_AND_ITS_SPLITS.length - 1)
+    await expect(columns).toHaveLength(2)
+    await expect(columns[0]).toContain(STATION.name)
+    await expect(columns[1]).toContain(A_STATION_AND_ITS_SPLITS[3].name)
 
-    const kept = Array.from(
-      canvasElement.querySelectorAll<HTMLElement>('[data-guide-column]'),
-    )[columns.findIndex((one) => one.includes(SPLIT_WITH_ITS_OWN.name))]
+    const [station, other] = Array.from(
+      canvasElement.querySelectorAll<HTMLElement>('[data-guide-group]'),
+    )
     const cells = Array.from(
-      kept.querySelectorAll<HTMLElement>('[data-opens="program-panel"]'),
+      station.querySelectorAll<HTMLElement>('[data-opens="program-panel"]'),
     )
 
-    await expect(cells).toHaveLength(drawnOn(SPLIT_WITH_ITS_OWN.id).length)
+    await expect(station.dataset.columns).toBe('1')
+    await expect(cells).toHaveLength(drawnOn(STATION.id).length)
 
     for (const mine of drawnOn(SPLIT_WITH_ITS_OWN.id)) {
-      await expect(kept).toHaveTextContent(mine.title)
+      await expect(canvasElement).not.toHaveTextContent(mine.title)
     }
-
-    await expect(
-      kept.querySelectorAll('[data-guide-unscheduled]').length,
-    ).toBeGreaterThan(0)
 
     await userEvent.click(press)
     await expect(press).toHaveAttribute('aria-pressed', 'true')
+    await expect(columnsOf(canvasElement)).toHaveLength(3)
+    await expect(station.dataset.columns).toBe('2')
+    await expect(getComputedStyle(station).animationName).toBe('item')
+    await expect(getComputedStyle(other).animationName).toBe('none')
 
-    const back = Array.from(
-      canvasElement.querySelectorAll<HTMLElement>('[data-guide-column]'),
-    )[
-      columnsOf(canvasElement).findIndex((one) =>
-        one.includes(SPLIT_REPEATING_IT.name),
-      )
-    ]
-
-    await expect(getComputedStyle(back).animationName).toBe('item')
-    await expect(getComputedStyle(kept).animationName).toBe('none')
+    for (const heading of Array.from(
+      canvasElement.querySelectorAll<HTMLElement>('[data-guide-heading]'),
+    ).slice(0, 2)) {
+      await expect(getComputedStyle(heading).animationName).toBe('item')
+    }
   },
 }
 
@@ -1843,7 +1859,8 @@ export const 畳んだまま開く: Story = {
     const columns = columnsOf(canvasElement)
 
     await expect(columns.join(' ')).not.toContain(SPLIT_REPEATING_IT.name)
-    await expect(columns).toHaveLength(A_STATION_AND_ITS_SPLITS.length - 1)
+    await expect(columns.join(' ')).not.toContain(SPLIT_WITH_ITS_OWN.name)
+    await expect(columns).toHaveLength(2)
     await expect(
       within(canvasElement).getByRole('button', { name: '副チャンネル' }),
     ).toHaveAttribute('aria-pressed', 'false')
@@ -1854,8 +1871,12 @@ export const 畳む先が無ければ操作子を出さない: Story = {
   args: {
     guide: {
       ...base,
-      channels: A_STATION_AND_ITS_SPLITS.slice(0, 2),
-      programs: [...drawnOn(STATION.id), ...drawnOn(SPLIT_WITH_ITS_OWN.id)],
+      channels: [STATION, SPLIT_REPEATING_IT, A_STATION_AND_ITS_SPLITS[3]],
+      programs: [
+        ...drawnOn(STATION.id),
+        ...repeatedUnderItsName(SPLIT_REPEATING_IT.id, drawnOn(STATION.id)),
+        ...drawnOn(A_STATION_AND_ITS_SPLITS[3].id),
+      ],
     },
   },
   parameters: { screen: A_WIDE_SCREEN },
@@ -1865,6 +1886,10 @@ export const 畳む先が無ければ操作子を出さない: Story = {
     await expect(
       within(canvasElement).queryByRole('button', { name: '副チャンネル' }),
     ).toBeNull()
+    await expect(columnsOf(canvasElement).join(' ')).not.toContain(
+      SPLIT_REPEATING_IT.name,
+    )
+    await expect(columnsOf(canvasElement)).toHaveLength(2)
   },
 }
 
@@ -2005,7 +2030,7 @@ export const 大きな一日: Story = {
     await columnsFilled(canvasElement)
 
     await expect(
-      canvasElement.querySelectorAll('[data-guide-column]'),
+      canvasElement.querySelectorAll('[data-guide-heading]'),
     ).toHaveLength(A_FULL_DAY_CHANNELS.length)
   },
 }
@@ -2155,7 +2180,7 @@ export const 現れ方: Story = {
     )
 
     for (const column of canvasElement.querySelectorAll<HTMLElement>(
-      '[data-guide-column]',
+      '[data-guide-group]',
     )) {
       await expect(getComputedStyle(column).animationName).toBe('none')
     }
@@ -2194,14 +2219,14 @@ async function sidewaysInsideTheGrid(
 
   const scroller = partOf(canvasElement, '[data-guide-scroll]')
   const page = partOf(canvasElement, 'main')
-  const columns = Array.from(
-    canvasElement.querySelectorAll<HTMLElement>('[data-guide-column]'),
+  const groups = Array.from(
+    canvasElement.querySelectorAll<HTMLElement>('[data-guide-group]'),
   )
   const headings = Array.from(
     canvasElement.querySelectorAll<HTMLElement>('[data-guide-heading]'),
   )
 
-  await expect(columns).toHaveLength(AERIAL_CHANNEL_FIXTURES.length)
+  await expect(headings).toHaveLength(AERIAL_CHANNEL_FIXTURES.length)
   await expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth)
   await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
 
@@ -2209,7 +2234,8 @@ async function sidewaysInsideTheGrid(
 
   await expect(down).toBeGreaterThan(0)
 
-  const end = columns.length - 1
+  const end = headings.length - 1
+  const lastGroup = groups[groups.length - 1]
   const last = AERIAL_CHANNEL_FIXTURES[end]
   const lastCarries = AERIAL_PROGRAM_FIXTURES.filter(
     (program) => program.channelId === last.id,
@@ -2229,8 +2255,9 @@ async function sidewaysInsideTheGrid(
   await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
 
   await waitFor(() => expect(headings[end]).toHaveTextContent(last.name))
+  await expect(lastGroup.dataset.columns).toBe('1')
   await expect(
-    columns[end].querySelectorAll('[data-opens="program-panel"]'),
+    lastGroup.querySelectorAll('[data-opens="program-panel"]'),
   ).toHaveLength(lastCarries.length)
   await expect(headings[0]).toHaveTextContent(AERIAL_CHANNEL_FIXTURES[0].name)
 
@@ -2243,7 +2270,7 @@ async function sidewaysInsideTheGrid(
   }
 
   await expect(headings[end].getBoundingClientRect().left).toBeCloseTo(
-    columns[end].getBoundingClientRect().left,
+    lastGroup.getBoundingClientRect().left,
     0,
   )
   await expect(headings[end].getBoundingClientRect().top).toBeCloseTo(
@@ -2271,6 +2298,115 @@ export const iPadを横にした幅: Story = {
     await columnsFilled(canvasElement)
 
     await sidewaysInsideTheGrid(canvasElement)
+  },
+}
+
+const AN_IPAD_AIR = { width: 834, height: 1194 }
+
+function noSidewaysScroll(canvasElement: HTMLElement): void {
+  const page = partOf(canvasElement, 'main')
+
+  expect(canvasElement.ownerDocument.documentElement.scrollWidth).toBe(
+    window.innerWidth,
+  )
+  expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
+}
+
+async function theBandFoldsUnderTheFilter(
+  canvasElement: HTMLElement,
+): Promise<void> {
+  await columnsFilled(canvasElement)
+
+  const band = partOf(canvasElement, '[data-slot="guide-tools"]')
+  const tools = within(band)
+  const everywhere = within(canvasElement)
+  const fold = tools.getByRole('button', { name: '絞り込み' })
+
+  noSidewaysScroll(canvasElement)
+  await expect(band.scrollWidth).toBeLessThanOrEqual(band.clientWidth)
+  await expect(band.offsetHeight).toBeLessThan(2 * fold.offsetHeight)
+  await expect(tools.getByRole('button', { name: '前の日' })).toBeVisible()
+  await expect(fold).toBeVisible()
+  await expect(fold).toHaveAttribute('aria-expanded', 'false')
+  await expect(
+    everywhere.queryByRole('group', { name: '放送の種別' }),
+  ).toBeNull()
+  await expect(
+    everywhere.queryByRole('button', { name: '副チャンネル' }),
+  ).toBeNull()
+  await expect(
+    everywhere.queryByRole('button', { name: '収集状態' }),
+  ).toBeNull()
+  await expect(
+    everywhere.queryByRole('link', { name: '番組を検索' }),
+  ).toBeNull()
+
+  await userEvent.click(fold)
+  await expect(fold).toHaveAttribute('aria-expanded', 'true')
+
+  const opened = canvasElement.ownerDocument.getElementById(
+    fold.getAttribute('aria-controls') ?? '',
+  )
+
+  await expect(opened).not.toBeNull()
+
+  const inside = within(opened as HTMLElement)
+
+  await expect(inside.getByRole('group', { name: '放送の種別' })).toBeVisible()
+  await expect(inside.getByRole('button', { name: '収集状態' })).toBeVisible()
+  await expect(inside.getByRole('link', { name: '番組を検索' })).toBeVisible()
+
+  const subChannels = inside.getByRole('button', { name: '副チャンネル' })
+
+  await expect(subChannels).toBeVisible()
+  await expect(subChannels.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    band.getBoundingClientRect().bottom,
+  )
+
+  await userEvent.click(subChannels)
+  await expect(fold).toHaveTextContent('絞り込み 1')
+  noSidewaysScroll(canvasElement)
+}
+
+export const iPadの幅では帯を絞り込みに畳む: Story = {
+  name: 'iPadの幅では帯を絞り込みに畳む',
+  args: { guide: base },
+  parameters: { screen: AN_IPAD },
+  play: async ({ canvasElement }) => {
+    await theBandFoldsUnderTheFilter(canvasElement)
+  },
+}
+
+export const 少し広いiPadでも帯を絞り込みに畳む: Story = {
+  name: '少し広いiPadでも帯を絞り込みに畳む',
+  args: { guide: base },
+  parameters: { screen: AN_IPAD_AIR },
+  play: async ({ canvasElement }) => {
+    await theBandFoldsUnderTheFilter(canvasElement)
+  },
+}
+
+export const iPadを横にした幅では帯を1行に並べる: Story = {
+  name: 'iPadを横にした幅では帯を1行に並べる',
+  args: { guide: base },
+  parameters: { screen: AN_IPAD_TURNED },
+  play: async ({ canvasElement }) => {
+    await columnsFilled(canvasElement)
+
+    const band = partOf(canvasElement, '[data-slot="guide-tools"]')
+    const tools = within(band)
+    const kinds = tools.getByRole('group', { name: '放送の種別' })
+    const collection = tools.getByRole('button', { name: '収集状態' })
+
+    noSidewaysScroll(canvasElement)
+    await expect(tools.queryByRole('button', { name: '絞り込み' })).toBeNull()
+    await expect(kinds).toBeVisible()
+    await expect(
+      tools.getByRole('button', { name: '副チャンネル' }),
+    ).toBeVisible()
+    await expect(collection).toBeVisible()
+    await expect(band.offsetHeight).toBeLessThan(2 * collection.offsetHeight)
+    await expect(band.scrollWidth).toBeLessThanOrEqual(band.clientWidth)
   },
 }
 
@@ -2406,6 +2542,48 @@ export const 狭い電話でも局ごとの一覧: Story = {
     await expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth)
     await expect(canvasElement.ownerDocument.documentElement.scrollWidth).toBe(
       NARROW_PHONE.width,
+    )
+  },
+}
+
+export const 畳む先が無ければ電話の幅でも操作子を出さない: Story = {
+  args: 畳む先が無ければ操作子を出さない.args,
+  parameters: { screen: PHONE },
+  play: async ({ canvasElement }) => {
+    await phoneList(canvasElement)
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: '絞り込み' }),
+    )
+
+    await expect(
+      within(canvasElement).queryByRole('button', { name: '副チャンネル' }),
+    ).toBeNull()
+    await expect(
+      chipsIn(canvasElement).map((chip) => chip.textContent),
+    ).not.toContain(SPLIT_REPEATING_IT.name)
+  },
+}
+
+export const 電話の局の帯には別番組のある副チャンネルだけ並ぶ: Story = {
+  args: { guide: SPLIT_LINE_UP_GUIDE },
+  parameters: { screen: PHONE },
+  play: async ({ canvasElement }) => {
+    await phoneList(canvasElement)
+
+    const chips = chipsIn(canvasElement).map((chip) => chip.textContent ?? '')
+
+    await expect(chips).toHaveLength(3)
+    await expect(chips[1]).toContain(SPLIT_WITH_ITS_OWN.name)
+    await expect(chips.join(' ')).not.toContain(SPLIT_REPEATING_IT.name)
+
+    await userEvent.click(chipsIn(canvasElement)[1])
+
+    const rows = rowsIn(await phoneList(canvasElement))
+
+    await expect(rows).toHaveLength(
+      A_STATION_AS_IT_GOES_OUT.filter(
+        (program) => program.channelId === SPLIT_WITH_ITS_OWN.id,
+      ).length,
     )
   },
 }
@@ -2743,13 +2921,7 @@ export const 幅600pxからは表: Story = {
   play: async ({ canvasElement }) => {
     await columnsFilled(canvasElement)
     aGridIsShown(canvasElement)
-
-    const canvas = within(canvasElement)
-
-    await expect(canvas.queryByRole('button', { name: '絞り込み' })).toBeNull()
-    await expect(
-      canvas.getByRole('group', { name: '放送の種別' }),
-    ).toBeVisible()
+    await theBandFoldsUnderTheFilter(canvasElement)
   },
 }
 
@@ -3102,7 +3274,9 @@ export const 視聴予約した番組は札の角にベルが付く: Story = {
       canvasElement.querySelectorAll(
         '[data-opens="program-panel"] [data-slot="notify-bell"]',
       ),
-    ).toHaveLength(1)
+    ).toHaveLength(
+      IN_GRID_ORDER.filter((one) => one.id === TOLD_WHEN_IT_STARTS.id).length,
+    )
     await theBellSitsInTheCorner(cell)
     await expect(
       cell.nextElementSibling?.matches('[data-slot="reserve-plus"]') ?? false,

@@ -674,7 +674,7 @@ test('the guide shows its frame first and fills its columns under the cover', as
 
   assert.match(grid, /const filled = useFilledSoon\(\)/)
   assert.match(grid, /useGlyphsAhead\(glyphLoads, filled\)/)
-  assert.match(grid, /filled && isDrawn\(/)
+  assert.match(grid, /filled &&\s*groupIsDrawn\(/)
   assert.match(
     hook,
     /useState\(useCameWithTheHtml\(\)\)|const cameWithTheHtml = useCameWithTheHtml\(\)\s*const \[filled, setFilled\] = useState\(cameWithTheHtml\)/,

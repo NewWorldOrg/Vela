@@ -15,8 +15,9 @@ import { MOVED_BY_HAND, delayOf } from '@/lib/arrival'
 import { halfWidthOf } from '@/lib/guide-cell'
 import {
   GUTTER_WIDTH,
+  type GuideGroup as GuideGroupOf,
   gridMinWidthOf,
-  isDrawn,
+  groupIsDrawn,
   nowLineTopOf,
   type OpeningSeam,
   openingSeamOf,
@@ -39,11 +40,9 @@ import { useNewcomers } from '@/hooks/useNewcomers'
 import { useOpensWithAShow } from '@/hooks/useOpensWithAShow'
 import { usePaintedAfter } from '@/hooks/usePaintedAfter'
 import { GuideOpening } from '@/components/guide/guide-opening'
-import { COLUMN_FLEX, GuideColumn } from '@/components/guide/guide-column'
+import { COLUMN_FLEX, GuideGroup } from '@/components/guide/guide-group'
 
 const GUTTER_FLEX = `0 0 ${GUTTER_WIDTH}`
-
-const NOTHING_CARRIED: Program[] = []
 
 const NOW_LABEL_AFTER_OPENING_MS = 420
 
@@ -91,7 +90,7 @@ const GuideHeading = memo(function GuideHeading({
 
 export function GuideGrid({
   channels,
-  programs,
+  groups,
   dayKey,
   windowStartHour,
   windowHours,
@@ -104,7 +103,7 @@ export function GuideGrid({
   reserving,
 }: {
   channels: Channel[]
-  programs: Program[]
+  groups: GuideGroupOf<Channel, Program>[]
   dayKey: string
   windowStartHour: number
   windowHours: number
@@ -146,22 +145,6 @@ export function GuideGrid({
   })
 
   useGlyphsAhead(glyphLoads, filled)
-
-  const carriedBy = useMemo(() => {
-    const by = new Map<string, Program[]>()
-
-    for (const p of programs) {
-      const held = by.get(p.channelId)
-
-      if (held) {
-        held.push(p)
-      } else {
-        by.set(p.channelId, [p])
-      }
-    }
-
-    return by
-  }, [programs])
 
   const openAtNow = useCallback((node: HTMLDivElement | null) => {
     scroller.current = node
@@ -287,14 +270,23 @@ export function GuideGrid({
               style={{ flex: GUTTER_FLEX }}
               className="sticky left-0 z-[1] bg-bg"
             />
-            {channels.map((c, nth) => (
-              <GuideHeading
-                key={c.id}
-                channel={c}
-                drawn={isDrawn(drawn.columns, nth)}
-                joined={newcomers.has(c.id)}
-              />
-            ))}
+            {groups.flatMap((group) => {
+              const shown = groupIsDrawn(
+                drawn.columns,
+                group.first,
+                group.columns.length,
+              )
+              const joined = group.columns.some((c) => newcomers.has(c.id))
+
+              return group.columns.map((c) => (
+                <GuideHeading
+                  key={c.id}
+                  channel={c}
+                  drawn={shown}
+                  joined={joined}
+                />
+              ))
+            })}
           </div>
 
           <div
@@ -325,25 +317,25 @@ export function GuideGrid({
               ))}
             </div>
 
-            {channels.map((c, nth) => {
-              const carried =
-                filled && isDrawn(drawn.columns, nth)
-                  ? (carriedBy.get(c.id) ?? NOTHING_CARRIED)
+            {groups.map((group) => {
+              const pieces =
+                filled &&
+                groupIsDrawn(drawn.columns, group.first, group.columns.length)
+                  ? group.pieces
                   : undefined
 
               return (
-                <GuideColumn
-                  key={c.id}
-                  channel={c}
-                  joined={newcomers.has(c.id)}
+                <GuideGroup
+                  key={group.columns[0].id}
+                  columns={group.columns.length}
+                  joined={group.columns.some((c) => newcomers.has(c.id))}
                   filled={filled}
-                  carried={carried}
+                  pieces={pieces}
                   from={drawn.minutes.from}
                   to={drawn.minutes.to}
-                  windowHours={windowHours}
                   nowMin={nowMin}
                   selectedId={
-                    carried?.some((p) => p.id === selectedId)
+                    pieces?.some((piece) => piece.program.id === selectedId)
                       ? selectedId
                       : undefined
                   }

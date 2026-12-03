@@ -2,7 +2,7 @@
 
 import { memo } from 'react'
 
-import type { BookingMark } from '@/lib/guide'
+import type { BookingMark, GuidePiece } from '@/lib/guide'
 import { bookingMarkOf } from '@/lib/guide'
 import { halfWidthOf } from '@/lib/guide-cell'
 import {
@@ -30,12 +30,14 @@ const HALF_GAP = '2px'
 
 export const ProgramCell = memo(function ProgramCell({
   program: p,
+  piece,
   time,
   splitAt,
   selected,
   onSelect,
 }: {
   program: Program
+  piece: Omit<GuidePiece<Program>, 'program'>
   time: CellTime
   splitAt?: string
   selected: boolean
@@ -53,8 +55,9 @@ export const ProgramCell = memo(function ProgramCell({
       aria-pressed={selected}
       onClick={() => onSelect(p)}
       style={{
-        top: `calc(${remOfMinutes(p.startMin)} + ${HALF_GAP})`,
-        height: `calc(${remOfMinutes(p.durationMin)} - 2 * ${HALF_GAP})`,
+        top: `calc(${remOfMinutes(piece.startMin)} + ${HALF_GAP})`,
+        height: `calc(${remOfMinutes(piece.durationMin)} - 2 * ${HALF_GAP})`,
+        gridColumn: `${piece.column + 1} / span ${piece.span}`,
         ['--cell-ground' as string]: groundOf(
           p.genre,
           time,
@@ -80,17 +83,19 @@ export const ProgramCell = memo(function ProgramCell({
                 <BookingMarkOf mark={mark} glyphOnly />
               </span>
             )}
-            <span className="guide-cell-start">
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'guide-cell-genre-dot',
-                  GENRE_MARK_CLASS[p.genre],
-                  ended && 'opacity-45',
-                )}
-              />
-              {p.startLabel}
-            </span>
+            {piece.head && (
+              <span className="guide-cell-start">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'guide-cell-genre-dot',
+                    GENRE_MARK_CLASS[p.genre],
+                    ended && 'opacity-45',
+                  )}
+                />
+                {p.startLabel}
+              </span>
+            )}
             {halfWidthOf(p.title)}
           </span>
           {mark && (
@@ -103,7 +108,7 @@ export const ProgramCell = memo(function ProgramCell({
               <BookingMarkOf mark={mark} />
             </span>
           )}
-          {(p.endUndecided || p.description) && (
+          {piece.head && (p.endUndecided || p.description) && (
             <span className="guide-cell-desc">
               {p.endUndecided && '終了未定 '}
               {p.description && halfWidthOf(p.description)}
