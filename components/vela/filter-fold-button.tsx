@@ -4,16 +4,18 @@ import { cn } from '@/lib/utils'
 import { BAND_CONTROL, BAND_PRESS } from '@/lib/band'
 import { FilterIcon } from '@/components/vela/icons'
 
-export type FoldsOn = 'phone' | 'handheld'
+export type FoldsOn = 'phone' | 'handheld' | 'tablet'
 
 const BUTTON_SHOWN_ON: Record<FoldsOn, string> = {
   phone: 'min-[600px]:hidden',
   handheld: 'hidden max-[600px]:inline-flex sideways:inline-flex',
+  tablet: 'min-[840px]:hidden',
 }
 
 const FOLDED_ON: Record<FoldsOn, string> = {
   phone: 'max-[600px]:hidden',
   handheld: 'max-[600px]:hidden sideways:hidden',
+  tablet: 'max-[840px]:hidden',
 }
 
 export function foldedFiltersOf(

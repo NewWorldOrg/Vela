@@ -2301,6 +2301,115 @@ export const iPadを横にした幅: Story = {
   },
 }
 
+const AN_IPAD_AIR = { width: 834, height: 1194 }
+
+function noSidewaysScroll(canvasElement: HTMLElement): void {
+  const page = partOf(canvasElement, 'main')
+
+  expect(canvasElement.ownerDocument.documentElement.scrollWidth).toBe(
+    window.innerWidth,
+  )
+  expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
+}
+
+async function theBandFoldsUnderTheFilter(
+  canvasElement: HTMLElement,
+): Promise<void> {
+  await columnsFilled(canvasElement)
+
+  const band = partOf(canvasElement, '[data-slot="guide-tools"]')
+  const tools = within(band)
+  const everywhere = within(canvasElement)
+  const fold = tools.getByRole('button', { name: '絞り込み' })
+
+  noSidewaysScroll(canvasElement)
+  await expect(band.scrollWidth).toBeLessThanOrEqual(band.clientWidth)
+  await expect(band.offsetHeight).toBeLessThan(2 * fold.offsetHeight)
+  await expect(tools.getByRole('button', { name: '前の日' })).toBeVisible()
+  await expect(fold).toBeVisible()
+  await expect(fold).toHaveAttribute('aria-expanded', 'false')
+  await expect(
+    everywhere.queryByRole('group', { name: '放送の種別' }),
+  ).toBeNull()
+  await expect(
+    everywhere.queryByRole('button', { name: '副チャンネル' }),
+  ).toBeNull()
+  await expect(
+    everywhere.queryByRole('button', { name: '収集状態' }),
+  ).toBeNull()
+  await expect(
+    everywhere.queryByRole('link', { name: '番組を検索' }),
+  ).toBeNull()
+
+  await userEvent.click(fold)
+  await expect(fold).toHaveAttribute('aria-expanded', 'true')
+
+  const opened = canvasElement.ownerDocument.getElementById(
+    fold.getAttribute('aria-controls') ?? '',
+  )
+
+  await expect(opened).not.toBeNull()
+
+  const inside = within(opened as HTMLElement)
+
+  await expect(inside.getByRole('group', { name: '放送の種別' })).toBeVisible()
+  await expect(inside.getByRole('button', { name: '収集状態' })).toBeVisible()
+  await expect(inside.getByRole('link', { name: '番組を検索' })).toBeVisible()
+
+  const subChannels = inside.getByRole('button', { name: '副チャンネル' })
+
+  await expect(subChannels).toBeVisible()
+  await expect(subChannels.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    band.getBoundingClientRect().bottom,
+  )
+
+  await userEvent.click(subChannels)
+  await expect(fold).toHaveTextContent('絞り込み 1')
+  noSidewaysScroll(canvasElement)
+}
+
+export const iPadの幅では帯を絞り込みに畳む: Story = {
+  name: 'iPadの幅では帯を絞り込みに畳む',
+  args: { guide: base },
+  parameters: { screen: AN_IPAD },
+  play: async ({ canvasElement }) => {
+    await theBandFoldsUnderTheFilter(canvasElement)
+  },
+}
+
+export const 少し広いiPadでも帯を絞り込みに畳む: Story = {
+  name: '少し広いiPadでも帯を絞り込みに畳む',
+  args: { guide: base },
+  parameters: { screen: AN_IPAD_AIR },
+  play: async ({ canvasElement }) => {
+    await theBandFoldsUnderTheFilter(canvasElement)
+  },
+}
+
+export const iPadを横にした幅では帯を1行に並べる: Story = {
+  name: 'iPadを横にした幅では帯を1行に並べる',
+  args: { guide: base },
+  parameters: { screen: AN_IPAD_TURNED },
+  play: async ({ canvasElement }) => {
+    await columnsFilled(canvasElement)
+
+    const band = partOf(canvasElement, '[data-slot="guide-tools"]')
+    const tools = within(band)
+    const kinds = tools.getByRole('group', { name: '放送の種別' })
+    const collection = tools.getByRole('button', { name: '収集状態' })
+
+    noSidewaysScroll(canvasElement)
+    await expect(tools.queryByRole('button', { name: '絞り込み' })).toBeNull()
+    await expect(kinds).toBeVisible()
+    await expect(
+      tools.getByRole('button', { name: '副チャンネル' }),
+    ).toBeVisible()
+    await expect(collection).toBeVisible()
+    await expect(band.offsetHeight).toBeLessThan(2 * collection.offsetHeight)
+    await expect(band.scrollWidth).toBeLessThanOrEqual(band.clientWidth)
+  },
+}
+
 const SIDEWAYS_PHONE = { width: 844, height: 390 }
 
 const A_FULL_DAY_GUIDE = {
@@ -2812,13 +2921,7 @@ export const 幅600pxからは表: Story = {
   play: async ({ canvasElement }) => {
     await columnsFilled(canvasElement)
     aGridIsShown(canvasElement)
-
-    const canvas = within(canvasElement)
-
-    await expect(canvas.queryByRole('button', { name: '絞り込み' })).toBeNull()
-    await expect(
-      canvas.getByRole('group', { name: '放送の種別' }),
-    ).toBeVisible()
+    await theBandFoldsUnderTheFilter(canvasElement)
   },
 }
 

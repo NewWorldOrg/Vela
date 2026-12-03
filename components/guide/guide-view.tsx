@@ -297,7 +297,7 @@ export function GuideView({
           onValueChange={(next) =>
             patch({ kind: next === 'terrestrial' ? null : next })
           }
-          className="shrink-0"
+          className="shrink-0 max-[840px]:hidden"
         />
         <DatePager
           label={guide.day.label}
@@ -315,7 +315,15 @@ export function GuideView({
             現在時刻
           </button>
         )}
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <FilterFoldButton
+          open={toolsOpen}
+          onOpenChange={setToolsOpen}
+          controls={toolsId}
+          narrowed={narrowed}
+          on="tablet"
+          className="ml-auto"
+        />
+        <div className="ml-auto flex shrink-0 items-center gap-2 max-[840px]:hidden">
           {foldable && (
             <SubChannelToggle
               shown={!folded}
@@ -429,7 +437,8 @@ export function GuideView({
       <div
         className={cn(
           'hidden flex-wrap items-center gap-x-2.5 gap-y-3 rounded-lg bg-surface px-3.5 py-2.5 sideways:py-2',
-          toolsOpen && 'phone:mb-2.5 phone:flex',
+          toolsOpen &&
+            'max-[840px]:mb-3 max-[840px]:flex phone:mb-2.5 phone:flex',
         )}
       >
         <FilterFoldButton
@@ -464,6 +473,18 @@ export function GuideView({
               onShownChange={(on) => fold(!on)}
             />
           )}
+
+          <Link
+            href="/search"
+            className={cn(
+              BAND_PRESS,
+              BAND_CONTROL,
+              'hidden min-[600px]:max-[840px]:inline-flex phone:hidden',
+            )}
+          >
+            <SearchIcon />
+            番組を検索
+          </Link>
 
           <button
             type="button"
