@@ -69,7 +69,10 @@ export function SettingsFrame({
             <div
               id={menuId}
               data-slot="settings-menu"
-              className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none]"
+              className={cn(
+                'min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none]',
+                folded && '-mx-0.5 px-0.5',
+              )}
             >
               <SettingsEntranceView
                 status={status}

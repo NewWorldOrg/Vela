@@ -19,10 +19,7 @@ export function SettingsMenuFold({
   const Arrow = folded ? ChevronRightIcon : ChevronLeftIcon
 
   return (
-    <div
-      data-slot="settings-menu-fold"
-      className="overflow-hidden rounded-lg bg-surface"
-    >
+    <div data-slot="settings-menu-fold" className="rounded-lg bg-surface">
       <button
         type="button"
         aria-expanded={!folded}
@@ -31,7 +28,7 @@ export function SettingsMenuFold({
         title={folded ? OPEN_THE_MENU : undefined}
         onClick={() => onFoldedChange(!folded)}
         className={cn(
-          'tap-target flex h-[calc(52rem/16)] w-full cursor-pointer items-center text-left text-ink-2 outline-none focus-visible:shadow-ring focus-visible:-outline-offset-2',
+          'tap-target flex h-[calc(52rem/16)] w-full cursor-pointer items-center rounded-lg text-left text-ink-2 outline-none focus-visible:shadow-ring focus-visible:-outline-offset-2',
           'transition-[background-color,color] duration-[140ms] ease-toy hover:bg-surface-2 hover:text-ink',
           folded ? 'justify-center' : 'gap-3.5 pr-3 pl-4',
         )}

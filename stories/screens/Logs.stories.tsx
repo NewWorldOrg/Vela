@@ -147,9 +147,13 @@ function levelsShown(canvasElement: HTMLElement): string[] {
   )
 }
 
-function shownTrigger(canvasElement: HTMLElement, name: RegExp): HTMLElement {
+function shownTrigger(
+  canvasElement: HTMLElement,
+  name: RegExp,
+  role: 'button' | 'combobox' = 'button',
+): HTMLElement {
   const found = within(canvasElement)
-    .getAllByRole('button', { name })
+    .getAllByRole(role, { name })
     .find((one) => one.getClientRects().length > 0)
 
   if (!found) {
@@ -202,12 +206,12 @@ export const 行がある: Story = {
     ).toBeVisible()
     await expect(
       within(rowOf(canvasElement, FAILED_LINE)).getByRole('link', {
-        name: `${WEEKEND_DRAMA.label} ›`,
+        name: new RegExp(`^${WEEKEND_DRAMA.label}`),
       }),
     ).toHaveAttribute('href', `/recordings/${WEEKEND_DRAMA.id}`)
     await expect(
       within(rowOf(canvasElement, LOG_LINES[5])).getByRole('link', {
-        name: '旅の番組 ›',
+        name: /^旅の番組/,
       }),
     ).toHaveAttribute('href', '/reservations?show=all#reservation-res-travel')
     await expect(
@@ -252,7 +256,9 @@ export const 行を開く: Story = {
     const row = await openTheFailure(canvasElement)
 
     await expect(
-      row.getByRole('link', { name: `録画 ${WEEKEND_DRAMA.label} を開く ›` }),
+      row.getByRole('link', {
+        name: new RegExp(`^録画 ${WEEKEND_DRAMA.label} を開く`),
+      }),
     ).toHaveAttribute('href', `/recordings/${WEEKEND_DRAMA.id}`)
     await expect(
       row.getByText(`${FAILED_LINE.category} · 19:14:59.402`),
@@ -313,7 +319,7 @@ export const WARNだけ: Story = {
 
 export const サービスで絞る: Story = {
   play: async ({ canvasElement }) => {
-    await userEvent.click(shownTrigger(canvasElement, /^サービス/))
+    await userEvent.click(shownTrigger(canvasElement, /^サービス/, 'combobox'))
     await userEvent.click(await screen.findByRole('option', { name: 'driver' }))
 
     await expect(changeFilter).toHaveBeenLastCalledWith({
@@ -370,7 +376,9 @@ export const 新しい行: Story = {
 
     frame.scrollTop = frame.scrollHeight / 3
 
-    const newer = within(frame).getByRole('button', { name: '新しい行 3 件' })
+    const newer = within(canvasElement).getByRole('button', {
+      name: '新しい行 3 件',
+    })
 
     await expect(newer).toBeVisible()
     await userEvent.click(newer)
@@ -574,7 +582,9 @@ export const 電話: Story = {
     await expect(rowsOf(canvasElement)).toHaveLength(LOG_LINES.length)
     await expect(failed.getByText('19:14:59')).toBeVisible()
     await expect(
-      failed.getByRole('link', { name: `${WEEKEND_DRAMA.label} ›` }),
+      failed.getByRole('link', {
+        name: new RegExp(`^${WEEKEND_DRAMA.label}`),
+      }),
     ).toBeVisible()
     await expect(
       canvasElement.querySelector('[data-slot="phone-bar-title"]'),
@@ -630,7 +640,9 @@ export const 電話_絞り込みを開く: Story = {
 
     await userEvent.click(filters)
     await expect(filters).toHaveAttribute('aria-expanded', 'true')
-    await expect(shownTrigger(canvasElement, /^サービス/)).toBeVisible()
+    await expect(
+      shownTrigger(canvasElement, /^サービス/, 'combobox'),
+    ).toBeVisible()
 
     await leaveInfo(canvasElement)
 

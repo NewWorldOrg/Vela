@@ -36,7 +36,7 @@ export function LogLevelMenu({
   const narrowed = levels.length < EVERY_LEVEL.length
 
   const menu = (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         aria-label={`${LABEL} ${said}`}
         className={cn(

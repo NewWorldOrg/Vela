@@ -362,7 +362,7 @@ function ItemRow({
           aria-current={here ? 'page' : undefined}
           title={item.label}
           className={cn(
-            'tap-target flex h-[calc(52rem/16)] items-center justify-center no-underline outline-none focus-visible:shadow-ring focus-visible:-outline-offset-2',
+            'tap-target flex h-[calc(52rem/16)] items-center justify-center rounded-lg no-underline outline-none focus-visible:shadow-ring',
             'transition-[background-color] duration-[140ms] ease-toy',
             here ? 'bg-accent-tint' : 'hover:bg-surface-2',
           )}
@@ -443,8 +443,8 @@ export function SettingsEntranceView({
           </GroupTitle>
           <ul
             className={cn(
-              'overflow-hidden rounded-lg bg-surface',
-              folded && 'mt-2',
+              'rounded-lg bg-surface',
+              folded ? 'mt-2' : 'overflow-hidden',
             )}
           >
             {group.items.map((item) => (
