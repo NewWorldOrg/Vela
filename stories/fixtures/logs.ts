@@ -36,7 +36,7 @@ export const LOG_LINES: LogLine[] = [
     level: 'Information',
     category: 'Example.Driver.Sessions',
     message:
-      'Session 7 on adapter3 was tuned again to the next channel without closing the tuner.',
+      'Session 7 on adapter5 was tuned again to the next channel without closing the tuner.',
     exception: null,
     subjects: null,
   },
@@ -47,7 +47,7 @@ export const LOG_LINES: LogLine[] = [
     level: 'Information',
     category: 'Example.Live.Sessions',
     message:
-      'A live session on 1048 showed its first picture. Milliseconds into the session: tuner secured 731, channel locked 902, first picture 950.',
+      'A live session on channel 27 showed its first picture. Milliseconds into the session: tuner secured 600, channel locked 800, first picture 1000.',
     exception: null,
     subjects: null,
   },
@@ -92,7 +92,7 @@ export const LOG_LINES: LogLine[] = [
     source: 'Driver',
     level: 'Information',
     category: 'Example.Driver.Tuners',
-    message: 'Opened adapter1 frontend0 for terrestrial.',
+    message: 'Opened adapter6 frontend0 for terrestrial.',
     exception: null,
     subjects: null,
   },
