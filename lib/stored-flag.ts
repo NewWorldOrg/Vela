@@ -13,6 +13,8 @@ export const LIVE_SUB_CHANNELS_FOLDED = 'vela-live-sub-channels-folded'
 
 export const RECORDING_SERIES_FOLDED = 'vela-recording-series-folded'
 
+export const SETTINGS_MENU_FOLDED = 'vela-settings-menu-folded'
+
 const KEPT_S = 31536000
 
 export function flagOf(

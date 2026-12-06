@@ -224,11 +224,13 @@ export function RecordingDetailView({
   onSeekWhileLeaving,
   episodes = [],
   seriesFolded = false,
+  withLogs = false,
   ...standIns
 }: PlayerStandIns & {
   detail: RecordingDetail
   episodes?: readonly Recording[]
   seriesFolded?: boolean
+  withLogs?: boolean
   playback: PlaybackRead
   unaskedProfile?: PlaybackProfile
   profiles?: readonly LiveProfile[]
@@ -445,6 +447,7 @@ export function RecordingDetailView({
                           encodeChoices={encodeChoices}
                           encodeJob={encodeJob}
                           onCallOffEncode={onCallOffEncode}
+                          withLogs={withLogs}
                         />
                       </div>
                     ),
@@ -513,6 +516,7 @@ export function RecordingDetailView({
               encodeChoices={encodeChoices}
               encodeJob={encodeJob}
               onCallOffEncode={onCallOffEncode}
+              withLogs={withLogs}
             />
           </div>
         </div>

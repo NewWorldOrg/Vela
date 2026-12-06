@@ -21,6 +21,7 @@ export const SETTINGS_SCREENS: readonly { href: Route; label: string }[] = [
   { href: '/settings/display', label: '表示' },
   { href: '/settings/viewing', label: '視聴' },
   { href: '/settings/migration', label: '移行記録' },
+  { href: '/settings/logs' as Route, label: 'ログ' },
 ]
 
 const SETTINGS_SUB_SCREENS: Readonly<Record<string, string>> = {

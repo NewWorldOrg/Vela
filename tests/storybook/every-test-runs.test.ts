@@ -131,6 +131,7 @@ const THE_SUITE = [
   'tests/lib/live-startup.test.ts',
   'tests/lib/live-wire-ahead.test.ts',
   'tests/lib/live-wire.test.ts',
+  'tests/lib/logs.test.ts',
   'tests/lib/motion.test.ts',
   'tests/lib/not-yet-in-this-build.test.ts',
   'tests/lib/notifications.test.ts',

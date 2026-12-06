@@ -1,15 +1,18 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 
 import type { SystemStatus } from '@/repository/system'
+import { cn } from '@/lib/utils'
 import { AdminMain } from '@/components/vela/admin-main'
 import {
   SettingsEntranceView,
   type SettingsEntranceValues,
 } from '@/components/settings-entrance/settings-entrance-view'
 import { SettingsBeside } from '@/components/settings-entrance/settings-beside'
+import { SettingsMenuFold } from '@/components/settings-entrance/settings-menu-fold'
+import { useSettingsMenuFolded } from '@/hooks/useSettingsMenuFolded'
 
 const A_SETTINGS_HEADING =
   '[&_[data-slot=page-heading]_h1]:text-[calc(28rem/16)] [&_[data-slot=page-heading]_h1]:leading-[calc(34rem/16)] [&_[data-slot=page-heading]_h1]:font-bold [&_[data-slot=page-heading]_h1]:tracking-[-0.025em]'
@@ -18,15 +21,19 @@ export function SettingsFrame({
   status,
   values,
   hasMigration,
+  menuFolded = false,
   children,
 }: {
   status: SystemStatus
   values: SettingsEntranceValues
   hasMigration: boolean
+  menuFolded?: boolean
   children: ReactNode
 }) {
   const pathname = usePathname()
   const content = useRef<HTMLDivElement>(null)
+  const menuId = useId()
+  const [folded, fold] = useSettingsMenuFolded(menuFolded)
 
   useEffect(() => {
     content.current?.scrollTo({ top: 0 })
@@ -51,14 +58,32 @@ export function SettingsFrame({
           <nav
             aria-label="設定"
             data-slot="settings-side"
-            className="w-[calc(260rem/16)] shrink-0 overflow-y-auto overscroll-contain pb-10 [scrollbar-width:none] min-[1366px]:w-[calc(340rem/16)] max-[900px]:w-[calc(240rem/16)] phone:hidden"
+            data-folded={folded ? '' : undefined}
+            className={cn(
+              'flex shrink-0 flex-col pb-6 phone:hidden',
+              folded
+                ? 'w-10'
+                : 'w-[calc(260rem/16)] min-[1366px]:w-[calc(340rem/16)] max-[900px]:w-[calc(240rem/16)]',
+            )}
           >
-            <SettingsEntranceView
-              status={status}
-              values={values}
-              hasMigration={hasMigration}
-              current={pathname}
-              withValues={false}
+            <div
+              id={menuId}
+              data-slot="settings-menu"
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none]"
+            >
+              <SettingsEntranceView
+                status={status}
+                values={values}
+                hasMigration={hasMigration}
+                current={pathname}
+                withValues={false}
+                folded={folded}
+              />
+            </div>
+            <SettingsMenuFold
+              folded={folded}
+              controls={menuId}
+              onFoldedChange={fold}
             />
           </nav>
           <SettingsBeside

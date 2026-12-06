@@ -1,0 +1,659 @@
+import { useState, type ComponentProps } from 'react'
+import type { Meta, StoryObj } from '@storybook/nextjs'
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
+
+import {
+  EVERY_LEVEL,
+  type LevelChoice,
+  type LogFilter,
+  type LogLine,
+} from '@/lib/logs'
+import {
+  FOLD_SPELLING,
+  SETTINGS_MENU_FOLDED,
+  cookieIn,
+  forgettingCookie,
+  storingCookie,
+} from '@/lib/stored-flag'
+import {
+  DRIVER_UNREAD,
+  LogsView,
+  type LogsActions,
+} from '@/components/logs/logs-view'
+import {
+  FOLD_THE_MENU,
+  OPEN_THE_MENU,
+} from '@/components/settings-entrance/settings-menu-fold'
+import { inTheSettingsWithLogs } from '@/stories/frames'
+import { PHONE } from '@/stories/rows-as-cards'
+import {
+  FAILED_LINE,
+  LOG_LINES,
+  LONG_LOG,
+  WEEKEND_DRAMA,
+} from '@/stories/fixtures/logs'
+
+const changeFilter = fn<LogsActions['onFilterChange']>()
+
+const changeRetention = fn<LogsActions['onRetentionChange']>()
+
+const readMore = fn<NonNullable<LogsActions['onReadMore']>>()
+
+const showWaiting = fn<NonNullable<LogsActions['onShowWaiting']>>()
+
+const changeTop = fn<NonNullable<LogsActions['onTopChange']>>()
+
+const ACTIONS: LogsActions = {
+  onFilterChange: changeFilter,
+  onRetentionChange: changeRetention,
+  onReadMore: readMore,
+  onShowWaiting: showWaiting,
+  onTopChange: changeTop,
+}
+
+const EVERYTHING: LogFilter = { levels: EVERY_LEVEL }
+
+const ON_A_PHONE = { screen: PHONE, coarse: true }
+
+const LEVEL_OF: Record<LogLine['level'], LevelChoice> = {
+  Information: 'Information',
+  Warning: 'Warning',
+  Error: 'Error',
+  Critical: 'Error',
+}
+
+function narrowed(lines: LogLine[], filter: LogFilter): LogLine[] {
+  const q = filter.q?.toLowerCase()
+
+  return lines.filter(
+    (line) =>
+      filter.levels.includes(LEVEL_OF[line.level]) &&
+      (!filter.source || line.source === filter.source) &&
+      (!q ||
+        line.message.toLowerCase().includes(q) ||
+        line.category.toLowerCase().includes(q)) &&
+      (!filter.recording ||
+        line.subjects?.some(({ id }) => id === filter.recording?.id)),
+  )
+}
+
+function Browsing(props: ComponentProps<typeof LogsView>) {
+  const [filter, setFilter] = useState(props.filter)
+
+  return (
+    <LogsView
+      {...props}
+      filter={filter}
+      page={{ ...props.page, lines: narrowed(props.page.lines, filter) }}
+      actions={{
+        ...props.actions,
+        onFilterChange: (next) => {
+          props.actions.onFilterChange(next)
+          setFilter(next)
+        },
+      }}
+    />
+  )
+}
+
+const meta = {
+  title: 'Screens/設定/管理/ログ',
+  component: LogsView,
+  parameters: {
+    nextjs: {
+      appDirectory: true,
+      navigation: { pathname: '/settings/logs' },
+    },
+    layout: 'fullscreen',
+  },
+  args: {
+    page: { lines: LOG_LINES, more: false },
+    filter: EVERYTHING,
+    retentionDays: null,
+    driverReadable: true,
+    exportHref: '/api/logs/export',
+    actions: ACTIONS,
+  },
+  render: (args) => <Browsing {...args} />,
+  decorators: [inTheSettingsWithLogs],
+} satisfies Meta<typeof LogsView>
+
+export default meta
+
+type Story = StoryObj<typeof meta>
+
+function rowsOf(canvasElement: HTMLElement): HTMLElement[] {
+  return within(canvasElement)
+    .queryAllByRole('listitem')
+    .filter((row) => row.hasAttribute('data-log-line'))
+}
+
+function rowOf(canvasElement: HTMLElement, line: LogLine): HTMLElement {
+  const row = canvasElement.querySelector<HTMLElement>(
+    `[data-log-line="${line.id}"]`,
+  )
+
+  if (!row) {
+    throw new Error(`line ${line.id} is not in the list`)
+  }
+
+  return row
+}
+
+function levelsShown(canvasElement: HTMLElement): string[] {
+  return rowsOf(canvasElement).map(
+    (row) =>
+      row.querySelector('[data-level]')?.getAttribute('data-level') ?? '',
+  )
+}
+
+function shownTrigger(canvasElement: HTMLElement, name: RegExp): HTMLElement {
+  const found = within(canvasElement)
+    .getAllByRole('button', { name })
+    .find((one) => one.getClientRects().length > 0)
+
+  if (!found) {
+    throw new Error(`no ${name} is shown`)
+  }
+
+  return found
+}
+
+async function leaveInfo(canvasElement: HTMLElement) {
+  await userEvent.click(shownTrigger(canvasElement, /^レベル/))
+  await userEvent.click(
+    await screen.findByRole('menuitemcheckbox', { name: 'INFO' }),
+  )
+}
+
+async function openTheFailure(canvasElement: HTMLElement) {
+  const row = within(rowOf(canvasElement, FAILED_LINE))
+  const press = row.getByRole('button', { name: FAILED_LINE.message })
+
+  await expect(press).toHaveAttribute('aria-expanded', 'false')
+  await userEvent.click(press)
+  await expect(press).toHaveAttribute('aria-expanded', 'true')
+
+  return row
+}
+
+function theSide(canvasElement: HTMLElement): HTMLElement {
+  const side = canvasElement.querySelector<HTMLElement>(
+    '[data-slot="settings-side"]',
+  )
+
+  if (!side) {
+    throw new Error('the settings menu is not on the page')
+  }
+
+  return side
+}
+
+export const 行がある: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await expect(rowsOf(canvasElement)).toHaveLength(LOG_LINES.length)
+    await expect(levelsShown(canvasElement)).toEqual(
+      LOG_LINES.map(({ level }) => level),
+    )
+    await expect(
+      within(rowsOf(canvasElement)[0]).getByText('12/04 19:24:05'),
+    ).toBeVisible()
+    await expect(
+      within(rowOf(canvasElement, FAILED_LINE)).getByRole('link', {
+        name: `${WEEKEND_DRAMA.label} ›`,
+      }),
+    ).toHaveAttribute('href', `/recordings/${WEEKEND_DRAMA.id}`)
+    await expect(
+      within(rowOf(canvasElement, LOG_LINES[5])).getByRole('link', {
+        name: '旅の番組 ›',
+      }),
+    ).toHaveAttribute('href', '/reservations?show=all#reservation-res-travel')
+    await expect(
+      within(rowOf(canvasElement, LOG_LINES[7])).queryByRole('link'),
+    ).toBeNull()
+    await expect(
+      canvas.getByRole('link', { name: 'エクスポート' }),
+    ).toHaveAttribute('href', '/api/logs/export')
+    await expect(
+      canvas.getByRole('combobox', { name: '保存期間' }),
+    ).toHaveTextContent('無期限')
+    await expect(shownTrigger(canvasElement, /^レベル/)).toHaveTextContent(
+      'レベルすべて',
+    )
+    await expect(
+      within(theSide(canvasElement)).getByRole('link', { name: 'ログ' }),
+    ).toHaveAttribute('aria-current', 'page')
+  },
+}
+
+export const 空: Story = {
+  args: { page: { lines: [], more: false } },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText('ログはありません'),
+    ).toBeVisible()
+    await expect(rowsOf(canvasElement)).toHaveLength(0)
+  },
+}
+
+export const 絞り込みで0件: Story = {
+  args: { filter: { levels: EVERY_LEVEL, q: 'no such words' } },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText('条件に合う行はありません'),
+    ).toBeVisible()
+  },
+}
+
+export const 行を開く: Story = {
+  play: async ({ canvasElement }) => {
+    const row = await openTheFailure(canvasElement)
+
+    await expect(
+      row.getByRole('link', { name: `録画 ${WEEKEND_DRAMA.label} を開く ›` }),
+    ).toHaveAttribute('href', `/recordings/${WEEKEND_DRAMA.id}`)
+    await expect(
+      row.getByText(`${FAILED_LINE.category} · 19:14:59.402`),
+    ).toBeVisible()
+
+    const exception = row.getByRole('region', { name: '例外' })
+
+    await expect(exception).toHaveTextContent('SessionRefused')
+    await expect(exception.scrollWidth).toBeGreaterThan(exception.clientWidth)
+    await expect(
+      rowOf(canvasElement, FAILED_LINE).getBoundingClientRect().right,
+    ).toBeLessThanOrEqual(window.innerWidth)
+  },
+}
+
+export const レベルのメニュー: Story = {
+  play: async ({ canvasElement }) => {
+    await leaveInfo(canvasElement)
+
+    await expect(shownTrigger(canvasElement, /^レベル/)).toHaveAccessibleName(
+      'レベル WARN・ERROR',
+    )
+    await expect(changeFilter).toHaveBeenLastCalledWith({
+      levels: ['Warning', 'Error'],
+    })
+    await waitFor(() =>
+      expect(new Set(levelsShown(canvasElement))).toEqual(
+        new Set(['Warning', 'Error', 'Critical']),
+      ),
+    )
+    await expect(
+      screen.getByRole('menuitemcheckbox', { name: 'WARN' }),
+    ).toHaveAttribute('aria-checked', 'true')
+    await expect(
+      screen.getByRole('menuitemcheckbox', { name: 'INFO' }),
+    ).toHaveAttribute('aria-checked', 'false')
+  },
+}
+
+export const WARNだけ: Story = {
+  play: async ({ canvasElement }) => {
+    await leaveInfo(canvasElement)
+    await userEvent.click(
+      screen.getByRole('menuitemcheckbox', { name: 'ERROR' }),
+    )
+
+    await expect(shownTrigger(canvasElement, /^レベル/)).toHaveAccessibleName(
+      'レベル WARN',
+    )
+    await waitFor(() =>
+      expect(new Set(levelsShown(canvasElement))).toEqual(new Set(['Warning'])),
+    )
+    await expect(
+      screen.getByRole('menuitemcheckbox', { name: 'WARN' }),
+    ).toHaveAttribute('aria-disabled', 'true')
+  },
+}
+
+export const サービスで絞る: Story = {
+  play: async ({ canvasElement }) => {
+    await userEvent.click(shownTrigger(canvasElement, /^サービス/))
+    await userEvent.click(await screen.findByRole('option', { name: 'driver' }))
+
+    await expect(changeFilter).toHaveBeenLastCalledWith({
+      levels: EVERY_LEVEL,
+      source: 'Driver',
+    })
+    await waitFor(() =>
+      expect(rowsOf(canvasElement)).toHaveLength(
+        LOG_LINES.filter(({ source }) => source === 'Driver').length,
+      ),
+    )
+  },
+}
+
+export const 文字で絞る: Story = {
+  play: async ({ canvasElement }) => {
+    const field = within(canvasElement)
+      .getAllByRole('textbox', { name: 'ログを検索' })
+      .find((one) => one.getClientRects().length > 0) as HTMLElement
+
+    await userEvent.type(field, 'descrambling{Enter}')
+
+    await expect(changeFilter).toHaveBeenLastCalledWith({
+      levels: EVERY_LEVEL,
+      q: 'descrambling',
+    })
+    await waitFor(() => expect(rowsOf(canvasElement)).toHaveLength(1))
+  },
+}
+
+export const driverを読めない: Story = {
+  args: {
+    filter: { levels: EVERY_LEVEL, source: 'Driver' },
+    driverReadable: false,
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(DRIVER_UNREAD)).toBeVisible()
+  },
+}
+
+export const driverを読めてもAPIだけなら出さない: Story = {
+  args: { driverReadable: false },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).queryByText(DRIVER_UNREAD)).toBeNull()
+  },
+}
+
+export const 新しい行: Story = {
+  args: { page: { lines: LONG_LOG, more: true }, waiting: 3 },
+  play: async ({ canvasElement }) => {
+    const frame = canvasElement.querySelector<HTMLElement>(
+      '[data-slot="log-frame"]',
+    ) as HTMLElement
+
+    frame.scrollTop = frame.scrollHeight / 3
+
+    const newer = within(frame).getByRole('button', { name: '新しい行 3 件' })
+
+    await expect(newer).toBeVisible()
+    await userEvent.click(newer)
+    await expect(showWaiting).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(frame.scrollTop).toBe(0))
+    await expect(frame).toHaveFocus()
+  },
+}
+
+export const 先頭にいるかを知らせる: Story = {
+  args: { page: { lines: LONG_LOG, more: false } },
+  play: async ({ canvasElement }) => {
+    const frame = canvasElement.querySelector<HTMLElement>(
+      '[data-slot="log-frame"]',
+    ) as HTMLElement
+
+    await waitFor(() => expect(changeTop).toHaveBeenLastCalledWith(true))
+
+    frame.scrollTop = frame.scrollHeight / 2
+
+    await waitFor(() => expect(changeTop).toHaveBeenLastCalledWith(false))
+
+    frame.scrollTop = 0
+
+    await waitFor(() => expect(changeTop).toHaveBeenLastCalledWith(true))
+  },
+}
+
+export const 続きを読む: Story = {
+  args: { page: { lines: LONG_LOG, more: true } },
+  play: async ({ canvasElement }) => {
+    const frame = canvasElement.querySelector<HTMLElement>(
+      '[data-slot="log-frame"]',
+    ) as HTMLElement
+
+    await expect(readMore).not.toHaveBeenCalled()
+
+    frame.scrollTop = frame.scrollHeight
+
+    await waitFor(() => expect(readMore).toHaveBeenCalledTimes(1))
+  },
+}
+
+export const 続きを読んでいる: Story = {
+  args: {
+    page: { lines: LONG_LOG, more: true },
+    reading: { state: 'reading' },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole('list', { name: 'ログの行' }),
+    ).toHaveAttribute('aria-busy', 'true')
+  },
+}
+
+export const 録画のチップ: Story = {
+  args: {
+    filter: { levels: EVERY_LEVEL, recording: WEEKEND_DRAMA },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await expect(rowsOf(canvasElement)).toHaveLength(1)
+    await expect(
+      canvas
+        .getAllByText(`録画: ${WEEKEND_DRAMA.label}`)
+        .some((one) => one.getClientRects().length > 0),
+    ).toBe(true)
+
+    await userEvent.click(
+      shownTrigger(
+        canvasElement,
+        new RegExp(`^録画 ${WEEKEND_DRAMA.label} の絞り込みを外す$`),
+      ),
+    )
+
+    await expect(changeFilter).toHaveBeenLastCalledWith({
+      levels: EVERY_LEVEL,
+      recording: undefined,
+    })
+    await waitFor(() =>
+      expect(rowsOf(canvasElement)).toHaveLength(LOG_LINES.length),
+    )
+  },
+}
+
+export const 保存期間を選ぶ: Story = {
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole('combobox', { name: '保存期間' }),
+    )
+
+    const options = await screen.findAllByRole('option')
+
+    await expect(options.map((one) => one.textContent)).toEqual([
+      '7 日',
+      '30 日',
+      '90 日',
+      '180 日',
+      '1 年',
+      '無期限',
+    ])
+
+    await userEvent.click(screen.getByRole('option', { name: '7 日' }))
+    await expect(changeRetention).toHaveBeenLastCalledWith(7)
+  },
+}
+
+export const メニューを畳む: Story = {
+  beforeEach: () => {
+    document.cookie = forgettingCookie(SETTINGS_MENU_FOLDED)
+
+    return () => {
+      document.cookie = forgettingCookie(SETTINGS_MENU_FOLDED)
+    }
+  },
+  play: async ({ canvasElement }) => {
+    const side = within(theSide(canvasElement))
+    const fold = side.getByRole('button', { name: FOLD_THE_MENU })
+    const wide = theSide(canvasElement).getBoundingClientRect().width
+
+    await expect(fold).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.click(fold)
+
+    const open = side.getByRole('button', { name: OPEN_THE_MENU })
+
+    await expect(open).toHaveAttribute('aria-expanded', 'false')
+    await expect(theSide(canvasElement).getBoundingClientRect().width).toBe(40)
+    const notices = side.getByRole('link', { name: '通知' })
+
+    await expect(notices).toHaveAttribute('href', '/settings/notifications')
+    await expect(notices.getBoundingClientRect().width).toBeLessThanOrEqual(40)
+    await expect(cookieIn(document.cookie, SETTINGS_MENU_FOLDED)).toBe(
+      FOLD_SPELLING.yes,
+    )
+
+    await userEvent.click(open)
+
+    await expect(
+      side.getByRole('button', { name: FOLD_THE_MENU }),
+    ).toHaveAttribute('aria-expanded', 'true')
+    await expect(theSide(canvasElement).getBoundingClientRect().width).toBe(
+      wide,
+    )
+    await expect(cookieIn(document.cookie, SETTINGS_MENU_FOLDED)).toBe(
+      FOLD_SPELLING.no,
+    )
+  },
+}
+
+export const メニューの下端に留まる: Story = {
+  parameters: { screen: { width: 1280, height: 560 } },
+  play: async ({ canvasElement }) => {
+    const side = theSide(canvasElement)
+    const menu = side.querySelector<HTMLElement>(
+      '[data-slot="settings-menu"]',
+    ) as HTMLElement
+    const fold = within(side).getByRole('button', { name: FOLD_THE_MENU })
+
+    await expect(menu.scrollHeight).toBeGreaterThan(menu.clientHeight)
+
+    const before = fold.getBoundingClientRect().top
+
+    menu.scrollTop = menu.scrollHeight
+
+    await waitFor(() => expect(fold.getBoundingClientRect().top).toBe(before))
+    await expect(fold.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      window.innerHeight,
+    )
+  },
+}
+
+export const メニューを畳んだ形: Story = {
+  beforeEach: () => {
+    document.cookie = storingCookie(SETTINGS_MENU_FOLDED, FOLD_SPELLING.yes)
+
+    return () => {
+      document.cookie = forgettingCookie(SETTINGS_MENU_FOLDED)
+    }
+  },
+  play: async ({ canvasElement }) => {
+    const side = within(theSide(canvasElement))
+
+    await expect(theSide(canvasElement).getBoundingClientRect().width).toBe(40)
+    await expect(side.getByRole('link', { name: 'ログ' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    await expect(
+      side.getByRole('button', { name: OPEN_THE_MENU }),
+    ).toBeVisible()
+  },
+}
+
+export const 電話: Story = {
+  parameters: ON_A_PHONE,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const failed = within(rowOf(canvasElement, FAILED_LINE))
+
+    await expect(rowsOf(canvasElement)).toHaveLength(LOG_LINES.length)
+    await expect(failed.getByText('19:14:59')).toBeVisible()
+    await expect(
+      failed.getByRole('link', { name: `${WEEKEND_DRAMA.label} ›` }),
+    ).toBeVisible()
+    await expect(
+      canvasElement.querySelector('[data-slot="phone-bar-title"]'),
+    ).toHaveTextContent('ログ')
+    await expect(shownTrigger(canvasElement, /^絞り込み/)).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    await expect(
+      canvas
+        .getAllByRole('link', { name: 'エクスポート' })
+        .filter((one) => one.getClientRects().length > 0),
+    ).toHaveLength(1)
+    await expect(
+      canvas.queryByRole('button', { name: FOLD_THE_MENU }),
+    ).toBeNull()
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      window.innerWidth,
+    )
+  },
+}
+
+export const 電話_空: Story = {
+  ...空,
+  parameters: ON_A_PHONE,
+}
+
+export const 電話_絞り込みで0件: Story = {
+  ...絞り込みで0件,
+  parameters: ON_A_PHONE,
+}
+
+export const 電話_行を開く: Story = {
+  parameters: ON_A_PHONE,
+  play: async ({ canvasElement }) => {
+    const row = await openTheFailure(canvasElement)
+    const exception = row.getByRole('region', { name: '例外' })
+
+    await expect(
+      row.getByText(`${FAILED_LINE.category} · 19:14:59.402`),
+    ).toBeVisible()
+    await expect(exception.scrollWidth).toBeGreaterThan(exception.clientWidth)
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      window.innerWidth,
+    )
+  },
+}
+
+export const 電話_絞り込みを開く: Story = {
+  parameters: ON_A_PHONE,
+  play: async ({ canvasElement }) => {
+    const filters = shownTrigger(canvasElement, /^絞り込み/)
+
+    await userEvent.click(filters)
+    await expect(filters).toHaveAttribute('aria-expanded', 'true')
+    await expect(shownTrigger(canvasElement, /^サービス/)).toBeVisible()
+
+    await leaveInfo(canvasElement)
+
+    await expect(shownTrigger(canvasElement, /^レベル/)).toHaveAccessibleName(
+      'レベル WARN・ERROR',
+    )
+    await waitFor(() =>
+      expect(levelsShown(canvasElement)).not.toContain('Information'),
+    )
+  },
+}
+
+export const 電話_driverを読めない: Story = {
+  ...driverを読めない,
+  parameters: ON_A_PHONE,
+}
+
+export const 電話_新しい行: Story = {
+  ...新しい行,
+  parameters: ON_A_PHONE,
+}
+
+export const 電話_録画のチップ: Story = {
+  ...録画のチップ,
+  parameters: ON_A_PHONE,
+}

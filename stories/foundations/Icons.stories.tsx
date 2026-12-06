@@ -84,6 +84,8 @@ const ACTIONS: [string, ComponentType<IconProps>][] = [
   ['CalendarIcon', Icons.CalendarIcon],
   ['ClockIcon', Icons.ClockIcon],
   ['ListIcon', Icons.ListIcon],
+  ['LogIcon', Icons.LogIcon],
+  ['DownloadIcon', Icons.DownloadIcon],
   ['GridIcon', Icons.GridIcon],
   ['RowsIcon', Icons.RowsIcon],
   ['FilterIcon', Icons.FilterIcon],

@@ -272,6 +272,40 @@ export const 完全: Story = {
   },
 }
 
+export const この録画のログ: Story = {
+  args: { detail: detail('1274'), episodes: KITCHEN_EPISODES, withLogs: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const meta = canvasElement.querySelector<HTMLElement>(
+      '[data-slot="watch-meta"]',
+    ) as HTMLElement
+
+    await expect(
+      within(meta).getByRole('link', { name: 'この録画のログ' }),
+    ).toHaveAttribute('href', '/settings/logs?recording=1274')
+    await expect(
+      within(meta).getByRole('link', { name: 'この録画の予約へ' }),
+    ).toBeVisible()
+    await expect(
+      canvas.getAllByRole('link', { name: 'この録画のログ' }),
+    ).toHaveLength(1)
+  },
+}
+
+export const 電話_この録画のログ: Story = {
+  ...この録画のログ,
+  parameters: { screen: { width: 390, height: 844 }, coarse: true },
+}
+
+export const ログへの道は渡されたときだけ: Story = {
+  args: { detail: detail('1274'), episodes: KITCHEN_EPISODES },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).queryByRole('link', { name: 'この録画のログ' }),
+    ).toBeNull()
+  },
+}
+
 export const 追記で再開した録画は欠けを言う: Story = {
   args: {
     detail: {

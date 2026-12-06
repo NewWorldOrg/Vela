@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { GenrePill } from '@/components/vela/genre-pill'
 import { formatLength } from '@/lib/format'
 import { reservationHref } from '@/lib/reservations'
+import { recordingLogsHref } from '@/lib/logs'
 import type {
   RecordingDetail,
   RecordingDiscarded,
@@ -50,6 +51,7 @@ export function RecordingInfo({
   encodeChoices,
   encodeJob,
   onCallOffEncode,
+  withLogs = false,
 }: {
   detail: RecordingDetail
   playback: PlaybackRead
@@ -61,6 +63,7 @@ export function RecordingInfo({
   encodeChoices: EncodeChoices
   encodeJob?: EncodeJob
   onCallOffEncode: (id: string) => Promise<EncodeWrite>
+  withLogs?: boolean
 }) {
   const face = laid === 'face'
   const plan =
@@ -98,6 +101,14 @@ export function RecordingInfo({
       className="tap-target font-semibold text-ink underline-offset-[3px] hover:underline"
     >
       この録画の予約へ
+    </Link>
+  )
+  const logsLink = withLogs && (
+    <Link
+      href={recordingLogsHref(d.id)}
+      className="tap-target font-semibold text-ink underline-offset-[3px] hover:underline"
+    >
+      この録画のログ
     </Link>
   )
   const length =
@@ -163,6 +174,7 @@ export function RecordingInfo({
             </>
           )}
           {reservationLink}
+          {logsLink}
         </div>
         {d.genres && (
           <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -219,6 +231,12 @@ export function RecordingInfo({
             <>
               <span aria-hidden="true">·</span>
               {reservationLink}
+            </>
+          )}
+          {logsLink && (
+            <>
+              <span aria-hidden="true">·</span>
+              {logsLink}
             </>
           )}
         </div>

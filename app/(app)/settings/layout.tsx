@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import { unstable_rethrow } from 'next/navigation'
 
+import { FOLD_SPELLING, SETTINGS_MENU_FOLDED, flagOf } from '@/lib/stored-flag'
 import { THEME_COOKIE, THEME_LABEL, themeOf } from '@/lib/theme'
 import { AUTO_OPEN_LABEL, viewingSettingsIn } from '@/lib/viewing'
 import { getViewingSettings } from '@/repository/data-broadcast-settings'
@@ -27,6 +28,7 @@ export default async function SettingsLayout({
     <SettingsFrame
       status={status}
       hasMigration={hasMigration}
+      menuFolded={flagOf(said(SETTINGS_MENU_FOLDED), FOLD_SPELLING)}
       values={{
         viewing: viewingSettingsIn(viewing).autoOpensDataBroadcast
           ? AUTO_OPEN_LABEL
