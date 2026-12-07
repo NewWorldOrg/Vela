@@ -15,6 +15,7 @@ import {
   type LogReading,
   type LogSource,
 } from '@/lib/logs'
+import { wordFor } from '@/lib/not-yet-in-this-build'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -158,7 +159,7 @@ export function LogsView({
     narrowedCount(filter) > 0 || filter.q !== undefined || !!filter.recording
   const services = SOURCES.map((source) => ({
     value: source,
-    label: SOURCE_WORD[source],
+    label: wordFor(SOURCE_WORD, source),
   }))
   const chooseService = (next: string | null) =>
     change({ ...filter, source: (next ?? undefined) as LogSource | undefined })
@@ -298,7 +299,7 @@ export function LogsView({
         </div>
       </div>
 
-      {filter.source === 'Driver' && !driverReadable && (
+      {filter.source === 'driver' && !driverReadable && (
         <Banner className="mt-3 items-center py-3">{DRIVER_UNREAD}</Banner>
       )}
 

@@ -14,6 +14,7 @@ import {
   logStamp,
   type LogLine,
 } from '@/lib/logs'
+import { wordFor } from '@/lib/not-yet-in-this-build'
 import { LogLevelBadge } from '@/components/logs/log-level-badge'
 
 export const LOG_ROW_AREAS = cn(
@@ -58,7 +59,7 @@ function Opened({ line, id }: { line: LogLine; id: string }) {
           href={linked.href}
           className="tap-target text-ui upright:hidden"
         >
-          {`${SUBJECT_WORD[linked.kind]} ${linked.label} を開く`}
+          {`${wordFor(SUBJECT_WORD, linked.kind)} ${linked.label} を開く`}
         </SubjectLink>
       )}
       <p className="max-w-full text-note break-all text-ink-2 tabular-nums">
@@ -89,7 +90,7 @@ export function LogRow({
 }) {
   const id = useId()
   const linked = linkedSubjectOf(line)
-  const service = SOURCE_WORD[line.source]
+  const service = wordFor(SOURCE_WORD, line.source)
 
   return (
     <li

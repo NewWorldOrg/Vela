@@ -5,6 +5,7 @@ import { unstable_rethrow } from 'next/navigation'
 import { THEME_COOKIE, THEME_LABEL, themeOf } from '@/lib/theme'
 import { AUTO_OPEN_LABEL, viewingSettingsIn } from '@/lib/viewing'
 import { getViewingSettings } from '@/repository/data-broadcast-settings'
+import { getLogSummary } from '@/repository/logs'
 import { getSystemStatus } from '@/repository/system'
 import { hasMigrationRecord } from '@/repository/migration'
 import { SettingsEntranceView } from '@/components/settings-entrance/settings-entrance-view'
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: '設定' }
 export const dynamic = 'force-dynamic'
 
 export default async function Page() {
-  const [status, jar, hasMigration, viewing] = await Promise.all([
+  const [status, jar, hasMigration, viewing, logs] = await Promise.all([
     getSystemStatus(),
     cookies(),
     hasMigrationRecord().catch((error: unknown) => {
@@ -23,6 +24,11 @@ export default async function Page() {
       return false
     }),
     getViewingSettings(),
+    getLogSummary().catch((error: unknown) => {
+      unstable_rethrow(error)
+
+      return undefined
+    }),
   ])
   const said = (key: string) => jar.get(key)?.value
 
@@ -37,6 +43,7 @@ export default async function Page() {
             ? AUTO_OPEN_LABEL
             : undefined,
           display: `テーマ ${THEME_LABEL[themeOf(said(THEME_COOKIE))]}`,
+          logs: { errors24h: logs?.errors24h ?? 0 },
         }}
       />
     </div>

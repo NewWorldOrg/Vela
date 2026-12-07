@@ -5,55 +5,99 @@ import {
   EVERY_LEVEL,
   LEVEL_WORD,
   RETENTION_DAYS,
+  SOURCE_WORD,
   errorsSaid,
   levelsSaid,
   linkedSubjectOf,
+  logAskedIn,
+  logBookOf,
   logClock,
+  logExportHref,
   logMoment,
   logStamp,
+  logsHref,
   narrowedCount,
+  newestLineOf,
+  oldestLineOf,
   recordingLogsHref,
   retentionLabel,
   subjectHref,
+  withHeldShown,
   withLevel,
+  withNewerLines,
+  withOlderLines,
   type LogLevel,
+  type LogLine,
+  type LogSource,
+  type LogSubject,
 } from '@/lib/logs'
+
+const NEWS = '0123456789abcdef0123456789abcdef'
+
+const DRAMA = 'fedcba9876543210fedcba9876543210'
+
+function lineNumbered(id: number): LogLine {
+  return {
+    id,
+    at: '2026-12-04T10:20:31.402Z',
+    source: 'api',
+    level: 'information',
+    category: 'Example.Recordings',
+    message: `line ${id}`,
+    exception: null,
+    subjects: [],
+  }
+}
+
+function lines(...ids: number[]): LogLine[] {
+  return ids.map(lineNumbered)
+}
+
+function idsOf(read: readonly LogLine[]): number[] {
+  return read.map(({ id }) => id)
+}
 
 test('a level is said as INFO, WARN or ERROR, and Critical as ERROR', () => {
   const said: Record<LogLevel, string> = {
-    Information: 'INFO',
-    Warning: 'WARN',
-    Error: 'ERROR',
-    Critical: 'ERROR',
+    information: 'INFO',
+    warning: 'WARN',
+    error: 'ERROR',
+    critical: 'ERROR',
   }
 
   assert.deepEqual(LEVEL_WORD, said)
 })
 
+test('a service is said as API or driver', () => {
+  const said: Record<LogSource, string> = { api: 'API', driver: 'driver' }
+
+  assert.deepEqual(SOURCE_WORD, said)
+})
+
 test('the level menu says すべて when every level is chosen', () => {
   assert.equal(levelsSaid(EVERY_LEVEL), 'すべて')
-  assert.equal(levelsSaid(['Error', 'Information', 'Warning']), 'すべて')
+  assert.equal(levelsSaid(['error', 'information', 'warning']), 'すべて')
 })
 
 test('the level menu says the chosen levels in their order', () => {
-  assert.equal(levelsSaid(['Error', 'Warning']), 'WARN・ERROR')
-  assert.equal(levelsSaid(['Warning']), 'WARN')
-  assert.equal(levelsSaid(['Error', 'Information']), 'INFO・ERROR')
+  assert.equal(levelsSaid(['error', 'warning']), 'WARN・ERROR')
+  assert.equal(levelsSaid(['warning']), 'WARN')
+  assert.equal(levelsSaid(['error', 'information']), 'INFO・ERROR')
 })
 
 test('choosing a level adds it in order, and leaving one takes it out', () => {
-  assert.deepEqual(withLevel(['Error'], 'Information', true), [
-    'Information',
-    'Error',
+  assert.deepEqual(withLevel(['error'], 'information', true), [
+    'information',
+    'error',
   ])
-  assert.deepEqual(withLevel(EVERY_LEVEL, 'Information', false), [
-    'Warning',
-    'Error',
+  assert.deepEqual(withLevel(EVERY_LEVEL, 'information', false), [
+    'warning',
+    'error',
   ])
 })
 
 test('the last chosen level stays chosen', () => {
-  assert.deepEqual(withLevel(['Warning'], 'Warning', false), ['Warning'])
+  assert.deepEqual(withLevel(['warning'], 'warning', false), ['warning'])
 })
 
 test('the retention is chosen from 7, 30, 90, 180 days, a year and no limit', () => {
@@ -86,29 +130,68 @@ test('an opened line is timed to the millisecond', () => {
 
 test('a recording on a line opens that recording', () => {
   assert.equal(
-    subjectHref({ kind: 'recording', id: 'rec-7', label: '夜のニュース' }),
-    '/recordings/rec-7',
+    subjectHref({
+      kind: 'recording',
+      id: NEWS,
+      label: '夜のニュース',
+      recordingId: null,
+    }),
+    `/recordings/${NEWS}`,
+  )
+})
+
+test('an encode job on a line opens the recording it encodes', () => {
+  assert.equal(
+    subjectHref({
+      kind: 'encodeJob',
+      id: 'job-4',
+      label: '夜のニュース',
+      recordingId: NEWS,
+    }),
+    `/recordings/${NEWS}`,
+  )
+})
+
+test('an encode job that names no recording opens nothing', () => {
+  assert.equal(
+    subjectHref({
+      kind: 'encodeJob',
+      id: 'job-4',
+      label: '夜のニュース',
+      recordingId: null,
+    }),
+    undefined,
   )
 })
 
 test('a reservation on a line opens its row in the reservations', () => {
   assert.equal(
-    subjectHref({ kind: 'reservation', id: 'res-3', label: '旅の番組' }),
+    subjectHref({
+      kind: 'reservation',
+      id: 'res-3',
+      label: '旅の番組',
+      recordingId: null,
+    }),
     '/reservations?show=all#reservation-res-3',
   )
 })
 
 test('a recording whose programme is gone opens nothing', () => {
   assert.equal(
-    subjectHref({ kind: 'recording', id: 'rec-7', label: null }),
+    subjectHref({
+      kind: 'recording',
+      id: NEWS,
+      label: null,
+      recordingId: null,
+    }),
     undefined,
   )
 })
 
 test('the narrowing counts the levels and the service apart from everything', () => {
   assert.equal(narrowedCount({ levels: EVERY_LEVEL }), 0)
-  assert.equal(narrowedCount({ levels: ['Error'] }), 1)
-  assert.equal(narrowedCount({ levels: ['Error'], source: 'Driver' }), 2)
+  assert.equal(narrowedCount({ levels: ['error'] }), 1)
+  assert.equal(narrowedCount({ levels: ['error'], source: 'driver' }), 2)
   assert.equal(narrowedCount({ levels: EVERY_LEVEL, q: 'tuner' }), 0)
 })
 
@@ -116,25 +199,253 @@ test('a line links the first recording that still has its programme', () => {
   const line = {
     id: 1,
     at: '2026-12-04T10:20:31.402Z',
-    source: 'Api' as const,
-    level: 'Error' as const,
+    source: 'api' as const,
+    level: 'error' as const,
     category: 'Example.Recordings',
     message: 'Recording stopped.',
     exception: null,
     subjects: [
-      { kind: 'recording' as const, id: 'rec-1', label: null },
-      { kind: 'recording' as const, id: 'rec-2', label: '週末ドラマ 第5話' },
+      {
+        kind: 'recording' as const,
+        id: NEWS,
+        label: null,
+        recordingId: null,
+      },
+      {
+        kind: 'recording' as const,
+        id: DRAMA,
+        label: '週末ドラマ 第5話',
+        recordingId: null,
+      },
     ],
   }
 
   assert.deepEqual(linkedSubjectOf(line), {
     kind: 'recording',
     label: '週末ドラマ 第5話',
-    href: '/recordings/rec-2',
+    href: `/recordings/${DRAMA}`,
   })
-  assert.equal(linkedSubjectOf({ ...line, subjects: null }), undefined)
+  assert.equal(linkedSubjectOf({ ...line, subjects: [] }), undefined)
 })
 
 test('the logs of a recording are the logs narrowed to its number', () => {
-  assert.equal(recordingLogsHref('rec-7'), '/settings/logs?recording=rec-7')
+  assert.equal(recordingLogsHref(NEWS), `/settings/logs?recording=${NEWS}`)
+})
+
+test('an address that narrows nothing asks for every level', () => {
+  assert.deepEqual(logAskedIn({}), { levels: EVERY_LEVEL })
+})
+
+test('the address narrows by level, service, words and recording', () => {
+  assert.deepEqual(
+    logAskedIn({
+      level: ['error', 'warning'],
+      source: 'driver',
+      q: ' tuner ',
+      recording: NEWS,
+    }),
+    {
+      levels: ['warning', 'error'],
+      source: 'driver',
+      q: 'tuner',
+      recording: NEWS,
+    },
+  )
+  assert.deepEqual(logAskedIn({ level: 'error' }), { levels: ['error'] })
+})
+
+test('what the address spells that the screen cannot ask for is left out', () => {
+  assert.deepEqual(
+    logAskedIn({
+      level: ['critical', 'loud'],
+      source: 'tuner',
+      q: '   ',
+      recording: 'rec-7',
+    }),
+    { levels: EVERY_LEVEL },
+  )
+  assert.deepEqual(logAskedIn({ source: ['api', 'driver'], q: ['a', 'b'] }), {
+    levels: EVERY_LEVEL,
+  })
+})
+
+test('the address of the screen spells only what is narrowed', () => {
+  assert.equal(logsHref({ levels: EVERY_LEVEL }), '/settings/logs')
+  assert.equal(
+    logsHref({
+      levels: ['warning', 'error'],
+      source: 'driver',
+      q: 'no signal',
+      recording: { id: NEWS, label: '夜のニュース' },
+    }),
+    `/settings/logs?level=warning&level=error&source=driver&q=no+signal&recording=${NEWS}`,
+  )
+})
+
+test('the address the screen spells is read back as the same narrowing', () => {
+  const href = logsHref({
+    levels: ['information', 'error'],
+    source: 'api',
+    q: 'a&b=c',
+    recording: { id: NEWS, label: '夜のニュース' },
+  })
+  const asked = new URL(href, 'http://vela.invalid').searchParams
+
+  assert.deepEqual(
+    logAskedIn({
+      level: asked.getAll('level'),
+      source: asked.get('source') ?? undefined,
+      q: asked.get('q') ?? undefined,
+      recording: asked.get('recording') ?? undefined,
+    }),
+    {
+      levels: ['information', 'error'],
+      source: 'api',
+      q: 'a&b=c',
+      recording: NEWS,
+    },
+  )
+})
+
+test('the export is asked for with the narrowing the screen shows', () => {
+  assert.equal(logExportHref({ levels: EVERY_LEVEL }), '/api/logs/export')
+  assert.equal(
+    logExportHref({
+      levels: ['error'],
+      source: 'api',
+      q: 'refused',
+      recording: { id: NEWS, label: '夜のニュース' },
+    }),
+    `/api/logs/export?level=error&source=api&q=refused&recording=${NEWS}`,
+  )
+})
+
+test('the first page is shown as it was read, with nothing held back', () => {
+  const book = logBookOf({ lines: lines(9, 8, 7), more: true })
+
+  assert.deepEqual(idsOf(book.lines), [9, 8, 7])
+  assert.deepEqual(book.held, [])
+  assert.equal(book.more, true)
+  assert.equal(newestLineOf(book), 9)
+  assert.equal(oldestLineOf(book), 7)
+})
+
+test('a book with no line has no newest and no oldest line', () => {
+  const book = logBookOf({ lines: [], more: false })
+
+  assert.equal(newestLineOf(book), undefined)
+  assert.equal(oldestLineOf(book), undefined)
+})
+
+test('older lines go under the ones shown, and say whether more follow', () => {
+  const book = withOlderLines(logBookOf({ lines: lines(9, 8), more: true }), {
+    lines: lines(7, 6),
+    more: false,
+  })
+
+  assert.deepEqual(idsOf(book.lines), [9, 8, 7, 6])
+  assert.equal(book.more, false)
+})
+
+test('an older page that repeats a line already shown adds it once', () => {
+  const book = withOlderLines(logBookOf({ lines: lines(9, 8), more: true }), {
+    lines: lines(8, 7),
+    more: true,
+  })
+
+  assert.deepEqual(idsOf(book.lines), [9, 8, 7])
+})
+
+test('newer lines go on top while the top of the list is in view', () => {
+  const book = withNewerLines(
+    logBookOf({ lines: lines(9, 8), more: true }),
+    { lines: lines(11, 10), more: false },
+    true,
+  )
+
+  assert.deepEqual(idsOf(book.lines), [11, 10, 9, 8])
+  assert.deepEqual(book.held, [])
+  assert.equal(book.more, true)
+})
+
+test('newer lines are held back while the list is away from its top', () => {
+  const away = withNewerLines(
+    logBookOf({ lines: lines(9, 8), more: false }),
+    { lines: lines(11, 10), more: false },
+    false,
+  )
+
+  assert.deepEqual(idsOf(away.lines), [9, 8])
+  assert.deepEqual(idsOf(away.held), [11, 10])
+  assert.equal(newestLineOf(away), 11)
+
+  const later = withNewerLines(away, { lines: lines(12), more: false }, false)
+
+  assert.deepEqual(idsOf(later.held), [12, 11, 10])
+  assert.deepEqual(idsOf(later.lines), [9, 8])
+})
+
+test('the lines held back go on top once they are shown', () => {
+  const away = withNewerLines(
+    logBookOf({ lines: lines(9, 8), more: false }),
+    { lines: lines(11, 10), more: false },
+    false,
+  )
+  const shown = withHeldShown(away)
+
+  assert.deepEqual(idsOf(shown.lines), [11, 10, 9, 8])
+  assert.deepEqual(shown.held, [])
+})
+
+test('lines that arrive at the top take the ones held back with them', () => {
+  const away = withNewerLines(
+    logBookOf({ lines: lines(9), more: false }),
+    { lines: lines(10), more: false },
+    false,
+  )
+  const back = withNewerLines(away, { lines: lines(11), more: false }, true)
+
+  assert.deepEqual(idsOf(back.lines), [11, 10, 9])
+  assert.deepEqual(back.held, [])
+})
+
+test('a newer page that repeats a line already known adds it once', () => {
+  const book = withNewerLines(
+    logBookOf({ lines: lines(9, 8), more: false }),
+    { lines: lines(10, 9), more: false },
+    true,
+  )
+
+  assert.deepEqual(idsOf(book.lines), [10, 9, 8])
+})
+
+test('a book that held nothing takes the first lines that arrive as its first page', () => {
+  const book = withNewerLines(
+    logBookOf({ lines: [], more: false }),
+    { lines: lines(3, 2), more: true },
+    false,
+  )
+
+  assert.deepEqual(idsOf(book.lines), [3, 2])
+  assert.deepEqual(book.held, [])
+  assert.equal(book.more, true)
+})
+
+test('a book stays the same book when nothing new arrived', () => {
+  const book = logBookOf({ lines: lines(9, 8), more: false })
+
+  assert.equal(withNewerLines(book, { lines: [], more: false }, true), book)
+  assert.equal(withHeldShown(book), book)
+})
+
+test('a subject of a kind this build does not know opens nothing', () => {
+  assert.equal(
+    subjectHref({
+      kind: 'ruleSet' as LogSubject['kind'],
+      id: 'rule-1',
+      label: '見本のルール',
+      recordingId: null,
+    }),
+    undefined,
+  )
 })

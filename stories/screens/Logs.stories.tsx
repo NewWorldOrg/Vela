@@ -1,5 +1,6 @@
 import { useState, type ComponentProps } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs'
+import { getRouter } from '@storybook/nextjs/navigation.mock'
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import {
@@ -7,6 +8,8 @@ import {
   type LevelChoice,
   type LogFilter,
   type LogLine,
+  type LogPage,
+  type LogPageRead,
 } from '@/lib/logs'
 import {
   FOLD_SPELLING,
@@ -15,6 +18,7 @@ import {
   forgettingCookie,
   storingCookie,
 } from '@/lib/stored-flag'
+import { LogsHere, type LogsCarina } from '@/components/logs/logs-here'
 import {
   DRIVER_UNREAD,
   LogsView,
@@ -27,6 +31,7 @@ import {
 import { inTheSettingsWithLogs } from '@/stories/frames'
 import { PHONE } from '@/stories/rows-as-cards'
 import {
+  EVENING_NEWS,
   FAILED_LINE,
   LOG_LINES,
   LONG_LOG,
@@ -56,10 +61,10 @@ const EVERYTHING: LogFilter = { levels: EVERY_LEVEL }
 const ON_A_PHONE = { screen: PHONE, coarse: true }
 
 const LEVEL_OF: Record<LogLine['level'], LevelChoice> = {
-  Information: 'Information',
-  Warning: 'Warning',
-  Error: 'Error',
-  Critical: 'Error',
+  information: 'information',
+  warning: 'warning',
+  error: 'error',
+  critical: 'error',
 }
 
 function narrowed(lines: LogLine[], filter: LogFilter): LogLine[] {
@@ -73,7 +78,7 @@ function narrowed(lines: LogLine[], filter: LogFilter): LogLine[] {
         line.message.toLowerCase().includes(q) ||
         line.category.toLowerCase().includes(q)) &&
       (!filter.recording ||
-        line.subjects?.some(({ id }) => id === filter.recording?.id)),
+        line.subjects.some(({ id }) => id === filter.recording?.id)),
   )
 }
 
@@ -216,6 +221,11 @@ export const 行がある: Story = {
       }),
     ).toHaveAttribute('href', `/recordings/${WEEKEND_DRAMA.id}`)
     await expect(
+      within(rowOf(canvasElement, LOG_LINES[3])).getByRole('link', {
+        name: new RegExp(`^${EVENING_NEWS.label}`),
+      }),
+    ).toHaveAttribute('href', `/recordings/${EVENING_NEWS.id}`)
+    await expect(
       within(rowOf(canvasElement, LOG_LINES[5])).getByRole('link', {
         name: /^旅の番組/,
       }),
@@ -288,11 +298,11 @@ export const レベルのメニュー: Story = {
       'レベル WARN・ERROR',
     )
     await expect(changeFilter).toHaveBeenLastCalledWith({
-      levels: ['Warning', 'Error'],
+      levels: ['warning', 'error'],
     })
     await waitFor(() =>
       expect(new Set(levelsShown(canvasElement))).toEqual(
-        new Set(['Warning', 'Error', 'Critical']),
+        new Set(['warning', 'error', 'critical']),
       ),
     )
     await expect(
@@ -315,7 +325,7 @@ export const WARNだけ: Story = {
       'レベル WARN',
     )
     await waitFor(() =>
-      expect(new Set(levelsShown(canvasElement))).toEqual(new Set(['Warning'])),
+      expect(new Set(levelsShown(canvasElement))).toEqual(new Set(['warning'])),
     )
     await expect(
       screen.getByRole('menuitemcheckbox', { name: 'WARN' }),
@@ -330,11 +340,11 @@ export const サービスで絞る: Story = {
 
     await expect(changeFilter).toHaveBeenLastCalledWith({
       levels: EVERY_LEVEL,
-      source: 'Driver',
+      source: 'driver',
     })
     await waitFor(() =>
       expect(rowsOf(canvasElement)).toHaveLength(
-        LOG_LINES.filter(({ source }) => source === 'Driver').length,
+        LOG_LINES.filter(({ source }) => source === 'driver').length,
       ),
     )
   },
@@ -358,7 +368,7 @@ export const 文字で絞る: Story = {
 
 export const driverを読めない: Story = {
   args: {
-    filter: { levels: EVERY_LEVEL, source: 'Driver' },
+    filter: { levels: EVERY_LEVEL, source: 'driver' },
     driverReadable: false,
   },
   play: async ({ canvasElement }) => {
@@ -676,7 +686,7 @@ export const 電話_絞り込みを開く: Story = {
       'レベル WARN・ERROR',
     )
     await waitFor(() =>
-      expect(levelsShown(canvasElement)).not.toContain('Information'),
+      expect(levelsShown(canvasElement)).not.toContain('information'),
     )
   },
 }
@@ -694,4 +704,193 @@ export const 電話_新しい行: Story = {
 export const 電話_録画のチップ: Story = {
   ...録画のチップ,
   parameters: ON_A_PHONE,
+}
+
+const NEWER_SOON_MS = 120
+
+const FIFTY: LogPage = { lines: LONG_LOG, more: true }
+
+const NEWEST = LONG_LOG[0].id
+
+const OLDEST = LONG_LOG[LONG_LOG.length - 1].id
+
+const NOTHING_READ: LogPageRead = { state: 'ok', lines: [], more: false }
+
+const RETENTION_REFUSED =
+  '保存期間を変更できませんでした。時間をおいてからもう一度お試しください。'
+
+function numbered(from: number, count: number): LogLine[] {
+  return Array.from({ length: count }, (_, nth) => ({
+    ...LOG_LINES[1],
+    id: from - nth,
+  }))
+}
+
+function Connected({
+  page,
+  onReadLines,
+  onKeepFor = async () => ({ state: 'ok' }),
+}: {
+  page: LogPage
+  onReadLines: LogsCarina['onReadLines']
+  onKeepFor?: LogsCarina['onKeepFor']
+}) {
+  return (
+    <LogsHere
+      page={page}
+      filter={EVERYTHING}
+      retentionDays={null}
+      driverReadable
+      carina={{ onReadLines, onKeepFor }}
+      newerEveryMs={NEWER_SOON_MS}
+    />
+  )
+}
+
+const readsTwoNewerOnce = fn<LogsCarina['onReadLines']>(async (_, from) =>
+  from.after === NEWEST
+    ? { state: 'ok', lines: numbered(NEWEST + 2, 2), more: false }
+    : NOTHING_READ,
+)
+
+const arrival = { letIn: false }
+
+const readsTwoNewerOnceLetIn = fn<LogsCarina['onReadLines']>(async (_, from) =>
+  arrival.letIn && from.after === NEWEST
+    ? { state: 'ok', lines: numbered(NEWEST + 2, 2), more: false }
+    : NOTHING_READ,
+)
+
+const readsTheRest = fn<LogsCarina['onReadLines']>(async (_, from) =>
+  from.before === OLDEST
+    ? { state: 'ok', lines: numbered(OLDEST - 1, 8), more: false }
+    : NOTHING_READ,
+)
+
+const readsNothing = fn<LogsCarina['onReadLines']>(async () => NOTHING_READ)
+
+const refusesToKeep = fn<LogsCarina['onKeepFor']>(async () => ({
+  state: 'rejected',
+  message: RETENTION_REFUSED,
+}))
+
+export const つないだ画面_先頭で足す: Story = {
+  render: () => <Connected page={FIFTY} onReadLines={readsTwoNewerOnce} />,
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(rowsOf(canvasElement)).toHaveLength(LONG_LOG.length + 2),
+    )
+    await expect(rowsOf(canvasElement)[0]).toHaveAttribute(
+      'data-log-line',
+      String(NEWEST + 2),
+    )
+    await expect(readsTwoNewerOnce).toHaveBeenCalledWith(EVERYTHING, {
+      after: NEWEST,
+    })
+    await waitFor(() =>
+      expect(readsTwoNewerOnce).toHaveBeenLastCalledWith(EVERYTHING, {
+        after: NEWEST + 2,
+      }),
+    )
+    await expect(
+      within(canvasElement).queryByRole('button', { name: /新しい行/ }),
+    ).toBeNull()
+  },
+}
+
+export const つないだ画面_離れているあいだはためる: Story = {
+  render: () => <Connected page={FIFTY} onReadLines={readsTwoNewerOnceLetIn} />,
+  beforeEach: () => {
+    arrival.letIn = false
+  },
+  play: async ({ canvasElement }) => {
+    const frame = awayFromTheTop(canvasElement)
+
+    readsTwoNewerOnceLetIn.mockClear()
+    await waitFor(() => expect(readsTwoNewerOnceLetIn).toHaveBeenCalled())
+    arrival.letIn = true
+
+    const newer = await within(canvasElement).findByRole('button', {
+      name: '新しい行 2 件',
+    })
+
+    await expect(rowsOf(canvasElement)).toHaveLength(LONG_LOG.length)
+    await expect(rowsOf(canvasElement)[0]).toHaveAttribute(
+      'data-log-line',
+      String(NEWEST),
+    )
+
+    await userEvent.click(newer)
+
+    await waitFor(() => expect(frame.scrollTop).toBe(0))
+    await waitFor(() =>
+      expect(rowsOf(canvasElement)).toHaveLength(LONG_LOG.length + 2),
+    )
+    await expect(rowsOf(canvasElement)[0]).toHaveAttribute(
+      'data-log-line',
+      String(NEWEST + 2),
+    )
+    await expect(
+      within(canvasElement).queryByRole('button', { name: /新しい行/ }),
+    ).toBeNull()
+  },
+}
+
+export const つないだ画面_続きを読む: Story = {
+  render: () => <Connected page={FIFTY} onReadLines={readsTheRest} />,
+  play: async ({ canvasElement }) => {
+    const frame = canvasElement.querySelector<HTMLElement>(
+      '[data-slot="log-frame"]',
+    ) as HTMLElement
+
+    frame.scrollTop = frame.scrollHeight
+
+    await waitFor(() =>
+      expect(rowsOf(canvasElement)).toHaveLength(LONG_LOG.length + 8),
+    )
+    await expect(readsTheRest).toHaveBeenCalledWith(EVERYTHING, {
+      before: OLDEST,
+    })
+    await expect(
+      canvasElement.querySelector('[data-slot="log-end"]'),
+    ).toBeNull()
+  },
+}
+
+export const つないだ画面_絞り込みはアドレスに書く: Story = {
+  render: () => <Connected page={FIFTY} onReadLines={readsNothing} />,
+  play: async ({ canvasElement }) => {
+    getRouter().replace.mockClear()
+
+    await leaveInfo(canvasElement)
+
+    await waitFor(() =>
+      expect(getRouter().replace).toHaveBeenLastCalledWith(
+        '/settings/logs?level=warning&level=error',
+        { scroll: false },
+      ),
+    )
+  },
+}
+
+export const つないだ画面_保存期間を変えられない: Story = {
+  render: () => (
+    <Connected
+      page={FIFTY}
+      onReadLines={readsNothing}
+      onKeepFor={refusesToKeep}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const retention = within(canvasElement).getByRole('combobox', {
+      name: '保存期間',
+    })
+
+    await userEvent.click(retention)
+    await userEvent.click(await screen.findByRole('option', { name: '7 日' }))
+
+    await expect(refusesToKeep).toHaveBeenLastCalledWith(7)
+    await expect(await screen.findByText(RETENTION_REFUSED)).toBeVisible()
+    await waitFor(() => expect(retention).toHaveTextContent('無期限'))
+  },
 }
