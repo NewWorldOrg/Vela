@@ -94,11 +94,16 @@ export function LogList({
             <span className="[grid-area:body]">本文</span>
           </div>
           {waiting > 0 && (
-            <div className="absolute inset-x-0 top-full bg-bg upright:bg-surface">
+            <div
+              className={cn(
+                'absolute inset-x-0 top-full bg-bg upright:bg-surface',
+                "after:absolute after:right-4 after:bottom-0 after:left-4 after:h-px after:bg-hair after:content-[''] upright:after:right-0 upright:after:left-3.5",
+              )}
+            >
               <button
                 type="button"
                 onClick={showWaiting}
-                className="flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md bg-surface-2 text-note font-semibold text-ink outline-none transition-[background-color] duration-[140ms] ease-toy focus-visible:shadow-ring mouse:hover:bg-surface-3 upright:rounded-none [&_svg]:size-4"
+                className="flex w-full cursor-pointer items-center gap-1.5 rounded-md px-4 py-3 text-left text-ui font-medium text-acc-text outline-none transition-[background-color] duration-[140ms] ease-toy focus-visible:shadow-ring mouse:hover:bg-surface upright:rounded-none upright:px-3.5 [&_svg]:size-4"
               >
                 <ChevronUpIcon />
                 <span>
