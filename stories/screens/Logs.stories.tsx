@@ -945,3 +945,52 @@ export const つないだ画面_保存期間を変えられない: Story = {
     await waitFor(() => expect(retention).toHaveTextContent('無期限'))
   },
 }
+
+function HandedThePageAgain() {
+  const [handed, setHanded] = useState({ page: FIFTY, times: 1 })
+
+  return (
+    <div data-page-handed={handed.times} className="contents">
+      <Connected
+        page={handed.page}
+        onReadLines={readsTheRest}
+        onKeepFor={async () => {
+          setHanded((now) => ({ page: { ...FIFTY }, times: now.times + 1 }))
+
+          return { state: 'ok' }
+        }}
+      />
+    </div>
+  )
+}
+
+export const つないだ画面_保存期間を変えても読んだ行は残る: Story = {
+  render: () => <HandedThePageAgain />,
+  play: async ({ canvasElement }) => {
+    const frame = canvasElement.querySelector<HTMLElement>(
+      '[data-slot="log-frame"]',
+    ) as HTMLElement
+
+    frame.scrollTop = frame.scrollHeight
+
+    await waitFor(() =>
+      expect(rowsOf(canvasElement)).toHaveLength(LONG_LOG.length + 8),
+    )
+
+    frame.scrollTop = 0
+
+    await userEvent.click(
+      within(canvasElement).getByRole('combobox', { name: '保存期間' }),
+    )
+    await userEvent.click(await screen.findByRole('option', { name: '7 日' }))
+
+    await waitFor(() =>
+      expect(
+        canvasElement.querySelector('[data-page-handed="2"]'),
+      ).not.toBeNull(),
+    )
+    await waitFor(() =>
+      expect(rowsOf(canvasElement)).toHaveLength(LONG_LOG.length + 8),
+    )
+  },
+}

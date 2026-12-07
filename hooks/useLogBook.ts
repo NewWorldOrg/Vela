@@ -5,6 +5,7 @@ import { useRef, useState } from 'react'
 import {
   LOG_LINES_UNREAD,
   logBookOf,
+  logsHref,
   newestLineOf,
   oldestLineOf,
   withHeldShown,
@@ -26,7 +27,7 @@ export type ReadLogLines = (
 ) => Promise<LogPageRead>
 
 interface Kept {
-  first: LogPage
+  asked: string
   book: LogBook
   reading: LogReading
   atTop: boolean
@@ -38,8 +39,8 @@ export const NEWER_EVERY_MS = 10_000
 
 const SIGNED_OUT = signedOut('続きを表示')
 
-function fresh(first: LogPage, atTop: boolean): Kept {
-  return { first, book: logBookOf(first), reading: IDLE, atTop }
+function fresh(asked: string, first: LogPage, atTop: boolean): Kept {
+  return { asked, book: logBookOf(first), reading: IDLE, atTop }
 }
 
 function settled(kept: Kept, read: LogPageRead): Kept {
@@ -78,15 +79,17 @@ export function useLogBook(
   showWaiting: () => void
   changeTop: (atTop: boolean) => void
 } {
-  const [kept, setKept] = useState(() => fresh(first, true))
+  const asked = logsHref(filter)
+  const [kept, setKept] = useState(() => fresh(asked, first, true))
   const askingForNewer = useRef(false)
-  const current = kept.first === first ? kept : fresh(first, kept.atTop)
+  const current =
+    kept.asked === asked ? kept : fresh(asked, first, kept.atTop)
 
   if (current !== kept) {
     setKept(current)
   }
 
-  const ours = (now: Kept) => now.first === first
+  const ours = (now: Kept) => now.asked === asked
 
   const readMore = () => {
     const before = oldestLineOf(current.book)

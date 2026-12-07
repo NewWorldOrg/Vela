@@ -31,7 +31,11 @@ export default async function Page({
   }
   const [screen, summary, title] = await Promise.all([
     getLogScreen(numbered),
-    getLogSummary(),
+    getLogSummary().catch((error: unknown) => {
+      unstable_rethrow(error)
+
+      return undefined
+    }),
     recording ? titleOf(recording) : undefined,
   ])
   const filter: LogFilter =
@@ -44,7 +48,7 @@ export default async function Page({
       page={screen.page}
       filter={filter}
       retentionDays={screen.settings.retentionDays}
-      driverReadable={summary.driverReadable}
+      driverReadable={summary?.driverReadable ?? true}
       carina={{ onReadLines: readLines, onKeepFor: keepFor }}
     />
   )
