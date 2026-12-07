@@ -33,6 +33,45 @@ export const FAILED_LINE: LogLine = {
   ],
 }
 
+export const LONG_NAMED: LogRecording = {
+  id: '00000000000000000000000000000a03',
+  label:
+    '各駅停車で行く架空の旅スペシャル 北の岬から南の港まで途中下車しながら進む三時間の記録【完全版】',
+}
+
+export const LONG_NAMED_LINES: LogLine[] = [
+  {
+    ...FAILED_LINE,
+    id: 81310,
+    subjects: [
+      {
+        kind: 'recording',
+        id: LONG_NAMED.id,
+        label: LONG_NAMED.label,
+        recordingId: null,
+      },
+    ],
+  },
+  {
+    id: 81309,
+    at: '2026-12-04T10:14:12.118Z',
+    source: 'api',
+    level: 'information',
+    category: 'Example.Encodings.EncodeDispatch',
+    message:
+      'Recording 5b1f... starts encode attempt 1 on the nvenc over 8 Mbit/s.',
+    exception: null,
+    subjects: [
+      {
+        kind: 'encodeJob',
+        id: '00000000-0000-0000-0000-000000000b03',
+        label: LONG_NAMED.label,
+        recordingId: LONG_NAMED.id,
+      },
+    ],
+  },
+]
+
 export const LOG_LINES: LogLine[] = [
   {
     id: 81234,

@@ -35,6 +35,8 @@ import {
   FAILED_LINE,
   LOG_LINES,
   LONG_LOG,
+  LONG_NAMED,
+  LONG_NAMED_LINES,
   WEEKEND_DRAMA,
 } from '@/stories/fixtures/logs'
 
@@ -78,7 +80,10 @@ function narrowed(lines: LogLine[], filter: LogFilter): LogLine[] {
         line.message.toLowerCase().includes(q) ||
         line.category.toLowerCase().includes(q)) &&
       (!filter.recording ||
-        line.subjects.some(({ id }) => id === filter.recording?.id)),
+        line.subjects.some(
+          ({ id, recordingId }) =>
+            id === filter.recording?.id || recordingId === filter.recording?.id,
+        )),
   )
 }
 
@@ -470,6 +475,41 @@ export const 続きを読んでいる: Story = {
   },
 }
 
+function shownOne(found: HTMLElement[]): HTMLElement {
+  return found.find((one) => one.getClientRects().length > 0) as HTMLElement
+}
+
+export const 長い番組名: Story = {
+  args: {
+    page: { lines: LONG_NAMED_LINES, more: false },
+    filter: { levels: EVERY_LEVEL, recording: LONG_NAMED },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const frame = canvasElement.querySelector<HTMLElement>(
+      '[data-slot="log-frame"]',
+    ) as HTMLElement
+    const chip = shownOne(canvas.getAllByText(`録画: ${LONG_NAMED.label}`))
+
+    await expect(rowsOf(canvasElement)).toHaveLength(LONG_NAMED_LINES.length)
+    expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth)
+    expect(chip.getBoundingClientRect().width).toBeLessThanOrEqual(
+      Math.min(320, frame.clientWidth),
+    )
+
+    for (const row of rowsOf(canvasElement)) {
+      const said = within(row).getAllByRole('button')[0]
+
+      expect(said.getBoundingClientRect().width).toBeGreaterThanOrEqual(
+        frame.clientWidth / 3,
+      )
+      expect(row.getBoundingClientRect().right).toBeLessThanOrEqual(
+        frame.getBoundingClientRect().right,
+      )
+    }
+  },
+}
+
 export const 録画のチップ: Story = {
   args: {
     filter: { levels: EVERY_LEVEL, recording: WEEKEND_DRAMA },
@@ -698,6 +738,11 @@ export const 電話_driverを読めない: Story = {
 
 export const 電話_新しい行: Story = {
   ...新しい行,
+  parameters: ON_A_PHONE,
+}
+
+export const 電話_長い番組名: Story = {
+  ...長い番組名,
   parameters: ON_A_PHONE,
 }
 

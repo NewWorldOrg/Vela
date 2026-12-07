@@ -28,8 +28,8 @@ export function Pick({
   onRemove: () => void
 }) {
   return (
-    <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-accent-tint pr-1.5 pl-3 text-ui font-semibold text-acc-text">
-      {label}
+    <span className="inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-accent-tint pr-1.5 pl-3 text-ui font-semibold text-acc-text">
+      <span className="min-w-0 truncate">{label}</span>
       <button
         type="button"
         aria-label={spoken}

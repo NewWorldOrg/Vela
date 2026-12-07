@@ -57,7 +57,7 @@ function Opened({ line, id }: { line: LogLine; id: string }) {
       {linked && (
         <SubjectLink
           href={linked.href}
-          className="tap-target text-ui upright:hidden"
+          className="tap-target max-w-full text-ui upright:hidden"
         >
           {`${wordFor(SUBJECT_WORD, linked.kind)} ${linked.label} を開く`}
         </SubjectLink>
@@ -145,7 +145,7 @@ export function LogRow({
         {linked && !open && (
           <SubjectLink
             href={linked.href}
-            className="tap-target shrink-0 upright:hidden"
+            className="tap-target max-w-[40%] shrink-0 upright:hidden"
           >
             {linked.label}
           </SubjectLink>

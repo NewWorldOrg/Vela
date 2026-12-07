@@ -115,11 +115,13 @@ function RecordingPick({
   const { label } = filter.recording
 
   return (
-    <Pick
-      label={`録画: ${label}`}
-      spoken={`録画 ${label} の絞り込みを外す`}
-      onRemove={() => onFilterChange({ ...filter, recording: undefined })}
-    />
+    <span className="flex max-w-[min(100%,calc(320rem/16))] min-w-0">
+      <Pick
+        label={`録画: ${label}`}
+        spoken={`録画 ${label} の絞り込みを外す`}
+        onRemove={() => onFilterChange({ ...filter, recording: undefined })}
+      />
+    </span>
   )
 }
 
@@ -293,9 +295,9 @@ export function LogsView({
             onChange={chooseService}
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <RecordingPick filter={filter} onFilterChange={change} />
-          <ExportLink href={exportHref} className="ml-auto" />
+          <ExportLink href={exportHref} className="ml-auto shrink-0" />
         </div>
       </div>
 
