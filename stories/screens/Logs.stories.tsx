@@ -281,9 +281,10 @@ export const 行を開く: Story = {
         name: new RegExp(`^録画 ${WEEKEND_DRAMA.label} を開く`),
       }),
     ).toHaveAttribute('href', `/recordings/${WEEKEND_DRAMA.id}`)
-    await expect(
-      row.getByText(`${FAILED_LINE.category} · 19:14:59.402`),
-    ).toBeVisible()
+    await expect(row.getByText('19:14:59.402')).toBeVisible()
+    await expect(row.getByText('19:14:59.402').parentElement).toHaveTextContent(
+      `${FAILED_LINE.category} · 19:14:59.402`,
+    )
 
     const exception = row.getByRole('region', { name: '例外' })
 
@@ -293,6 +294,31 @@ export const 行を開く: Story = {
       rowOf(canvasElement, FAILED_LINE).getBoundingClientRect().right,
     ).toBeLessThanOrEqual(window.innerWidth)
   },
+}
+
+const FILED_DEEP: LogLine = {
+  ...FAILED_LINE,
+  category:
+    'Carina.Infrastructure.Recordings.Sessions.Recovery.RecordingSessionRecoveryHostedService',
+}
+
+export const 行を開く_長い分類: Story = {
+  args: { page: { lines: [FILED_DEEP], more: false } },
+  play: async ({ canvasElement }) => {
+    const row = await openTheFailure(canvasElement)
+    const stamp = row.getByText('19:14:59.402')
+
+    await expect(stamp).toBeVisible()
+    await expect(stamp.getClientRects()).toHaveLength(1)
+    await expect(
+      rowOf(canvasElement, FILED_DEEP).getBoundingClientRect().right,
+    ).toBeLessThanOrEqual(window.innerWidth)
+  },
+}
+
+export const 電話_行を開く_長い分類: Story = {
+  ...行を開く_長い分類,
+  parameters: ON_A_PHONE,
 }
 
 export const レベルのメニュー: Story = {
@@ -705,9 +731,10 @@ export const 電話_行を開く: Story = {
     const row = await openTheFailure(canvasElement)
     const exception = row.getByRole('region', { name: '例外' })
 
-    await expect(
-      row.getByText(`${FAILED_LINE.category} · 19:14:59.402`),
-    ).toBeVisible()
+    await expect(row.getByText('19:14:59.402')).toBeVisible()
+    await expect(row.getByText('19:14:59.402').parentElement).toHaveTextContent(
+      `${FAILED_LINE.category} · 19:14:59.402`,
+    )
     await expect(exception.scrollWidth).toBeGreaterThan(exception.clientWidth)
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       window.innerWidth,

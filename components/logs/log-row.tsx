@@ -64,7 +64,8 @@ function Opened({ line, id }: { line: LogLine; id: string }) {
         </SubjectLink>
       )}
       <p className="max-w-full text-note break-all text-ink-2 tabular-nums">
-        {line.category} · {logStamp(line.at)}
+        {line.category} ·{' '}
+        <span className="whitespace-nowrap">{logStamp(line.at)}</span>
       </p>
       {line.exception && (
         <pre
