@@ -494,7 +494,7 @@ export const 長い番組名: Story = {
     await expect(rowsOf(canvasElement)).toHaveLength(LONG_NAMED_LINES.length)
     expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth)
     expect(chip.getBoundingClientRect().width).toBeLessThanOrEqual(
-      Math.min(320, frame.clientWidth),
+      Math.min(260, frame.clientWidth),
     )
 
     for (const row of rowsOf(canvasElement)) {

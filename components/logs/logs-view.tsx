@@ -115,7 +115,7 @@ function RecordingPick({
   const { label } = filter.recording
 
   return (
-    <span className="flex max-w-[min(100%,calc(320rem/16))] min-w-0">
+    <span className="flex max-w-[min(100%,calc(260rem/16))] min-w-0">
       <Pick
         label={`録画: ${label}`}
         spoken={`録画 ${label} の絞り込みを外す`}
