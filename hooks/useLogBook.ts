@@ -82,8 +82,7 @@ export function useLogBook(
   const asked = logsHref(filter)
   const [kept, setKept] = useState(() => fresh(asked, first, true))
   const askingForNewer = useRef(false)
-  const current =
-    kept.asked === asked ? kept : fresh(asked, first, kept.atTop)
+  const current = kept.asked === asked ? kept : fresh(asked, first, kept.atTop)
 
   if (current !== kept) {
     setKept(current)
