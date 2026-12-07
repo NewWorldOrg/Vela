@@ -1261,6 +1261,70 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/logs/export': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['exportLogLines']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/logs/settings': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['getLogSettings']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch: operations['patchLogSettings']
+    trace?: never
+  }
+  '/api/logs/summary': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['getLogSummary']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/logs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['listLogLines']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/live/{networkId}-{serviceId}/data-broadcast/fetch': {
     parameters: {
       query?: never
@@ -2165,6 +2229,21 @@ export interface components {
       status: boolean
       message: string
       data: null | components['schemas']['LiveDepartureTallyResponder']
+    }
+    BaseResponderOfLogLineListResponder: {
+      status: boolean
+      message: string
+      data: null | components['schemas']['LogLineListResponder']
+    }
+    BaseResponderOfLogSettingsResponder: {
+      status: boolean
+      message: string
+      data: null | components['schemas']['LogSettingsResponder']
+    }
+    BaseResponderOfLogSummaryResponder: {
+      status: boolean
+      message: string
+      data: null | components['schemas']['LogSummaryResponder']
     }
     BaseResponderOfMeResponder: {
       status: boolean
@@ -3418,6 +3497,47 @@ export interface components {
       username?: null | string
       password?: null | string
     }
+    /** @enum {string} */
+    LogLevel: 'information' | 'warning' | 'error' | 'critical'
+    /** @enum {string} */
+    LogLevelChoice: 'information' | 'warning' | 'error'
+    LogLineListResponder: {
+      lines: components['schemas']['LogLineResponder'][]
+      more: boolean
+    }
+    LogLineResponder: {
+      /** Format: int64 */
+      id: number | string
+      /** Format: date-time */
+      at: string
+      source: components['schemas']['LogSource']
+      level: components['schemas']['LogLevel']
+      category: string
+      message: string
+      exception: null | string
+      subjects: components['schemas']['LogSubjectResponder'][]
+    }
+    LogSettingsResponder: {
+      /** Format: int32 */
+      retentionDays: null | number | string
+    }
+    /** @enum {string} */
+    LogSource: 'api' | 'driver'
+    /** @enum {string} */
+    LogSubjectKind: 'recording' | 'encodeJob' | 'reservation'
+    LogSubjectResponder: {
+      kind: components['schemas']['LogSubjectKind']
+      id: string
+      label: null | string
+      recordingId: null | string
+    }
+    LogSummaryResponder: {
+      /** Format: int64 */
+      errors24h: number | string
+      /** Format: int64 */
+      warnings24h: number | string
+      driverReadable: boolean
+    }
     MeResponder: {
       subject: string
       method: components['schemas']['AuthMethod']
@@ -3710,6 +3830,10 @@ export interface components {
       handsTheReceiverId?: null | boolean
       allowsHybridcast?: null | boolean
       playsSounds?: null | boolean
+    }
+    PatchLogSettingsRequest: {
+      /** Format: int32 */
+      retentionDays: null | number | string
     }
     PatchSegmentSettingsRequest: {
       /** Format: double */
@@ -10928,6 +11052,229 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['BaseResponderOfMigrationRecordResponder']
+        }
+      }
+    }
+  }
+  exportLogLines: {
+    parameters: {
+      query?: {
+        source?: components['schemas']['LogSource']
+        level?: components['schemas']['LogLevelChoice'][]
+        q?: string
+        recording?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfLogLineListResponder']
+        }
+      }
+      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfLogLineListResponder']
+        }
+      }
+    }
+  }
+  getLogSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfLogSettingsResponder']
+        }
+      }
+      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfLogSettingsResponder']
+        }
+      }
+    }
+  }
+  patchLogSettings: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PatchLogSettingsRequest']
+        'application/*+json': components['schemas']['PatchLogSettingsRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfLogSettingsResponder']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfLogSettingsResponder']
+        }
+      }
+      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfLogSettingsResponder']
+        }
+      }
+    }
+  }
+  getLogSummary: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfLogSummaryResponder']
+        }
+      }
+      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfLogSummaryResponder']
+        }
+      }
+    }
+  }
+  listLogLines: {
+    parameters: {
+      query?: {
+        before?: number | string
+        after?: number | string
+        limit?: number | string
+        source?: components['schemas']['LogSource']
+        level?: components['schemas']['LogLevelChoice'][]
+        q?: string
+        recording?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfLogLineListResponder']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfLogLineListResponder']
+        }
+      }
+      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfLogLineListResponder']
         }
       }
     }
