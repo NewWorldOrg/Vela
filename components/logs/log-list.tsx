@@ -68,14 +68,6 @@ export function LogList({
 
   return (
     <>
-      {waiting > 0 && (
-        <div className="mb-2 flex justify-center">
-          <Button variant="tone" size="sm" onClick={showWaiting}>
-            <ChevronUpIcon />
-            新しい行 <span className="tabular-nums">{waiting}</span> 件
-          </Button>
-        </div>
-      )}
       <div
         ref={frame}
         data-slot="log-frame"
@@ -88,17 +80,33 @@ export function LogList({
         )}
       >
         <div ref={top} data-slot="log-top" className="h-px" />
-        <div
-          aria-hidden="true"
-          className={cn(
-            LOG_ROW_AREAS,
-            'sticky top-0 z-10 -mt-px h-[calc(34rem/16)] items-center bg-bg text-note font-semibold text-ink-2 upright:hidden',
+        <div className="sticky top-0 z-10 -mt-px">
+          <div
+            aria-hidden="true"
+            className={cn(
+              LOG_ROW_AREAS,
+              'h-[calc(34rem/16)] items-center bg-bg text-note font-semibold text-ink-2 upright:hidden',
+            )}
+          >
+            <span className="[grid-area:tm]">時刻</span>
+            <span className="[grid-area:lv]">レベル</span>
+            <span className="[grid-area:sv]">サービス</span>
+            <span className="[grid-area:body]">本文</span>
+          </div>
+          {waiting > 0 && (
+            <div className="absolute inset-x-0 top-full bg-bg upright:bg-surface">
+              <button
+                type="button"
+                onClick={showWaiting}
+                className="flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md bg-surface-2 text-note font-semibold text-ink outline-none transition-[background-color] duration-[140ms] ease-toy focus-visible:shadow-ring mouse:hover:bg-surface-3 upright:rounded-none [&_svg]:size-4"
+              >
+                <ChevronUpIcon />
+                <span>
+                  新しい行 <span className="tabular-nums">{waiting}</span> 件
+                </span>
+              </button>
+            </div>
           )}
-        >
-          <span className="[grid-area:tm]">時刻</span>
-          <span className="[grid-area:lv]">レベル</span>
-          <span className="[grid-area:sv]">サービス</span>
-          <span className="[grid-area:body]">本文</span>
         </div>
         <ul aria-label="ログの行" aria-busy={reading.state === 'reading'}>
           {lines.map((line) => (

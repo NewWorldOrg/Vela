@@ -79,17 +79,23 @@ function narrowed(lines: LogLine[], filter: LogFilter): LogLine[] {
 
 function Browsing(props: ComponentProps<typeof LogsView>) {
   const [filter, setFilter] = useState(props.filter)
+  const [waiting, setWaiting] = useState(props.waiting)
 
   return (
     <LogsView
       {...props}
       filter={filter}
+      waiting={waiting}
       page={{ ...props.page, lines: narrowed(props.page.lines, filter) }}
       actions={{
         ...props.actions,
         onFilterChange: (next) => {
           props.actions.onFilterChange(next)
           setFilter(next)
+        },
+        onShowWaiting: () => {
+          props.actions.onShowWaiting?.()
+          setWaiting(0)
         },
       }}
     />
@@ -367,24 +373,44 @@ export const driverを読めてもAPIだけなら出さない: Story = {
   },
 }
 
+function awayFromTheTop(canvasElement: HTMLElement): HTMLElement {
+  const frame = canvasElement.querySelector<HTMLElement>(
+    '[data-slot="log-frame"]',
+  ) as HTMLElement
+
+  frame.scrollTop = frame.scrollHeight / 3
+
+  return frame
+}
+
 export const 新しい行: Story = {
   args: { page: { lines: LONG_LOG, more: true }, waiting: 3 },
   play: async ({ canvasElement }) => {
-    const frame = canvasElement.querySelector<HTMLElement>(
-      '[data-slot="log-frame"]',
-    ) as HTMLElement
-
-    frame.scrollTop = frame.scrollHeight / 3
-
+    const frame = awayFromTheTop(canvasElement)
     const newer = within(canvasElement).getByRole('button', {
       name: '新しい行 3 件',
     })
 
     await expect(newer).toBeVisible()
-    await userEvent.click(newer)
+    await expect(frame).toContainElement(newer)
+    expect(newer.getBoundingClientRect().width).toBe(frame.clientWidth)
+  },
+}
+
+export const 新しい行を押す: Story = {
+  ...新しい行,
+  play: async ({ canvasElement }) => {
+    const frame = awayFromTheTop(canvasElement)
+
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: '新しい行 3 件' }),
+    )
     await expect(showWaiting).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(frame.scrollTop).toBe(0))
     await expect(frame).toHaveFocus()
+    await expect(
+      within(canvasElement).queryByRole('button', { name: /新しい行/ }),
+    ).toBeNull()
   },
 }
 
