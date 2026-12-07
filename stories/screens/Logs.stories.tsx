@@ -497,6 +497,12 @@ export const 長い番組名: Story = {
       Math.min(260, frame.clientWidth),
     )
 
+    await expect(
+      canvas.getByRole('button', {
+        name: 'Recording 00000000… has lost its stream and 3 attempts to open it again were refused.',
+      }),
+    ).toBeVisible()
+
     for (const row of rowsOf(canvasElement)) {
       const said = within(row).getAllByRole('button')[0]
 

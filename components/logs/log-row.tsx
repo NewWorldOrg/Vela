@@ -12,6 +12,7 @@ import {
   logClock,
   logMoment,
   logStamp,
+  withIdsCutShort,
   type LogLine,
 } from '@/lib/logs'
 import { wordFor } from '@/lib/not-yet-in-this-build'
@@ -140,7 +141,7 @@ export function LogRow({
               : 'truncate upright:line-clamp-2 upright:whitespace-normal',
           )}
         >
-          {line.message}
+          {open ? line.message : withIdsCutShort(line.message)}
         </button>
         {linked && !open && (
           <SubjectLink

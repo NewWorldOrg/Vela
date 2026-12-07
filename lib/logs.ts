@@ -303,6 +303,13 @@ export function withNewerLines(
   return atTop ? withHeldShown(held) : held
 }
 
+const LONG_ID =
+  /\b(?:[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/g
+
+export function withIdsCutShort(message: string): string {
+  return message.replace(LONG_ID, (id) => `${id.slice(0, 8)}…`)
+}
+
 export function linkedSubjectOf(
   line: LogLine,
 ): { kind: LogSubjectKind; label: string; href: Route } | undefined {

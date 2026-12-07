@@ -23,6 +23,7 @@ import {
   retentionLabel,
   subjectHref,
   withHeldShown,
+  withIdsCutShort,
   withLevel,
   withNewerLines,
   withOlderLines,
@@ -448,4 +449,25 @@ test('a subject of a kind this build does not know opens nothing', () => {
     }),
     undefined,
   )
+})
+
+test('a folded line shows the first eight characters of a long id and keeps the words after it', () => {
+  assert.equal(
+    withIdsCutShort(
+      'Recording 00000000000000000000000000000a03 ended Complete against a file of 12 byte(s).',
+    ),
+    'Recording 00000000… ended Complete against a file of 12 byte(s).',
+  )
+  assert.equal(
+    withIdsCutShort(
+      'The artefact job 00000000-0000-0000-0000-000000000b03 made of recording 00000000000000000000000000000a03 is left out.',
+    ),
+    'The artefact job 00000000… made of recording 00000000… is left out.',
+  )
+})
+
+test('a line without a long id is shown as it was written', () => {
+  const said = 'Opened adapter6 frontend0 for terrestrial after 412 ms.'
+
+  assert.equal(withIdsCutShort(said), said)
 })

@@ -43,6 +43,7 @@ export const LONG_NAMED_LINES: LogLine[] = [
   {
     ...FAILED_LINE,
     id: 81310,
+    message: `Recording ${LONG_NAMED.id} has lost its stream and 3 attempts to open it again were refused.`,
     subjects: [
       {
         kind: 'recording',
@@ -58,8 +59,7 @@ export const LONG_NAMED_LINES: LogLine[] = [
     source: 'api',
     level: 'information',
     category: 'Example.Encodings.EncodeDispatch',
-    message:
-      'Recording 5b1f... starts encode attempt 1 on the nvenc over 8 Mbit/s.',
+    message: `The encode job 00000000-0000-0000-0000-000000000b03 of recording ${LONG_NAMED.id} starts attempt 1.`,
     exception: null,
     subjects: [
       {
