@@ -270,6 +270,22 @@ export function ListIcon(props: IconProps) {
   )
 }
 
+export function LogIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4.6 6.4h.01M8.6 6.4h10.8M4.6 12h.01M8.6 12h10.8M4.6 17.6h.01M8.6 17.6h6.8" />
+    </Icon>
+  )
+}
+
+export function DownloadIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 4.6v10.2M7.6 10.6 12 15l4.4-4.4M5.4 19.4h13.2" />
+    </Icon>
+  )
+}
+
 export function GridIcon(props: IconProps) {
   return (
     <Icon {...props}>

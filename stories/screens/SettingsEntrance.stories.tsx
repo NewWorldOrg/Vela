@@ -148,3 +148,35 @@ export const 狭い電話: Story = {
     await everySettingIsOnePressAway(canvasElement)
   },
 }
+
+export const ログのERRORが3件: Story = {
+  args: { values: { logs: { errors24h: 3 } } },
+  play: async ({ canvasElement }) => {
+    const keeping = within(
+      within(entranceOf(canvasElement)).getByRole('region', { name: '管理' }),
+    )
+    const links = keeping.getAllByRole('link')
+    const logs = links[links.length - 1]
+
+    await expect(links.map((one) => one.textContent)).toEqual([
+      '認証',
+      '整合性チェック',
+      '通知',
+      '移行記録',
+      'ログERROR 3 件',
+    ])
+    await expect(logs).toHaveAttribute('href', '/settings/logs')
+  },
+}
+
+export const ログのERRORが0件: Story = {
+  args: { values: { logs: { errors24h: 0 } } },
+  play: async ({ canvasElement }) => {
+    const keeping = within(
+      within(entranceOf(canvasElement)).getByRole('region', { name: '管理' }),
+    )
+    const logs = keeping.getByRole('link', { name: 'ログ' })
+
+    await expect(logs).toHaveTextContent(/^ログ$/)
+  },
+}

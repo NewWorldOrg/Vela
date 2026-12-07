@@ -280,6 +280,7 @@
     --tile-integrity: #ae3ec9;
     --tile-notifications: #e64980;
     --tile-migration: #8f5b34;
+    --tile-logs: #74b816;
     --on-tile: #ffffff;
 
     --g-neutral: #f7f7f8;
@@ -666,6 +667,7 @@
   --color-tile-integrity: var(--tile-integrity);
   --color-tile-notifications: var(--tile-notifications);
   --color-tile-migration: var(--tile-migration);
+  --color-tile-logs: var(--tile-logs);
   --color-on-tile: var(--on-tile);
   --color-toast: var(--toast);
   --color-on-toast: var(--on-toast);

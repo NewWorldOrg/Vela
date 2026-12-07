@@ -3,6 +3,7 @@ import type { Route } from 'next'
 import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
+import { errorsSaid } from '@/lib/logs'
 import type { SystemStatus } from '@/repository/system'
 import { VelaMark } from '@/components/vela/vela-mark'
 import {
@@ -11,6 +12,7 @@ import {
   ChevronRightIcon,
   EncodeIcon,
   ListIcon,
+  LogIcon,
   DeviceDesktopIcon,
   LockIcon,
   QualityIcon,
@@ -40,11 +42,13 @@ const TILE = {
   integrity: 'bg-tile-integrity',
   notifications: 'bg-tile-notifications',
   migration: 'bg-tile-migration',
+  logs: 'bg-tile-logs',
 } as const
 
 export interface SettingsEntranceValues {
   viewing?: string
   display?: string
+  logs?: { errors24h: number }
 }
 
 interface Item {
@@ -171,6 +175,16 @@ function groupsOf(
     })
   }
 
+  if (values.logs) {
+    keeping.push({
+      href: '/settings/logs' as Route,
+      label: 'ログ',
+      icon: LogIcon,
+      tile: TILE.logs,
+      value: errorsSaid(values.logs.errors24h),
+    })
+  }
+
   return [
     {
       name: '観る',
@@ -239,11 +253,31 @@ function groupsOf(
 function SystemRow({
   status,
   current,
+  folded,
 }: {
   status: SystemStatus
   current?: string
+  folded: boolean
 }) {
   const here = current === '/settings/system'
+
+  if (folded) {
+    return (
+      <Link
+        href="/settings/system"
+        aria-current={here ? 'page' : undefined}
+        title="システム"
+        className={cn(
+          'tap-target flex h-[calc(52rem/16)] items-center justify-center rounded-lg no-underline outline-none focus-visible:shadow-ring',
+          'transition-[background-color] duration-[140ms] ease-toy',
+          here ? 'bg-accent-tint' : 'hover:bg-surface',
+        )}
+      >
+        <VelaMark small />
+        <span className="sr-only">システム</span>
+      </Link>
+    )
+  }
 
   return (
     <Link
@@ -292,17 +326,53 @@ function SystemRow({
   )
 }
 
+function ItemTile({ item }: { item: Item }) {
+  const Icon = item.icon
+
+  return (
+    <span
+      className={cn(
+        'flex size-7 shrink-0 items-center justify-center rounded-sm text-on-tile [&_svg]:size-4 [&_svg]:stroke-[1.9]',
+        item.tile,
+      )}
+    >
+      <Icon />
+    </span>
+  )
+}
+
 function ItemRow({
   item,
   current,
   withValues,
+  folded,
 }: {
   item: Item
   current?: string
   withValues: boolean
+  folded: boolean
 }) {
-  const Icon = item.icon
   const here = current?.startsWith(item.href) ?? false
+
+  if (folded) {
+    return (
+      <li>
+        <Link
+          href={item.href}
+          aria-current={here ? 'page' : undefined}
+          title={item.label}
+          className={cn(
+            'tap-target flex h-[calc(52rem/16)] items-center justify-center rounded-lg no-underline outline-none focus-visible:shadow-ring',
+            'transition-[background-color] duration-[140ms] ease-toy',
+            here ? 'bg-accent-tint' : 'hover:bg-surface-2',
+          )}
+        >
+          <ItemTile item={item} />
+          <span className="sr-only">{item.label}</span>
+        </Link>
+      </li>
+    )
+  }
 
   return (
     <li className="relative before:absolute before:top-0 before:right-0 before:left-[calc(58rem/16)] before:h-px before:bg-hair first:before:hidden">
@@ -315,14 +385,7 @@ function ItemRow({
           here ? 'bg-accent-tint' : 'hover:bg-surface-2',
         )}
       >
-        <span
-          className={cn(
-            'flex size-7 shrink-0 items-center justify-center rounded-sm text-on-tile [&_svg]:size-4 [&_svg]:stroke-[1.9]',
-            item.tile,
-          )}
-        >
-          <Icon />
-        </span>
+        <ItemTile item={item} />
         <span
           className={cn(
             'min-w-0 flex-1 truncate text-[calc(14.5rem/16)] font-medium',
@@ -348,34 +411,49 @@ export function SettingsEntranceView({
   hasMigration,
   current,
   withValues = true,
+  folded = false,
 }: {
   status: SystemStatus
   values: SettingsEntranceValues
   hasMigration: boolean
   current?: string
   withValues?: boolean
+  folded?: boolean
 }) {
   const GroupTitle = current === undefined ? 'h2' : 'p'
 
   return (
-    <div data-slot="settings-entrance" className="pt-4 pb-6 upright:pt-1">
+    <div
+      data-slot="settings-entrance"
+      data-folded={folded ? '' : undefined}
+      className="pt-4 pb-6 upright:pt-1"
+    >
       {current === undefined && <h1 className="sr-only">設定</h1>}
-      <SystemRow status={status} current={current} />
+      <SystemRow status={status} current={current} folded={folded} />
       {groupsOf(status, values, hasMigration).map((group) => (
         <section key={group.name} aria-labelledby={`settings-${group.name}`}>
           <GroupTitle
             id={`settings-${group.name}`}
-            className="mx-4 mt-[calc(22rem/16)] mb-2 text-sub font-semibold text-ink-2"
+            className={cn(
+              'mx-4 mt-[calc(22rem/16)] mb-2 text-sub font-semibold text-ink-2',
+              folded && 'sr-only',
+            )}
           >
             {group.name}
           </GroupTitle>
-          <ul className="overflow-hidden rounded-lg bg-surface">
+          <ul
+            className={cn(
+              'rounded-lg bg-surface',
+              folded ? 'mt-2' : 'overflow-hidden',
+            )}
+          >
             {group.items.map((item) => (
               <ItemRow
                 key={item.href}
                 item={item}
                 current={current}
                 withValues={withValues}
+                folded={folded}
               />
             ))}
           </ul>
