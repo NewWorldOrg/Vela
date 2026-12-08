@@ -6,6 +6,7 @@ import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import {
   EVERY_LEVEL,
   type LevelChoice,
+  type LogExportReading,
   type LogFilter,
   type LogLine,
   type LogPage,
@@ -18,7 +19,15 @@ import {
   forgettingCookie,
   storingCookie,
 } from '@/lib/stored-flag'
+import {
+  EXPORT,
+  EXPORT_AS_IS,
+  EXPORT_COUNTING,
+  EXPORT_HIDDEN,
+  EXPORT_TOO_LARGE,
+} from '@/components/logs/log-export-menu'
 import { LogsHere, type LogsCarina } from '@/components/logs/logs-here'
+import { PERIOD_FROM, PERIOD_TO } from '@/components/logs/log-period-pick'
 import {
   DRIVER_UNREAD,
   LogsView,
@@ -50,12 +59,39 @@ const showWaiting = fn<NonNullable<LogsActions['onShowWaiting']>>()
 
 const changeTop = fn<NonNullable<LogsActions['onTopChange']>>()
 
+const openExport = fn<NonNullable<LogsActions['onExportOpen']>>()
+
+const PLAIN_HREF = '/api/logs/export?from=2026-12-04T09%3A00%3A00.000Z'
+
+const REDACTED_HREF = `${PLAIN_HREF}&redact=true`
+
+function exportRead(
+  lines: number,
+  bytes: number,
+  edges: { compressed?: boolean; tooLarge?: boolean } = {},
+): LogExportReading {
+  return {
+    state: 'read',
+    size: {
+      lines,
+      bytes,
+      compressed: edges.compressed ?? false,
+      tooLarge: edges.tooLarge ?? false,
+    },
+    plainHref: PLAIN_HREF,
+    redactedHref: REDACTED_HREF,
+  }
+}
+
+const SMALL_EXPORT = exportRead(1234, 345_678)
+
 const ACTIONS: LogsActions = {
   onFilterChange: changeFilter,
   onRetentionChange: changeRetention,
   onReadMore: readMore,
   onShowWaiting: showWaiting,
   onTopChange: changeTop,
+  onExportOpen: openExport,
 }
 
 const EVERYTHING: LogFilter = { levels: EVERY_LEVEL }
@@ -127,7 +163,7 @@ const meta = {
     filter: EVERYTHING,
     retentionDays: null,
     driverReadable: true,
-    exportHref: '/api/logs/export',
+    exporting: SMALL_EXPORT,
     actions: ACTIONS,
   },
   render: (args) => <Browsing {...args} />,
@@ -238,9 +274,7 @@ export const 行がある: Story = {
     await expect(
       within(rowOf(canvasElement, LOG_LINES[7])).queryByRole('link'),
     ).toBeNull()
-    await expect(
-      canvas.getByRole('link', { name: 'エクスポート' }),
-    ).toHaveAttribute('href', '/api/logs/export')
+    await expect(canvas.getByRole('button', { name: EXPORT })).toBeVisible()
     await expect(
       canvas.getByRole('combobox', { name: '保存期間' }),
     ).toHaveTextContent('無期限')
@@ -573,6 +607,168 @@ export const 録画のチップ: Story = {
   },
 }
 
+async function openTheExport(canvasElement: HTMLElement) {
+  await userEvent.click(shownTrigger(canvasElement, new RegExp(`^${EXPORT}$`)))
+
+  return screen.findByRole('menu')
+}
+
+export const 期間を選ぶ: Story = {
+  play: async ({ canvasElement }) => {
+    await userEvent.click(shownTrigger(canvasElement, /^期間/, 'combobox'))
+
+    const options = await screen.findAllByRole('option')
+
+    await expect(options.map((one) => one.textContent)).toEqual([
+      'すべて',
+      '直近 1 時間',
+      '直近 24 時間',
+      '直近 7 日',
+      '日時を指定',
+    ])
+
+    await userEvent.click(screen.getByRole('option', { name: '直近 1 時間' }))
+    await expect(changeFilter).toHaveBeenLastCalledWith({
+      levels: EVERY_LEVEL,
+      period: { choice: 'hour' },
+    })
+    await waitFor(() =>
+      expect(
+        shownTrigger(canvasElement, /^期間/, 'combobox'),
+      ).toHaveTextContent('期間直近 1 時間'),
+    )
+  },
+}
+
+export const 日時を指定: Story = {
+  args: {
+    filter: {
+      levels: EVERY_LEVEL,
+      period: { choice: 'between', from: '2026-12-04T19:00' },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const shown = (name: string) =>
+      canvas
+        .getAllByLabelText(name)
+        .find((one) => one.getClientRects().length > 0) as HTMLInputElement
+    const to = shown(PERIOD_TO)
+
+    await expect(shown(PERIOD_FROM)).toHaveValue('2026-12-04T19:00')
+    await expect(to).toHaveValue('')
+    await expect(to).toHaveAttribute('min', '2026-12-04T19:00')
+
+    await userEvent.type(to, '2026-12-04T19:30')
+    await userEvent.keyboard('{Enter}')
+
+    await expect(changeFilter).toHaveBeenLastCalledWith({
+      levels: EVERY_LEVEL,
+      period: {
+        choice: 'between',
+        from: '2026-12-04T19:00',
+        to: '2026-12-04T19:30',
+      },
+    })
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      window.innerWidth,
+    )
+  },
+}
+
+export const 録画のチップのあいだは期間を出さない: Story = {
+  args: {
+    filter: { levels: EVERY_LEVEL, recording: WEEKEND_DRAMA },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement)
+        .queryAllByRole('combobox', { name: '期間' })
+        .filter((one) => one.getClientRects().length > 0),
+    ).toHaveLength(0)
+  },
+}
+
+export const エクスポートのメニュー: Story = {
+  play: async ({ canvasElement }) => {
+    const menu = within(await openTheExport(canvasElement))
+
+    await expect(openExport).toHaveBeenCalled()
+    await expect(menu.getByText('1,234 行・346 KB')).toBeVisible()
+    await expect(
+      menu.getByRole('menuitem', { name: EXPORT_AS_IS }),
+    ).toHaveAttribute('href', PLAIN_HREF)
+    await expect(
+      menu.getByRole('menuitem', { name: new RegExp(`^${EXPORT_HIDDEN}`) }),
+    ).toHaveAttribute('href', REDACTED_HREF)
+    await expect(
+      menu.getByRole('menuitem', { name: new RegExp(`^${EXPORT_HIDDEN}`) }),
+    ).toHaveTextContent('IP アドレス・ホスト名・パス・番組名')
+  },
+}
+
+export const エクスポートのメニュー_数えている: Story = {
+  args: { exporting: { state: 'reading' } },
+  play: async ({ canvasElement }) => {
+    const menu = within(await openTheExport(canvasElement))
+
+    await expect(menu.getByText(EXPORT_COUNTING)).toBeVisible()
+    await expect(
+      menu.getByRole('menuitem', { name: EXPORT_AS_IS }),
+    ).toHaveAttribute('aria-disabled', 'true')
+  },
+}
+
+export const エクスポートのメニュー_gzip: Story = {
+  args: { exporting: exportRead(48_210, 43_871_204, { compressed: true }) },
+  play: async ({ canvasElement }) => {
+    const menu = within(await openTheExport(canvasElement))
+
+    await expect(menu.getByText('48,210 行・43.9 MB・gzip')).toBeVisible()
+    await expect(
+      menu.getByRole('menuitem', { name: EXPORT_AS_IS }),
+    ).toHaveAttribute('href', PLAIN_HREF)
+  },
+}
+
+export const エクスポートのメニュー_大きすぎる: Story = {
+  args: {
+    exporting: exportRead(412_877, 236_552_118, {
+      compressed: true,
+      tooLarge: true,
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const menu = within(await openTheExport(canvasElement))
+
+    await expect(menu.getByText(EXPORT_TOO_LARGE)).toBeVisible()
+    await expect(
+      menu.getByRole('menuitem', { name: EXPORT_AS_IS }),
+    ).toHaveAttribute('aria-disabled', 'true')
+    await expect(
+      menu.getByRole('menuitem', { name: new RegExp(`^${EXPORT_HIDDEN}`) }),
+    ).toHaveAttribute('aria-disabled', 'true')
+  },
+}
+
+export const エクスポートのメニュー_数えられない: Story = {
+  args: {
+    exporting: {
+      state: 'failed',
+      message:
+        '行数を数えられませんでした。時間をおいてからもう一度お試しください。',
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const menu = within(await openTheExport(canvasElement))
+
+    await expect(menu.getByText(/^行数を数えられませんでした/)).toBeVisible()
+    await expect(
+      menu.getByRole('menuitem', { name: EXPORT_AS_IS }),
+    ).toHaveAttribute('aria-disabled', 'true')
+  },
+}
+
 export const 保存期間を選ぶ: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(
@@ -703,7 +899,7 @@ export const 電話: Story = {
     )
     await expect(
       canvas
-        .getAllByRole('link', { name: 'エクスポート' })
+        .getAllByRole('button', { name: EXPORT })
         .filter((one) => one.getClientRects().length > 0),
     ).toHaveLength(1)
     await expect(
@@ -762,6 +958,25 @@ export const 電話_絞り込みを開く: Story = {
       expect(levelsShown(canvasElement)).not.toContain('information'),
     )
   },
+}
+
+export const 電話_日時を指定: Story = {
+  ...日時を指定,
+  parameters: ON_A_PHONE,
+  play: async (context) => {
+    await userEvent.click(shownTrigger(context.canvasElement, /^絞り込み/))
+    await 日時を指定.play?.(context)
+  },
+}
+
+export const 電話_エクスポートのメニュー: Story = {
+  ...エクスポートのメニュー,
+  parameters: ON_A_PHONE,
+}
+
+export const 電話_エクスポートのメニュー_大きすぎる: Story = {
+  ...エクスポートのメニュー_大きすぎる,
+  parameters: ON_A_PHONE,
 }
 
 export const 電話_driverを読めない: Story = {

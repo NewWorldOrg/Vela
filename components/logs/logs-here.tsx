@@ -4,7 +4,6 @@ import { useOptimistic, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 
 import {
-  logExportHref,
   logsHref,
   type LogFilter,
   type LogPage,
@@ -70,7 +69,7 @@ export function LogsHere({
       filter={shown}
       retentionDays={kept}
       driverReadable={driverReadable}
-      exportHref={logExportHref(shown)}
+      exporting={{ state: 'reading' }}
       waiting={book.waiting}
       reading={book.reading}
       actions={{

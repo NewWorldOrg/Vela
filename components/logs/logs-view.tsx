@@ -10,13 +10,13 @@ import {
   SOURCE_WORD,
   narrowedCount,
   retentionLabel,
+  type LogExportReading,
   type LogFilter,
   type LogPage,
   type LogReading,
   type LogSource,
 } from '@/lib/logs'
 import { wordFor } from '@/lib/not-yet-in-this-build'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -31,7 +31,7 @@ import {
   FilterFoldButton,
   foldedFiltersOf,
 } from '@/components/vela/filter-fold-button'
-import { DownloadIcon, SearchIcon } from '@/components/vela/icons'
+import { SearchIcon } from '@/components/vela/icons'
 import { PageHeading } from '@/components/vela/page-heading'
 import {
   SETTINGS_GROUP_TITLE,
@@ -39,7 +39,12 @@ import {
   SettingsRow,
 } from '@/components/vela/settings-group'
 import { Pick } from '@/components/search/subgenre-picks'
+import { LogExportMenu } from '@/components/logs/log-export-menu'
 import { LogLevelMenu } from '@/components/logs/log-level-menu'
+import {
+  LogPeriodBetween,
+  LogPeriodSelect,
+} from '@/components/logs/log-period-pick'
 import { LogList } from '@/components/logs/log-list'
 
 export interface LogsActions {
@@ -48,6 +53,7 @@ export interface LogsActions {
   onReadMore?: () => void
   onShowWaiting?: () => void
   onTopChange?: (atTop: boolean) => void
+  onExportOpen?: () => void
 }
 
 export const DRIVER_UNREAD = 'driver の行を読めません'
@@ -60,17 +66,6 @@ const SEARCH = '本文とカテゴリで検索'
 
 function daysOf(value: string): number | null {
   return value === NO_LIMIT ? null : Number(value)
-}
-
-function ExportLink({ href, className }: { href: string; className?: string }) {
-  return (
-    <Button variant="tone" size="sm" asChild className={className}>
-      <a href={href} download>
-        <DownloadIcon />
-        エクスポート
-      </a>
-    </Button>
-  )
 }
 
 function SearchForm({
@@ -140,7 +135,7 @@ export function LogsView({
   filter,
   retentionDays,
   driverReadable,
-  exportHref,
+  exporting,
   actions,
   waiting = 0,
   reading,
@@ -149,7 +144,7 @@ export function LogsView({
   filter: LogFilter
   retentionDays: number | null
   driverReadable: boolean
-  exportHref: string
+  exporting: LogExportReading
   actions: LogsActions
   waiting?: number
   reading?: LogReading
@@ -165,6 +160,15 @@ export function LogsView({
   }))
   const chooseService = (next: string | null) =>
     change({ ...filter, source: (next ?? undefined) as LogSource | undefined })
+  const choosePeriod = (period: LogFilter['period']) =>
+    change({ ...filter, period })
+  const exportMenu = (className: string) => (
+    <LogExportMenu
+      reading={exporting}
+      onOpen={actions.onExportOpen}
+      className={className}
+    />
+  )
 
   return (
     <>
@@ -174,7 +178,7 @@ export function LogsView({
             Carina と driver のログを新しい順に並べます。
           </span>
         }
-        action={<ExportLink href={exportHref} className="upright:hidden" />}
+        action={exportMenu('upright:hidden')}
       >
         ログ
       </PageHeading>
@@ -212,6 +216,13 @@ export function LogsView({
       </section>
 
       <div className="mt-[calc(22rem/16)] flex flex-wrap items-center gap-2 pl-4 upright:hidden">
+        {!filter.recording && (
+          <LogPeriodSelect
+            quiet
+            period={filter.period}
+            onChange={choosePeriod}
+          />
+        )}
         <LogLevelMenu
           quiet
           levels={filter.levels}
@@ -245,6 +256,14 @@ export function LogsView({
           )}
         </SearchForm>
       </div>
+
+      {!filter.recording && (
+        <LogPeriodBetween
+          period={filter.period}
+          onChange={choosePeriod}
+          className="mt-2.5 w-[calc(420rem/16)] pl-4 upright:hidden"
+        />
+      )}
 
       <div className="mt-[calc(22rem/16)] hidden flex-col gap-3 upright:flex">
         <div className="flex items-center gap-2.5">
@@ -284,6 +303,9 @@ export function LogsView({
             foldedFiltersOf(filtersOpen),
           )}
         >
+          {!filter.recording && (
+            <LogPeriodSelect period={filter.period} onChange={choosePeriod} />
+          )}
           <LogLevelMenu
             levels={filter.levels}
             onChange={(levels) => change({ ...filter, levels })}
@@ -294,10 +316,18 @@ export function LogsView({
             options={services}
             onChange={chooseService}
           />
+          {!filter.recording && (
+            <LogPeriodBetween
+              stacked
+              period={filter.period}
+              onChange={choosePeriod}
+              className="w-full"
+            />
+          )}
         </div>
         <div className="flex items-center gap-2">
           <RecordingPick filter={filter} onFilterChange={change} />
-          <ExportLink href={exportHref} className="ml-auto shrink-0" />
+          {exportMenu('ml-auto shrink-0')}
         </div>
       </div>
 

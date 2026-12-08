@@ -60,11 +60,27 @@ export interface LogRecording {
   label: string
 }
 
+export type LogPeriodChoice = 'hour' | 'day' | 'week' | 'between'
+
+export interface LogPeriod {
+  choice: LogPeriodChoice
+  from?: string
+  to?: string
+}
+
 export interface LogFilter {
   levels: readonly LevelChoice[]
+  period?: LogPeriod
   source?: LogSource
   q?: string
   recording?: LogRecording
+}
+
+export interface LogExportSize {
+  lines: number
+  bytes: number
+  compressed: boolean
+  tooLarge: boolean
 }
 
 export interface LogFrom {

@@ -6,12 +6,15 @@ import { isRecordingId } from '@/lib/recordings'
 import { reservationHref } from '@/lib/reservations'
 import type {
   LevelChoice,
+  LogExportSize,
   LogFilter,
   LogFrom,
   LogLevel,
   LogLine,
   LogPage,
   LogPageRead,
+  LogPeriod,
+  LogPeriodChoice,
   LogRecording,
   LogSettings,
   LogSettingsWrite,
@@ -23,12 +26,15 @@ import type {
 
 export type {
   LevelChoice,
+  LogExportSize,
   LogFilter,
   LogFrom,
   LogLevel,
   LogLine,
   LogPage,
   LogPageRead,
+  LogPeriod,
+  LogPeriodChoice,
   LogRecording,
   LogSettings,
   LogSettingsWrite,
@@ -40,6 +46,7 @@ export type {
 
 export interface LogAsked {
   levels: readonly LevelChoice[]
+  period?: LogPeriod
   source?: LogSource
   q?: string
   recording?: string
@@ -50,6 +57,16 @@ export interface LogBook {
   held: LogLine[]
   more: boolean
 }
+
+export type LogExportReading =
+  | { state: 'reading' }
+  | {
+      state: 'read'
+      size: LogExportSize
+      plainHref: string
+      redactedHref: string
+    }
+  | { state: 'failed'; message: string }
 
 export type LogReading =
   | { state: 'idle' }
@@ -81,6 +98,42 @@ export const SUBJECT_WORD: Record<LogSubjectKind, string> = {
 }
 
 export const SOURCES: readonly LogSource[] = ['api', 'driver']
+
+export const PERIOD_CHOICES: readonly LogPeriodChoice[] = [
+  'hour',
+  'day',
+  'week',
+  'between',
+]
+
+export const PERIOD_WORD: Record<LogPeriodChoice, string> = {
+  hour: '直近 1 時間',
+  day: '直近 24 時間',
+  week: '直近 7 日',
+  between: '日時を指定',
+}
+
+const MINUTE_STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/
+
+export function isMinuteStamp(value: string): boolean {
+  return MINUTE_STAMP.test(value)
+}
+
+const BYTES_IN_A_KB = 1_000
+
+const BYTES_IN_AN_MB = 1_000_000
+
+const COUNT = new Intl.NumberFormat('ja-JP')
+
+export function exportSizeSaid(size: LogExportSize): string {
+  const bytes =
+    size.bytes < BYTES_IN_AN_MB
+      ? `${Math.max(1, Math.round(size.bytes / BYTES_IN_A_KB))} KB`
+      : `${(size.bytes / BYTES_IN_AN_MB).toFixed(1)} MB`
+  const parts = [`${COUNT.format(size.lines)} 行`, bytes]
+
+  return (size.compressed ? [...parts, 'gzip'] : parts).join('・')
+}
 
 export const RETENTION_DAYS: readonly (number | null)[] = [
   7,
@@ -130,7 +183,7 @@ export function errorsSaid(errors24h: number): string | undefined {
 export function narrowedCount(filter: LogFilter): number {
   const levels = levelsSaid(filter.levels) === EVERY ? 0 : 1
 
-  return levels + (filter.source ? 1 : 0)
+  return levels + (filter.period ? 1 : 0) + (filter.source ? 1 : 0)
 }
 
 const STAMP = new Intl.DateTimeFormat('en-US', {
@@ -199,6 +252,25 @@ function only(asked: string | string[] | undefined): string | undefined {
   return typeof asked === 'string' ? asked : undefined
 }
 
+function periodAskedIn(
+  asked: Record<string, string | string[] | undefined>,
+): LogPeriod | undefined {
+  const choice = PERIOD_CHOICES.find((one) => one === only(asked.period))
+
+  if (choice !== 'between') {
+    return choice ? { choice } : undefined
+  }
+
+  const from = only(asked.from)
+  const to = only(asked.to)
+
+  return {
+    choice,
+    ...(from && isMinuteStamp(from) ? { from } : {}),
+    ...(to && isMinuteStamp(to) ? { to } : {}),
+  }
+}
+
 export function logAskedIn(
   asked: Record<string, string | string[] | undefined>,
 ): LogAsked {
@@ -207,9 +279,11 @@ export function logAskedIn(
   const source = SOURCES.find((one) => one === only(asked.source))
   const q = only(asked.q)?.trim()
   const recording = only(asked.recording)
+  const period = periodAskedIn(asked)
 
   return {
     levels: levels.length === 0 ? EVERY_LEVEL : levels,
+    ...(period ? { period } : {}),
     ...(source ? { source } : {}),
     ...(q ? { q } : {}),
     ...(recording && isRecordingId(recording) ? { recording } : {}),
@@ -223,6 +297,18 @@ function narrowingOf(filter: LogFilter): string {
     EVERY_LEVEL.filter((level) => filter.levels.includes(level)).forEach(
       (level) => asked.append('level', level),
     )
+  }
+
+  if (filter.period) {
+    asked.set('period', filter.period.choice)
+  }
+
+  if (filter.period?.from) {
+    asked.set('from', filter.period.from)
+  }
+
+  if (filter.period?.to) {
+    asked.set('to', filter.period.to)
   }
 
   if (filter.source) {
