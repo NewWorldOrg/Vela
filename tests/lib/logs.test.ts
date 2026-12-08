@@ -14,6 +14,7 @@ import {
   logBookOf,
   logClock,
   logExportHref,
+  logRangeOf,
   logMoment,
   logStamp,
   logsHref,
@@ -312,14 +313,21 @@ test('the address the screen spells is read back as the same narrowing', () => {
 })
 
 test('the export is asked for with the narrowing the screen shows', () => {
-  assert.equal(logExportHref({ levels: EVERY_LEVEL }), '/api/logs/export')
   assert.equal(
-    logExportHref({
-      levels: ['error'],
-      source: 'api',
-      q: 'refused',
-      recording: { id: NEWS, label: '夜のニュース' },
-    }),
+    logExportHref({ levels: EVERY_LEVEL }, {}, false),
+    '/api/logs/export',
+  )
+  assert.equal(
+    logExportHref(
+      {
+        levels: ['error'],
+        source: 'api',
+        q: 'refused',
+        recording: { id: NEWS, label: '夜のニュース' },
+      },
+      {},
+      false,
+    ),
     `/api/logs/export?level=error&source=api&q=refused&recording=${NEWS}`,
   )
 })
@@ -545,5 +553,60 @@ test('the export says its lines and size in KB below a megabyte and in MB above'
       compressed: true,
     }),
     '48,210 行・43.9 MB・gzip',
+  )
+})
+
+test('a period of the last hour, day or week starts that long before now and runs to now', () => {
+  const now = new Date('2026-12-04T10:30:00.000Z')
+
+  assert.deepEqual(logRangeOf({ choice: 'hour' }, now), {
+    from: '2026-12-04T09:30:00.000Z',
+  })
+  assert.deepEqual(logRangeOf({ choice: 'day' }, now), {
+    from: '2026-12-03T10:30:00.000Z',
+  })
+  assert.deepEqual(logRangeOf({ choice: 'week' }, now), {
+    from: '2026-11-27T10:30:00.000Z',
+  })
+  assert.deepEqual(logRangeOf(undefined, now), {})
+})
+
+test('a period between two moments is read in Tokyo, to the end of its last minute', () => {
+  const now = new Date('2026-12-04T10:30:00.000Z')
+
+  assert.deepEqual(
+    logRangeOf(
+      { choice: 'between', from: '2026-12-04T19:00', to: '2026-12-04T19:30' },
+      now,
+    ),
+    {
+      from: '2026-12-04T19:00:00.000+09:00',
+      to: '2026-12-04T19:30:59.999+09:00',
+    },
+  )
+  assert.deepEqual(
+    logRangeOf({ choice: 'between', to: '2026-12-04T19:30' }, now),
+    {
+      to: '2026-12-04T19:30:59.999+09:00',
+    },
+  )
+})
+
+test('the export is asked for over a fixed range, and hidden when asked to hide', () => {
+  const filter = {
+    levels: ['warning', 'error'] as const,
+    period: { choice: 'hour' as const },
+    source: 'driver' as const,
+    q: 'tuner',
+  }
+  const range = { from: '2026-12-04T09:30:00.000Z' }
+
+  assert.equal(
+    logExportHref(filter, range, false),
+    '/api/logs/export?level=warning&level=error&source=driver&q=tuner&from=2026-12-04T09%3A30%3A00.000Z',
+  )
+  assert.equal(
+    logExportHref(filter, range, true),
+    '/api/logs/export?level=warning&level=error&source=driver&q=tuner&from=2026-12-04T09%3A30%3A00.000Z&redact=true',
   )
 })

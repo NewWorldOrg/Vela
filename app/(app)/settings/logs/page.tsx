@@ -5,7 +5,7 @@ import { logAskedIn, type LogFilter } from '@/lib/logs'
 import { getLogScreen, getLogSummary } from '@/repository/logs'
 import { getRecording } from '@/repository/recordings'
 import { LogsHere } from '@/components/logs/logs-here'
-import { keepFor, readLines } from './actions'
+import { keepFor, measureExport, readLines } from './actions'
 
 export const metadata: Metadata = { title: 'ログ' }
 
@@ -49,7 +49,11 @@ export default async function Page({
       filter={filter}
       retentionDays={screen.settings.retentionDays}
       driverReadable={summary?.driverReadable ?? true}
-      carina={{ onReadLines: readLines, onKeepFor: keepFor }}
+      carina={{
+        onReadLines: readLines,
+        onKeepFor: keepFor,
+        onMeasureExport: measureExport,
+      }}
     />
   )
 }

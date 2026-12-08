@@ -87,6 +87,7 @@ const store: {
   more: boolean
   summary: unknown
   settings: unknown
+  size: unknown
   readStatus: number
   readMessage: string
   writeStatus: number
@@ -97,6 +98,7 @@ const store: {
   more: false,
   summary: null,
   settings: null,
+  size: null,
   readStatus: 200,
   readMessage: '',
   writeStatus: 200,
@@ -137,6 +139,8 @@ const client = () => ({
         return envelope(store.summary)
       case '/api/logs/settings':
         return envelope(store.settings)
+      case '/api/logs/export/size':
+        return envelope(store.size)
       default:
         throw new Error(`unexpected GET ${path}`)
     }
@@ -158,8 +162,13 @@ mock.module('@/repository/client/carina', {
   namedExports: { carinaClient: client, revalidatingCarinaClient: client },
 })
 
-const { getLogScreen, getLogSummary, keepLogsFor, readLogLines } =
-  await import('@/repository/logs')
+const {
+  getLogScreen,
+  getLogSummary,
+  keepLogsFor,
+  measureLogExport,
+  readLogLines,
+} = await import('@/repository/logs')
 
 const EVERYTHING = { levels: ['information', 'warning', 'error'] as const }
 
@@ -169,6 +178,12 @@ beforeEach(() => {
   store.more = false
   store.summary = { errors24h: 3, warnings24h: 5, driverReadable: true }
   store.settings = { retentionDays: null }
+  store.size = {
+    lines: '1234',
+    bytes: 345678,
+    compressed: false,
+    tooLarge: false,
+  }
   store.readStatus = 200
   store.readMessage = ''
   store.writeStatus = 200
@@ -422,5 +437,102 @@ test('a retention that never reached the API says it could not be changed, and t
     message:
       '保存期間を変更できませんでした。時間をおいてからもう一度お試しください。',
     unreached: true,
+  })
+})
+
+const HOUR_MS = 60 * 60 * 1000
+
+function anHourAgo(from: unknown): boolean {
+  const ago = Date.now() - Date.parse(String(from))
+
+  return ago >= HOUR_MS && ago < HOUR_MS + 60_000
+}
+
+test('the last hour is asked of the API as the moment an hour ago', async () => {
+  await getLogScreen({ ...EVERYTHING, period: { choice: 'hour' } })
+
+  const [asked] = linesAsked()
+
+  assert.equal(asked?.query?.to, undefined)
+  assert.ok(anHourAgo(asked?.query?.from))
+})
+
+test('a period between two moments is asked of the API in Tokyo time', async () => {
+  await readLogLines(
+    {
+      ...EVERYTHING,
+      period: {
+        choice: 'between',
+        from: '2026-12-04T19:00',
+        to: '2026-12-04T19:30',
+      },
+    },
+    { before: 81231 },
+  )
+
+  assert.deepEqual(linesAsked()[0]?.query, {
+    limit: 50,
+    before: 81231,
+    from: '2026-12-04T19:00:00.000+09:00',
+    to: '2026-12-04T19:30:59.999+09:00',
+  })
+})
+
+test('a recording narrows by its own times, whatever period the address still spells', async () => {
+  await getLogScreen({
+    ...EVERYTHING,
+    period: { choice: 'hour' },
+    recording: { id: NEWS, label: '見本の番組 1' },
+  })
+
+  assert.deepEqual(linesAsked()[0]?.query, { limit: 50, recording: NEWS })
+})
+
+test('the export is measured over the range its links ask for', async () => {
+  const read = await measureLogExport({
+    levels: ['error'],
+    period: { choice: 'hour' },
+  })
+  const asked = sent.find(({ path }) => path === '/api/logs/export/size')
+
+  assert.equal(asked?.query?.level?.toString(), 'error')
+  assert.ok(anHourAgo(asked?.query?.from))
+  assert.equal(read.state, 'read')
+
+  if (read.state !== 'read') {
+    return
+  }
+
+  const from = encodeURIComponent(String(asked?.query?.from))
+
+  assert.deepEqual(read.size, {
+    lines: 1234,
+    bytes: 345678,
+    compressed: false,
+    tooLarge: false,
+  })
+  assert.equal(read.plainHref, `/api/logs/export?level=error&from=${from}`)
+  assert.equal(
+    read.redactedHref,
+    `/api/logs/export?level=error&from=${from}&redact=true`,
+  )
+})
+
+test('an export that cannot be measured says the lines could not be counted', async () => {
+  store.readStatus = 500
+
+  assert.deepEqual(await measureLogExport(EVERYTHING), {
+    state: 'failed',
+    message:
+      '行数を数えられませんでした。時間をおいてからもう一度お試しください。',
+  })
+
+  store.readStatus = 200
+  store.down = true
+
+  assert.deepEqual(await measureLogExport(EVERYTHING), {
+    state: 'failed',
+    message:
+      '行数を数えられませんでした。時間をおいてからもう一度お試しください。',
   })
 })

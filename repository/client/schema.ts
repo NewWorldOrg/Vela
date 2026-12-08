@@ -1277,6 +1277,22 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/logs/export/size': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['getLogExportSize']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/logs/settings': {
     parameters: {
       query?: never
@@ -2229,6 +2245,11 @@ export interface components {
       status: boolean
       message: string
       data: null | components['schemas']['LiveDepartureTallyResponder']
+    }
+    BaseResponderOfLogExportSizeResponder: {
+      status: boolean
+      message: string
+      data: null | components['schemas']['LogExportSizeResponder']
     }
     BaseResponderOfLogLineListResponder: {
       status: boolean
@@ -3492,6 +3513,14 @@ export interface components {
     }
     LnbPowerRequest: {
       lnbPower?: null | boolean
+    }
+    LogExportSizeResponder: {
+      /** Format: int64 */
+      lines: number | string
+      /** Format: int64 */
+      bytes: number | string
+      compressed: boolean
+      tooLarge: boolean
     }
     LoginRequest: {
       username?: null | string
@@ -11059,10 +11088,13 @@ export interface operations {
   exportLogLines: {
     parameters: {
       query?: {
+        from?: string
+        to?: string
         source?: components['schemas']['LogSource']
         level?: components['schemas']['LogLevelChoice'][]
         q?: string
         recording?: string
+        redact?: boolean
       }
       header?: never
       path?: never
@@ -11093,6 +11125,15 @@ export interface operations {
         }
         content?: never
       }
+      /** @description Payload Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfLogExportSizeResponder']
+        }
+      }
       /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
       500: {
         headers: {
@@ -11100,6 +11141,58 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['BaseResponderOfLogLineListResponder']
+        }
+      }
+    }
+  }
+  getLogExportSize: {
+    parameters: {
+      query?: {
+        from?: string
+        to?: string
+        source?: components['schemas']['LogSource']
+        level?: components['schemas']['LogLevelChoice'][]
+        q?: string
+        recording?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfLogExportSizeResponder']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfLogExportSizeResponder']
+        }
+      }
+      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfLogExportSizeResponder']
         }
       }
     }
@@ -11232,6 +11325,8 @@ export interface operations {
         before?: number | string
         after?: number | string
         limit?: number | string
+        from?: string
+        to?: string
         source?: components['schemas']['LogSource']
         level?: components['schemas']['LogLevelChoice'][]
         q?: string
@@ -13352,15 +13447,6 @@ export interface operations {
       }
       /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
       500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfDriverStatusResponder']
-        }
-      }
-      /** @description Service Unavailable */
-      503: {
         headers: {
           [name: string]: unknown
         }

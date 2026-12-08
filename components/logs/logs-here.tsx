@@ -1,10 +1,11 @@
 'use client'
 
-import { useOptimistic, useTransition } from 'react'
+import { useOptimistic, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 
 import {
   logsHref,
+  type LogExportReading,
   type LogFilter,
   type LogPage,
   type LogSettingsWrite,
@@ -17,6 +18,7 @@ import { LogsView } from '@/components/logs/logs-view'
 export interface LogsCarina {
   onReadLines: ReadLogLines
   onKeepFor: (retentionDays: number | null) => Promise<LogSettingsWrite>
+  onMeasureExport: (filter: LogFilter) => Promise<LogExportReading>
 }
 
 const SIGNED_OUT = signedOut('変更')
@@ -41,6 +43,9 @@ export function LogsHere({
   const [, startTransition] = useTransition()
   const [shown, showAsIf] = useOptimistic(filter)
   const [kept, keepAsIf] = useOptimistic(retentionDays)
+  const [exporting, setExporting] = useState<LogExportReading>({
+    state: 'reading',
+  })
   const book = useLogBook(page, filter, carina.onReadLines, newerEveryMs)
 
   const narrow = (next: LogFilter) =>
@@ -48,6 +53,15 @@ export function LogsHere({
       showAsIf(next)
       router.replace(logsHref(next), { scroll: false })
     })
+
+  const measureExport = () => {
+    setExporting({ state: 'reading' })
+    startTransition(async () => {
+      const read = await carina.onMeasureExport(shown)
+
+      setExporting(read)
+    })
+  }
 
   const keepFor = (days: number | null) =>
     startTransition(async () => {
@@ -69,7 +83,7 @@ export function LogsHere({
       filter={shown}
       retentionDays={kept}
       driverReadable={driverReadable}
-      exporting={{ state: 'reading' }}
+      exporting={exporting}
       waiting={book.waiting}
       reading={book.reading}
       actions={{
@@ -78,6 +92,7 @@ export function LogsHere({
         onReadMore: book.readMore,
         onShowWaiting: book.showWaiting,
         onTopChange: book.changeTop,
+        onExportOpen: measureExport,
       }}
     />
   )

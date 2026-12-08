@@ -1023,10 +1023,12 @@ function Connected({
   page,
   onReadLines,
   onKeepFor = async () => ({ state: 'ok' }),
+  onMeasureExport = async () => SMALL_EXPORT,
 }: {
   page: LogPage
   onReadLines: LogsCarina['onReadLines']
   onKeepFor?: LogsCarina['onKeepFor']
+  onMeasureExport?: LogsCarina['onMeasureExport']
 }) {
   return (
     <LogsHere
@@ -1034,7 +1036,7 @@ function Connected({
       filter={EVERYTHING}
       retentionDays={null}
       driverReadable
-      carina={{ onReadLines, onKeepFor }}
+      carina={{ onReadLines, onKeepFor, onMeasureExport }}
       newerEveryMs={NEWER_SOON_MS}
     />
   )
@@ -1234,5 +1236,36 @@ export const つないだ画面_保存期間を変えても読んだ行は残る
     await waitFor(() =>
       expect(rowsOf(canvasElement)).toHaveLength(LONG_LOG.length + 8),
     )
+  },
+}
+
+const measuresLater = fn<LogsCarina['onMeasureExport']>(
+  () =>
+    new Promise((settle) => {
+      setTimeout(() => settle(SMALL_EXPORT), 300)
+    }),
+)
+
+export const つないだ画面_エクスポートを開くと数える: Story = {
+  render: () => (
+    <Connected
+      page={FIFTY}
+      onReadLines={readsNothing}
+      onMeasureExport={measuresLater}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    measuresLater.mockClear()
+
+    const menu = within(await openTheExport(canvasElement))
+
+    await expect(measuresLater).toHaveBeenCalledWith(EVERYTHING)
+    await expect(menu.getByText(EXPORT_COUNTING)).toBeVisible()
+    await waitFor(() =>
+      expect(menu.getByText('1,234 行・346 KB')).toBeVisible(),
+    )
+    await expect(
+      menu.getByRole('menuitem', { name: EXPORT_AS_IS }),
+    ).toHaveAttribute('href', PLAIN_HREF)
   },
 }

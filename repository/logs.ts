@@ -1,7 +1,14 @@
 import { cache } from 'react'
 import { unstable_rethrow } from 'next/navigation'
 
-import { EVERY_LEVEL, LOG_LINES_UNREAD } from '@/lib/logs'
+import {
+  EVERY_LEVEL,
+  LOG_LINES_UNREAD,
+  logExportHref,
+  logRangeFor,
+  type LogExportReading,
+  type LogRange,
+} from '@/lib/logs'
 import { couldNot } from '@/lib/try-again'
 import { carinaClient } from '@/repository/client/carina'
 import type { components } from '@/repository/client/schema'
@@ -13,6 +20,7 @@ type LineListResponder = components['schemas']['LogLineListResponder']
 type SubjectResponder = components['schemas']['LogSubjectResponder']
 type SettingsResponder = components['schemas']['LogSettingsResponder']
 type SummaryResponder = components['schemas']['LogSummaryResponder']
+type ExportSizeResponder = components['schemas']['LogExportSizeResponder']
 
 export type LogSource = components['schemas']['LogSource']
 
@@ -111,6 +119,8 @@ const UNREADABLE = 'ログを読めませんでした'
 
 const RETENTION_UNCHANGED = '保存期間を変更できませんでした'
 
+const UNMEASURED = '行数を数えられませんでした'
+
 function toSubject(subject: SubjectResponder): LogSubject {
   return {
     kind: subject.kind,
@@ -152,9 +162,31 @@ function toSummary(summary: SummaryResponder): LogSummary {
   }
 }
 
-function linesAsked(filter: LogFilter, from: LogFrom) {
+function toExportSize(size: ExportSizeResponder): LogExportSize {
+  return {
+    lines: toInt(size.lines),
+    bytes: toInt(size.bytes),
+    compressed: size.compressed,
+    tooLarge: size.tooLarge,
+  }
+}
+
+function narrowingAsked(filter: LogFilter, range: LogRange) {
   const everyLevel = EVERY_LEVEL.every((level) => filter.levels.includes(level))
 
+  return {
+    ...(everyLevel ? {} : { level: [...filter.levels] }),
+    ...(filter.source === undefined ? {} : { source: filter.source }),
+    ...(filter.q === undefined ? {} : { q: filter.q }),
+    ...(filter.recording === undefined
+      ? {}
+      : { recording: filter.recording.id }),
+    ...(range.from === undefined ? {} : { from: range.from }),
+    ...(range.to === undefined ? {} : { to: range.to }),
+  }
+}
+
+function linesAsked(filter: LogFilter, from: LogFrom) {
   return {
     limit:
       from.after !== undefined && from.before === undefined
@@ -162,12 +194,7 @@ function linesAsked(filter: LogFilter, from: LogFrom) {
         : LINES_A_PAGE,
     ...(from.before === undefined ? {} : { before: from.before }),
     ...(from.after === undefined ? {} : { after: from.after }),
-    ...(everyLevel ? {} : { level: [...filter.levels] }),
-    ...(filter.source === undefined ? {} : { source: filter.source }),
-    ...(filter.q === undefined ? {} : { q: filter.q }),
-    ...(filter.recording === undefined
-      ? {}
-      : { recording: filter.recording.id }),
+    ...narrowingAsked(filter, logRangeFor(filter, new Date())),
   }
 }
 
@@ -260,5 +287,32 @@ export async function keepLogsFor(
       message: couldNot(RETENTION_UNCHANGED),
       unreached: true,
     }
+  }
+}
+
+export async function measureLogExport(
+  filter: LogFilter,
+): Promise<LogExportReading> {
+  const range = logRangeFor(filter, new Date())
+
+  try {
+    const { data, error } = await carinaClient().GET('/api/logs/export/size', {
+      params: { query: narrowingAsked(filter, range) },
+    })
+
+    if (error || !data?.data) {
+      return { state: 'failed', message: couldNot(UNMEASURED) }
+    }
+
+    return {
+      state: 'read',
+      size: toExportSize(data.data),
+      plainHref: logExportHref(filter, range, false),
+      redactedHref: logExportHref(filter, range, true),
+    }
+  } catch (error) {
+    unstable_rethrow(error)
+
+    return { state: 'failed', message: couldNot(UNMEASURED) }
   }
 }

@@ -332,8 +332,64 @@ export function logsHref(filter: LogFilter): Route {
   return `${LOGS}${narrowingOf(filter)}` as Route
 }
 
-export function logExportHref(filter: LogFilter): string {
-  return `${LOG_EXPORT}${narrowingOf(filter)}`
+export interface LogRange {
+  from?: string
+  to?: string
+}
+
+const SPAN_MS: Record<Exclude<LogPeriodChoice, 'between'>, number> = {
+  hour: 60 * 60 * 1000,
+  day: 24 * 60 * 60 * 1000,
+  week: 7 * 24 * 60 * 60 * 1000,
+}
+
+const TOKYO_OFFSET = '+09:00'
+
+export function logRangeOf(period: LogPeriod | undefined, now: Date): LogRange {
+  if (!period) {
+    return {}
+  }
+
+  if (period.choice !== 'between') {
+    return {
+      from: new Date(now.getTime() - SPAN_MS[period.choice]).toISOString(),
+    }
+  }
+
+  return {
+    ...(period.from ? { from: `${period.from}:00.000${TOKYO_OFFSET}` } : {}),
+    ...(period.to ? { to: `${period.to}:59.999${TOKYO_OFFSET}` } : {}),
+  }
+}
+
+export function logRangeFor(filter: LogFilter, now: Date): LogRange {
+  return logRangeOf(filter.recording ? undefined : filter.period, now)
+}
+
+export function logExportHref(
+  filter: LogFilter,
+  range: LogRange,
+  redact: boolean,
+): string {
+  const asked = new URLSearchParams(
+    narrowingOf({ ...filter, period: undefined }).slice(1),
+  )
+
+  if (range.from) {
+    asked.set('from', range.from)
+  }
+
+  if (range.to) {
+    asked.set('to', range.to)
+  }
+
+  if (redact) {
+    asked.set('redact', 'true')
+  }
+
+  const spelled = asked.toString()
+
+  return spelled === '' ? LOG_EXPORT : `${LOG_EXPORT}?${spelled}`
 }
 
 export function recordingLogsHref(id: string): Route {
