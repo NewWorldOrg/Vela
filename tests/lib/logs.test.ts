@@ -7,15 +7,19 @@ import {
   RETENTION_DAYS,
   SOURCE_WORD,
   errorsSaid,
+  exportSizeSaid,
   levelsSaid,
   linkedSubjectOf,
   logAskedIn,
   logBookOf,
   logClock,
   logExportHref,
+  logRangeOf,
   logMoment,
   logStamp,
   logsHref,
+  PERIOD_CHOICES,
+  PERIOD_WORD,
   narrowedCount,
   newestLineOf,
   oldestLineOf,
@@ -309,14 +313,21 @@ test('the address the screen spells is read back as the same narrowing', () => {
 })
 
 test('the export is asked for with the narrowing the screen shows', () => {
-  assert.equal(logExportHref({ levels: EVERY_LEVEL }), '/api/logs/export')
   assert.equal(
-    logExportHref({
-      levels: ['error'],
-      source: 'api',
-      q: 'refused',
-      recording: { id: NEWS, label: '夜のニュース' },
-    }),
+    logExportHref({ levels: EVERY_LEVEL }, {}, false),
+    '/api/logs/export',
+  )
+  assert.equal(
+    logExportHref(
+      {
+        levels: ['error'],
+        source: 'api',
+        q: 'refused',
+        recording: { id: NEWS, label: '夜のニュース' },
+      },
+      {},
+      false,
+    ),
     `/api/logs/export?level=error&source=api&q=refused&recording=${NEWS}`,
   )
 })
@@ -470,4 +481,132 @@ test('a line without a long id is shown as it was written', () => {
   const said = 'Opened adapter6 frontend0 for terrestrial after 412 ms.'
 
   assert.equal(withIdsCutShort(said), said)
+})
+
+test('the period is chosen from the last hour, day and week, or between two moments', () => {
+  assert.deepEqual(
+    PERIOD_CHOICES.map((choice) => PERIOD_WORD[choice]),
+    ['直近 1 時間', '直近 24 時間', '直近 7 日', '日時を指定'],
+  )
+})
+
+test('the address narrows by a period and reads it back', () => {
+  const filter = {
+    levels: EVERY_LEVEL,
+    period: {
+      choice: 'between' as const,
+      from: '2026-12-04T19:00',
+      to: '2026-12-04T19:30',
+    },
+  }
+  const spelled = logsHref(filter)
+
+  assert.equal(
+    spelled,
+    '/settings/logs?period=between&from=2026-12-04T19%3A00&to=2026-12-04T19%3A30',
+  )
+  assert.deepEqual(
+    logAskedIn(Object.fromEntries(new URL(spelled, 'http://x').searchParams)),
+    filter,
+  )
+})
+
+test('a period spelled with moments it does not take keeps only the choice', () => {
+  assert.deepEqual(logAskedIn({ period: 'hour', from: '2026-12-04T19:00' }), {
+    levels: EVERY_LEVEL,
+    period: { choice: 'hour' },
+  })
+  assert.deepEqual(
+    logAskedIn({
+      period: 'between',
+      from: 'yesterday',
+      to: '2026-12-04T19:30',
+    }),
+    {
+      levels: EVERY_LEVEL,
+      period: { choice: 'between', to: '2026-12-04T19:30' },
+    },
+  )
+  assert.deepEqual(logAskedIn({ period: 'month' }), { levels: EVERY_LEVEL })
+})
+
+test('a period counts as one narrowing', () => {
+  assert.equal(
+    narrowedCount({ levels: EVERY_LEVEL, period: { choice: 'day' } }),
+    1,
+  )
+})
+
+test('the export says its lines and size in KB below a megabyte and in MB above', () => {
+  const size = { compressed: false, tooLarge: false }
+
+  assert.equal(
+    exportSizeSaid({ ...size, lines: 1234, bytes: 345_678 }),
+    '1,234 行・346 KB',
+  )
+  assert.equal(exportSizeSaid({ ...size, lines: 3, bytes: 120 }), '3 行・1 KB')
+  assert.equal(
+    exportSizeSaid({
+      ...size,
+      lines: 48_210,
+      bytes: 43_871_204,
+      compressed: true,
+    }),
+    '48,210 行・43.9 MB・gzip',
+  )
+})
+
+test('a period of the last hour, day or week starts that long before now and runs to now', () => {
+  const now = new Date('2026-12-04T10:30:00.000Z')
+
+  assert.deepEqual(logRangeOf({ choice: 'hour' }, now), {
+    from: '2026-12-04T09:30:00.000Z',
+  })
+  assert.deepEqual(logRangeOf({ choice: 'day' }, now), {
+    from: '2026-12-03T10:30:00.000Z',
+  })
+  assert.deepEqual(logRangeOf({ choice: 'week' }, now), {
+    from: '2026-11-27T10:30:00.000Z',
+  })
+  assert.deepEqual(logRangeOf(undefined, now), {})
+})
+
+test('a period between two moments is read in Tokyo, to the end of its last minute', () => {
+  const now = new Date('2026-12-04T10:30:00.000Z')
+
+  assert.deepEqual(
+    logRangeOf(
+      { choice: 'between', from: '2026-12-04T19:00', to: '2026-12-04T19:30' },
+      now,
+    ),
+    {
+      from: '2026-12-04T19:00:00.000+09:00',
+      to: '2026-12-04T19:30:59.999+09:00',
+    },
+  )
+  assert.deepEqual(
+    logRangeOf({ choice: 'between', to: '2026-12-04T19:30' }, now),
+    {
+      to: '2026-12-04T19:30:59.999+09:00',
+    },
+  )
+})
+
+test('the export is asked for over a fixed range, and hidden when asked to hide', () => {
+  const filter = {
+    levels: ['warning', 'error'] as const,
+    period: { choice: 'hour' as const },
+    source: 'driver' as const,
+    q: 'tuner',
+  }
+  const range = { from: '2026-12-04T09:30:00.000Z' }
+
+  assert.equal(
+    logExportHref(filter, range, false),
+    '/api/logs/export?level=warning&level=error&source=driver&q=tuner&from=2026-12-04T09%3A30%3A00.000Z',
+  )
+  assert.equal(
+    logExportHref(filter, range, true),
+    '/api/logs/export?level=warning&level=error&source=driver&q=tuner&from=2026-12-04T09%3A30%3A00.000Z&redact=true',
+  )
 })

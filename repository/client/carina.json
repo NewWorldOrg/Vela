@@ -7025,6 +7025,124 @@
         "operationId": "exportLogLines",
         "parameters": [
           {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/LogSource"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/LogLevelChoice"
+              }
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "recording",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "redact",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfLogLineListResponder"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfLogExportSizeResponder"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
+          },
+          "500": {
+            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfLogLineListResponder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/logs/export/size": {
+      "get": {
+        "tags": [
+          "logs"
+        ],
+        "operationId": "getLogExportSize",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
             "name": "source",
             "in": "query",
             "schema": {
@@ -7058,14 +7176,21 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfLogExportSizeResponder"
+                }
+              }
+            }
           },
           "400": {
             "description": "Bad Request",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfLogLineListResponder"
+                  "$ref": "#/components/schemas/BaseResponderOfLogExportSizeResponder"
                 }
               }
             }
@@ -7078,7 +7203,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfLogLineListResponder"
+                  "$ref": "#/components/schemas/BaseResponderOfLogExportSizeResponder"
                 }
               }
             }
@@ -7249,6 +7374,22 @@
                 "string"
               ],
               "format": "int32"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           },
           {
@@ -10037,16 +10178,6 @@
               }
             }
           },
-          "503": {
-            "description": "Service Unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfDriverStatusResponder"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Unauthenticated. The default-deny middleware answers with an empty body."
           },
@@ -12002,6 +12133,32 @@
               },
               {
                 "$ref": "#/components/schemas/LiveDepartureTallyResponder"
+              }
+            ]
+          }
+        }
+      },
+      "BaseResponderOfLogExportSizeResponder": {
+        "required": [
+          "status",
+          "message",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LogExportSizeResponder"
               }
             ]
           }
@@ -17509,6 +17666,39 @@
           }
         },
         "additionalProperties": false
+      },
+      "LogExportSizeResponder": {
+        "required": [
+          "lines",
+          "bytes",
+          "compressed",
+          "tooLarge"
+        ],
+        "type": "object",
+        "properties": {
+          "lines": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "bytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "compressed": {
+            "type": "boolean"
+          },
+          "tooLarge": {
+            "type": "boolean"
+          }
+        }
       },
       "LoginRequest": {
         "type": "object",

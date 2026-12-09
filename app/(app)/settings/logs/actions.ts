@@ -3,12 +3,13 @@
 import { revalidatePath } from 'next/cache'
 
 import type {
+  LogExportReading,
   LogFilter,
   LogFrom,
   LogPageRead,
   LogSettingsWrite,
 } from '@/lib/logs'
-import { keepLogsFor, readLogLines } from '@/repository/logs'
+import { keepLogsFor, measureLogExport, readLogLines } from '@/repository/logs'
 
 const LOGS = '/settings/logs'
 
@@ -29,4 +30,10 @@ export async function keepFor(
   }
 
   return result
+}
+
+export async function measureExport(
+  filter: LogFilter,
+): Promise<LogExportReading> {
+  return measureLogExport(filter)
 }
