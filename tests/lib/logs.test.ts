@@ -21,7 +21,7 @@ import {
   PERIOD_CHOICES,
   PERIOD_WORD,
   narrowedCount,
-  newestLineOf,
+  lastStoredLineOf,
   oldestLineOf,
   recordingLogsHref,
   retentionLabel,
@@ -56,6 +56,18 @@ function lineNumbered(id: number): LogLine {
 
 function lines(...ids: number[]): LogLine[] {
   return ids.map(lineNumbered)
+}
+
+function lineAt(id: number, at: string): LogLine {
+  return { ...lineNumbered(id), at }
+}
+
+function secondsPastNoon(seconds: number): string {
+  return `2026-12-04T12:00:${String(seconds).padStart(2, '0')}.000Z`
+}
+
+function said(id: number, seconds: number): LogLine {
+  return lineAt(id, secondsPastNoon(seconds))
 }
 
 function idsOf(read: readonly LogLine[]): number[] {
@@ -338,14 +350,14 @@ test('the first page is shown as it was read, with nothing held back', () => {
   assert.deepEqual(idsOf(book.lines), [9, 8, 7])
   assert.deepEqual(book.held, [])
   assert.equal(book.more, true)
-  assert.equal(newestLineOf(book), 9)
+  assert.equal(lastStoredLineOf(book), 9)
   assert.equal(oldestLineOf(book), 7)
 })
 
-test('a book with no line has no newest and no oldest line', () => {
+test('a book with no line has no line stored last and no oldest line', () => {
   const book = logBookOf({ lines: [], more: false })
 
-  assert.equal(newestLineOf(book), undefined)
+  assert.equal(lastStoredLineOf(book), undefined)
   assert.equal(oldestLineOf(book), undefined)
 })
 
@@ -389,7 +401,7 @@ test('newer lines are held back while the list is away from its top', () => {
 
   assert.deepEqual(idsOf(away.lines), [9, 8])
   assert.deepEqual(idsOf(away.held), [11, 10])
-  assert.equal(newestLineOf(away), 11)
+  assert.equal(lastStoredLineOf(away), 11)
 
   const later = withNewerLines(away, { lines: lines(12), more: false }, false)
 
@@ -448,6 +460,115 @@ test('a book stays the same book when nothing new arrived', () => {
 
   assert.equal(withNewerLines(book, { lines: [], more: false }, true), book)
   assert.equal(withHeldShown(book), book)
+})
+
+test('a line that arrives goes into its place by the time it was written while the top is in view', () => {
+  const book = withNewerLines(
+    logBookOf({ lines: [said(9, 50), said(8, 30)], more: true }),
+    { lines: [said(10, 40)], more: false },
+    true,
+  )
+
+  assert.deepEqual(idsOf(book.lines), [9, 10, 8])
+  assert.deepEqual(book.held, [])
+  assert.equal(lastStoredLineOf(book), 10)
+})
+
+test('lines that arrive written at the same moment as one shown go by their ids', () => {
+  const book = withNewerLines(
+    logBookOf({ lines: [said(8, 50), said(7, 45)], more: false }),
+    { lines: [said(9, 50), said(10, 45)], more: false },
+    true,
+  )
+
+  assert.deepEqual(idsOf(book.lines), [9, 8, 10, 7])
+})
+
+test('the lines held back go into their places by time once they are shown, and are counted until then', () => {
+  const away = withNewerLines(
+    logBookOf({ lines: [said(9, 50), said(8, 30)], more: true }),
+    { lines: [said(11, 55), said(10, 40)], more: false },
+    false,
+  )
+
+  assert.deepEqual(idsOf(away.lines), [9, 8])
+  assert.equal(away.held.length, 2)
+  assert.deepEqual(idsOf(withHeldShown(away).lines), [11, 9, 10, 8])
+})
+
+test('lines that arrive at the top put the ones held back into their places with them', () => {
+  const away = withNewerLines(
+    logBookOf({ lines: [said(9, 50), said(8, 30)], more: false }),
+    { lines: [said(10, 40)], more: false },
+    false,
+  )
+  const back = withNewerLines(
+    away,
+    { lines: [said(11, 35)], more: false },
+    true,
+  )
+
+  assert.deepEqual(idsOf(back.lines), [9, 10, 11, 8])
+  assert.deepEqual(back.held, [])
+})
+
+test('a line that arrives older than every line shown waits for the older pages while more are left', () => {
+  const book = withNewerLines(
+    logBookOf({ lines: [said(9, 50), said(8, 30)], more: true }),
+    { lines: [said(10, 10)], more: false },
+    true,
+  )
+
+  assert.deepEqual(idsOf(book.lines), [9, 8])
+  assert.deepEqual(book.held, [])
+  assert.equal(lastStoredLineOf(book), 10)
+  assert.equal(oldestLineOf(book), 8)
+
+  const paged = withOlderLines(book, {
+    lines: [said(7, 20), said(10, 10)],
+    more: false,
+  })
+
+  assert.deepEqual(idsOf(paged.lines), [9, 8, 7, 10])
+})
+
+test('a line that arrives older than every line shown goes under them once nothing older is left', () => {
+  const book = withNewerLines(
+    logBookOf({ lines: [said(9, 50), said(8, 30)], more: false }),
+    { lines: [said(10, 10)], more: false },
+    true,
+  )
+
+  assert.deepEqual(idsOf(book.lines), [9, 8, 10])
+})
+
+test('an older page keeps a line stored after the oldest one shown', () => {
+  const book = withOlderLines(
+    logBookOf({ lines: [said(9, 50), said(8, 30)], more: true }),
+    { lines: [said(12, 20), said(7, 10)], more: false },
+  )
+
+  assert.deepEqual(idsOf(book.lines), [9, 8, 12, 7])
+  assert.equal(lastStoredLineOf(book), 12)
+})
+
+test('lines are put in place by the fraction of a second past the millisecond', () => {
+  const book = withNewerLines(
+    logBookOf({
+      lines: [lineAt(4, '2026-12-04T12:00:00.4021234Z')],
+      more: false,
+    }),
+    {
+      lines: [
+        lineAt(6, '2026-12-04T12:00:00.4021Z'),
+        lineAt(5, '2026-12-04T12:00:00.4021235Z'),
+      ],
+      more: false,
+    },
+    true,
+  )
+
+  assert.deepEqual(idsOf(book.lines), [5, 4, 6])
 })
 
 test('a subject of a kind this build does not know opens nothing', () => {

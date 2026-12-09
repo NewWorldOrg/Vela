@@ -4,9 +4,9 @@ import { useRef, useState } from 'react'
 
 import {
   LOG_LINES_UNREAD,
+  lastStoredLineOf,
   logBookOf,
   logsHref,
-  newestLineOf,
   oldestLineOf,
   withHeldShown,
   withNewerLines,
@@ -115,7 +115,7 @@ export function useLogBook(
       return
     }
 
-    const after = newestLineOf(current.book)
+    const after = lastStoredLineOf(current.book)
 
     askingForNewer.current = true
 

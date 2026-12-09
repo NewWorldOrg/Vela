@@ -1012,11 +1012,26 @@ const NOTHING_READ: LogPageRead = { state: 'ok', lines: [], more: false }
 const RETENTION_REFUSED =
   '保存期間を変更できませんでした。時間をおいてからもう一度お試しください。'
 
-function numbered(from: number, count: number): LogLine[] {
+function numbered(from: number, count: number, at: string): LogLine[] {
   return Array.from({ length: count }, (_, nth) => ({
     ...LOG_LINES[1],
     id: from - nth,
+    at: secondsFrom(at, -nth),
   }))
+}
+
+function secondsFrom(at: string, seconds: number): string {
+  return new Date(Date.parse(at) + seconds * 1000).toISOString()
+}
+
+const NEWEST_AT = LONG_LOG[0].at
+
+const OLDEST_AT = LONG_LOG[LONG_LOG.length - 1].at
+
+const STORED_LATE: LogLine = {
+  ...LOG_LINES[0],
+  id: NEWEST + 1,
+  at: secondsFrom(LONG_LOG[2].at, -1),
 }
 
 function Connected({
@@ -1044,7 +1059,17 @@ function Connected({
 
 const readsTwoNewerOnce = fn<LogsCarina['onReadLines']>(async (_, from) =>
   from.after === NEWEST
-    ? { state: 'ok', lines: numbered(NEWEST + 2, 2), more: false }
+    ? {
+        state: 'ok',
+        lines: numbered(NEWEST + 2, 2, secondsFrom(NEWEST_AT, 2)),
+        more: false,
+      }
+    : NOTHING_READ,
+)
+
+const readsOneStoredLate = fn<LogsCarina['onReadLines']>(async (_, from) =>
+  from.after === NEWEST
+    ? { state: 'ok', lines: [STORED_LATE], more: false }
     : NOTHING_READ,
 )
 
@@ -1052,13 +1077,24 @@ const arrival = { letIn: false }
 
 const readsTwoNewerOnceLetIn = fn<LogsCarina['onReadLines']>(async (_, from) =>
   arrival.letIn && from.after === NEWEST
-    ? { state: 'ok', lines: numbered(NEWEST + 2, 2), more: false }
+    ? {
+        state: 'ok',
+        lines: [
+          ...numbered(NEWEST + 2, 1, secondsFrom(NEWEST_AT, 2)),
+          STORED_LATE,
+        ],
+        more: false,
+      }
     : NOTHING_READ,
 )
 
 const readsTheRest = fn<LogsCarina['onReadLines']>(async (_, from) =>
   from.before === OLDEST
-    ? { state: 'ok', lines: numbered(OLDEST - 1, 8), more: false }
+    ? {
+        state: 'ok',
+        lines: numbered(OLDEST - 1, 8, secondsFrom(OLDEST_AT, -1)),
+        more: false,
+      }
     : NOTHING_READ,
 )
 
@@ -1125,9 +1161,34 @@ export const つないだ画面_離れているあいだはためる: Story = {
       'data-log-line',
       String(NEWEST + 2),
     )
+    await expect(rowsOf(canvasElement)[4]).toHaveAttribute(
+      'data-log-line',
+      String(NEWEST + 1),
+    )
     await expect(
       within(canvasElement).queryByRole('button', { name: /新しい行/ }),
     ).toBeNull()
+  },
+}
+
+export const つないだ画面_遅れて届いた行は時刻の位置に入る: Story = {
+  render: () => <Connected page={FIFTY} onReadLines={readsOneStoredLate} />,
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(rowsOf(canvasElement)).toHaveLength(LONG_LOG.length + 1),
+    )
+    await expect(
+      rowsOf(canvasElement)
+        .slice(0, 5)
+        .map((row) => row.getAttribute('data-log-line')),
+    ).toEqual(
+      [NEWEST, NEWEST - 1, NEWEST - 2, NEWEST + 1, NEWEST - 3].map(String),
+    )
+    await waitFor(() =>
+      expect(readsOneStoredLate).toHaveBeenLastCalledWith(EVERYTHING, {
+        after: NEWEST + 1,
+      }),
+    )
   },
 }
 
