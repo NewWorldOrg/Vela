@@ -56,6 +56,7 @@ export interface LogBook {
   lines: LogLine[]
   held: LogLine[]
   more: boolean
+  lastStored: number | undefined
 }
 
 export type LogExportReading =
@@ -396,12 +397,55 @@ export function recordingLogsHref(id: string): Route {
   return `${LOGS}?recording=${encodeURIComponent(id)}` as Route
 }
 
-export function logBookOf(page: LogPage): LogBook {
-  return { lines: page.lines, held: [], more: page.more }
+function lastStoredIn(
+  lines: readonly LogLine[],
+  known: number | undefined,
+): number | undefined {
+  return lines.reduce<number | undefined>(
+    (last, line) => (last === undefined || line.id > last ? line.id : last),
+    known,
+  )
 }
 
-export function newestLineOf(book: LogBook): number | undefined {
-  return (book.held[0] ?? book.lines[0])?.id
+function instantOf(at: string): [number, number] {
+  const fraction = /\.(\d+)/.exec(at)?.[1] ?? ''
+
+  return [Date.parse(at), Number(fraction.slice(3, 9).padEnd(6, '0'))]
+}
+
+function newestFirst(one: LogLine, other: LogLine): number {
+  const [oneMs, oneRest] = instantOf(one.at)
+  const [otherMs, otherRest] = instantOf(other.at)
+
+  return otherMs - oneMs || otherRest - oneRest || other.id - one.id
+}
+
+function inTheirPlaces(
+  lines: readonly LogLine[],
+  arrived: readonly LogLine[],
+): LogLine[] {
+  return [...lines, ...arrived].sort(newestFirst)
+}
+
+function placeable(book: LogBook, arrived: readonly LogLine[]): LogLine[] {
+  const oldest = book.lines.at(-1)
+
+  return !book.more || oldest === undefined
+    ? [...arrived]
+    : arrived.filter((line) => newestFirst(line, oldest) < 0)
+}
+
+export function logBookOf(page: LogPage): LogBook {
+  return {
+    lines: page.lines,
+    held: [],
+    more: page.more,
+    lastStored: lastStoredIn(page.lines, undefined),
+  }
+}
+
+export function lastStoredLineOf(book: LogBook): number | undefined {
+  return book.lastStored
 }
 
 export function oldestLineOf(book: LogBook): number | undefined {
@@ -409,18 +453,21 @@ export function oldestLineOf(book: LogBook): number | undefined {
 }
 
 export function withOlderLines(book: LogBook, page: LogPage): LogBook {
-  const oldest = oldestLineOf(book)
-  const older = page.lines.filter(
-    (line) => oldest === undefined || line.id < oldest,
-  )
+  const known = new Set([...book.lines, ...book.held].map((line) => line.id))
+  const older = page.lines.filter((line) => !known.has(line.id))
 
-  return { ...book, lines: [...book.lines, ...older], more: page.more }
+  return {
+    ...book,
+    lines: [...book.lines, ...older],
+    more: page.more,
+    lastStored: lastStoredIn(page.lines, book.lastStored),
+  }
 }
 
 export function withHeldShown(book: LogBook): LogBook {
   return book.held.length === 0
     ? book
-    : { ...book, lines: [...book.held, ...book.lines], held: [] }
+    : { ...book, lines: inTheirPlaces(book.lines, book.held), held: [] }
 }
 
 export function withNewerLines(
@@ -428,19 +475,23 @@ export function withNewerLines(
   page: LogPage,
   atTop: boolean,
 ): LogBook {
-  const newest = newestLineOf(book)
+  const last = book.lastStored
 
-  if (newest === undefined) {
+  if (last === undefined) {
     return page.lines.length === 0 ? book : logBookOf(page)
   }
 
-  const newer = page.lines.filter((line) => line.id > newest)
+  const arrived = page.lines.filter((line) => line.id > last)
 
-  if (newer.length === 0) {
+  if (arrived.length === 0) {
     return atTop ? withHeldShown(book) : book
   }
 
-  const held = { ...book, held: [...newer, ...book.held] }
+  const held = {
+    ...book,
+    held: inTheirPlaces(book.held, placeable(book, arrived)),
+    lastStored: lastStoredIn(arrived, last),
+  }
 
   return atTop ? withHeldShown(held) : held
 }
