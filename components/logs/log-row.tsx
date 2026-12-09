@@ -12,8 +12,10 @@ import {
   logClock,
   logMoment,
   logStamp,
+  withIdsCutShort,
   type LogLine,
 } from '@/lib/logs'
+import { wordFor } from '@/lib/not-yet-in-this-build'
 import { LogLevelBadge } from '@/components/logs/log-level-badge'
 
 export const LOG_ROW_AREAS = cn(
@@ -56,13 +58,14 @@ function Opened({ line, id }: { line: LogLine; id: string }) {
       {linked && (
         <SubjectLink
           href={linked.href}
-          className="tap-target text-ui upright:hidden"
+          className="tap-target max-w-full text-ui upright:hidden"
         >
-          {`${SUBJECT_WORD[linked.kind]} ${linked.label} を開く`}
+          {`${wordFor(SUBJECT_WORD, linked.kind)} ${linked.label} を開く`}
         </SubjectLink>
       )}
       <p className="max-w-full text-note break-all text-ink-2 tabular-nums">
-        {line.category} · {logStamp(line.at)}
+        {line.category} ·{' '}
+        <span className="whitespace-nowrap">{logStamp(line.at)}</span>
       </p>
       {line.exception && (
         <pre
@@ -89,7 +92,7 @@ export function LogRow({
 }) {
   const id = useId()
   const linked = linkedSubjectOf(line)
-  const service = SOURCE_WORD[line.source]
+  const service = wordFor(SOURCE_WORD, line.source)
 
   return (
     <li
@@ -139,12 +142,12 @@ export function LogRow({
               : 'truncate upright:line-clamp-2 upright:whitespace-normal',
           )}
         >
-          {line.message}
+          {open ? line.message : withIdsCutShort(line.message)}
         </button>
         {linked && !open && (
           <SubjectLink
             href={linked.href}
-            className="tap-target shrink-0 upright:hidden"
+            className="tap-target max-w-[40%] shrink-0 upright:hidden"
           >
             {linked.label}
           </SubjectLink>

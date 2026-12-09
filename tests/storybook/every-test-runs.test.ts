@@ -9,6 +9,7 @@ const TOLD_TO_RUN = ['tests/**/*.test.ts']
 const THE_SUITE = [
   'tests/app/(app)/_shell/actions.test.ts',
   'tests/app/(app)/guide/actions.test.ts',
+  'tests/app/(app)/settings/logs/actions.test.ts',
   'tests/app/(app)/settings/notifications/actions.test.ts',
   'tests/app/(app)/settings/segments/actions.test.ts',
   'tests/app/(app)/settings/viewing/actions.test.ts',
@@ -201,6 +202,7 @@ const THE_SUITE = [
   'tests/repository/live-sessions.test.ts',
   'tests/repository/live-viewers.test.ts',
   'tests/repository/live.test.ts',
+  'tests/repository/logs.test.ts',
   'tests/repository/migration.test.ts',
   'tests/repository/notifications.test.ts',
   'tests/repository/oidc.test.ts',

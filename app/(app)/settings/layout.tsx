@@ -5,6 +5,7 @@ import { FOLD_SPELLING, SETTINGS_MENU_FOLDED, flagOf } from '@/lib/stored-flag'
 import { THEME_COOKIE, THEME_LABEL, themeOf } from '@/lib/theme'
 import { AUTO_OPEN_LABEL, viewingSettingsIn } from '@/lib/viewing'
 import { getViewingSettings } from '@/repository/data-broadcast-settings'
+import { getLogSummary } from '@/repository/logs'
 import { hasMigrationRecord } from '@/repository/migration'
 import { getSystemStatus } from '@/repository/system'
 import { SettingsFrame } from '@/components/settings-entrance/settings-frame'
@@ -12,7 +13,7 @@ import { SettingsFrame } from '@/components/settings-entrance/settings-frame'
 export default async function SettingsLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [hasMigration, status, jar, viewing] = await Promise.all([
+  const [hasMigration, status, jar, viewing, logs] = await Promise.all([
     hasMigrationRecord().catch((error: unknown) => {
       unstable_rethrow(error)
 
@@ -21,6 +22,11 @@ export default async function SettingsLayout({
     getSystemStatus(),
     cookies(),
     getViewingSettings(),
+    getLogSummary().catch((error: unknown) => {
+      unstable_rethrow(error)
+
+      return undefined
+    }),
   ])
   const said = (key: string) => jar.get(key)?.value
 
@@ -34,6 +40,7 @@ export default async function SettingsLayout({
           ? AUTO_OPEN_LABEL
           : undefined,
         display: `テーマ ${THEME_LABEL[themeOf(said(THEME_COOKIE))]}`,
+        logs: { errors24h: logs?.errors24h ?? 0 },
       }}
     >
       {children}

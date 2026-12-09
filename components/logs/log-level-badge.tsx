@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils'
 import { LEVEL_WORD, levelTone, type LogLevel } from '@/lib/logs'
+import { wordFor } from '@/lib/not-yet-in-this-build'
 import { Badge } from '@/components/ui/badge'
 import { ChipDot } from '@/components/vela/chip-dot'
 
@@ -26,7 +27,7 @@ export function LogLevelBadge({
       )}
     >
       <ChipDot />
-      {LEVEL_WORD[level]}
+      {wordFor(LEVEL_WORD, level)}
     </Badge>
   )
 }

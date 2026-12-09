@@ -15,6 +15,7 @@ import {
   type LogReading,
   type LogSource,
 } from '@/lib/logs'
+import { wordFor } from '@/lib/not-yet-in-this-build'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -114,11 +115,13 @@ function RecordingPick({
   const { label } = filter.recording
 
   return (
-    <Pick
-      label={`録画: ${label}`}
-      spoken={`録画 ${label} の絞り込みを外す`}
-      onRemove={() => onFilterChange({ ...filter, recording: undefined })}
-    />
+    <span className="flex max-w-[min(100%,calc(260rem/16))] min-w-0">
+      <Pick
+        label={`録画: ${label}`}
+        spoken={`録画 ${label} の絞り込みを外す`}
+        onRemove={() => onFilterChange({ ...filter, recording: undefined })}
+      />
+    </span>
   )
 }
 
@@ -158,7 +161,7 @@ export function LogsView({
     narrowedCount(filter) > 0 || filter.q !== undefined || !!filter.recording
   const services = SOURCES.map((source) => ({
     value: source,
-    label: SOURCE_WORD[source],
+    label: wordFor(SOURCE_WORD, source),
   }))
   const chooseService = (next: string | null) =>
     change({ ...filter, source: (next ?? undefined) as LogSource | undefined })
@@ -292,13 +295,13 @@ export function LogsView({
             onChange={chooseService}
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <RecordingPick filter={filter} onFilterChange={change} />
-          <ExportLink href={exportHref} className="ml-auto" />
+          <ExportLink href={exportHref} className="ml-auto shrink-0" />
         </div>
       </div>
 
-      {filter.source === 'Driver' && !driverReadable && (
+      {filter.source === 'driver' && !driverReadable && (
         <Banner className="mt-3 items-center py-3">{DRIVER_UNREAD}</Banner>
       )}
 

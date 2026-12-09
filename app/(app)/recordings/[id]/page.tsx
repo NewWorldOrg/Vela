@@ -148,6 +148,7 @@ export default async function Page({
         startsPlaying={thePlayAsked(play)}
         viewingSettings={viewing}
         captionStyle={captionStyleOf(jar.get(CAPTION_STYLE_COOKIE)?.value)}
+        withLogs
         onRemakeThumbnail={redrawThumbnail}
         onDelete={throwRecordingAway}
         onTakeTicket={takeTicket}
