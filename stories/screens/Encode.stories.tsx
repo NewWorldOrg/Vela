@@ -17,6 +17,7 @@ import {
   FAILED_JOBS,
   FAILED_JOBS_SCREEN,
   FAILED_WITHOUT_A_SOURCE_JOB,
+  GIVEN_UP_AS_INTERRUPTED_JOB,
   MORE_JOBS_THAN_FIT,
   PROFILE_DEFAULTS_WHERE_H265_IS_WRITTEN,
   QUEUED_JOB,
@@ -1471,6 +1472,23 @@ export const 失敗の一覧に選ぶがある: Story = {
   },
 }
 
+export const やり直しを使い切って中断で終わったジョブ: Story = {
+  args: { screen: FAILED_JOBS_SCREEN },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const said = await tipIn(
+      cellOf(
+        rowOf(canvasElement, GIVEN_UP_AS_INTERRUPTED_JOB),
+        JOB_STATE_COLUMN,
+      ),
+    )
+
+    await expect(said).toHaveTextContent('中断')
+    await expect(said).toHaveTextContent('3 回目')
+  },
+}
+
 export const すべてのジョブの一覧には選ぶが無い: Story = {
   play: async ({ canvasElement }) => {
     await afterTheArrival(canvasElement)
@@ -1534,7 +1552,9 @@ export const 失敗したジョブを選ぶ: Story = {
     await expect(window.location.pathname).not.toMatch(/\/recordings\//)
 
     await userEvent.click(bar.getByRole('button', { name: 'すべて選ぶ' }))
-    await expect(pickingRow(canvasElement)).toHaveTextContent('3 件を選択')
+    await expect(pickingRow(canvasElement)).toHaveTextContent(
+      `${FAILED_JOBS.length} 件を選択`,
+    )
     await expect(bar.getByRole('button', { name: 'すべて外す' })).toBeVisible()
 
     await userEvent.click(bar.getByRole('button', { name: 'すべて外す' }))
@@ -1583,12 +1603,14 @@ export const 選んだ失敗をまとめて再実行する: Story = {
     await startChoosing(canvasElement)
     const bar = within(pickingRow(canvasElement))
 
-    await userEvent.click(bar.getByRole('button', { name: 'すべて選ぶ' }))
+    await userEvent.click(pickOf(canvasElement, FAILED_JOB))
+    await userEvent.click(pickOf(canvasElement, FAILED_FOR_ROOM_JOB))
+    await userEvent.click(pickOf(canvasElement, FAILED_WITHOUT_A_SOURCE_JOB))
     await userEvent.click(bar.getByRole('button', { name: 'まとめて再実行' }))
 
     await waitFor(() =>
       expect(rerunOneOfThree).toHaveBeenCalledWith(
-        FAILED_JOBS.map((job) => job.id),
+        RERUN_ONE_OF_THREE.map((row) => row.id),
       ),
     )
     await expect(
@@ -1641,7 +1663,9 @@ export const 選んだ失敗がすべて再実行できた: Story = {
     ).toBeVisible()
     await stopsChoosing(canvasElement)
     await waitFor(() =>
-      expect(rowsOfTheTableHeaded(canvasElement, '番組')).toHaveLength(1),
+      expect(rowsOfTheTableHeaded(canvasElement, '番組')).toHaveLength(
+        FAILED_JOBS.length - 2,
+      ),
     )
     await expect(
       within(rowOf(canvasElement, FAILED_FOR_ROOM_JOB)).queryByRole('status'),
