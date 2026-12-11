@@ -1,6 +1,6 @@
 import type { SystemStatus } from '@/repository/system'
 
-export const VELA_VERSION = '1.8.0'
+export const VELA_VERSION = '1.9.0'
 
 export const SYSTEM_CENSUS = {
   carinaVersion: '0.1.0',
