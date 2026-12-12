@@ -38,7 +38,10 @@ import {
   jobsPage,
   screenWith,
 } from '@/repository/encode.fixtures'
-import { PROFILE_DRAFT_DEFAULTS } from '@/repository/encode-terms'
+import {
+  FAILURE_LABEL,
+  PROFILE_DRAFT_DEFAULTS,
+} from '@/repository/encode-terms'
 import type { EncodeJob } from '@/repository/encode'
 import type { EncodeActions } from '@/components/encode/encode-view'
 import { afterTheArrival } from '@/stories/after-the-arrival'
@@ -411,6 +414,22 @@ export const 停滞: Story = {
   },
 }
 
+async function reasonOnTheFace(
+  state: HTMLElement,
+  reason: string,
+): Promise<void> {
+  const said = within(state).getByText(reason)
+
+  await expect(said).toBeVisible()
+  await expect(said.getClientRects()).toHaveLength(1)
+  await expect(said.getBoundingClientRect().right).toBeLessThanOrEqual(
+    state.getBoundingClientRect().right,
+  )
+  await expect(said.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    within(state).getByText('失敗').getBoundingClientRect().bottom,
+  )
+}
+
 export const 失敗: Story = {
   args: { screen: screenWith(FAILED_JOB) },
   play: async ({ canvasElement }) => {
@@ -420,12 +439,17 @@ export const 失敗: Story = {
     const jobs = within(canvas.getAllByRole('table')[0])
 
     await expect(jobs.getByText('失敗')).toBeVisible()
-    const said = await tipIn(
-      cellOf(rowsOfTheTableHeaded(canvasElement, '番組')[0], JOB_STATE_COLUMN),
+    const state = cellOf(
+      rowsOfTheTableHeaded(canvasElement, '番組')[0],
+      JOB_STATE_COLUMN,
     )
 
-    await expect(said).toHaveTextContent('ffmpeg 非0終了')
+    await reasonOnTheFace(state, 'ffmpeg 非0終了')
+
+    const said = await tipIn(state)
+
     await expect(said).toHaveTextContent('2 回目')
+    await expect(said).not.toHaveTextContent('ffmpeg 非0終了')
     await counts(canvas, 0, 1)
   },
 }
@@ -1477,15 +1501,24 @@ export const やり直しを使い切って中断で終わったジョブ: Story
   play: async ({ canvasElement }) => {
     await afterTheArrival(canvasElement)
 
-    const said = await tipIn(
-      cellOf(
-        rowOf(canvasElement, GIVEN_UP_AS_INTERRUPTED_JOB),
-        JOB_STATE_COLUMN,
-      ),
+    const state = cellOf(
+      rowOf(canvasElement, GIVEN_UP_AS_INTERRUPTED_JOB),
+      JOB_STATE_COLUMN,
     )
 
-    await expect(said).toHaveTextContent('中断')
+    await reasonOnTheFace(state, '中断')
+
+    const said = await tipIn(state)
+
     await expect(said).toHaveTextContent('3 回目')
+    await expect(said).not.toHaveTextContent('中断')
+
+    for (const job of FAILED_JOBS) {
+      await reasonOnTheFace(
+        cellOf(rowOf(canvasElement, job), JOB_STATE_COLUMN),
+        FAILURE_LABEL[job.failure?.failure ?? 'timedOut'],
+      )
+    }
   },
 }
 

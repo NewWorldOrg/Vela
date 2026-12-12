@@ -102,10 +102,14 @@ function measureTapTargets(): Findings {
   const drawn = (box: DOMRect) => box.width > 0 && box.height > 0
   const inSight = (box: DOMRect) =>
     box.left >= 0 && box.top >= 0 && box.right <= width && box.bottom <= height
-  const tabBar = document
-    .querySelector('[data-slot="tab-bar"]')
-    ?.getBoundingClientRect()
-  const footing = tabBar && drawn(tabBar) ? tabBar.top : height
+  const BARS_AT_THE_FOOT = '[data-slot="tab-bar"], [data-slot="picking-band"]'
+  const footing = Math.min(
+    height,
+    ...[...document.querySelectorAll(BARS_AT_THE_FOOT)]
+      .map((bar) => bar.getBoundingClientRect())
+      .filter(drawn)
+      .map((bar) => bar.top),
+  )
   const topBar = document
     .querySelector('[data-slot="top-bar"]')
     ?.getBoundingClientRect()
@@ -153,7 +157,7 @@ function measureTapTargets(): Findings {
 
     return (
       !inSight(box) ||
-      (area.bottom > footing && !node.closest('[data-slot="tab-bar"]')) ||
+      (area.bottom > footing && !node.closest(BARS_AT_THE_FOOT)) ||
       (area.top < ceiling && !node.closest('[data-slot="top-bar"]')) ||
       panesAround(node).some((pane) => {
         const edge = pane.getBoundingClientRect()

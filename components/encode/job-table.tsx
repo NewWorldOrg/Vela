@@ -69,13 +69,23 @@ function Standing({ job }: { job: EncodeJob }) {
     />
   )
   const why = whyItStands(job)
+  const face = job.failure ? (
+    <span className="min-w-0">
+      <span className="flex">{chip}</span>
+      <span data-slot="job-failure" className={BESIDE}>
+        {wordFor(FAILURE_LABEL, job.failure.failure)}
+      </span>
+    </span>
+  ) : (
+    chip
+  )
 
   return why ? (
     <InFull says={why} wraps="inline-flex">
-      {chip}
+      {face}
     </InFull>
   ) : (
-    chip
+    face
   )
 }
 
@@ -83,7 +93,6 @@ function whyItStands(job: EncodeJob): string {
   return [
     job.replacedAt && REPLACED_IN_FULL,
     job.replacedAt && `置き換え ${job.replacedAt}`,
-    job.failure && wordFor(FAILURE_LABEL, job.failure.failure),
     job.remade && wordFor(REMAKE_LABEL, job.remade),
     job.attempt > 1 ? `${job.attempt} 回目` : undefined,
   ]

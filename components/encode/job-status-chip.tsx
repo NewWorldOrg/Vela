@@ -1,6 +1,7 @@
 import { NOT_YET_IN_THIS_BUILD } from '@/lib/not-yet-in-this-build'
 import type { EncodeJobStatus } from '@/repository/encode-terms'
 import {
+  FAILURE_LABEL,
   REPLACED_LABEL,
   STALLED_LABEL,
   STATUS_LABEL,
@@ -16,6 +17,7 @@ export const JOB_STATUS_COLUMN = stateColumnFor([
   ...Object.values(STATUS_LABEL),
   STALLED_LABEL,
   REPLACED_LABEL,
+  ...Object.values(FAILURE_LABEL),
 ])
 
 function wordAndTone(
