@@ -141,7 +141,9 @@ const THE_LAST_ONE = 'この保存先は最後の 1 つのため、撤去でき�
 
 const JOB_STATE_COLUMN = 1
 
-const STARTED_COLUMN = 4
+const JOB_REASON_COLUMN = 2
+
+const STARTED_COLUMN = 5
 
 const meta = {
   title: 'Screens/設定/録る/エンコード',
@@ -415,19 +417,18 @@ export const 停滞: Story = {
 }
 
 async function reasonOnTheFace(
-  state: HTMLElement,
+  row: HTMLElement,
   reason: string,
 ): Promise<void> {
-  const said = within(state).getByText(reason)
+  const said = within(cellOf(row, JOB_REASON_COLUMN)).getByText(reason)
+  const cell = cellOf(row, JOB_REASON_COLUMN).getBoundingClientRect()
 
   await expect(said).toBeVisible()
   await expect(said.getClientRects()).toHaveLength(1)
   await expect(said.getBoundingClientRect().right).toBeLessThanOrEqual(
-    state.getBoundingClientRect().right,
+    cell.right,
   )
-  await expect(said.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-    within(state).getByText('失敗').getBoundingClientRect().bottom,
-  )
+  await expect(cellOf(row, JOB_STATE_COLUMN)).not.toHaveTextContent(reason)
 }
 
 export const 失敗: Story = {
@@ -439,14 +440,12 @@ export const 失敗: Story = {
     const jobs = within(canvas.getAllByRole('table')[0])
 
     await expect(jobs.getByText('失敗')).toBeVisible()
-    const state = cellOf(
-      rowsOfTheTableHeaded(canvasElement, '番組')[0],
-      JOB_STATE_COLUMN,
-    )
+    const failed = rowsOfTheTableHeaded(canvasElement, '番組')[0]
 
-    await reasonOnTheFace(state, 'ffmpeg 非0終了')
+    await expect(jobs.getByRole('columnheader', { name: '理由' })).toBeVisible()
+    await reasonOnTheFace(failed, 'ffmpeg 非0終了')
 
-    const said = await tipIn(state)
+    const said = await tipIn(cellOf(failed, JOB_STATE_COLUMN))
 
     await expect(said).toHaveTextContent('2 回目')
     await expect(said).not.toHaveTextContent('ffmpeg 非0終了')
@@ -464,6 +463,10 @@ export const 完了: Story = {
 
     await expect(jobs.getByText('完了')).toBeVisible()
     await expect(jobs.getByText('100%')).toBeVisible()
+    await expect(
+      cellOf(rowsOfTheTableHeaded(canvasElement, '番組')[0], JOB_REASON_COLUMN)
+        .textContent,
+    ).toBe('—')
   },
 }
 
@@ -1501,21 +1504,18 @@ export const やり直しを使い切って中断で終わったジョブ: Story
   play: async ({ canvasElement }) => {
     await afterTheArrival(canvasElement)
 
-    const state = cellOf(
-      rowOf(canvasElement, GIVEN_UP_AS_INTERRUPTED_JOB),
-      JOB_STATE_COLUMN,
-    )
+    const givenUp = rowOf(canvasElement, GIVEN_UP_AS_INTERRUPTED_JOB)
 
-    await reasonOnTheFace(state, '中断')
+    await reasonOnTheFace(givenUp, '中断')
 
-    const said = await tipIn(state)
+    const said = await tipIn(cellOf(givenUp, JOB_STATE_COLUMN))
 
     await expect(said).toHaveTextContent('3 回目')
     await expect(said).not.toHaveTextContent('中断')
 
     for (const job of FAILED_JOBS) {
       await reasonOnTheFace(
-        cellOf(rowOf(canvasElement, job), JOB_STATE_COLUMN),
+        rowOf(canvasElement, job),
         FAILURE_LABEL[job.failure?.failure ?? 'timedOut'],
       )
     }
@@ -1770,6 +1770,23 @@ export const 電話の幅では一行をカードに組む: Story = {
   parameters: { screen: PHONE },
   play: async ({ canvasElement }) => {
     await laysRowsAsCards(canvasElement)
+    await afterTheArrival(canvasElement)
+
+    const reasons = [
+      ...canvasElement.querySelectorAll<HTMLElement>('td[data-label="理由"]'),
+    ]
+    const withoutAReason = reasons.filter(
+      (cell) => !cell.querySelector('[data-slot="job-failure"]'),
+    )
+
+    await expect(withoutAReason.length).toBeGreaterThan(0)
+    await expect(reasons.length).toBeGreaterThan(withoutAReason.length)
+
+    for (const cell of reasons) {
+      await expect(cell.getClientRects()).toHaveLength(
+        withoutAReason.includes(cell) ? 0 : 1,
+      )
+    }
   },
 }
 

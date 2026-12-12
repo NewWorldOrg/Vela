@@ -47,13 +47,14 @@ interface Column {
 const COLUMNS: Column[] = [
   { label: '番組', width: undefined },
   { label: '状態', width: JOB_STATUS_COLUMN },
+  { label: '理由', width: 'calc(132rem/16)' },
   { label: '進捗', width: 'calc(64rem/16)', right: true },
   { label: '経路', width: 'calc(150rem/16)' },
   { label: '開始', width: 'calc(146rem/16)' },
   { label: '操作', width: 'calc(96rem/16)', hidden: true },
 ]
 
-const TABLE_MIN = 'min-w-[calc(820rem/16)]'
+const TABLE_MIN = 'min-w-[calc(880rem/16)]'
 
 const STAMP = 'text-sub tabular-nums whitespace-nowrap text-ink-2'
 
@@ -69,23 +70,23 @@ function Standing({ job }: { job: EncodeJob }) {
     />
   )
   const why = whyItStands(job)
-  const face = job.failure ? (
-    <span className="min-w-0">
-      <span className="flex">{chip}</span>
-      <span data-slot="job-failure" className={BESIDE}>
-        {wordFor(FAILURE_LABEL, job.failure.failure)}
-      </span>
-    </span>
-  ) : (
-    chip
-  )
 
   return why ? (
     <InFull says={why} wraps="inline-flex">
-      {face}
+      {chip}
     </InFull>
   ) : (
-    face
+    chip
+  )
+}
+
+function Reason({ job }: { job: EncodeJob }) {
+  return job.failure ? (
+    <span data-slot="job-failure">
+      {wordFor(FAILURE_LABEL, job.failure.failure)}
+    </span>
+  ) : (
+    <Dash />
   )
 }
 
@@ -194,6 +195,13 @@ export function JobTable({
               <StatusCell>
                 <Standing job={job} />
               </StatusCell>
+            </TableCell>
+            <TableCell
+              {...cardPlace('field', '理由')}
+              data-absent={job.failure ? undefined : ''}
+              className="text-sub text-ink-2"
+            >
+              <Reason job={job} />
             </TableCell>
             <TableCell {...cardPlace('field', '進捗')} className="text-right">
               <Headway job={job} />

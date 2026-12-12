@@ -106,6 +106,12 @@ async function cellIsWhole(cell: HTMLElement, edge: DOMRect): Promise<void> {
     return
   }
 
+  if (cell.hasAttribute('data-absent')) {
+    await expect(box.width).toBe(0)
+
+    return
+  }
+
   await expect(box.width).toBeGreaterThan(0)
   await expect(box.left).toBeGreaterThanOrEqual(edge.left - 0.5)
   await expect(box.right).toBeLessThanOrEqual(edge.right + 0.5)
