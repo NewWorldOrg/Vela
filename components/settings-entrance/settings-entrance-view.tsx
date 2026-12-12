@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { errorsSaid } from '@/lib/logs'
 import type { SystemStatus } from '@/repository/system'
 import { VelaMark } from '@/components/vela/vela-mark'
+import { RailName, RailNames } from '@/components/settings-entrance/rail-name'
 import {
   BellIcon,
   ChannelIcon,
@@ -263,19 +264,20 @@ function SystemRow({
 
   if (folded) {
     return (
-      <Link
-        href="/settings/system"
-        aria-current={here ? 'page' : undefined}
-        title="システム"
-        className={cn(
-          'tap-target flex h-[calc(52rem/16)] items-center justify-center rounded-lg no-underline outline-none focus-visible:shadow-ring',
-          'transition-[background-color] duration-[140ms] ease-toy',
-          here ? 'bg-accent-tint' : 'hover:bg-surface',
-        )}
-      >
-        <VelaMark small />
-        <span className="sr-only">システム</span>
-      </Link>
+      <RailName name="システム">
+        <Link
+          href="/settings/system"
+          aria-current={here ? 'page' : undefined}
+          className={cn(
+            'tap-target flex h-[calc(52rem/16)] items-center justify-center rounded-lg no-underline outline-none focus-visible:shadow-ring',
+            'transition-[background-color] duration-[140ms] ease-toy',
+            here ? 'bg-accent-tint' : 'hover:bg-surface',
+          )}
+        >
+          <VelaMark small />
+          <span className="sr-only">システム</span>
+        </Link>
+      </RailName>
     )
   }
 
@@ -357,19 +359,20 @@ function ItemRow({
   if (folded) {
     return (
       <li>
-        <Link
-          href={item.href}
-          aria-current={here ? 'page' : undefined}
-          title={item.label}
-          className={cn(
-            'tap-target flex h-[calc(52rem/16)] items-center justify-center rounded-lg no-underline outline-none focus-visible:shadow-ring',
-            'transition-[background-color] duration-[140ms] ease-toy',
-            here ? 'bg-accent-tint' : 'hover:bg-surface-2',
-          )}
-        >
-          <ItemTile item={item} />
-          <span className="sr-only">{item.label}</span>
-        </Link>
+        <RailName name={item.label}>
+          <Link
+            href={item.href}
+            aria-current={here ? 'page' : undefined}
+            className={cn(
+              'tap-target flex h-[calc(52rem/16)] items-center justify-center rounded-lg no-underline outline-none focus-visible:shadow-ring',
+              'transition-[background-color] duration-[140ms] ease-toy',
+              here ? 'bg-accent-tint' : 'hover:bg-surface-2',
+            )}
+          >
+            <ItemTile item={item} />
+            <span className="sr-only">{item.label}</span>
+          </Link>
+        </RailName>
       </li>
     )
   }
@@ -422,7 +425,7 @@ export function SettingsEntranceView({
 }) {
   const GroupTitle = current === undefined ? 'h2' : 'p'
 
-  return (
+  const menu = (
     <div
       data-slot="settings-entrance"
       data-folded={folded ? '' : undefined}
@@ -461,4 +464,6 @@ export function SettingsEntranceView({
       ))}
     </div>
   )
+
+  return folded ? <RailNames>{menu}</RailNames> : menu
 }
