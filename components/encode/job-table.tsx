@@ -54,7 +54,7 @@ const COLUMNS: Column[] = [
   { label: '操作', width: 'calc(96rem/16)', hidden: true },
 ]
 
-const TABLE_MIN = 'min-w-[calc(880rem/16)]'
+const TABLE_MIN = 'min-w-[calc(820rem/16)]'
 
 const STAMP = 'text-sub tabular-nums whitespace-nowrap text-ink-2'
 

@@ -608,6 +608,33 @@ export const 収まらないほどのジョブ: Story = {
 
 const SETTINGS_BESIDE_PX = 212
 
+const WHERE_THE_MENU_GROWS_WIDE_PX = 1366
+
+const A_CLASSIC_SCROLLBAR_PX = 17
+
+export const メニューが広がる幅でも横にはみ出さないジョブ表: Story = {
+  args: { screen: FAILED_JOBS_SCREEN },
+  parameters: {
+    screen: { width: WHERE_THE_MENU_GROWS_WIDE_PX, height: 1000 },
+  },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const rows = rowsOfTheTableHeaded(canvasElement, '番組')
+    const box = rows[0].closest('[data-slot="table-container"]')
+    const table = rows[0].closest('table')
+
+    if (!box || !table) {
+      throw new Error('the job table has no container')
+    }
+
+    await expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth)
+    await expect(
+      Number.parseFloat(getComputedStyle(table).minWidth),
+    ).toBeLessThanOrEqual(box.clientWidth - A_CLASSIC_SCROLLBAR_PX)
+  },
+}
+
 export const 設定の枠に収まるジョブ表: Story = {
   args: { screen: MORE_JOBS_THAN_FIT },
   parameters: { screen: { width: 1182 + SETTINGS_BESIDE_PX, height: 1000 } },
