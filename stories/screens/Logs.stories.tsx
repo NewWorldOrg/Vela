@@ -810,6 +810,8 @@ export const メニューを畳む: Story = {
     const open = side.getByRole('button', { name: OPEN_THE_MENU })
 
     await expect(open).toHaveAttribute('aria-expanded', 'false')
+    await expect(open).toBe(fold)
+    await expect(open).toHaveFocus()
     await expect(theSide(canvasElement).getBoundingClientRect().width).toBe(40)
     const notices = side.getByRole('link', { name: '通知' })
 
@@ -874,6 +876,64 @@ export const メニューを畳んだ形: Story = {
     await expect(
       side.getByRole('button', { name: OPEN_THE_MENU }),
     ).toBeVisible()
+  },
+}
+
+function nameSaid(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[data-slot="rail-name"]')
+}
+
+async function saysBeside(control: HTMLElement, name: string): Promise<void> {
+  await waitFor(() => {
+    const names = document.querySelectorAll<HTMLElement>(
+      '[data-slot="rail-name"]',
+    )
+
+    expect(names).toHaveLength(1)
+    expect(names[0]).toHaveTextContent(name)
+
+    const said = names[0].getBoundingClientRect()
+    const held = control.getBoundingClientRect()
+
+    expect(said.left).toBeGreaterThanOrEqual(held.right)
+    expect(
+      Math.abs((said.top + said.bottom) / 2 - (held.top + held.bottom) / 2),
+    ).toBeLessThanOrEqual(2)
+  })
+}
+
+export const 畳んだメニューは名前を言う: Story = {
+  beforeEach: () => {
+    document.cookie = storingCookie(SETTINGS_MENU_FOLDED, FOLD_SPELLING.yes)
+
+    return () => {
+      document.cookie = forgettingCookie(SETTINGS_MENU_FOLDED)
+    }
+  },
+  play: async ({ canvasElement }) => {
+    const side = within(theSide(canvasElement))
+    const encode = side.getByRole('link', { name: 'エンコード' })
+    const system = side.getByRole('link', { name: 'システム' })
+    const open = side.getByRole('button', { name: OPEN_THE_MENU })
+
+    for (const control of [encode, system, open]) {
+      await expect(control).not.toHaveAttribute('title')
+    }
+
+    await userEvent.hover(encode)
+    await saysBeside(encode, 'エンコード')
+
+    await userEvent.hover(system)
+    await saysBeside(system, 'システム')
+
+    await userEvent.hover(open)
+    await saysBeside(open, OPEN_THE_MENU)
+
+    await userEvent.unhover(open)
+    await waitFor(() => expect(nameSaid()).toBeNull())
+
+    encode.focus()
+    await saysBeside(encode, 'エンコード')
   },
 }
 
