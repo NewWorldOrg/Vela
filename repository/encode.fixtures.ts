@@ -242,10 +242,28 @@ export const FAILED_WITHOUT_A_SOURCE_JOB: EncodeJob = {
   },
 }
 
+export const GIVEN_UP_AS_INTERRUPTED_JOB: EncodeJob = {
+  ...FAILED_JOB,
+  id: 'job-f4',
+  recordingId: '1186',
+  title: '週末の天体ノート',
+  recordedAt: '08/08(金) 22:00',
+  attempt: 3,
+  queuedAt: '2026/08/08 23:01',
+  startedAt: '2026/08/08 23:20',
+  endedAt: '2026/08/08 23:31',
+  headway: { percent: 42, leftSeconds: 1500, at: '23:31:05' },
+  failure: {
+    failure: 'interrupted',
+    noticedAt: '2026/08/08 23:31',
+  },
+}
+
 export const FAILED_JOBS: EncodeJob[] = [
   FAILED_JOB,
   FAILED_FOR_ROOM_JOB,
   FAILED_WITHOUT_A_SOURCE_JOB,
+  GIVEN_UP_AS_INTERRUPTED_JOB,
 ]
 
 export const RERUN_ONE_OF_THREE: EncodeRerunRow[] = [

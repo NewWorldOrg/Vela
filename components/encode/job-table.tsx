@@ -47,6 +47,7 @@ interface Column {
 const COLUMNS: Column[] = [
   { label: '番組', width: undefined },
   { label: '状態', width: JOB_STATUS_COLUMN },
+  { label: '理由', width: 'calc(132rem/16)' },
   { label: '進捗', width: 'calc(64rem/16)', right: true },
   { label: '経路', width: 'calc(150rem/16)' },
   { label: '開始', width: 'calc(146rem/16)' },
@@ -79,11 +80,20 @@ function Standing({ job }: { job: EncodeJob }) {
   )
 }
 
+function Reason({ job }: { job: EncodeJob }) {
+  return job.failure ? (
+    <span data-slot="job-failure">
+      {wordFor(FAILURE_LABEL, job.failure.failure)}
+    </span>
+  ) : (
+    <Dash />
+  )
+}
+
 function whyItStands(job: EncodeJob): string {
   return [
     job.replacedAt && REPLACED_IN_FULL,
     job.replacedAt && `置き換え ${job.replacedAt}`,
-    job.failure && wordFor(FAILURE_LABEL, job.failure.failure),
     job.remade && wordFor(REMAKE_LABEL, job.remade),
     job.attempt > 1 ? `${job.attempt} 回目` : undefined,
   ]
@@ -185,6 +195,13 @@ export function JobTable({
               <StatusCell>
                 <Standing job={job} />
               </StatusCell>
+            </TableCell>
+            <TableCell
+              {...cardPlace('field', '理由')}
+              data-absent={job.failure ? undefined : ''}
+              className="text-sub text-ink-2"
+            >
+              <Reason job={job} />
             </TableCell>
             <TableCell {...cardPlace('field', '進捗')} className="text-right">
               <Headway job={job} />

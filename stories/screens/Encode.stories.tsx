@@ -17,6 +17,7 @@ import {
   FAILED_JOBS,
   FAILED_JOBS_SCREEN,
   FAILED_WITHOUT_A_SOURCE_JOB,
+  GIVEN_UP_AS_INTERRUPTED_JOB,
   MORE_JOBS_THAN_FIT,
   PROFILE_DEFAULTS_WHERE_H265_IS_WRITTEN,
   QUEUED_JOB,
@@ -37,7 +38,10 @@ import {
   jobsPage,
   screenWith,
 } from '@/repository/encode.fixtures'
-import { PROFILE_DRAFT_DEFAULTS } from '@/repository/encode-terms'
+import {
+  FAILURE_LABEL,
+  PROFILE_DRAFT_DEFAULTS,
+} from '@/repository/encode-terms'
 import type { EncodeJob } from '@/repository/encode'
 import type { EncodeActions } from '@/components/encode/encode-view'
 import { afterTheArrival } from '@/stories/after-the-arrival'
@@ -137,7 +141,9 @@ const THE_LAST_ONE = 'この保存先は最後の 1 つのため、撤去でき�
 
 const JOB_STATE_COLUMN = 1
 
-const STARTED_COLUMN = 4
+const JOB_REASON_COLUMN = 2
+
+const STARTED_COLUMN = 5
 
 const meta = {
   title: 'Screens/設定/録る/エンコード',
@@ -410,6 +416,21 @@ export const 停滞: Story = {
   },
 }
 
+async function reasonOnTheFace(
+  row: HTMLElement,
+  reason: string,
+): Promise<void> {
+  const said = within(cellOf(row, JOB_REASON_COLUMN)).getByText(reason)
+  const cell = cellOf(row, JOB_REASON_COLUMN).getBoundingClientRect()
+
+  await expect(said).toBeVisible()
+  await expect(said.getClientRects()).toHaveLength(1)
+  await expect(said.getBoundingClientRect().right).toBeLessThanOrEqual(
+    cell.right,
+  )
+  await expect(cellOf(row, JOB_STATE_COLUMN)).not.toHaveTextContent(reason)
+}
+
 export const 失敗: Story = {
   args: { screen: screenWith(FAILED_JOB) },
   play: async ({ canvasElement }) => {
@@ -419,12 +440,15 @@ export const 失敗: Story = {
     const jobs = within(canvas.getAllByRole('table')[0])
 
     await expect(jobs.getByText('失敗')).toBeVisible()
-    const said = await tipIn(
-      cellOf(rowsOfTheTableHeaded(canvasElement, '番組')[0], JOB_STATE_COLUMN),
-    )
+    const failed = rowsOfTheTableHeaded(canvasElement, '番組')[0]
 
-    await expect(said).toHaveTextContent('ffmpeg 非0終了')
+    await expect(jobs.getByRole('columnheader', { name: '理由' })).toBeVisible()
+    await reasonOnTheFace(failed, 'ffmpeg 非0終了')
+
+    const said = await tipIn(cellOf(failed, JOB_STATE_COLUMN))
+
     await expect(said).toHaveTextContent('2 回目')
+    await expect(said).not.toHaveTextContent('ffmpeg 非0終了')
     await counts(canvas, 0, 1)
   },
 }
@@ -439,6 +463,10 @@ export const 完了: Story = {
 
     await expect(jobs.getByText('完了')).toBeVisible()
     await expect(jobs.getByText('100%')).toBeVisible()
+    await expect(
+      cellOf(rowsOfTheTableHeaded(canvasElement, '番組')[0], JOB_REASON_COLUMN)
+        .textContent,
+    ).toBe('—')
   },
 }
 
@@ -579,6 +607,33 @@ export const 収まらないほどのジョブ: Story = {
 }
 
 const SETTINGS_BESIDE_PX = 212
+
+const WHERE_THE_MENU_GROWS_WIDE_PX = 1366
+
+const A_CLASSIC_SCROLLBAR_PX = 17
+
+export const メニューが広がる幅でも横にはみ出さないジョブ表: Story = {
+  args: { screen: FAILED_JOBS_SCREEN },
+  parameters: {
+    screen: { width: WHERE_THE_MENU_GROWS_WIDE_PX, height: 1000 },
+  },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const rows = rowsOfTheTableHeaded(canvasElement, '番組')
+    const box = rows[0].closest('[data-slot="table-container"]')
+    const table = rows[0].closest('table')
+
+    if (!box || !table) {
+      throw new Error('the job table has no container')
+    }
+
+    await expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth)
+    await expect(
+      Number.parseFloat(getComputedStyle(table).minWidth),
+    ).toBeLessThanOrEqual(box.clientWidth - A_CLASSIC_SCROLLBAR_PX)
+  },
+}
 
 export const 設定の枠に収まるジョブ表: Story = {
   args: { screen: MORE_JOBS_THAN_FIT },
@@ -1471,6 +1526,29 @@ export const 失敗の一覧に選ぶがある: Story = {
   },
 }
 
+export const やり直しを使い切って中断で終わったジョブ: Story = {
+  args: { screen: FAILED_JOBS_SCREEN },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const givenUp = rowOf(canvasElement, GIVEN_UP_AS_INTERRUPTED_JOB)
+
+    await reasonOnTheFace(givenUp, '中断')
+
+    const said = await tipIn(cellOf(givenUp, JOB_STATE_COLUMN))
+
+    await expect(said).toHaveTextContent('3 回目')
+    await expect(said).not.toHaveTextContent('中断')
+
+    for (const job of FAILED_JOBS) {
+      await reasonOnTheFace(
+        rowOf(canvasElement, job),
+        FAILURE_LABEL[job.failure?.failure ?? 'timedOut'],
+      )
+    }
+  },
+}
+
 export const すべてのジョブの一覧には選ぶが無い: Story = {
   play: async ({ canvasElement }) => {
     await afterTheArrival(canvasElement)
@@ -1534,7 +1612,9 @@ export const 失敗したジョブを選ぶ: Story = {
     await expect(window.location.pathname).not.toMatch(/\/recordings\//)
 
     await userEvent.click(bar.getByRole('button', { name: 'すべて選ぶ' }))
-    await expect(pickingRow(canvasElement)).toHaveTextContent('3 件を選択')
+    await expect(pickingRow(canvasElement)).toHaveTextContent(
+      `${FAILED_JOBS.length} 件を選択`,
+    )
     await expect(bar.getByRole('button', { name: 'すべて外す' })).toBeVisible()
 
     await userEvent.click(bar.getByRole('button', { name: 'すべて外す' }))
@@ -1583,12 +1663,14 @@ export const 選んだ失敗をまとめて再実行する: Story = {
     await startChoosing(canvasElement)
     const bar = within(pickingRow(canvasElement))
 
-    await userEvent.click(bar.getByRole('button', { name: 'すべて選ぶ' }))
+    await userEvent.click(pickOf(canvasElement, FAILED_JOB))
+    await userEvent.click(pickOf(canvasElement, FAILED_FOR_ROOM_JOB))
+    await userEvent.click(pickOf(canvasElement, FAILED_WITHOUT_A_SOURCE_JOB))
     await userEvent.click(bar.getByRole('button', { name: 'まとめて再実行' }))
 
     await waitFor(() =>
       expect(rerunOneOfThree).toHaveBeenCalledWith(
-        FAILED_JOBS.map((job) => job.id),
+        RERUN_ONE_OF_THREE.map((row) => row.id),
       ),
     )
     await expect(
@@ -1641,7 +1723,9 @@ export const 選んだ失敗がすべて再実行できた: Story = {
     ).toBeVisible()
     await stopsChoosing(canvasElement)
     await waitFor(() =>
-      expect(rowsOfTheTableHeaded(canvasElement, '番組')).toHaveLength(1),
+      expect(rowsOfTheTableHeaded(canvasElement, '番組')).toHaveLength(
+        FAILED_JOBS.length - 2,
+      ),
     )
     await expect(
       within(rowOf(canvasElement, FAILED_FOR_ROOM_JOB)).queryByRole('status'),
@@ -1713,6 +1797,23 @@ export const 電話の幅では一行をカードに組む: Story = {
   parameters: { screen: PHONE },
   play: async ({ canvasElement }) => {
     await laysRowsAsCards(canvasElement)
+    await afterTheArrival(canvasElement)
+
+    const reasons = [
+      ...canvasElement.querySelectorAll<HTMLElement>('td[data-label="理由"]'),
+    ]
+    const withoutAReason = reasons.filter(
+      (cell) => !cell.querySelector('[data-slot="job-failure"]'),
+    )
+
+    await expect(withoutAReason.length).toBeGreaterThan(0)
+    await expect(reasons.length).toBeGreaterThan(withoutAReason.length)
+
+    for (const cell of reasons) {
+      await expect(cell.getClientRects()).toHaveLength(
+        withoutAReason.includes(cell) ? 0 : 1,
+      )
+    }
   },
 }
 
