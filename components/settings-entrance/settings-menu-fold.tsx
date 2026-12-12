@@ -2,7 +2,7 @@
 
 import { cn } from '@/lib/utils'
 import { ChevronLeftIcon, ChevronRightIcon } from '@/components/vela/icons'
-import { RailName, RailNames } from '@/components/settings-entrance/rail-name'
+import { RailName } from '@/components/settings-entrance/rail-name'
 
 export const FOLD_THE_MENU = 'メニューを閉じる'
 
@@ -45,13 +45,9 @@ export function SettingsMenuFold({
 
   return (
     <div data-slot="settings-menu-fold" className="rounded-lg bg-surface">
-      {folded ? (
-        <RailNames>
-          <RailName name={OPEN_THE_MENU}>{button}</RailName>
-        </RailNames>
-      ) : (
-        button
-      )}
+      <RailName name={OPEN_THE_MENU} quiet={!folded}>
+        {button}
+      </RailName>
     </div>
   )
 }

@@ -11,6 +11,7 @@ import {
   type SettingsEntranceValues,
 } from '@/components/settings-entrance/settings-entrance-view'
 import { SettingsBeside } from '@/components/settings-entrance/settings-beside'
+import { RailNames } from '@/components/settings-entrance/rail-name'
 import { SettingsMenuFold } from '@/components/settings-entrance/settings-menu-fold'
 import { useSettingsMenuFolded } from '@/hooks/useSettingsMenuFolded'
 
@@ -66,28 +67,30 @@ export function SettingsFrame({
                 : 'w-[calc(260rem/16)] min-[1366px]:w-[calc(340rem/16)] max-[900px]:w-[calc(240rem/16)]',
             )}
           >
-            <div
-              id={menuId}
-              data-slot="settings-menu"
-              className={cn(
-                'min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none]',
-                folded && '-mx-0.5 px-0.5',
-              )}
-            >
-              <SettingsEntranceView
-                status={status}
-                values={values}
-                hasMigration={hasMigration}
-                current={pathname}
-                withValues={false}
+            <RailNames>
+              <div
+                id={menuId}
+                data-slot="settings-menu"
+                className={cn(
+                  'min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none]',
+                  folded && '-mx-0.5 px-0.5',
+                )}
+              >
+                <SettingsEntranceView
+                  status={status}
+                  values={values}
+                  hasMigration={hasMigration}
+                  current={pathname}
+                  withValues={false}
+                  folded={folded}
+                />
+              </div>
+              <SettingsMenuFold
                 folded={folded}
+                controls={menuId}
+                onFoldedChange={fold}
               />
-            </div>
-            <SettingsMenuFold
-              folded={folded}
-              controls={menuId}
-              onFoldedChange={fold}
-            />
+            </RailNames>
           </nav>
           <SettingsBeside
             status={status}

@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { errorsSaid } from '@/lib/logs'
 import type { SystemStatus } from '@/repository/system'
 import { VelaMark } from '@/components/vela/vela-mark'
-import { RailName, RailNames } from '@/components/settings-entrance/rail-name'
+import { RailName } from '@/components/settings-entrance/rail-name'
 import {
   BellIcon,
   ChannelIcon,
@@ -425,7 +425,7 @@ export function SettingsEntranceView({
 }) {
   const GroupTitle = current === undefined ? 'h2' : 'p'
 
-  const menu = (
+  return (
     <div
       data-slot="settings-entrance"
       data-folded={folded ? '' : undefined}
@@ -464,6 +464,4 @@ export function SettingsEntranceView({
       ))}
     </div>
   )
-
-  return folded ? <RailNames>{menu}</RailNames> : menu
 }

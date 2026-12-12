@@ -21,21 +21,25 @@ export function RailNames({ children }: { children: ReactNode }) {
 
 export function RailName({
   name,
+  quiet = false,
   children,
 }: {
   name: string
+  quiet?: boolean
   children: ReactElement
 }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent
-        data-slot="rail-name"
-        side="right"
-        className="font-medium whitespace-nowrap"
-      >
-        {name}
-      </TooltipContent>
+      {!quiet && (
+        <TooltipContent
+          data-slot="rail-name"
+          side="right"
+          className="font-medium whitespace-nowrap"
+        >
+          {name}
+        </TooltipContent>
+      )}
     </Tooltip>
   )
 }

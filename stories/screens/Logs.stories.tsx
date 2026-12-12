@@ -810,6 +810,8 @@ export const メニューを畳む: Story = {
     const open = side.getByRole('button', { name: OPEN_THE_MENU })
 
     await expect(open).toHaveAttribute('aria-expanded', 'false')
+    await expect(open).toBe(fold)
+    await expect(open).toHaveFocus()
     await expect(theSide(canvasElement).getBoundingClientRect().width).toBe(40)
     const notices = side.getByRole('link', { name: '通知' })
 
