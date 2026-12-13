@@ -59,3 +59,11 @@ test('a job whose ending the ledger would not keep says so in its own word', () 
     '結果を記録できず',
   )
 })
+
+test('a job given up after its runs were cut short says 中断, apart from one that stalled', () => {
+  assert.equal(wordFor(FAILURE_LABEL, 'interrupted' as EncodeFailure), '中断')
+  assert.equal(
+    wordFor(FAILURE_LABEL, 'timedOut' as EncodeFailure),
+    'タイムアウト',
+  )
+})

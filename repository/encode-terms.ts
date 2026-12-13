@@ -91,6 +91,7 @@ export const FAILURE_LABEL: Record<EncodeFailure, string> = {
   destinationCollision: '出力先の衝突',
   headTooFar: '頭出しが遠すぎる',
   endingNotKept: '結果を記録できず',
+  interrupted: '中断',
 }
 
 export const STALLED_LABEL = '停滞'

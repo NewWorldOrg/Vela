@@ -3253,7 +3253,8 @@
     margin-top: calc(10rem / 16);
   }
 
-  table[data-cards] > tbody > tr > [data-card='actions']:empty {
+  table[data-cards] > tbody > tr > [data-card='actions']:empty,
+  table[data-cards] > tbody > tr > [data-card='field'][data-absent] {
     display: none;
   }
 

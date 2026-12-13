@@ -3068,6 +3068,7 @@ export interface components {
       | 'destinationCollision'
       | 'headTooFar'
       | 'endingNotKept'
+      | 'interrupted'
     EncodeFailureResponder: {
       failure: components['schemas']['EncodeFailure']
       note: string
