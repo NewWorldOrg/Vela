@@ -39,6 +39,7 @@ import {
   screenWith,
 } from '@/repository/encode.fixtures'
 import {
+  type EncodeFailure,
   FAILURE_LABEL,
   PROFILE_DRAFT_DEFAULTS,
 } from '@/repository/encode-terms'
@@ -1541,6 +1542,34 @@ export const やり直しを使い切って中断で終わったジョブ: Story
     await expect(said).not.toHaveTextContent('中断')
 
     for (const job of FAILED_JOBS) {
+      await reasonOnTheFace(
+        rowOf(canvasElement, job),
+        FAILURE_LABEL[job.failure?.failure ?? 'timedOut'],
+      )
+    }
+  },
+}
+
+const FAILED_IN_EVERY_WAY: EncodeJob[] = (
+  Object.keys(FAILURE_LABEL) as EncodeFailure[]
+).map((failure) => ({
+  ...FAILED_JOB,
+  id: `job-failed-as-${failure}`,
+  failure: { failure, noticedAt: '2026/08/07 23:13' },
+}))
+
+export const どの失敗の理由も一行で列に収まる: Story = {
+  args: {
+    screen: {
+      ...FAILED_JOBS_SCREEN,
+      failed: FAILED_IN_EVERY_WAY.length,
+      jobs: jobsPage(FAILED_IN_EVERY_WAY, { status: 'failed' }),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    for (const job of FAILED_IN_EVERY_WAY) {
       await reasonOnTheFace(
         rowOf(canvasElement, job),
         FAILURE_LABEL[job.failure?.failure ?? 'timedOut'],
