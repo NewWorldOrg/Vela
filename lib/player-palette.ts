@@ -59,10 +59,12 @@ export const PLAYER_ROW_ON_ITS_SIDE =
 
 export const PLAYER_BOARD = cn(
   PLAYER_COLUMN,
-  'relative overflow-hidden rounded-[calc(18rem/16)] bg-(--pl-video) outline-none',
-  'upright:rounded-none',
-  'sideways:rounded-none',
-  'data-[full]:flex data-[full]:max-w-none data-[full]:flex-col data-[full]:rounded-none',
+  'relative isolate overflow-hidden rounded-[calc(18rem/16)] outline-none',
+  "before:pointer-events-none before:absolute before:inset-px before:-z-10 before:rounded-[inherit] before:bg-(--pl-video) before:content-['']",
+  'upright:rounded-none upright:before:inset-0',
+  'sideways:rounded-none sideways:before:inset-0',
+  'data-[full]:flex data-[full]:max-w-none data-[full]:flex-col data-[full]:rounded-none data-[full]:before:inset-0',
+  'data-[fill]:before:inset-0',
   'data-[fill]:fixed data-[fill]:inset-0 data-[fill]:z-[60] data-[fill]:m-0 data-[fill]:pt-[env(safe-area-inset-top)] data-[fill]:pr-[env(safe-area-inset-right)] data-[fill]:pb-[env(safe-area-inset-bottom)] data-[fill]:pl-[env(safe-area-inset-left)]',
 )
 
