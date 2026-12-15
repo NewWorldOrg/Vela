@@ -344,7 +344,13 @@ export function PhoneReservationRows({
           )}
         </div>
         {!onChoose && openable && unfoldShows(unfolded, reservation.id) && (
-          <Unfold open={opened} bodyClassName="px-[calc(18rem/16)] pt-1 pb-4">
+          <Unfold
+            open={opened}
+            bodyClassName={cn(
+              'pt-1 pr-[calc(18rem/16)] pb-4',
+              cancellable ? 'pl-[calc(18rem/16)]' : 'pl-[calc(78rem/16)]',
+            )}
+          >
             {cancellable ? (
               <ReservationChange
                 reservation={reservation}

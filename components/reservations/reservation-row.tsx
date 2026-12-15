@@ -50,7 +50,7 @@ export const PICKING_GRID =
   'grid-cols-[calc(24rem/16)_calc(76rem/16)_minmax(0,1fr)_auto]'
 
 export const ROW_LINE =
-  "relative before:absolute before:top-0 before:right-2.5 before:left-[calc(116rem/16)] before:border-t before:border-hair before:content-[''] before:transition-opacity before:duration-[140ms] first:before:hidden has-[>div:first-child:hover]:before:opacity-0 data-open:before:opacity-0 [&:has(>div:first-child:hover)+li]:before:opacity-0 [&[data-open]+li]:before:opacity-0 data-[picking]:before:left-[calc(160rem/16)]"
+  "relative before:absolute before:top-0 before:right-2.5 before:left-[calc(106rem/16)] before:border-t before:border-hair before:content-[''] before:transition-opacity before:duration-[140ms] first:before:hidden has-[>div:first-child:hover]:before:opacity-0 data-open:before:opacity-0 [&:has(>div:first-child:hover)+li]:before:opacity-0 [&[data-open]+li]:before:opacity-0 data-[picking]:before:left-[calc(150rem/16)]"
 
 export const TAKES_AWAY =
   'not-disabled:hover:bg-rec-soft not-disabled:hover:text-rec-text'
@@ -274,7 +274,7 @@ export function ReservationRow({
           open={open}
           id={panel}
           className="rounded-b-md bg-surface"
-          bodyClassName="pt-1.5 pr-4 pb-4 pl-[calc(116rem/16)]"
+          bodyClassName="pt-1.5 pr-4 pb-4 pl-[calc(106rem/16)]"
         >
           {instead && (
             <p data-slot="recorded-instead" className="text-sub text-ink-2">
@@ -324,7 +324,7 @@ export function ReservationRow({
       {(refusal || displaced) && (
         <div
           aria-live="polite"
-          className="pt-1.5 pr-2.5 pb-3 pl-[calc(116rem/16)]"
+          className="pt-1.5 pr-2.5 pb-3 pl-[calc(106rem/16)]"
         >
           {refusal ? (
             <InlineAlert tone="warn">{refusal}</InlineAlert>

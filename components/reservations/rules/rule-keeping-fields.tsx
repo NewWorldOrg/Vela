@@ -120,7 +120,7 @@ function RuleNumber({
         describedBy={wrong ? `${id}-error` : undefined}
         className="bg-bg"
       />
-      <span aria-live="polite">
+      <span aria-live="polite" className="-mt-2 has-[*]:mt-0">
         {wrong && <FieldError id={`${id}-error`}>{problem.text}</FieldError>}
       </span>
     </Field>

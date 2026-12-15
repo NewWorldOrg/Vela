@@ -1961,9 +1961,21 @@ export const 録れなかった回: Story = {
       '代わりに録った番組: 23:00 週末キッチンの手帖',
     )
     await afterTheArrival(missed)
+    const instead = within(missed).getByText(
+      '代わりに録った番組: 23:00 週末キッチンの手帖',
+    )
+
+    await expect(instead).toBeVisible()
     await expect(
-      within(missed).getByText('代わりに録った番組: 23:00 週末キッチンの手帖'),
-    ).toBeVisible()
+      Math.round(instead.getBoundingClientRect().left),
+      '代わりに録った番組が番組名の列に揃う',
+    ).toBe(
+      Math.round(
+        missed
+          .querySelector<HTMLElement>(':scope > div')!
+          .children[1].getBoundingClientRect().left,
+      ),
+    )
     await expect(
       missed.querySelector('[data-slot="reservation-change"]'),
     ).toBeNull()
@@ -2129,13 +2141,20 @@ export const 電話で録れなかった回を開く: Story = {
     await userEvent.click(
       missed.querySelector<HTMLElement>('button[aria-expanded]')!,
     )
-    await within(missed).findByText(
+    const instead = await within(missed).findByText(
       '代わりに録った番組: 23:00 週末キッチンの手帖',
     )
     await afterTheArrival(missed)
     await expect(
       missed.querySelector('[data-slot="reservation-change"]'),
     ).toBeNull()
+
+    const origin = within(missed).getByText(/^第一テレビ1/)
+
+    await expect(
+      Math.round(instead.getBoundingClientRect().left),
+      '代わりに録った番組が番組名の列に揃う',
+    ).toBe(Math.round(origin.getBoundingClientRect().left))
 
     reservationsAsked.length = 0
     await userEvent.click(within(missed).getByRole('button', { name: '削除' }))
