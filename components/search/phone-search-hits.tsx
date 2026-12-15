@@ -52,7 +52,6 @@ function PhoneReservePill({
 
 export function PhoneSearchHits({
   hits,
-  total,
   words,
   saving,
   verdicts,
@@ -69,7 +68,6 @@ export function PhoneSearchHits({
   onChoose?: (hit: SearchHit) => void
   className?: string
   hits: SearchHit[]
-  total: number
   words: readonly string[]
   saving?: ReactNode
   verdicts?: Readonly<Record<string, HitVerdict>>
@@ -179,10 +177,9 @@ export function PhoneSearchHits({
 
   return (
     <div data-slot="phone-search-hits" className={cn('-mx-3.5', className)}>
-      <div className="flex items-center gap-2 px-4 pt-1 pb-2">
-        <span className="text-ui text-ink-2 tabular-nums">{total} 件</span>
-        {saving}
-      </div>
+      {saving && (
+        <div className="flex items-center gap-2 px-4 pt-1 pb-2">{saving}</div>
+      )}
       {daysOf(first, rest.length > 0)}
       {rest.length > 0 && (
         <Unfold open className="-my-1" bodyClassName="py-1">

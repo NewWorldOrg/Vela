@@ -31,9 +31,9 @@ import {
   searchConditionOfQuery,
 } from '@/repository/search-options'
 import {
-  MORE_HITS_THAN_FIT,
+  MORE_HITS_THAN_FIT as MORE_HITS_AS_WRITTEN,
   SEARCH_CHANNEL_FIXTURES,
-  SEARCH_HIT_FIXTURES,
+  SEARCH_HIT_FIXTURES as HITS_AS_WRITTEN,
 } from '@/repository/search.fixtures'
 import { SearchView } from '@/components/search/search-view'
 import type {
@@ -60,6 +60,17 @@ import { standsOnAGround } from '@/stories/stands-on-a-ground'
 import { inTheApp } from '@/stories/frames'
 import { FROM_600, PHONE } from '@/stories/rows-as-cards'
 
+const SEARCH_HIT_FIXTURES = hitsFromNow(HITS_AS_WRITTEN)
+const MORE_HITS_THAN_FIT = hitsFromNow(MORE_HITS_AS_WRITTEN)
+const FROM = dateFromNow(0)
+const TO = dateFromNow(6)
+
+function shortDay(date: string): string {
+  const [, month, day] = date.split('-').map(Number)
+
+  return `${month}/${day}`
+}
+
 const emptyCondition: SearchCondition = {
   fields: 'title,description',
   genres: [],
@@ -74,8 +85,8 @@ const emptyCondition: SearchCondition = {
 const condition: SearchCondition = {
   ...emptyCondition,
   q: '観測所',
-  from: '2026-08-09',
-  to: '2026-08-15',
+  from: FROM,
+  to: TO,
 }
 
 const everyCondition: SearchCondition = {
@@ -461,7 +472,9 @@ export const 条件をすべて指定: Story = {
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       window.innerWidth,
     )
-    await expect(chipOf(canvas, '期間')).toHaveTextContent('8/9〜8/15')
+    await expect(chipOf(canvas, '期間')).toHaveTextContent(
+      `${shortDay(FROM)}〜${shortDay(TO)}`,
+    )
   },
 }
 
@@ -500,12 +513,38 @@ export const 検索結果: Story = {
       canvas.getByRole('link', { name: SEARCH_HIT_FIXTURES[0].title }),
     ).toHaveAttribute('href', `/guide/programs/${SEARCH_HIT_FIXTURES[0].id}`)
     await expect(
-      within(hits).getByRole('region', { name: '今日 8/9(土)' }),
+      within(hits).getByRole('region', {
+        name: `今日 ${SEARCH_HIT_FIXTURES[0].dayLabel}`,
+      }),
     ).toBeVisible()
     await expect(
-      within(hits).getByRole('region', { name: '8/11(月)' }),
+      within(hits).getByRole('region', {
+        name: SEARCH_HIT_FIXTURES[6].dayLabel,
+      }),
     ).toBeVisible()
-    await expect(canvas.getByText(/67 件/)).toBeVisible()
+    await expect(
+      canvas.getByRole('heading', { name: 'これからの放送 67 件' }),
+    ).toBeVisible()
+    await expect(
+      canvas.queryByText(/件目/),
+      '件数は節の見出しだけで言う',
+    ).toBeNull()
+
+    const heading = canvas
+      .getByRole('heading', { name: 'これからの放送 67 件' })
+      .getBoundingClientRect()
+
+    for (const name of ['並び替え', '表示件数']) {
+      const choice = canvas
+        .getByRole('combobox', { name })
+        .getBoundingClientRect()
+
+      await expect(choice.left, `${name}は見出しの行の右`).toBeGreaterThan(
+        heading.right,
+      )
+      await expect(choice.top).toBeLessThan(heading.bottom)
+      await expect(choice.bottom).toBeGreaterThan(heading.top)
+    }
     await saysNothingItCannotKeep(canvas)
   },
 }
@@ -591,8 +630,10 @@ export const ページ送り: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
-    await expect(canvas.getByText(/41–60 件目/)).toBeVisible()
     await showEveryHit(canvasElement)
+    await expect(
+      canvasElement.querySelector('[data-slot="pager"]'),
+    ).toHaveTextContent('全 67 件 / 4 ページ中 3 ページ目')
     await expect(
       canvas.getByRole('button', { name: '4 ページ目' }),
     ).toBeVisible()
@@ -794,8 +835,8 @@ export const 面の条件は閉じるまで走らず閉じるとまとめて走�
 
     const period = await openPanel(canvas, '期間')
 
-    fillDate(within(period).getByLabelText('期間の開始日'), '2026-08-09')
-    fillDate(within(period).getByLabelText('期間の終了日'), '2026-08-15')
+    fillDate(within(period).getByLabelText('期間の開始日'), FROM)
+    fillDate(within(period).getByLabelText('期間の終了日'), TO)
 
     await expect(router.push).toHaveBeenCalledTimes(1)
 
@@ -804,7 +845,7 @@ export const 面の条件は閉じるまで走らず閉じるとまとめて走�
     await waitFor(async () => {
       await expect(router.push).toHaveBeenLastCalledWith(
         '/search?q=%E5%A4%8F+%E7%B5%B6%E6%99%AF&exclude=%E5%86%8D%E6%94%BE%E9%80%81' +
-          '&from=2026-08-09&to=2026-08-15',
+          `&from=${FROM}&to=${TO}`,
         { scroll: false },
       )
     })
@@ -815,7 +856,7 @@ export const 面の条件は閉じるまで走らず閉じるとまとめて走�
     await waitFor(async () => {
       await expect(router.push).toHaveBeenLastCalledWith(
         '/search?q=%E5%A4%8F+%E7%B5%B6%E6%99%AF&exclude=%E5%86%8D%E6%94%BE%E9%80%81' +
-          '&fields=title&from=2026-08-09&to=2026-08-15',
+          `&fields=title&from=${FROM}&to=${TO}`,
         { scroll: false },
       )
     })
@@ -927,8 +968,7 @@ export const 並び替えと表示件数とページ送りはその場で効く:
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const router = getRouter()
-    const asked =
-      '/search?q=%E8%A6%B3%E6%B8%AC%E6%89%80&from=2026-08-09&to=2026-08-15'
+    const asked = `/search?q=%E8%A6%B3%E6%B8%AC%E6%89%80&from=${FROM}&to=${TO}`
 
     await choose('並び替え', '番組名順')
 
@@ -972,7 +1012,7 @@ export const 入力中の語は見せ方を変えても確定しない: Story = 
 
     await waitFor(async () => {
       await expect(router.replace).toHaveBeenLastCalledWith(
-        '/search?q=%E8%A6%B3%E6%B8%AC%E6%89%80&from=2026-08-09&to=2026-08-15&sort=name.asc',
+        `/search?q=%E8%A6%B3%E6%B8%AC%E6%89%80&from=${FROM}&to=${TO}&sort=name.asc`,
         { scroll: false },
       )
     })
@@ -1224,11 +1264,9 @@ export const 開いた住所の条件が欄に入っている: Story = {
     const period = await openPanel(canvas, '期間')
 
     await expect(within(period).getByLabelText('期間の開始日')).toHaveValue(
-      '2026-08-09',
+      FROM,
     )
-    await expect(within(period).getByLabelText('期間の終了日')).toHaveValue(
-      '2026-08-15',
-    )
+    await expect(within(period).getByLabelText('期間の終了日')).toHaveValue(TO)
     await closePanel()
     await expect(getRouter().push).not.toHaveBeenCalled()
   },
@@ -1320,11 +1358,10 @@ export const 頼み直すと最初のページから: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const router = getRouter()
-    const asked =
-      '/search?q=%E8%A6%B3%E6%B8%AC%E6%89%80&from=2026-08-09&to=2026-08-15'
+    const asked = `/search?q=%E8%A6%B3%E6%B8%AC%E6%89%80&from=${FROM}&to=${TO}`
     const asking =
       '/search?q=%E8%A6%B3%E6%B8%AC%E6%89%80%E3%81%AE%E5%A4%8F' +
-      '&from=2026-08-09&to=2026-08-15'
+      `&from=${FROM}&to=${TO}`
 
     const walkOut = async (to: string): Promise<void> => {
       await showEveryHit(canvasElement)
@@ -1648,6 +1685,20 @@ export const 電話では上の帯が検索の欄で結果を番組表の行で�
     await expect(hits).toBeVisible()
     await expect(hits.querySelector('mark')).toHaveTextContent('観測所')
     await expect(hits.getBoundingClientRect().width).toBe(window.innerWidth)
+    await expect(
+      [
+        ...canvasElement.querySelectorAll('[data-section="broadcasts"] *'),
+      ].filter(
+        (one) =>
+          one.checkVisibility() &&
+          [...one.childNodes].some(
+            (node) =>
+              node.nodeType === Node.TEXT_NODE &&
+              /件$/.test(node.textContent?.trim() ?? ''),
+          ),
+      ),
+      '件数は節の見出しで 1 回だけ',
+    ).toHaveLength(1)
 
     const circle = hits.querySelector<HTMLElement>(
       '[data-slot="booking-pill"][data-mark="none"]',
@@ -2190,11 +2241,11 @@ const OBSERVED_RECORDINGS = recordingsFromNow([
   ...RECORDING_FIXTURES,
 ])
 
-const HITS_FROM_NOW = hitsFromNow(SEARCH_HIT_FIXTURES)
+const HITS_FROM_NOW = SEARCH_HIT_FIXTURES
 
 const SEARCHED_FROM_NOW: SearchResult = {
   ...SEARCHED,
-  condition: { ...condition, from: dateFromNow(0), to: dateFromNow(6) },
+  condition,
   outcome: searched({
     hits: HITS_FROM_NOW,
     total: 67,

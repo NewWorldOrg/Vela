@@ -37,7 +37,10 @@ import {
   recordingsFromNow,
   reservationsAsked,
   reservationsKeeping,
+  settledFromNow,
 } from '@/stories/fixtures/reservations-from-now'
+
+const SETTLED_FROM_NOW = settledFromNow(SETTLED_RESERVATION_FIXTURES)
 
 const accept = async (): Promise<ReservationWrite> => ({ state: 'ok' })
 
@@ -541,12 +544,22 @@ export const 競合なし: Story = {
 
 export const 終わった予約: Story = {
   args: {
-    result: shown(SETTLED_RESERVATION_FIXTURES, {
+    result: shown(SETTLED_FROM_NOW, {
       filter: { show: 'all' },
     }),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+
+    const list = listOf(canvasElement)
+    const ceiling = list.getBoundingClientRect().top
+
+    await expect(
+      [...list.querySelectorAll('h2, [data-slot="now-line"]')].some(
+        (one) => Math.abs(one.getBoundingClientRect().top - ceiling) < 1,
+      ),
+      '最初の表示は日付の見出しかいまの線から始まる',
+    ).toBe(true)
 
     await expect(recordingLinksIn(listOf(canvasElement))).toEqual([
       '/recordings/1247',
@@ -640,7 +653,7 @@ export const 終わった予約: Story = {
 export const 録画が削除された予約: Story = {
   args: {
     result: shown(
-      SETTLED_RESERVATION_FIXTURES.map(({ recordingId, ...rest }) =>
+      SETTLED_FROM_NOW.map(({ recordingId, ...rest }) =>
         recordingId === undefined ? rest : { ...rest, discardable: true },
       ),
       { filter: { show: 'all' } },
@@ -672,7 +685,7 @@ export const 録画が削除された予約: Story = {
 
 export const 予約の削除を断られたとき: Story = {
   args: {
-    result: shown(SETTLED_RESERVATION_FIXTURES, {
+    result: shown(SETTLED_FROM_NOW, {
       filter: { show: 'all' },
     }),
     actions: {
@@ -865,7 +878,7 @@ export const 選ぶと行の前に印が出る: Story = {
 
 export const 一括で選んで削除する: Story = {
   args: {
-    result: shown(SETTLED_RESERVATION_FIXTURES, {
+    result: shown(SETTLED_FROM_NOW, {
       filter: { show: 'all' },
     }),
     bulk: { onCancelAll: cancellingAll, onDiscardAll: throwingAll },

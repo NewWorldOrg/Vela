@@ -84,9 +84,24 @@ function picksOf(timeline: Timeline): Reservation[] {
 }
 
 function scrollToNow(list: HTMLElement | null, line: HTMLElement | null): void {
-  if (list && line) {
-    list.scrollTop = line.offsetTop
+  if (!list || !line) {
+    return
   }
+
+  const furthest = list.scrollHeight - list.clientHeight
+
+  if (line.offsetTop <= furthest) {
+    list.scrollTop = line.offsetTop
+
+    return
+  }
+
+  const top = list.getBoundingClientRect().top - list.scrollTop
+  const headings = [...list.querySelectorAll('h2')]
+    .map((heading) => heading.getBoundingClientRect().top - top)
+    .filter((at) => at <= furthest)
+
+  list.scrollTop = Math.max(0, ...headings)
 }
 
 export function ReservationsView({

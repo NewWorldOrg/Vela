@@ -348,7 +348,6 @@ export function SearchScreen({
               <>
                 <PhoneSearchHits
                   hits={shownHits}
-                  total={found.total}
                   words={words}
                   saving={saveButton}
                   verdicts={verdicts}
@@ -386,7 +385,6 @@ export function SearchScreen({
           <PhoneSearchHits
             hits={found.hits}
             unfolded={all}
-            total={found.total}
             words={words}
             saving={saveButton}
             verdicts={verdicts}
@@ -514,6 +512,41 @@ export function SearchScreen({
     </button>
   )
 
+  const sortControls = found && found.hits.length > 0 && (
+    <span className="flex items-center gap-2 phone:hidden">
+      <Select
+        value={condition.sort}
+        onValueChange={(value) => show({ sort: value as SearchSort, page: 1 })}
+      >
+        <SelectTrigger size="sm" aria-label="並び替え" className={QUIET_CHOICE}>
+          {SEARCH_SORT_OPTIONS.find((o) => o.value === condition.sort)?.label}
+        </SelectTrigger>
+        <SelectContent>
+          {SEARCH_SORT_OPTIONS.map((o) => (
+            <SelectItem key={o.value} value={o.value}>
+              {o.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Select
+        value={String(condition.perPage)}
+        onValueChange={(value) => show({ perPage: Number(value), page: 1 })}
+      >
+        <SelectTrigger size="sm" aria-label="表示件数" className={QUIET_CHOICE}>
+          {condition.perPage} 件ずつ
+        </SelectTrigger>
+        <SelectContent>
+          {SEARCH_PER_PAGE_OPTIONS.map((count) => (
+            <SelectItem key={count} value={String(count)}>
+              {count} 件ずつ
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </span>
+  )
+
   return (
     <ScreenMain
       width="reading"
@@ -633,67 +666,6 @@ export function SearchScreen({
           )}
 
           <div className="mt-[calc(22rem/16)] flex max-w-[calc(1180rem/16)] flex-wrap items-center gap-x-2 gap-y-2 phone:hidden">
-            {found && (
-              <span className="mr-2 text-ui text-ink-2 tabular-nums">
-                {found.total} 件
-                {found.lastPage > 1 && (
-                  <>
-                    {' '}
-                    / {found.rangeFrom}–{found.rangeTo} 件目
-                  </>
-                )}
-              </span>
-            )}
-            {found && found.hits.length > 0 && (
-              <>
-                <Select
-                  value={condition.sort}
-                  onValueChange={(value) =>
-                    show({ sort: value as SearchSort, page: 1 })
-                  }
-                >
-                  <SelectTrigger
-                    size="sm"
-                    aria-label="並び替え"
-                    className={QUIET_CHOICE}
-                  >
-                    {
-                      SEARCH_SORT_OPTIONS.find(
-                        (o) => o.value === condition.sort,
-                      )?.label
-                    }
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SEARCH_SORT_OPTIONS.map((o) => (
-                      <SelectItem key={o.value} value={o.value}>
-                        {o.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Select
-                  value={String(condition.perPage)}
-                  onValueChange={(value) =>
-                    show({ perPage: Number(value), page: 1 })
-                  }
-                >
-                  <SelectTrigger
-                    size="sm"
-                    aria-label="表示件数"
-                    className={QUIET_CHOICE}
-                  >
-                    {condition.perPage} 件ずつ
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SEARCH_PER_PAGE_OPTIONS.map((count) => (
-                      <SelectItem key={count} value={String(count)}>
-                        {count} 件ずつ
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </>
-            )}
             <div className="ml-auto flex items-center gap-2">
               <IconButton
                 aria-label="この条件の URL をコピー"
@@ -730,6 +702,7 @@ export function SearchScreen({
                     name="broadcasts"
                     title="これからの放送"
                     count={found.total}
+                    aside={sortControls}
                   >
                     {hitsOf}
                   </SearchSection>

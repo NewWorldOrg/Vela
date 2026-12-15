@@ -352,6 +352,41 @@ export function reservationsKeeping(
   })
 }
 
+const SETTLED_ON: Record<string, [number, string, number]> = {
+  'r-311': [3, '21:00', 1],
+  'r-306': [1, '09:00', 1],
+  'r-309': [-1, '23:00', 0.5],
+  'r-305': [-2, '06:00', 2],
+  'r-308': [-3, '13:00', 2],
+  'r-307': [-3, '02:00', 1],
+  'r-310': [-4, '14:00', 1],
+}
+
+export function settledFromNow(
+  reservations: readonly Reservation[],
+): Reservation[] {
+  return reservations.map((one) => {
+    const on = SETTLED_ON[one.id]
+
+    if (!on) {
+      return one
+    }
+
+    const [days, clock, lengthHours] = on
+    const start = onDay(days, clock)
+    const end = start + lengthHours * HOUR
+
+    return {
+      ...one,
+      whenLabel: `${dayOf(start)} ${clockOf(start)} – ${clockOf(end)}`,
+      span: {
+        startAt: new Date(start).toISOString(),
+        endAt: new Date(end).toISOString(),
+      },
+    }
+  })
+}
+
 const HITS_TODAY = Date.parse('2026-08-09T12:00:00+09:00')
 
 function daysSinceHitsToday(): number {

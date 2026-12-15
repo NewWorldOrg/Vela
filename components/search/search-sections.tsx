@@ -66,6 +66,7 @@ export function SearchSection({
   title,
   count,
   above,
+  aside,
   children,
   className,
 }: {
@@ -73,6 +74,7 @@ export function SearchSection({
   title: string
   count: number
   above?: ReactNode
+  aside?: ReactNode
   children: (all: boolean) => ReactNode
   className?: string
 }) {
@@ -85,15 +87,18 @@ export function SearchSection({
       data-section={name}
       className={cn('max-w-[calc(1180rem/16)]', className)}
     >
-      <h2
-        id={heading}
-        className="mx-2.5 flex items-baseline gap-2 text-title font-bold tracking-[-0.015em] text-ink"
-      >
-        {title}
-        <span className="text-sub font-medium text-ink-2">
-          <span className="font-code">{count}</span> 件
-        </span>
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2
+          id={heading}
+          className="mx-2.5 flex items-baseline gap-2 text-title font-bold tracking-[-0.015em] text-ink"
+        >
+          {title}
+          <span className="text-sub font-medium text-ink-2">
+            <span className="font-code">{count}</span> 件
+          </span>
+        </h2>
+        {aside}
+      </div>
       {above}
       <div className="mt-2">{children(all)}</div>
       {count > FIRST_FEW && !all && (
