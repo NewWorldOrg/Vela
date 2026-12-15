@@ -206,9 +206,7 @@ export const 通常: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
-    await expect(
-      canvas.getByRole('link', { name: '予約を追加' }),
-    ).toHaveAttribute('href', '/guide')
+    await expect(canvas.queryByRole('link', { name: '予約を追加' })).toBeNull()
     await expect(
       within(
         canvasElement.querySelector<HTMLElement>(
@@ -722,7 +720,7 @@ export const 予約が一件も無い: Story = {
     await expect(
       canvas.queryByRole('button', { name: '条件を解除' }),
     ).toBeNull()
-    await expect(canvas.getByRole('link', { name: '予約を追加' })).toBeVisible()
+    await expect(canvas.queryByRole('link', { name: '予約を追加' })).toBeNull()
     await expect(canvas.queryByRole('button', { name: '選ぶ' })).toBeNull()
   },
 }
@@ -1320,8 +1318,8 @@ export const 電話の幅では時刻の列の行を日付で区切って並べ�
     await expect(
       within(
         canvasElement.querySelector<HTMLElement>('[data-slot="top-bar"]')!,
-      ).getByRole('link', { name: '予約を追加' }),
-    ).toHaveAttribute('href', '/guide')
+      ).queryByRole('link', { name: '予約を追加' }),
+    ).toBeNull()
   },
 }
 
@@ -1468,8 +1466,8 @@ export const 横向きの電話は予約の一覧と競合を左右に置き押�
         within(bar).getByRole('link', { name: 'ルール' }),
       ).toBeVisible()
       await expect(
-        within(bar).getByRole('link', { name: '予約を追加' }),
-      ).toBeVisible()
+        within(bar).queryByRole('link', { name: '予約を追加' }),
+      ).toBeNull()
 
       const beside = await canvas.findByRole('region', { name: '予約の詳細' })
 
