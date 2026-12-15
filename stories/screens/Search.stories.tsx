@@ -71,6 +71,12 @@ function shortDay(date: string): string {
   return `${month}/${day}`
 }
 
+function barWordsIn(canvasElement: HTMLElement): HTMLInputElement {
+  return canvasElement.querySelector<HTMLInputElement>(
+    '[data-slot="top-bar"] input[type="search"]',
+  )!
+}
+
 const emptyCondition: SearchCondition = {
   fields: 'title,description',
   genres: [],
@@ -421,9 +427,12 @@ export const 入力前: Story = {
       canvas.queryByRole('button', { name: '条件を解除' }),
     ).toBeNull()
     await expect(
-      canvasElement.querySelector('[data-slot="top-bar"] form[role="search"]'),
-      '番組検索の上の帯にもう 1 つ検索の欄がある',
-    ).toBeNull()
+      within(
+        canvasElement.querySelector<HTMLElement>('[data-slot="top-bar"]')!,
+      ).queryAllByRole('link', { current: 'page' }),
+      '番組検索では上の帯の行き先をどれも選ばない',
+    ).toEqual([])
+    await expect(barWordsIn(canvasElement)).toHaveValue('')
     await saysNothingItCannotKeep(canvas)
   },
 }
@@ -506,6 +515,13 @@ export const 検索結果: Story = {
     await expect(
       canvas.getByRole('heading', { name: /^これからの放送/ }),
     ).toBeInTheDocument()
+    await expect(barWordsIn(canvasElement)).toHaveValue(condition.q)
+    await expect(
+      canvas.getByRole('heading', { name: /^これからの放送/ }).parentElement,
+      'URL のコピーは節の見出しの行にある',
+    ).toContainElement(
+      canvas.getByRole('button', { name: 'この条件の URL をコピー' }),
+    )
     await expect(hits.querySelectorAll('li[data-programme]')).toHaveLength(
       SEARCH_HIT_FIXTURES.length,
     )

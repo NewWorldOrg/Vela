@@ -12,10 +12,11 @@ import { searchConditionOfQuery, searchTermsOf } from '@/lib/search-condition'
 import type { ProgramDetail } from '@/repository/programs'
 import {
   NOW_MIN,
-  PROGRAM_DETAIL_FIXTURES,
+  PROGRAM_DETAIL_FIXTURES as PROGRAM_DETAIL_AS_WRITTEN,
   PROGRAM_FIXTURES,
 } from '@/repository/programs.fixtures'
 import type { ReservationWrite } from '@/repository/reservations'
+import { writtenFromNow } from '@/stories/fixtures/reservations-from-now'
 import { ProgramDetailView } from '@/components/guide/program-detail-view'
 import { NOTIFY_START, STOP_NOTIFYING } from '@/lib/notifications-wording'
 import { inTheApp } from '@/stories/frames'
@@ -42,6 +43,8 @@ const meta = {
 
 export default meta
 type Story = StoryObj<typeof meta>
+
+const PROGRAM_DETAIL_FIXTURES = writtenFromNow(PROGRAM_DETAIL_AS_WRITTEN)
 
 const standard = PROGRAM_DETAIL_FIXTURES.standard
 
@@ -569,8 +572,9 @@ export const 取り消しを断られたとき: Story = {
   },
 }
 
-const MOVED =
-  'この番組の放送枠は 中央テレビ1 の 08/08(金) 21:00 からに移動しているため、予約できませんでした。移動先の番組を予約してください。'
+const MOVED = writtenFromNow(
+  'この番組の放送枠は 中央テレビ1 の 08/08(金) 21:00 からに移動しているため、予約できませんでした。移動先の番組を予約してください。',
+)
 
 export const 移動した放送の元の枠を予約しようとしたとき: Story = {
   args: {

@@ -20,6 +20,10 @@ import type {
   RuleWrite,
 } from '@/repository/rules'
 import { RULE_CHANNEL_FIXTURES, RULE_FIXTURES } from '@/stories/fixtures/rules'
+import {
+  dateFromNow,
+  writtenFromNow,
+} from '@/stories/fixtures/reservations-from-now'
 import type { RuleActions } from '@/components/reservations/rules-view'
 import { afterTheArrival } from '@/stories/after-the-arrival'
 import { standsOnAGround } from '@/stories/stands-on-a-ground'
@@ -31,11 +35,21 @@ interface Saved {
   draft: RuleDraft
 }
 
+const WEEKEND = RULE_FIXTURES.find((rule) => rule.name === '週末の国内アニメ')!
+
+function dayIn(date: string): string {
+  const at = new Date(`${date}T00:00:00Z`)
+  const month = String(at.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(at.getUTCDate()).padStart(2, '0')
+
+  return `${month}/${day}\\(${'日月火水木金土'[at.getUTCDay()]}\\)`
+}
+
 const retired: string[] = []
 
 const weighed: { id: string | undefined; draft: RuleDraft }[] = []
 
-const PREVIEW: RulePreview = {
+const PREVIEW: RulePreview = writtenFromNow<RulePreview>({
   takes: [
     {
       id: '131-1310-9001',
@@ -69,7 +83,7 @@ const PREVIEW: RulePreview = {
   alreadyReserved: 1,
   contended: 1,
   excluded: { shadows: 2, moved: 1 },
-}
+})
 
 const IMPACT: RuleImpact = {
   making: 2,
@@ -255,7 +269,9 @@ export const 通常: Story = {
     await expect(
       canvas.getByRole('button', { name: /^週末の国内アニメ/ }),
     ).toHaveTextContent(
-      /ジャンル: ドラマ・国内アニメ\(アニメ\/特撮\)・アニメ\(映画\) · 曜日: 土・日 · 期間: .*08\/08\(土\) 〜 .*08\/31\(月\) · すべてのチャンネル/,
+      new RegExp(
+        `ジャンル: ドラマ・国内アニメ\\(アニメ/特撮\\)・アニメ\\(映画\\) · 曜日: 土・日 · 期間: .*${dayIn(WEEKEND.terms.from!)} 〜 .*${dayIn(WEEKEND.terms.to!)} · すべてのチャンネル`,
+      ),
     )
     await expect(
       canvas.getByRole('button', { name: /^新番組のアニメ/ }),
@@ -498,17 +514,17 @@ export const 曜日とサブジャンルと期間を足す: Story = {
     ])
 
     fireEvent.change(canvas.getByLabelText('期間の開始日'), {
-      target: { value: '2026-08-08' },
+      target: { value: dateFromNow(0) },
     })
     fireEvent.change(canvas.getByLabelText('期間の終了日'), {
-      target: { value: '2026-08-31' },
+      target: { value: dateFromNow(23) },
     })
 
     await expect(
       canvas.getByRole('link', { name: '番組検索へ' }),
     ).toHaveAttribute(
       'href',
-      '/search?q=%E6%96%B0%E7%95%AA%E7%B5%84&exclude=%E5%86%8D%E6%94%BE%E9%80%81&genre=anime&subgenre=3-1&day=monday&day=wednesday&from=2026-08-08&to=2026-08-31',
+      `/search?q=%E6%96%B0%E7%95%AA%E7%B5%84&exclude=%E5%86%8D%E6%94%BE%E9%80%81&genre=anime&subgenre=3-1&day=monday&day=wednesday&from=${dateFromNow(0)}&to=${dateFromNow(23)}`,
     )
 
     await userEvent.click(canvas.getByRole('button', { name: '保存' }))
@@ -526,8 +542,8 @@ export const 曜日とサブジャンルと期間を足す: Story = {
       days: ['monday', 'wednesday'],
       marks: [],
       excludedMarks: [],
-      from: '2026-08-08',
-      to: '2026-08-31',
+      from: dateFromNow(0),
+      to: dateFromNow(23),
     })
   },
 }
@@ -636,8 +652,8 @@ export const 期間は31日までで開始日から終了日へ向かう: Story 
     periodSaved.length = 0
     weighed.length = 0
 
-    fireEvent.change(from, { target: { value: '2026-08-01' } })
-    fireEvent.change(to, { target: { value: '2026-09-01' } })
+    fireEvent.change(from, { target: { value: dateFromNow(0) } })
+    fireEvent.change(to, { target: { value: dateFromNow(31) } })
     await userEvent.click(canvas.getByRole('button', { name: '保存' }))
 
     await expect(await canvas.findByText(refusal)).toBeVisible()
@@ -646,12 +662,12 @@ export const 期間は31日までで開始日から終了日へ向かう: Story 
     await expect(screen.queryByRole('dialog')).toBeNull()
     await expect(weighed).toEqual([])
 
-    fireEvent.change(to, { target: { value: '2026-07-31' } })
+    fireEvent.change(to, { target: { value: dateFromNow(-1) } })
     await userEvent.click(canvas.getByRole('button', { name: '保存' }))
     await expect(canvas.getByText(refusal)).toBeVisible()
     await expect(weighed).toEqual([])
 
-    fireEvent.change(to, { target: { value: '2026-08-31' } })
+    fireEvent.change(to, { target: { value: dateFromNow(30) } })
     await userEvent.click(canvas.getByRole('button', { name: '保存' }))
 
     await waitFor(() => expect(weighed).toHaveLength(1))

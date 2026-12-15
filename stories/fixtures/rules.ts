@@ -1,5 +1,6 @@
 import type { GuideChannel } from '@/repository/programs'
 import type { Rule } from '@/repository/rules'
+import { writtenFromNow } from '@/stories/fixtures/reservations-from-now'
 
 export const RULE_CHANNEL_FIXTURES: GuideChannel[] = [
   {
@@ -31,7 +32,7 @@ export const RULE_CHANNEL_FIXTURES: GuideChannel[] = [
   },
 ]
 
-export const RULE_FIXTURES: Rule[] = [
+export const RULE_FIXTURES: Rule[] = writtenFromNow<Rule[]>([
   {
     id: 'rule-301',
     name: '深夜アニメを追う',
@@ -147,4 +148,4 @@ export const RULE_FIXTURES: Rule[] = [
     encodeWhenRecorded: true,
     createdAt: '2026-06-20T09:00:00Z',
   },
-]
+])

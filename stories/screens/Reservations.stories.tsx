@@ -15,13 +15,13 @@ import type {
 } from '@/repository/reservations'
 import { TUNERS } from '@/repository/tuners.fixtures'
 import {
-  CONTENDED_RELAY_FIXTURES,
-  EPG_DRIFT_FIXTURES,
-  RELAY_FIXTURES,
-  SAME_BROADCAST_FIXTURES,
-  EVERY_STANDING_FIXTURES,
-  RESERVATION_FIXTURES,
-  SETTLED_RESERVATION_FIXTURES,
+  CONTENDED_RELAY_FIXTURES as CONTENDED_RELAY_AS_WRITTEN,
+  EPG_DRIFT_FIXTURES as EPG_DRIFT_AS_WRITTEN,
+  RELAY_FIXTURES as RELAY_AS_WRITTEN,
+  SAME_BROADCAST_FIXTURES as SAME_BROADCAST_AS_WRITTEN,
+  EVERY_STANDING_FIXTURES as EVERY_STANDING_AS_WRITTEN,
+  RESERVATION_FIXTURES as RESERVATION_AS_WRITTEN,
+  SETTLED_RESERVATION_FIXTURES as SETTLED_RESERVATION_AS_WRITTEN,
 } from '@/stories/fixtures/reservations'
 import { ReservationsView } from '@/components/reservations/reservations-view'
 import { FOLD_MS } from '@/components/vela/unfold'
@@ -37,10 +37,21 @@ import {
   recordingsFromNow,
   reservationsAsked,
   reservationsKeeping,
+  reservationsFromNow,
   settledFromNow,
+  daysFromNow,
+  shiftedBy,
 } from '@/stories/fixtures/reservations-from-now'
 
-const SETTLED_FROM_NOW = settledFromNow(SETTLED_RESERVATION_FIXTURES)
+const EPG_DRIFT_FIXTURES = reservationsFromNow(EPG_DRIFT_AS_WRITTEN)
+const RELAY_FIXTURES = reservationsFromNow(RELAY_AS_WRITTEN)
+const SAME_BROADCAST_FIXTURES = reservationsFromNow(SAME_BROADCAST_AS_WRITTEN)
+const EVERY_STANDING_FIXTURES = reservationsFromNow(EVERY_STANDING_AS_WRITTEN)
+const RESERVATION_FIXTURES = reservationsFromNow(RESERVATION_AS_WRITTEN)
+const SETTLED_RESERVATION_FIXTURES = settledFromNow(
+  SETTLED_RESERVATION_AS_WRITTEN,
+)
+const CONTENDED_RELAY_FIXTURES = reservationsFromNow(CONTENDED_RELAY_AS_WRITTEN)
 
 const accept = async (): Promise<ReservationWrite> => ({ state: 'ok' })
 
@@ -544,21 +555,30 @@ export const 競合なし: Story = {
 
 export const 終わった予約: Story = {
   args: {
-    result: shown(SETTLED_FROM_NOW, {
+    result: shown(SETTLED_RESERVATION_FIXTURES, {
       filter: { show: 'all' },
     }),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
+    await afterTheArrival(canvasElement)
+
     const list = listOf(canvasElement)
     const ceiling = list.getBoundingClientRect().top
+    const headings = [...list.querySelectorAll('h2')]
+    const gap = parseFloat(getComputedStyle(headings[0]).marginTop)
 
+    const line = list.querySelector('[data-slot="now-line"]')!
+
+    await expect(gap).toBeGreaterThan(0)
     await expect(
-      [...list.querySelectorAll('h2, [data-slot="now-line"]')].some(
-        (one) => Math.abs(one.getBoundingClientRect().top - ceiling) < 1,
-      ),
-      '最初の表示は日付の見出しかいまの線から始まる',
+      Math.abs(line.getBoundingClientRect().top - ceiling) < 1 ||
+        headings.some(
+          (one) =>
+            Math.abs(one.getBoundingClientRect().top - gap - ceiling) < 1,
+        ),
+      '最初の表示はいまの線か、ほかの見出しと同じ余白を空けた日付の見出しから始まる',
     ).toBe(true)
 
     await expect(recordingLinksIn(listOf(canvasElement))).toEqual([
@@ -653,7 +673,7 @@ export const 終わった予約: Story = {
 export const 録画が削除された予約: Story = {
   args: {
     result: shown(
-      SETTLED_FROM_NOW.map(({ recordingId, ...rest }) =>
+      SETTLED_RESERVATION_FIXTURES.map(({ recordingId, ...rest }) =>
         recordingId === undefined ? rest : { ...rest, discardable: true },
       ),
       { filter: { show: 'all' } },
@@ -685,7 +705,7 @@ export const 録画が削除された予約: Story = {
 
 export const 予約の削除を断られたとき: Story = {
   args: {
-    result: shown(SETTLED_FROM_NOW, {
+    result: shown(SETTLED_RESERVATION_FIXTURES, {
       filter: { show: 'all' },
     }),
     actions: {
@@ -878,7 +898,7 @@ export const 選ぶと行の前に印が出る: Story = {
 
 export const 一括で選んで削除する: Story = {
   args: {
-    result: shown(SETTLED_FROM_NOW, {
+    result: shown(SETTLED_RESERVATION_FIXTURES, {
       filter: { show: 'all' },
     }),
     bulk: { onCancelAll: cancellingAll, onDiscardAll: throwingAll },
@@ -1009,9 +1029,12 @@ export const 番組表が動いた予約はどこが動いたかを言う: Story
     const canvas = within(canvasElement)
     const said = await tipIn(chipsOf(rowOf(canvas, '海辺の図書室')))
 
-    await expect(said).toHaveTextContent('開始 08/12 20:00 → 08/12 20:30')
-    await expect(said).toHaveTextContent('終了 08/12 20:45 → 08/12 21:15')
-    await expect(said).toHaveTextContent('08/11 06:20 に検出')
+    for (const { field, before, after } of EPG_DRIFT_FIXTURES[0].epg!.changes) {
+      await expect(said).toHaveTextContent(`${field} ${before} → ${after}`)
+    }
+    await expect(said).toHaveTextContent(
+      `${EPG_DRIFT_FIXTURES[0].epg!.noticedAt} に検出`,
+    )
   },
 }
 
@@ -1609,25 +1632,31 @@ export const 横向きの電話は予約の一覧と競合を左右に置き押�
     },
   }
 
-const HARBOUR_AT_NIGHT: WatchedProgramme = {
-  id: 'watch-harbour',
-  title: 'ドキュメント 灯りの仕事「夜の港、最後の便まで」',
-  channelName: 'みなと総合1',
-  startAt: '2026-08-08T13:30:00.000Z',
-  endAt: '2026-08-08T14:15:00.000Z',
-  leadMinutes: 3,
-  destinationNames: ['家の Slack', 'iPad の Safari'],
-}
+const HARBOUR_AT_NIGHT: WatchedProgramme = shiftedBy(
+  {
+    id: 'watch-harbour',
+    title: 'ドキュメント 灯りの仕事「夜の港、最後の便まで」',
+    channelName: 'みなと総合1',
+    startAt: '2026-08-08T13:30:00.000Z',
+    endAt: '2026-08-08T14:15:00.000Z',
+    leadMinutes: 3,
+    destinationNames: ['家の Slack', 'iPad の Safari'],
+  },
+  daysFromNow(1),
+)
 
-const BAY_CUP: WatchedProgramme = {
-  id: 'watch-cup',
-  title: 'サッカー中継 湾岸カップ 準決勝',
-  channelName: '第一テレビ',
-  startAt: '2026-08-09T10:00:00.000Z',
-  endAt: '2026-08-09T11:30:00.000Z',
-  leadMinutes: 0,
-  destinationNames: ['家の Slack'],
-}
+const BAY_CUP: WatchedProgramme = shiftedBy(
+  {
+    id: 'watch-cup',
+    title: 'サッカー中継 湾岸カップ 準決勝',
+    channelName: '第一テレビ',
+    startAt: '2026-08-09T10:00:00.000Z',
+    endAt: '2026-08-09T11:30:00.000Z',
+    leadMinutes: 0,
+    destinationNames: ['家の Slack'],
+  },
+  daysFromNow(1),
+)
 
 const takenBack = fn<(id: string) => Promise<NotificationWrite>>(async () => ({
   state: 'ok',

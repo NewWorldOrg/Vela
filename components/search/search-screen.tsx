@@ -63,6 +63,7 @@ import {
 import { ScreenMain } from '@/components/vela/screen-main'
 import { pressable } from '@/lib/tactile'
 import { PhoneBarLead } from '@/components/vela/phone-bar-lead'
+import { BarSearchHolding } from '@/components/vela/bar-search'
 import { OnAnUprightPhone } from '@/components/vela/on-an-upright-phone'
 import { PhoneSearchHits } from '@/components/search/phone-search-hits'
 import { HitDetail } from '@/components/search/hit-detail'
@@ -512,38 +513,78 @@ export function SearchScreen({
     </button>
   )
 
-  const sortControls = found && found.hits.length > 0 && (
+  const tools = (
+    <>
+      <IconButton
+        aria-label="この条件の URL をコピー"
+        title="この条件の URL をコピー"
+        className="size-10"
+        onClick={() => void copy()}
+      >
+        <LinkIcon />
+      </IconButton>
+      {saving && (
+        <Button
+          variant="tone"
+          className="min-[1000px]:hidden"
+          onClick={() => setSheetOpen(true)}
+        >
+          ルールとして保存
+        </Button>
+      )}
+    </>
+  )
+  const sectioned = !everyRule && !instead && found !== undefined
+  const sortControls = (
     <span className="flex items-center gap-2 phone:hidden">
-      <Select
-        value={condition.sort}
-        onValueChange={(value) => show({ sort: value as SearchSort, page: 1 })}
-      >
-        <SelectTrigger size="sm" aria-label="並び替え" className={QUIET_CHOICE}>
-          {SEARCH_SORT_OPTIONS.find((o) => o.value === condition.sort)?.label}
-        </SelectTrigger>
-        <SelectContent>
-          {SEARCH_SORT_OPTIONS.map((o) => (
-            <SelectItem key={o.value} value={o.value}>
-              {o.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Select
-        value={String(condition.perPage)}
-        onValueChange={(value) => show({ perPage: Number(value), page: 1 })}
-      >
-        <SelectTrigger size="sm" aria-label="表示件数" className={QUIET_CHOICE}>
-          {condition.perPage} 件ずつ
-        </SelectTrigger>
-        <SelectContent>
-          {SEARCH_PER_PAGE_OPTIONS.map((count) => (
-            <SelectItem key={count} value={String(count)}>
-              {count} 件ずつ
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {found && found.hits.length > 0 && (
+        <>
+          <Select
+            value={condition.sort}
+            onValueChange={(value) =>
+              show({ sort: value as SearchSort, page: 1 })
+            }
+          >
+            <SelectTrigger
+              size="sm"
+              aria-label="並び替え"
+              className={QUIET_CHOICE}
+            >
+              {
+                SEARCH_SORT_OPTIONS.find((o) => o.value === condition.sort)
+                  ?.label
+              }
+            </SelectTrigger>
+            <SelectContent>
+              {SEARCH_SORT_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={String(condition.perPage)}
+            onValueChange={(value) => show({ perPage: Number(value), page: 1 })}
+          >
+            <SelectTrigger
+              size="sm"
+              aria-label="表示件数"
+              className={QUIET_CHOICE}
+            >
+              {condition.perPage} 件ずつ
+            </SelectTrigger>
+            <SelectContent>
+              {SEARCH_PER_PAGE_OPTIONS.map((count) => (
+                <SelectItem key={count} value={String(count)}>
+                  {count} 件ずつ
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </>
+      )}
+      {tools}
     </span>
   )
 
@@ -552,6 +593,7 @@ export function SearchScreen({
       width="reading"
       className="px-3.5 pt-3.5 pb-16 min-[701px]:px-6 min-[1366px]:px-10 upright:pt-0.5 sideways:pt-0"
     >
+      <BarSearchHolding words={condition.q ?? ''} />
       <PhoneBarLead>
         <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-surface pr-2 pl-3.5 text-ink-2 focus-within:shadow-ring sideways:max-w-[calc(240rem/16)] sideways:shrink-0">
           <SearchIcon className="size-4 shrink-0" />
@@ -665,27 +707,11 @@ export function SearchScreen({
             </p>
           )}
 
-          <div className="mt-[calc(22rem/16)] flex max-w-[calc(1180rem/16)] flex-wrap items-center gap-x-2 gap-y-2 phone:hidden">
-            <div className="ml-auto flex items-center gap-2">
-              <IconButton
-                aria-label="この条件の URL をコピー"
-                title="この条件の URL をコピー"
-                className="size-10"
-                onClick={() => void copy()}
-              >
-                <LinkIcon />
-              </IconButton>
-              {saving && (
-                <Button
-                  variant="tone"
-                  className="min-[1000px]:hidden"
-                  onClick={() => setSheetOpen(true)}
-                >
-                  ルールとして保存
-                </Button>
-              )}
+          {!sectioned && (
+            <div className="mt-[calc(22rem/16)] flex max-w-[calc(1180rem/16)] flex-wrap items-center gap-x-2 gap-y-2 phone:hidden">
+              <div className="ml-auto flex items-center gap-2">{tools}</div>
             </div>
-          </div>
+          )}
 
           {everyRule ??
             instead ??
@@ -694,7 +720,7 @@ export function SearchScreen({
                 {...waitsWhile(waiting)}
                 className={cn(
                   waitsWhile(waiting).className,
-                  'mt-5 phone:mt-0 sideways:flex sideways:min-h-0 sideways:flex-1 sideways:flex-col',
+                  'mt-[calc(22rem/16)] phone:mt-0 sideways:flex sideways:min-h-0 sideways:flex-1 sideways:flex-col',
                 )}
               >
                 <div className="flex flex-col gap-10 phone:gap-8">

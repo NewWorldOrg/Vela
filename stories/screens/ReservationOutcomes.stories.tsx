@@ -3,10 +3,11 @@ import { expect, userEvent, within } from 'storybook/test'
 
 import type { ReservationOutcome } from '@/repository/reservation-outcomes'
 import {
-  EVERY_KIND_FIXTURES,
-  OUTCOME_FIXTURES,
+  EVERY_KIND_FIXTURES as EVERY_KIND_AS_WRITTEN,
+  OUTCOME_FIXTURES as OUTCOME_AS_WRITTEN,
   outcomeLedger,
 } from '@/stories/fixtures/reservation-outcomes'
+import { writtenFromNow } from '@/stories/fixtures/reservations-from-now'
 import { OutcomeLedgerView } from '@/components/reservations/outcome-ledger-view'
 import {
   bodyRows,
@@ -43,6 +44,12 @@ const FAILURES: [string, string][] = [
 
 const KIND_COLUMN = 5
 
+const WRITTEN_ON = '2026-09-06'
+
+const OUTCOME_FIXTURES = writtenFromNow(OUTCOME_AS_WRITTEN, WRITTEN_ON)
+
+const EVERY_KIND_FIXTURES = writtenFromNow(EVERY_KIND_AS_WRITTEN, WRITTEN_ON)
+
 const meta = {
   title: 'Screens/予約/失敗台帳',
   component: OutcomeLedgerView,
@@ -73,7 +80,7 @@ export const 通常: Story = {
         .getAllByRole('row')
         .slice(1)
         .map((row) => within(row).getAllByRole('cell')[6].textContent),
-    ).toEqual(['2026/09/02 02:31', '2026/08/27 22:41', '2026/08/27 19:56'])
+    ).toEqual(OUTCOME_FIXTURES.map((outcome) => outcome.occurredLabel))
 
     for (const row of canvas.getAllByRole('row').slice(1)) {
       await expect(within(row).getByText('録画失敗')).toBeInTheDocument()

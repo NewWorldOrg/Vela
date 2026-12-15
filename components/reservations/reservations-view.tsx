@@ -83,22 +83,38 @@ function picksOf(timeline: Timeline): Reservation[] {
   )
 }
 
+function offsetWithin(list: HTMLElement, element: HTMLElement): number {
+  let at = 0
+  let step: HTMLElement | null = element
+
+  while (step && step !== list) {
+    at += step.offsetTop
+    step = step.offsetParent as HTMLElement | null
+  }
+
+  return at
+}
+
 function scrollToNow(list: HTMLElement | null, line: HTMLElement | null): void {
   if (!list || !line) {
     return
   }
 
   const furthest = list.scrollHeight - list.clientHeight
+  const lineAt = offsetWithin(list, line)
 
-  if (line.offsetTop <= furthest) {
-    list.scrollTop = line.offsetTop
+  if (lineAt <= furthest) {
+    list.scrollTop = lineAt
 
     return
   }
 
-  const top = list.getBoundingClientRect().top - list.scrollTop
   const headings = [...list.querySelectorAll('h2')]
-    .map((heading) => heading.getBoundingClientRect().top - top)
+    .map(
+      (heading) =>
+        offsetWithin(list, heading) -
+        parseFloat(getComputedStyle(heading).marginTop),
+    )
     .filter((at) => at <= furthest)
 
   list.scrollTop = Math.max(0, ...headings)

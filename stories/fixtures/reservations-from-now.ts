@@ -352,6 +352,155 @@ export function reservationsKeeping(
   })
 }
 
+const WRITTEN_TODAY = Date.parse('2026-08-08T12:00:00+09:00')
+
+const LATELY = 15 * 60 * 1000
+
+const MINUTE = 60 * 1000
+
+function daysFromWritten(ms: number): number {
+  return Math.round((midnightOf(ms) - midnightOf(WRITTEN_TODAY)) / DAY)
+}
+
+function writtenMoment(
+  year: string | undefined,
+  month: string,
+  date: string,
+  clock: string | undefined,
+): number {
+  const [hour, minute] = (clock ?? '12:00').split(':').map(Number)
+
+  return Date.UTC(
+    Number(year ?? 2026),
+    Number(month) - 1,
+    Number(date),
+    hour - 9,
+    minute,
+  )
+}
+
+function shiftedText(text: string, by: number): string {
+  return text
+    .replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z/g, (at) =>
+      new Date(Date.parse(at) + by).toISOString(),
+    )
+    .replace(/\b(\d{4})-(\d{2})-(\d{2})\b(?!T)/g, (_, year, month, date) => {
+      const at = new Date(
+        Date.UTC(Number(year), Number(month) - 1, Number(date), 3) + by,
+      )
+
+      return `${at.getUTCFullYear()}-${pad(at.getUTCMonth() + 1)}-${pad(at.getUTCDate())}`
+    })
+    .replace(
+      /\b(?:(\d{4})\/)?(\d{1,2})\/(\d{1,2})(\([日月火水木金土]\))?( \d{2}:\d{2})?/g,
+      (
+        _,
+        year: string | undefined,
+        month: string,
+        date: string,
+        weekday?: string,
+        clock?: string,
+      ) => {
+        const whole = by % DAY === 0
+        const start =
+          writtenMoment(year, month, date, whole ? undefined : clock?.trim()) +
+          by
+        const at = new Date(start + TOKYO)
+        const padded = month.length === 2 || year !== undefined
+        const day = padded
+          ? `${pad(at.getUTCMonth() + 1)}/${pad(at.getUTCDate())}`
+          : `${at.getUTCMonth() + 1}/${at.getUTCDate()}`
+
+        const yearly = year ? `${at.getUTCFullYear()}/` : ''
+
+        return `${yearly}${day}${weekday ? `(${WEEK[at.getUTCDay()]})` : ''}${clock ? (whole ? clock : ` ${clockOf(start)}`) : ''}`
+      },
+    )
+}
+
+export function shiftedBy<T>(value: T, by: number): T {
+  if (typeof value === 'string') {
+    return shiftedText(value, by) as T
+  }
+
+  if (Array.isArray(value)) {
+    return value.map((one) => shiftedBy(one, by)) as T
+  }
+
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, one]) => [key, shiftedBy(one, by)]),
+    ) as T
+  }
+
+  return value
+}
+
+export function daysFromNow(days: number, writtenOn = WRITTEN_TODAY): number {
+  return (
+    (Math.round((midnightOf(Date.now()) - midnightOf(writtenOn)) / DAY) +
+      days) *
+    DAY
+  )
+}
+
+export function writtenFromNow<T>(value: T, writtenOn?: string): T {
+  return shiftedBy(
+    value,
+    daysFromNow(
+      0,
+      writtenOn ? Date.parse(`${writtenOn}T12:00:00+09:00`) : WRITTEN_TODAY,
+    ),
+  )
+}
+
+function waitsAhead(reservation: Reservation): boolean {
+  return (
+    reservation.standing === 'scheduled' ||
+    reservation.standing === 'conflict' ||
+    (reservation.standing === 'cancelled' && reservation.restorable)
+  )
+}
+
+function dayOfWriting(reservation: Reservation): number {
+  return reservation.span
+    ? daysFromWritten(Date.parse(reservation.span.startAt))
+    : 0
+}
+
+export function reservationsFromNow(
+  reservations: readonly Reservation[],
+): Reservation[] {
+  const today = daysFromWritten(Date.now())
+  const waiting = reservations.filter(
+    (one) => one.standing !== 'recording' && waitsAhead(one),
+  )
+  const done = reservations.filter(
+    (one) => one.standing !== 'recording' && !waitsAhead(one),
+  )
+  const ahead =
+    today + Math.max(0, 1 - Math.min(0, ...waiting.map(dayOfWriting)))
+  const behind =
+    today + Math.min(0, -1 - Math.max(0, ...done.map(dayOfWriting)))
+
+  return reservations.map((one) => {
+    if (one.standing === 'recording' && one.span) {
+      const start = Date.parse(one.span.startAt)
+      const by = Math.floor((Date.now() - LATELY - start) / MINUTE) * MINUTE
+      const moved = shiftedBy(one, by)
+      const end = Date.parse(moved.span!.endAt)
+      const from = Date.parse(moved.span!.startAt)
+
+      return {
+        ...moved,
+        whenLabel: `${dayOf(from)} ${clockOf(from)} – ${clockOf(end)}`,
+      }
+    }
+
+    return shiftedBy(one, (waitsAhead(one) ? ahead : behind) * DAY)
+  })
+}
+
 const SETTLED_ON: Record<string, [number, string, number]> = {
   'r-311': [3, '21:00', 1],
   'r-306': [1, '09:00', 1],

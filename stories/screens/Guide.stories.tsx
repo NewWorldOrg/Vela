@@ -22,7 +22,7 @@ import {
   AERIAL_CHANNEL_FIXTURES,
   CHANNEL_FIXTURES,
 } from '@/repository/channels.fixtures'
-import { COLLECTION_FIXTURES } from '@/repository/collection.fixtures'
+import { COLLECTION_FIXTURES as COLLECTION_AS_WRITTEN } from '@/repository/collection.fixtures'
 import type {
   BookingStanding,
   Program,
@@ -32,7 +32,7 @@ import { forTheGrid } from '@/repository/programs'
 import type { ReservationWrite } from '@/repository/reservations'
 import {
   AERIAL_PROGRAM_FIXTURES,
-  GUIDE_DAYS,
+  GUIDE_DAYS as GUIDE_DAYS_AS_WRITTEN,
   NOW_LABEL,
   NOW_MIN,
   PROGRAM_FIXTURES,
@@ -53,7 +53,15 @@ import { HOUR_REM, hourPxIn } from '@/lib/guide-metrics'
 import { GuideView } from '@/components/guide/guide-view'
 import { NOTIFY_START, STOP_NOTIFYING } from '@/lib/notifications-wording'
 import { inTheApp } from '@/stories/frames'
+import {
+  daysFromNow,
+  writtenFromNow,
+} from '@/stories/fixtures/reservations-from-now'
 import { FROM_600, NARROW_PHONE, PHONE } from '@/stories/rows-as-cards'
+
+const GUIDE_DAYS = writtenFromNow(GUIDE_DAYS_AS_WRITTEN)
+
+const COLLECTION_FIXTURES = writtenFromNow(COLLECTION_AS_WRITTEN)
 
 const EVENING_MIN = (19 - 4) * 60
 
@@ -2170,7 +2178,7 @@ export const PCではこれからの番組の右上の丸で1回で予約し知�
   }
 
 const TWO_WEEKS = Array.from({ length: 14 }, (_, nth) => {
-  const at = new Date(Date.UTC(2026, 7, 1 + nth))
+  const at = new Date(Date.UTC(2026, 7, 1 + nth, 3) + daysFromNow(0))
   const weekday = '日月火水木金土'[at.getUTCDay()]
 
   return {
