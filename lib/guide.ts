@@ -488,7 +488,7 @@ export function guideLayoutOf<C extends FoldableColumn, P extends GuideCell>(
   }
 }
 
-export type BookingMark = 'booked' | 'recording'
+export type BookingMark = 'booked' | 'recording' | 'conflict'
 
 export function bookingMarkOf(
   booking: { standing: string } | undefined,
@@ -497,7 +497,11 @@ export function bookingMarkOf(
     return undefined
   }
 
-  return booking.standing === 'recording' ? 'recording' : 'booked'
+  if (booking.standing === 'recording' || booking.standing === 'conflict') {
+    return booking.standing
+  }
+
+  return 'booked'
 }
 
 export interface GuideRelated {

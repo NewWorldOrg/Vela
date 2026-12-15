@@ -41,7 +41,7 @@ export type Genre =
   | 'doc'
   | 'other'
 
-export type BookingStanding = 'scheduled' | 'recording'
+export type BookingStanding = 'scheduled' | 'recording' | 'conflict'
 
 export interface ProgramBooking {
   id: string

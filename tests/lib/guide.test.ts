@@ -126,6 +126,10 @@ test('a booking whose programme is being recorded is marked as recording', () =>
   assert.equal(bookingMarkOf({ standing: 'recording' }), 'recording')
 })
 
+test('a booking that lost its tuner to another is marked as a conflict', () => {
+  assert.equal(bookingMarkOf({ standing: 'conflict' }), 'conflict')
+})
+
 const RELATED = {
   key: '33221-1522-40641',
   channelId: '33221-1522',

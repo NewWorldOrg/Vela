@@ -23,7 +23,7 @@ import {
   shapeFor,
 } from '@/lib/not-yet-in-this-build'
 import { mainTitleOf } from '@/lib/program-title'
-import { newRuleHref, seriesTermsOf } from '@/lib/rules'
+import { seriesSearchHref } from '@/lib/rules'
 import { Badge } from '@/components/ui/badge'
 import { GenrePill } from '@/components/vela/genre-pill'
 import { Button } from '@/components/ui/button'
@@ -92,7 +92,7 @@ export function ProgramDetailBody({
 }) {
   const related = program.related ?? []
   const items = program.items ?? []
-  const series = seriesTermsOf(program.title, program.channelId)
+  const series = seriesSearchHref(program.title)
 
   return (
     <div data-program-detail>
@@ -182,7 +182,7 @@ export function ProgramDetailBody({
         <ReservationArea
           programmeId={program.id}
           booked={reservation}
-          seriesHref={series ? newRuleHref(series) : undefined}
+          seriesHref={series}
           onReserve={onReserve}
           notice={
             ahead &&

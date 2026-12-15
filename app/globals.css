@@ -2782,21 +2782,24 @@
   }
 }
 
-@utility guide-cell-marks {
-  @apply mt-[calc(3rem/16)] flex items-center gap-2.5 text-note font-semibold text-warn-text;
+@utility guide-cell-mark {
+  margin-right: calc(5rem / 16);
+  font-size: var(--text-sub);
+  vertical-align: top;
   line-height: var(--guide-pitch);
 
-  @container (height < 2.5rem) {
-    display: none;
+  @container (height < 1.2rem) {
+    font-size: inherit;
   }
 }
 
-@utility guide-cell-inline-mark {
-  display: none;
-  margin-right: calc(5rem / 16);
-
+@utility guide-cell-mark-word {
   @container (height < 2.5rem) {
-    display: inline-flex;
+    display: none;
+  }
+
+  @container (width < 10rem) {
+    display: none;
   }
 }
 
