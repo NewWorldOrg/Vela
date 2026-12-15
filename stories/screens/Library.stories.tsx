@@ -715,8 +715,8 @@ export const 絞りの帯: Story = {
     ).toBe(1)
     await expect(every).toHaveAttribute('aria-pressed', 'true')
     await expect(
-      canvas.queryAllByPlaceholderText('番組名・概要・出演者で検索'),
-    ).toEqual([])
+      drawnOf(canvas.getAllByPlaceholderText('番組名・概要・出演者で検索')),
+    ).toBeVisible()
   },
 }
 
@@ -1058,7 +1058,7 @@ export const 選ぶを押すと窓の下に選ぶ帯が浮かぶ: Story = {
     )!
     const heading = canvas.getByRole('heading', {
       level: 1,
-      name: '録画',
+      name: 'ライブラリ',
     })
     const filtersAt = topOf(genres)
     const shelvesAt = topOf(shelves)
@@ -1077,7 +1077,7 @@ export const 選ぶを押すと窓の下に選ぶ帯が浮かぶ: Story = {
     await expect(row.getByRole('button', { name: '削除' })).toBeDisabled()
 
     await expect(
-      canvas.getByRole('heading', { level: 1, name: '録画' }),
+      canvas.getByRole('heading', { level: 1, name: 'ライブラリ' }),
     ).toBeVisible()
     await expect(topOf(heading)).toBe(headingAt)
     await expect(topOf(genres)).toBe(filtersAt)
@@ -1681,7 +1681,7 @@ export const iPadでも選ぶ帯は窓の下に浮かぶ: Story = {
     await expect(
       within(canvasElement).getByRole('heading', {
         level: 1,
-        name: '録画',
+        name: 'ライブラリ',
       }),
     ).toBeVisible()
   },
@@ -1944,12 +1944,18 @@ export const 電話の幅では絞りを畳む: Story = {
   parameters: { screen: PHONE },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+    const search = drawnOf(
+      canvas.getAllByPlaceholderText('番組名・概要・出演者で検索'),
+    )
     const fold = canvas.getByRole('button', { name: '絞り込み' })
 
-    await expect(
-      canvas.queryAllByPlaceholderText('番組名・概要・出演者で検索'),
-    ).toEqual([])
+    await expect(search).toBeVisible()
     await expect(fold).toHaveAttribute('aria-expanded', 'false')
+    await expect(
+      Math.abs(
+        search.getBoundingClientRect().top - fold.getBoundingClientRect().top,
+      ),
+    ).toBeLessThanOrEqual(1)
     await expect(canvas.queryAllByRole('combobox')).toEqual([])
     await expect(canvas.queryByRole('group', { name: 'チャンネル' })).toBeNull()
 
@@ -2001,14 +2007,16 @@ export const 幅600pxからは表のまま: Story = {
   },
 }
 
-export const 横向きの電話は絞り込みを上の帯に置く: Story = {
+export const 横向きの電話は検索の欄を上の帯に置く: Story = {
   args: { result, filter: {} },
   parameters: { screen: { width: 844, height: 390 }, coarse: true },
   play: async ({ canvasElement }) => {
     const bar = canvasElement.querySelector<HTMLElement>(
       '[data-slot="top-bar"]',
     )!
+    const field = within(bar).getByPlaceholderText('番組名・概要・出演者で検索')
 
+    await expect(field).toBeVisible()
     await expect(
       within(bar).getByRole('button', { name: /絞り込み/ }),
     ).toBeVisible()
@@ -2016,10 +2024,17 @@ export const 横向きの電話は絞り込みを上の帯に置く: Story = {
       within(bar).getByRole('button', { name: '選ぶ' }),
     ).toBeVisible()
     await expect(
-      canvasElement.querySelectorAll(
-        'input[placeholder="番組名・概要・出演者で検索"]',
+      within(canvasElement).getAllByPlaceholderText(
+        '番組名・概要・出演者で検索',
       ),
-    ).toHaveLength(0)
+    ).toHaveLength(3)
+    await expect(
+      [
+        ...canvasElement.querySelectorAll<HTMLElement>(
+          'input[placeholder="番組名・概要・出演者で検索"]',
+        ),
+      ].filter((one) => one.getBoundingClientRect().height > 0),
+    ).toHaveLength(1)
   },
 }
 

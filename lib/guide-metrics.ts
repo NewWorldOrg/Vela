@@ -41,19 +41,6 @@ export const GENRE_MARK_CLASS: Record<Genre, string> = {
   other: 'bg-g-news-dot',
 }
 
-export const GENRE_PLATE_CLASS: Record<Genre, string> = {
-  news: 'bg-g-news-deep text-g-news-text',
-  sports: 'bg-g-sports-deep text-g-sports-text',
-  info: 'bg-g-info-deep text-g-info-text',
-  drama: 'bg-g-drama-deep text-g-drama-text',
-  music: 'bg-g-music-deep text-g-music-text',
-  variety: 'bg-g-variety-deep text-g-variety-text',
-  movie: 'bg-g-movie-deep text-g-movie-text',
-  anime: 'bg-g-anime-deep text-g-anime-text',
-  doc: 'bg-g-doc-deep text-g-doc-text',
-  other: 'bg-surface-2 text-ink-2',
-}
-
 export type CellTime = 'ended' | 'onAir' | 'ahead'
 
 export function cellTimeOf(

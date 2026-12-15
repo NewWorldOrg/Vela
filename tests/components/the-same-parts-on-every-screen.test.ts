@@ -488,6 +488,7 @@ test('the controls in a filter band are one height and one size of word', async 
   assert.match(band, /export const BAND_CONTROL = '[^']+'/)
 
   for (const file of [
+    'components/library/library-view.tsx',
     'components/vela/filter-select.tsx',
     'components/vela/sub-channel-toggle.tsx',
     'components/guide/guide-view.tsx',

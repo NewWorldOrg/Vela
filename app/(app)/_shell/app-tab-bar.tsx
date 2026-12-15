@@ -12,6 +12,7 @@ import {
   LibraryIcon,
   LiveIcon,
   ProgramGuideIcon,
+  ReservationIcon,
   SettingsIcon,
   type IconProps,
 } from '@/components/vela/icons'
@@ -20,10 +21,11 @@ const ICONS: Record<string, ComponentType<IconProps>> = {
   '/guide': ProgramGuideIcon,
   '/live': LiveIcon,
   '/library': LibraryIcon,
+  '/reservations': ReservationIcon,
   '/settings': SettingsIcon,
 }
 
-const RECORDINGS = '/library'
+const RESERVATIONS = '/reservations'
 
 const FRAMES_TO_REACH = 30
 
@@ -115,7 +117,7 @@ export function AppTabBar({ conflicts }: { conflicts?: ReactNode }) {
             active={href === current}
             icon={<Icon />}
             label={label}
-            badge={href === RECORDINGS ? conflicts : undefined}
+            badge={href === RESERVATIONS ? conflicts : undefined}
           >
             <Link href={href} onClick={(event) => press(event, href)} />
           </TabBarItem>

@@ -37,7 +37,7 @@ test('a screen pressed into from a tab goes back to the head of that tab', () =>
   })
   assert.deepEqual(phoneBarOf('/recordings/12').back, {
     href: '/library',
-    label: '録画',
+    label: 'ライブラリ',
   })
 })
 

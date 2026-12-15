@@ -21,7 +21,7 @@ import { PhoneThemeButton } from '@/components/theme/phone-theme-button'
 
 const SERVICES = DESTINATIONS.filter(({ href }) => href !== SETTINGS_HREF)
 
-const RECORDINGS = '/library'
+const RESERVATIONS = '/reservations'
 
 const SEARCH = '/search'
 
@@ -61,7 +61,7 @@ export function AppTopBar({ conflicts }: { conflicts?: ReactNode }) {
           <GlobalNavItem key={href} asChild active={href === current}>
             <Link href={href}>
               {label}
-              {href === RECORDINGS && conflicts}
+              {href === RESERVATIONS && conflicts}
             </Link>
           </GlobalNavItem>
         ))}
