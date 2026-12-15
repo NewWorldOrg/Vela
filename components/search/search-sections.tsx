@@ -7,7 +7,6 @@ import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
 import { ruleConditionParts, ruleSearchHref } from '@/lib/rules'
-import type { ReservationMark } from '@/lib/search-sections'
 import { FIRST_FEW, firstFew, reservationMarkOf } from '@/lib/search-sections'
 import type { GuideChannel } from '@/repository/programs'
 import type { Recording } from '@/repository/recordings'
@@ -23,6 +22,7 @@ import {
   RuleApplicationNotice,
 } from '@/components/reservations/rules/rule-application-notice'
 import { marked } from '@/components/search/hit-parts'
+import { BookingPill } from '@/components/search/booking-pill'
 import { CONTINUED } from '@/components/search/search-hits'
 import { Unfold } from '@/components/vela/unfold'
 
@@ -37,24 +37,6 @@ const TITLE =
 
 const COVERS =
   "after:absolute after:inset-0 after:rounded-md after:content-[''] outline-none focus-visible:after:shadow-ring"
-
-const MARK_WORDS: Record<ReservationMark, string> = {
-  booked: '予約',
-  recording: '録画中',
-  conflict: '競合',
-}
-
-const MARK_TEXT: Record<ReservationMark, string> = {
-  booked: 'text-acc-text',
-  recording: 'text-rec-text',
-  conflict: 'text-warn-text',
-}
-
-const MARK_DOT: Record<ReservationMark, string> = {
-  booked: 'border-accent bg-accent',
-  recording: 'border-rec bg-rec',
-  conflict: 'border-warn bg-warn',
-}
 
 function Listed<T>({
   items,
@@ -196,34 +178,13 @@ function ReservationLine({
             <span className="font-code">{reservation.whenLabel}</span>
           </span>
         </span>
-        <span
-          data-slot="reservation-mark"
-          data-mark={mark}
-          className={cn(
-            'inline-flex shrink-0 items-center gap-1.5 text-sub font-semibold whitespace-nowrap',
-            MARK_TEXT[mark],
-          )}
-        >
-          <i
-            aria-hidden="true"
-            className={cn(
-              'size-3 rounded-full border-[1.75px] shadow-[inset_0_0_0_2px_var(--bg)]',
-              MARK_DOT[mark],
-            )}
+        <span data-slot="reservation-mark" data-mark={mark} className="flex">
+          <BookingPill
+            mark={mark}
+            pending={pending}
+            onPress={onCancel ? cancel : undefined}
           />
-          {MARK_WORDS[mark]}
         </span>
-        {onCancel && (
-          <Button
-            variant="tone"
-            size="sm"
-            disabled={pending}
-            onClick={cancel}
-            className="not-disabled:not-aria-disabled:hover:bg-rec-soft not-disabled:not-aria-disabled:hover:text-rec-text"
-          >
-            取消
-          </Button>
-        )}
       </div>
     </li>
   )

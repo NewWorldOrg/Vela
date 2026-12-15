@@ -19,6 +19,8 @@ import {
   ROW_GRID,
   ROW_GROUND,
   ROW_LINE,
+  SHOWN_ON_THE_ROW,
+  TAKES_AWAY,
 } from '@/components/reservations/reservation-row'
 import { RowTimes } from '@/components/reservations/row-times'
 import { NotifyBell } from '@/components/notifications/notify-bell'
@@ -59,7 +61,14 @@ export function NotifyOnlyRow({
       style={delayOf(rowDelayMs(nth))}
       className={cn(rowArrivesIn(nth), ROW_LINE)}
     >
-      <div className={cn(ROW_GRID, ROW_GROUND, picking && PICKING_GRID)}>
+      <div
+        className={cn(
+          'group/row',
+          ROW_GRID,
+          ROW_GROUND,
+          picking && PICKING_GRID,
+        )}
+      >
         {picking && <span aria-hidden="true" />}
         <RowTimes
           span={{ startAt: watch.startAt, endAt: watch.endAt }}
@@ -79,6 +88,7 @@ export function NotifyOnlyRow({
           <IconButton
             variant="quiet"
             aria-label={`${watch.title} の視聴予約を取り消す`}
+            className={cn(TAKES_AWAY, SHOWN_ON_THE_ROW)}
             disabled={pending}
             onClick={() =>
               startTransition(async () => {

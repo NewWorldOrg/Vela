@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useId } from 'react'
 
 import { delayOf, rowArrivesIn, rowDelayMs } from '@/lib/arrival'
 import { recordingSpanOf } from '@/lib/recording-span'
@@ -8,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { genreOfLabel, type Genre } from '@/repository/programs'
 import type { Recording } from '@/repository/recordings'
 import type { Reservation } from '@/repository/reservations'
-import { Button } from '@/components/ui/button'
+import { OutcomeChip } from '@/components/recordings/outcome-chip'
 import { AttentionChips } from '@/components/library/attention-chips'
 import { GenreDot } from '@/components/reservations/genre-dot'
 import {
@@ -16,7 +17,8 @@ import {
   ROW_GRID,
   ROW_GROUND,
   ROW_LINE,
-  TO_THE_LIBRARY,
+  COVERS_THE_ROW,
+  RowGoes,
   whereFrom,
 } from '@/components/reservations/reservation-row'
 import { RowTimes } from '@/components/reservations/row-times'
@@ -42,6 +44,8 @@ export function RecordingResultRow({
   nth: number
   picking: boolean
 }) {
+  const named = useId()
+
   return (
     <li
       data-recording={recording.id}
@@ -51,7 +55,7 @@ export function RecordingResultRow({
     >
       <div
         className={cn(
-          'relative',
+          'group/row relative',
           ROW_GRID,
           ROW_GROUND,
           picking && PICKING_GRID,
@@ -63,7 +67,15 @@ export function RecordingResultRow({
           whenLabel={recording.recordedAtLabel}
         />
         <span className="min-w-0">
-          <span className="flex min-w-0 items-center gap-2 text-title font-semibold tracking-[-0.008em] text-ink">
+          <Link
+            href={`/recordings/${recording.id}`}
+            aria-labelledby={named}
+            className={COVERS_THE_ROW}
+          />
+          <span
+            id={named}
+            className="flex min-w-0 items-center gap-2 text-title font-semibold tracking-[-0.008em] text-ink"
+          >
             <GenreDot genre={genreOf(recording, reservation)} />
             <span className="min-w-0 truncate">
               {reservation?.title ?? recording.title}
@@ -73,13 +85,24 @@ export function RecordingResultRow({
             {recording.channel}
             {reservation && ` · ${whereFrom(reservation)}`}
           </span>
-          <AttentionChips recording={recording} className="mt-1" />
+          <AttentionChips
+            recording={recording}
+            besideOutcome={recording.outcome === 'recording'}
+            className="relative z-[2] mt-1 w-fit"
+          />
         </span>
-        <span className="relative z-[2] flex min-w-0 items-center justify-end gap-2">
-          <Button variant="play" size="sm" asChild>
-            <Link href={`/recordings/${recording.id}`}>{TO_THE_LIBRARY}</Link>
-          </Button>
-          <span aria-hidden="true" className="w-[calc(34rem/16)]" />
+        <span className="flex min-w-0 items-center justify-end gap-2">
+          {recording.outcome === 'recording' && (
+            <span className="relative z-[2] flex">
+              <OutcomeChip
+                recording={recording}
+                also={[recording.outcomeDetail]}
+              />
+            </span>
+          )}
+          <span className="pointer-events-none flex w-[calc(34rem/16)] justify-center">
+            <RowGoes />
+          </span>
         </span>
       </div>
     </li>

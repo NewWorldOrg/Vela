@@ -175,6 +175,36 @@ async function openRow(
   return opened
 }
 
+async function settledIn(row: HTMLElement): Promise<HTMLElement> {
+  const toggle = row.querySelector<HTMLElement>('button[aria-expanded]')!
+
+  if (toggle.getAttribute('aria-expanded') !== 'true') {
+    await userEvent.click(toggle)
+  }
+
+  const settled = await waitFor(() => {
+    const found = row.querySelector<HTMLElement>(
+      '[data-slot="reservation-settled"]',
+    )
+
+    expect(found).not.toBeNull()
+
+    return found!
+  })
+
+  await afterTheArrival(row)
+
+  return settled
+}
+
+function recordingLinksIn(inside: HTMLElement): string[] {
+  return [
+    ...inside.querySelectorAll<HTMLAnchorElement>('a[href^="/recordings/"]'),
+  ]
+    .map((one) => one.getAttribute('href') ?? '')
+    .sort()
+}
+
 async function afterTheFold(canvasElement: HTMLElement): Promise<void> {
   await waitFor(() =>
     expect(
@@ -426,7 +456,22 @@ export const 競合の予約は行のばつで取り消す: Story = {
     await expect(
       within(chipsOf(row)).getByText('22:00〜23:00 は録れません'),
     ).toBeVisible()
-    await userEvent.click(within(row).getByRole('button', { name: '取り消し' }))
+
+    const cross = within(row).getByRole('button', { name: '取り消し' })
+
+    await expect(
+      getComputedStyle(cross).opacity,
+      'ばつはポインタか焦点が行に入るまで出ない',
+    ).toBe('0')
+    await expect(
+      within(chipsOf(row)).queryByText('予約'),
+      'これからの予約に予約の札を付けない',
+    ).toBeNull()
+
+    cross.focus()
+    await waitFor(() => expect(getComputedStyle(cross).opacity).toBe('1'))
+
+    await userEvent.click(cross)
     await waitFor(() => expect(cancelledInTheList).toEqual(['r-303']))
 
     const toast = await waitFor(() => {
@@ -503,12 +548,10 @@ export const 終わった予約: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
-    await expect(
-      canvas
-        .getAllByRole('link', { name: 'ライブラリで観る' })
-        .map((one) => one.getAttribute('href'))
-        .sort(),
-    ).toEqual(['/recordings/1247', '/recordings/1274'])
+    await expect(recordingLinksIn(listOf(canvasElement))).toEqual([
+      '/recordings/1247',
+      '/recordings/1274',
+    ])
 
     const cancelled = rowOf(canvas, '朝のニュース')
 
@@ -524,9 +567,7 @@ export const 終わった予約: Story = {
     ).toBeInTheDocument()
 
     for (const row of [cancelled, missed]) {
-      await expect(
-        within(row).queryByRole('link', { name: 'ライブラリで観る' }),
-      ).toBeNull()
+      await expect(recordingLinksIn(row)).toEqual([])
     }
 
     await expect(
@@ -537,9 +578,7 @@ export const 終わった予約: Story = {
 
     await expect(within(removed).getByText('削除済み')).toBeInTheDocument()
     await expect(await tipIn(chipsOf(removed))).toHaveTextContent('完了')
-    await expect(
-      within(removed).queryByRole('link', { name: 'ライブラリで観る' }),
-    ).toBeNull()
+    await expect(recordingLinksIn(removed)).toEqual([])
 
     for (const title of ['週末キッチンの手帖', '真夜中の音楽室']) {
       await expect(
@@ -554,25 +593,31 @@ export const 終わった予約: Story = {
 
     for (const title of ['朝のニュース', '午後のロードショー']) {
       await expect(
-        within(rowOf(canvas, title)).getByRole('button', { name: '削除' }),
+        within(rowOf(canvas, title)).queryByRole('button', { name: '削除' }),
+        '削除は行を開いた中にある',
+      ).toBeNull()
+      await expect(
+        within(await settledIn(rowOf(canvas, title))).getByRole('button', {
+          name: '削除',
+        }),
       ).toBeEnabled()
     }
 
-    for (const title of [
-      '山あいの町から',
-      '真夜中の音楽室',
-      '週末キッチンの手帖',
-    ]) {
+    for (const title of ['真夜中の音楽室', '週末キッチンの手帖']) {
       await expect(
-        within(rowOf(canvas, title)).queryByRole('button', { name: '削除' }),
+        within(rowOf(canvas, title)).queryByRole('button', { name: title }),
+        '録れた行は開かずに録画詳細へ行く',
       ).toBeNull()
     }
 
     discarded.length = 0
     await userEvent.click(
-      within(rowOf(canvas, '朝のニュース')).getByRole('button', {
-        name: '削除',
-      }),
+      within(await settledIn(rowOf(canvas, '朝のニュース'))).getByRole(
+        'button',
+        {
+          name: '削除',
+        },
+      ),
     )
 
     const dialog = within(await screen.findByRole('alertdialog'))
@@ -587,6 +632,8 @@ export const 終わった予約: Story = {
 
     await userEvent.click(dialog.getByRole('button', { name: '削除する' }))
     await waitFor(() => expect(discarded).toEqual(['r-305']))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    await afterTheArrival(canvasElement)
   },
 }
 
@@ -619,9 +666,7 @@ export const 録画が削除された予約: Story = {
       ).toBeNull()
     }
 
-    await expect(
-      canvas.queryAllByRole('link', { name: 'ライブラリで観る' }),
-    ).toEqual([])
+    await expect(recordingLinksIn(listOf(canvasElement))).toEqual([])
   },
 }
 
@@ -646,9 +691,12 @@ export const 予約の削除を断られたとき: Story = {
     const canvas = within(canvasElement)
 
     await userEvent.click(
-      within(rowOf(canvas, '朝のニュース')).getByRole('button', {
-        name: '削除',
-      }),
+      within(await settledIn(rowOf(canvas, '朝のニュース'))).getByRole(
+        'button',
+        {
+          name: '削除',
+        },
+      ),
     )
     await afterTheArrival(canvasElement)
     await userEvent.click(
@@ -1185,9 +1233,12 @@ export const 中継で分かれた放送: Story = {
       const row = rowFor(canvas.getByText(new RegExp(`区切り ${at} / 3`)))
 
       await expect(row).toHaveAttribute('id', `reservation-${id}`)
-      await expect(
-        within(row).getByRole('button', { name: '取り消し' }),
-      ).toBeVisible()
+
+      const cross = within(row).getByRole('button', { name: '取り消し' })
+
+      cross.focus()
+      await waitFor(() => expect(cross).toBeVisible())
+      cross.blur()
     }
 
     await expect(relay.querySelector('[id^="reservation-"]')).toBeNull()
@@ -1257,7 +1308,7 @@ export const 同じ放送の予約があるため取り消した予約: Story = 
       '同じ放送の予約が別にあるため取り消された予約。',
     )
     await expect(
-      within(same).getByRole('button', { name: '復元' }),
+      within(await settledIn(same)).getByRole('button', { name: '復元' }),
     ).toBeEnabled()
     await expect(chipsOf(byHand)).toHaveTextContent('取消済み')
   },
@@ -1351,9 +1402,18 @@ export const 電話の幅では時刻の列の行を日付で区切って並べ�
 
     await expect(row.getByText(first.title)).toBeVisible()
     await expect(
-      row.getByRole('button', { name: '取り消す' }).getBoundingClientRect()
-        .width,
-    ).toBeGreaterThanOrEqual(44)
+      row.queryByRole('button', { name: '取り消す' }),
+      '取り消すは行を開いた中にある',
+    ).toBeNull()
+    await userEvent.click(
+      row.getByRole('button', { name: new RegExp(first.title) }),
+    )
+
+    const takeBack = await row.findByRole('button', { name: '取り消す' })
+
+    await afterTheArrival(canvasElement)
+    await expect(takeBack).toBeVisible()
+    await expect(takeBack).toHaveAttribute('data-variant', 'danger')
     await expect(list.querySelectorAll('h2').length).toBeGreaterThan(0)
     await expect(
       within(
@@ -1416,7 +1476,7 @@ export const 電話の幅で競合を解く: Story = {
   },
 }
 
-export const 電話の幅で行のばつで取り消し知らせで元に戻す: Story = {
+export const 電話の幅で行を開いて取り消し知らせで元に戻す: Story = {
   args: {
     result: shown(RESERVATION_FIXTURES),
     actions: {
@@ -1444,7 +1504,13 @@ export const 電話の幅で行のばつで取り消し知らせで元に戻す:
       list.querySelector<HTMLElement>(`[data-reservation="${first.id}"]`)!,
     )
 
-    await userEvent.click(row.getByRole('button', { name: '取り消す' }))
+    await userEvent.click(
+      row.getByRole('button', { name: new RegExp(first.title) }),
+    )
+    const takeBack = await row.findByRole('button', { name: '取り消す' })
+
+    await afterTheArrival(canvasElement)
+    await userEvent.click(takeBack)
     await waitFor(() => expect(cancelledHere).toEqual([first.id]))
 
     const toast = await waitFor(() => {
@@ -1866,9 +1932,14 @@ export const 予約と録画: Story = {
 
     await expect(within(going).getByText('録画中')).toBeVisible()
     await expect(
-      within(going).getByRole('link', { name: 'ライブラリで観る' }),
+      going.querySelector('[data-slot="attention"]')?.textContent ?? '',
+      '録画中の札は行の右端にだけ出る',
+    ).not.toContain('録画中')
+    await expect(
+      within(going).getByRole('link', { name: '夜ふかしラジオ倶楽部' }),
     ).toHaveAttribute('href', '/recordings/1291')
     await expect(going).not.toHaveTextContent('未視聴')
+    await expect(canvas.queryByText('ライブラリで観る')).toBeNull()
 
     for (const [id, from] of [
       ['1291', '第一テレビ1 · 手動'],
@@ -1914,7 +1985,9 @@ export const 取り消した予約も並べる: Story = {
     ).toBeNull()
 
     reservationsAsked.length = 0
-    await userEvent.click(within(row).getByRole('button', { name: '復元' }))
+    await userEvent.click(
+      within(await settledIn(row)).getByRole('button', { name: '復元' }),
+    )
     await waitFor(() => expect(reservationsAsked).toEqual(['restore:r-705']))
   },
 }
@@ -1941,9 +2014,13 @@ export const 録れなかった回: Story = {
       within(spent).getByText('録画失敗・やり直しても録れませんでした'),
     ).toBeVisible()
     await expect(within(chipsOf(missed)).queryByText('録り逃し')).toBeNull()
-    await expect(
-      within(tuned).queryByRole('button', { name: '灯台守の一日' }),
-    ).toBeNull()
+
+    for (const row of [missed, tuned, spent]) {
+      await expect(
+        within(row).queryByRole('button', { name: '削除' }),
+        '削除は行を開いた中にある',
+      ).toBeNull()
+    }
 
     const order = orderIn(list)
 
@@ -1971,9 +2048,9 @@ export const 録れなかった回: Story = {
       '代わりに録った番組が番組名の列に揃う',
     ).toBe(
       Math.round(
-        missed
-          .querySelector<HTMLElement>(':scope > div')!
-          .children[1].getBoundingClientRect().left,
+        within(missed)
+          .getByText(/^第一テレビ1/)
+          .getBoundingClientRect().left,
       ),
     )
     await expect(
@@ -1981,7 +2058,9 @@ export const 録れなかった回: Story = {
     ).toBeNull()
 
     reservationsAsked.length = 0
-    await userEvent.click(within(spent).getByRole('button', { name: '削除' }))
+    await userEvent.click(
+      within(await settledIn(spent)).getByRole('button', { name: '削除' }),
+    )
     await afterTheArrival(canvasElement)
     await userEvent.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', {
@@ -2093,10 +2172,15 @@ export const 電話: Story = {
       ).getByText('19:45〜20:30 は録れません'),
     ).toBeInTheDocument()
     await expect(
-      within(
+      recordingLinksIn(
         list.querySelector<HTMLElement>('li[data-recording="1291"]')!,
-      ).getByRole('link', { name: 'ライブラリで観る' }),
-    ).toHaveAttribute('href', '/recordings/1291')
+      ),
+    ).toEqual(['/recordings/1291'])
+    await expect(within(list).queryByText('ライブラリで観る')).toBeNull()
+    await expect(
+      within(list).queryByRole('button', { name: '取り消す' }),
+      '電話の行には取り消しのばつを置かない',
+    ).toBeNull()
 
     const count = canvasElement.querySelector<HTMLElement>(
       '[data-slot="phone-bar-tools"] [data-slot="reservations-count"]',
@@ -2216,11 +2300,11 @@ export const ボタンの色は用途で分ける: Story = {
     const list = listOf(canvasElement)
     const watch = list.querySelector<HTMLElement>('li[data-recording="1274"]')!
 
+    await expect(recordingLinksIn(watch)).toEqual(['/recordings/1274'])
     await expect(
-      within(watch).getByRole('link', { name: 'ライブラリで観る' }),
-    ).toHaveAttribute('data-variant', 'play')
-    await expect(
-      within(listedRow(list, 'r-705')).getByRole('button', { name: '復元' }),
+      within(await settledIn(listedRow(list, 'r-705'))).getByRole('button', {
+        name: '復元',
+      }),
     ).toHaveAttribute('data-variant', 'redo')
     await expect(
       within(conflictPanel(canvasElement)).getByRole('button', {

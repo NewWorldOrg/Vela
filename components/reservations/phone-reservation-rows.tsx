@@ -16,7 +16,7 @@ import {
   type TimelineRow,
 } from '@/lib/reservation-timeline'
 import type { Span } from '@/lib/conflict-line'
-import type { Reservation, ReservationWrite } from '@/repository/reservations'
+import type { Reservation } from '@/repository/reservations'
 import {
   watchLine,
   type NotificationWrite,
@@ -31,11 +31,8 @@ import { pressable } from '@/lib/tactile'
 import { ReservationStateChip } from '@/components/reservations/reservation-state-chip'
 import { GenreDot } from '@/components/reservations/genre-dot'
 import type { ReservationActions } from '@/components/reservations/reservation-row'
-import {
-  TO_THE_LIBRARY,
-  whereFrom,
-} from '@/components/reservations/reservation-row'
-import { Button } from '@/components/ui/button'
+import { RowGoes, whereFrom } from '@/components/reservations/reservation-row'
+import { OutcomeChip } from '@/components/recordings/outcome-chip'
 import { AttentionChips } from '@/components/library/attention-chips'
 import { NowLine } from '@/components/reservations/now-line'
 import { genreOf } from '@/components/reservations/recording-result-row'
@@ -46,7 +43,10 @@ import {
   takenBackWords,
 } from '@/components/notifications/notify-only-row'
 import { NotifyBell } from '@/components/notifications/notify-bell'
-import { ReservationChange } from '@/components/reservations/reservation-change'
+import {
+  ReservationChange,
+  useTakeBack,
+} from '@/components/reservations/reservation-change'
 import {
   ReservationSettled,
   settlesHere,
@@ -54,16 +54,6 @@ import {
 
 export function clockOf(at: string): string {
   return formatClock(new Date(at).getTime())
-}
-
-function said(written: ReservationWrite): string | undefined {
-  if (written.state === 'ok') {
-    return undefined
-  }
-
-  return written.state === 'rejected'
-    ? written.message
-    : 'サインインし直してください'
 }
 
 export function spanOf(reservation: Reservation): Span | undefined {
@@ -77,7 +67,7 @@ const TAKE_BACK =
   'flex size-11 shrink-0 items-center justify-center self-center rounded-full text-ink-2 outline-none hover:bg-rec-soft hover:text-rec-text focus-visible:shadow-ring [&_svg]:size-[calc(17rem/16)]'
 
 const ROW_FACE =
-  'flex min-h-[calc(62rem/16)] min-w-0 flex-1 items-center gap-2.5 py-2.5 pr-1 pl-[calc(18rem/16)]'
+  'flex min-h-[calc(62rem/16)] min-w-0 flex-1 items-center gap-2.5 py-2.5 pr-3 pl-[calc(18rem/16)]'
 
 function WatchRow({
   watch,
@@ -143,7 +133,14 @@ function PhoneRecordingRow({
 
   return (
     <li data-recording={recording.id} className={ROW_LINE}>
-      <div className="flex items-center gap-2.5 py-2.5 pr-3 pl-[calc(18rem/16)]">
+      <Link
+        href={`/recordings/${recording.id}`}
+        className={cn(
+          ROW_FACE,
+          'text-left no-underline outline-none focus-visible:shadow-ring',
+          pressable,
+        )}
+      >
         <span className="flex w-[calc(50rem/16)] shrink-0 flex-col font-code leading-[calc(19rem/16)] tabular-nums">
           <span className="text-title font-semibold text-ink">
             {clockOf(span?.startAt ?? recording.startedAt)}
@@ -163,12 +160,22 @@ function PhoneRecordingRow({
             {recording.channel}
             {reservation && ` · ${whereFrom(reservation)}`}
           </span>
-          <AttentionChips recording={recording} className="mt-1" />
+          <AttentionChips
+            recording={recording}
+            besideOutcome={recording.outcome === 'recording'}
+            className="mt-1"
+          />
         </span>
-        <Button variant="play" size="sm" asChild className="shrink-0">
-          <Link href={`/recordings/${recording.id}`}>{TO_THE_LIBRARY}</Link>
-        </Button>
-      </div>
+        {recording.outcome === 'recording' && (
+          <span className="flex shrink-0">
+            <OutcomeChip
+              recording={recording}
+              also={[recording.outcomeDetail]}
+            />
+          </span>
+        )}
+        <RowGoes />
+      </Link>
     </li>
   )
 }
@@ -225,27 +232,7 @@ export function PhoneReservationRows({
   className?: string
 }) {
   const unfolded = useUnfolding()
-  const say = useToast()
-  const [, start] = useTransition()
-
-  const takeBack = (reservation: Reservation) =>
-    start(async () => {
-      const problem = said(await actions.onCancel(reservation.id))
-
-      if (problem) {
-        say({ text: problem })
-
-        return
-      }
-
-      say({
-        text: `予約を取り消しました　${reservation.title}`,
-        action: {
-          label: '元に戻す',
-          onPress: () => void actions.onRestore(reservation.id),
-        },
-      })
-    })
+  const takeBack = useTakeBack(actions)
 
   const reservationRow = (reservation: Reservation) => {
     const span = spanOf(reservation)
@@ -256,7 +243,9 @@ export function PhoneReservationRows({
       reservation.standing === 'conflict'
     const ending = endingLineOf(reservation)
     const instead = insteadLineOf(reservation, reservations)
-    const openable = cancellable || settlesHere(reservation, instead)
+    const recorded = onChoose ? undefined : reservation.recordingId
+    const openable =
+      !recorded && (cancellable || settlesHere(reservation, instead))
     const pressing = onChoose !== undefined || openable
     const face = (
       <>
@@ -288,10 +277,11 @@ export function PhoneReservationRows({
           )}
         </span>
         {recording && (
-          <span className="mr-1 flex shrink-0">
+          <span className="flex shrink-0">
             <ReservationStateChip reservation={reservation} />
           </span>
         )}
+        {recorded && <RowGoes />}
       </>
     )
 
@@ -308,8 +298,19 @@ export function PhoneReservationRows({
           opened && 'rounded-md bg-surface before:hidden [&+li]:before:hidden',
         )}
       >
-        <div className="flex items-stretch pr-1.5">
-          {pressing ? (
+        <div className="flex items-stretch">
+          {recorded ? (
+            <Link
+              href={`/recordings/${recorded}`}
+              className={cn(
+                ROW_FACE,
+                'text-left no-underline outline-none focus-visible:shadow-ring',
+                pressable,
+              )}
+            >
+              {face}
+            </Link>
+          ) : pressing ? (
             <button
               type="button"
               aria-expanded={onChoose ? undefined : opened}
@@ -330,18 +331,6 @@ export function PhoneReservationRows({
           ) : (
             <div className={ROW_FACE}>{face}</div>
           )}
-          {cancellable && !recording ? (
-            <button
-              type="button"
-              aria-label="取り消す"
-              onClick={() => takeBack(reservation)}
-              className={cn(TAKE_BACK, pressable)}
-            >
-              <CloseIcon />
-            </button>
-          ) : (
-            !recording && <span aria-hidden="true" className="w-11 shrink-0" />
-          )}
         </div>
         {!onChoose && openable && unfoldShows(unfolded, reservation.id) && (
           <Unfold
@@ -356,6 +345,10 @@ export function PhoneReservationRows({
                 reservation={reservation}
                 actions={actions}
                 onDone={() => opened && unfolded.toggle(reservation.id)}
+                onTakeBack={() => {
+                  takeBack(reservation)
+                  unfolded.toggle(reservation.id)
+                }}
               />
             ) : (
               <ReservationSettled

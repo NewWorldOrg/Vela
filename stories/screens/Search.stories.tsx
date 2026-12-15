@@ -523,7 +523,16 @@ export const 予約は1回押すだけ: Story = {
     const pill = within(row).getByRole('button', { name: '予約' })
 
     await expect(pill).toHaveAttribute('aria-pressed', 'false')
-    await expect(pill.getBoundingClientRect().height).toBeGreaterThanOrEqual(34)
+    await expect(pill.getBoundingClientRect().height).toBe(32)
+    await expect(pill.getBoundingClientRect().width, '押す前は丸だけ').toBe(32)
+
+    pill.focus()
+    await waitFor(() =>
+      expect(
+        pill.getBoundingClientRect().width,
+        '焦点が入ると「○ 予約」に広がる',
+      ).toBeGreaterThan(48),
+    )
 
     await userEvent.click(pill)
 
@@ -1515,9 +1524,11 @@ async function hitsStayInTheWindow(canvasElement: HTMLElement): Promise<void> {
     window.innerWidth,
   )
 
-  for (const pill of hits.querySelectorAll<HTMLElement>(
-    '[data-slot="reserve-pill"]',
-  )) {
+  const pills = hits.querySelectorAll<HTMLElement>('[data-slot="booking-pill"]')
+
+  await expect(pills.length).toBeGreaterThan(0)
+
+  for (const pill of pills) {
     await expect(pill.getBoundingClientRect().right).toBeLessThanOrEqual(
       window.innerWidth,
     )
@@ -1639,8 +1650,11 @@ export const 電話では上の帯が検索の欄で結果を番組表の行で�
     await expect(hits.getBoundingClientRect().width).toBe(window.innerWidth)
 
     const circle = hits.querySelector<HTMLElement>(
-      '[data-slot="reserve-circle"][data-mark="none"]',
+      '[data-slot="booking-pill"][data-mark="none"]',
     )!
+
+    await expect(circle).toHaveAccessibleName('予約')
+    await expect(circle.getBoundingClientRect().width).toBe(32)
 
     await userEvent.click(circle)
     await waitFor(() => expect(reservedHere).toHaveLength(1))
@@ -2288,7 +2302,10 @@ function sectionOf(canvasElement: HTMLElement, name: string): HTMLElement {
   return canvasElement.querySelector<HTMLElement>(`[data-section="${name}"]`)!
 }
 
-function paintOf(element: Element, property: 'backgroundColor' | 'color') {
+function paintOf(
+  element: Element,
+  property: 'backgroundColor' | 'color' | 'borderTopColor',
+) {
   return getComputedStyle(element)[property]
 }
 
@@ -2364,7 +2381,7 @@ export const 節に分けた結果: Story = {
 
     const pills = [1, 2, 4].map((at) =>
       broadcasts.querySelector<HTMLElement>(
-        `li[data-programme="${SEARCH_HIT_FIXTURES[at].id}"] [data-slot="reserve-pill"]`,
+        `li[data-programme="${SEARCH_HIT_FIXTURES[at].id}"] [data-slot="booking-pill"]`,
       )!,
     )
 
@@ -2378,13 +2395,13 @@ export const 節に分けた結果: Story = {
       '録画中',
       '競合',
     ])
-    await expect(paintOf(pills[0].querySelector('i')!, 'backgroundColor')).toBe(
-      paintOfToken('--accent'),
+    await expect(paintOf(pills[0].querySelector('i')!, 'borderTopColor')).toBe(
+      paintOfToken('--warn'),
     )
     await expect(paintOf(pills[1].querySelector('i')!, 'backgroundColor')).toBe(
       paintOfToken('--rec'),
     )
-    await expect(paintOf(pills[2].querySelector('i')!, 'backgroundColor')).toBe(
+    await expect(paintOf(pills[2].querySelector('svg')!, 'color')).toBe(
       paintOfToken('--warn'),
     )
 
@@ -2420,8 +2437,14 @@ export const 節に分けた結果: Story = {
         ),
     ).toEqual(['recording', 'conflict', 'booked'])
 
-    await userEvent.click(within(rows[2]).getByRole('button', { name: '取消' }))
+    await expect(
+      within(rows[2]).queryByRole('button', { name: '取消' }),
+    ).toBeNull()
+    await userEvent.click(
+      within(rows[2]).getByRole('button', { name: '予約済み' }),
+    )
     await waitFor(() => expect(takenBackHere).toEqual(['r-803']))
+    await expect(await screen.findByText(/予約を取り消しました/)).toBeVisible()
     await waitFor(() =>
       expect(
         reservations.querySelector('li[data-reservation="r-803"]'),

@@ -9,9 +9,8 @@ import type { SearchHit } from '@/repository/search'
 import type { ReservationWrite } from '@/repository/reservations'
 import { GENRE_MARK_CLASS } from '@/lib/guide-metrics'
 import { useOneTapReserve } from '@/components/guide/reserve-circle'
-import type { CircleMark } from '@/components/guide/reserve-circle'
+import { BookingPill } from '@/components/search/booking-pill'
 import { foldedDays, marked, type HitDay } from '@/components/search/hit-parts'
-import { pressable } from '@/lib/tactile'
 import type { HitVerdict } from '@/lib/rules'
 import { HitVerdictMark } from '@/components/search/hit-verdict-mark'
 import { Unfold } from '@/components/vela/unfold'
@@ -20,27 +19,6 @@ interface Reserving {
   onReserve?: (programmeId: string) => Promise<ReservationWrite>
   onCancel?: (id: string) => Promise<ReservationWrite>
   onRestore?: (id: string) => Promise<ReservationWrite>
-}
-
-const HELD_PILL: Record<CircleMark, string> = {
-  none: '',
-  booked: 'bg-accent-tint text-acc-text hover:bg-accent/20',
-  recording: 'bg-rec-soft text-rec-text hover:bg-rec/20',
-  conflict: 'bg-warn-soft text-warn-text hover:bg-warn/20',
-}
-
-const HELD_DOT: Record<CircleMark, string> = {
-  none: '',
-  booked: 'border-accent bg-accent shadow-[inset_0_0_0_2px_var(--bg)]',
-  recording: 'border-rec bg-rec shadow-[inset_0_0_0_2px_var(--bg)]',
-  conflict: 'border-warn bg-warn shadow-[inset_0_0_0_2px_var(--bg)]',
-}
-
-const PILL_WORDS: Record<CircleMark, string> = {
-  none: '予約',
-  booked: '予約済み',
-  recording: '録画中',
-  conflict: '競合',
 }
 
 function ReservePill({
@@ -58,36 +36,8 @@ function ReservePill({
     onCancel,
     onRestore,
   })
-  const held = mark !== 'none'
 
-  return (
-    <button
-      type="button"
-      data-slot="reserve-pill"
-      data-mark={mark}
-      aria-pressed={held}
-      onClick={press}
-      className={cn(
-        'tap-target relative z-[1] inline-flex h-[calc(34rem/16)] shrink-0 cursor-pointer items-center gap-[calc(7rem/16)] rounded-full px-[calc(13rem/16)] text-sub font-semibold whitespace-nowrap outline-none focus-visible:shadow-ring',
-        'transition-[background-color,color] duration-[140ms] ease-toy',
-        pressable,
-        held
-          ? HELD_PILL[mark]
-          : 'bg-surface-2 text-ink group-hover/hit:bg-accent-fill group-hover/hit:text-on-accent hover:bg-accent-fill-hover! hover:text-on-accent',
-      )}
-    >
-      <i
-        aria-hidden="true"
-        className={cn(
-          'size-3 rounded-full border-[1.75px]',
-          held
-            ? HELD_DOT[mark]
-            : 'border-accent group-hover/hit:border-on-accent',
-        )}
-      />
-      {PILL_WORDS[mark]}
-    </button>
-  )
+  return <BookingPill mark={mark} onPress={press} />
 }
 
 export const CONTINUED = '[&>li:first-child]:before:block'
@@ -187,11 +137,7 @@ export function SearchHits({
                       onRestore={onRestore}
                     />
                   ) : (
-                    hit.booked && (
-                      <span className="px-[calc(13rem/16)] text-sub font-semibold text-acc-text">
-                        予約済み
-                      </span>
-                    )
+                    hit.booked && <BookingPill mark="booked" />
                   )}
                 </span>
               </li>

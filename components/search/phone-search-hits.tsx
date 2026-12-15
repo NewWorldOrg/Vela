@@ -11,11 +11,44 @@ import { GENRE_MARK_CLASS } from '@/lib/guide-metrics'
 import type { SearchHit } from '@/repository/search'
 import type { ReservationWrite } from '@/repository/reservations'
 import { ChannelMark } from '@/components/vela/channel-mark'
-import { ReserveCircle } from '@/components/guide/reserve-circle'
+import { useOneTapReserve } from '@/components/guide/reserve-circle'
+import { BookingPill } from '@/components/search/booking-pill'
 import { pressable } from '@/lib/tactile'
 import { foldedDays, marked, type HitDay } from '@/components/search/hit-parts'
 import type { HitVerdict } from '@/lib/rules'
 import { HitVerdictMark } from '@/components/search/hit-verdict-mark'
+
+function PhoneReservePill({
+  hit,
+  onReserve,
+  onCancel,
+  onRestore,
+}: {
+  hit: SearchHit
+  onReserve: (programmeId: string) => Promise<ReservationWrite>
+  onCancel: (id: string) => Promise<ReservationWrite>
+  onRestore?: (id: string) => Promise<ReservationWrite>
+}) {
+  const { mark, press } = useOneTapReserve({
+    programmeId: hit.id,
+    title: hit.title,
+    booking: hit.booking,
+    onReserve,
+    onCancel,
+    onRestore,
+  })
+
+  return (
+    <span className="flex shrink-0 items-center pr-2">
+      <BookingPill
+        mark={mark}
+        onPress={press}
+        stays
+        className={mark === 'none' ? 'bg-surface-2' : undefined}
+      />
+    </span>
+  )
+}
 
 export function PhoneSearchHits({
   hits,
@@ -123,15 +156,19 @@ export function PhoneSearchHits({
                     )}
                   </span>
                 </RowPress>
-                {onReserve && onCancel && (
-                  <ReserveCircle
-                    programmeId={hit.id}
-                    title={hit.title}
-                    booking={hit.booking}
+                {onReserve && onCancel && !(hit.booked && !hit.booking) ? (
+                  <PhoneReservePill
+                    hit={hit}
                     onReserve={onReserve}
                     onCancel={onCancel}
                     onRestore={onRestore}
                   />
+                ) : (
+                  hit.booked && (
+                    <span className="flex shrink-0 items-center pr-2">
+                      <BookingPill mark="booked" />
+                    </span>
+                  )
                 )}
               </li>
             ))}

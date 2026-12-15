@@ -8,7 +8,10 @@ import {
   spanOf,
   clockOf,
 } from '@/components/reservations/phone-reservation-rows'
-import { ReservationChange } from '@/components/reservations/reservation-change'
+import {
+  ReservationChange,
+  useTakeBack,
+} from '@/components/reservations/reservation-change'
 import {
   ReservationSettled,
   settlesHere,
@@ -26,6 +29,7 @@ export function ReservationBeside({
   instead?: string
 }) {
   const span = spanOf(reservation)
+  const takeBack = useTakeBack(actions)
   const changeable =
     reservation.standing === 'scheduled' || reservation.standing === 'conflict'
 
@@ -52,6 +56,10 @@ export function ReservationBeside({
             reservation={reservation}
             actions={actions}
             onDone={onDone}
+            onTakeBack={() => {
+              takeBack(reservation)
+              onDone()
+            }}
           />
         </div>
       ) : (
