@@ -5,13 +5,15 @@ import type { Route } from 'next'
 import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
+import { CONTINUED } from '@/components/search/search-hits'
+import { Unfold } from '@/components/vela/unfold'
 import { GENRE_MARK_CLASS } from '@/lib/guide-metrics'
 import type { SearchHit } from '@/repository/search'
 import type { ReservationWrite } from '@/repository/reservations'
 import { ChannelMark } from '@/components/vela/channel-mark'
 import { ReserveCircle } from '@/components/guide/reserve-circle'
 import { pressable } from '@/lib/tactile'
-import { hitsByDay, marked } from '@/components/search/hit-parts'
+import { foldedDays, marked, type HitDay } from '@/components/search/hit-parts'
 import type { HitVerdict } from '@/lib/rules'
 import { HitVerdictMark } from '@/components/search/hit-verdict-mark'
 
@@ -27,7 +29,9 @@ export function PhoneSearchHits({
   chosenId,
   onChoose,
   className,
+  unfolded,
 }: {
+  unfolded?: boolean
   chosenId?: string
   onChoose?: (hit: SearchHit) => void
   className?: string
@@ -40,25 +44,32 @@ export function PhoneSearchHits({
   onCancel?: (id: string) => Promise<ReservationWrite>
   onRestore?: (id: string) => Promise<ReservationWrite>
 }) {
-  const days = hitsByDay(hits)
+  const { first, rest } = foldedDays(hits, unfolded)
 
-  return (
-    <div data-slot="phone-search-hits" className={cn('-mx-3.5', className)}>
-      <div className="flex items-center gap-2 px-4 pt-1 pb-2">
-        <span className="text-ui text-ink-2 tabular-nums">{total} 件</span>
-        {saving}
-      </div>
-      {days.map(({ day, near, hits: onTheDay }) => (
-        <section key={day} aria-label={near ? `${near} ${day}` : day}>
-          <h3 className="flex gap-1.5 px-4 pt-3.5 pb-1.5 text-[calc(13rem/16)] font-semibold text-ink">
-            {near}
-            <span
-              className={cn('tabular-nums', near && 'font-medium text-ink-2')}
-            >
-              {day}
-            </span>
-          </h3>
-          <ol className="mx-3.5 overflow-hidden rounded-lg bg-surface">
+  const daysOf = (part: readonly HitDay[], joinsBelow: boolean) =>
+    part.map(({ day, near, hits: onTheDay, continued }, at) => {
+      return (
+        <section
+          key={day}
+          aria-label={continued ? undefined : near ? `${near} ${day}` : day}
+        >
+          {!continued && (
+            <h3 className="flex gap-1.5 px-4 pt-3.5 pb-1.5 text-[calc(13rem/16)] font-semibold text-ink">
+              {near}
+              <span
+                className={cn('tabular-nums', near && 'font-medium text-ink-2')}
+              >
+                {day}
+              </span>
+            </h3>
+          )}
+          <ol
+            className={cn(
+              'mx-3.5 overflow-hidden rounded-lg bg-surface',
+              continued && cn('rounded-t-none', CONTINUED),
+              joinsBelow && at === part.length - 1 && 'rounded-b-none',
+            )}
+          >
             {onTheDay.map((hit) => (
               <li
                 key={hit.id}
@@ -126,7 +137,21 @@ export function PhoneSearchHits({
             ))}
           </ol>
         </section>
-      ))}
+      )
+    })
+
+  return (
+    <div data-slot="phone-search-hits" className={cn('-mx-3.5', className)}>
+      <div className="flex items-center gap-2 px-4 pt-1 pb-2">
+        <span className="text-ui text-ink-2 tabular-nums">{total} 件</span>
+        {saving}
+      </div>
+      {daysOf(first, rest.length > 0)}
+      {rest.length > 0 && (
+        <Unfold open className="-my-1" bodyClassName="py-1">
+          {daysOf(rest, false)}
+        </Unfold>
+      )}
     </div>
   )
 }

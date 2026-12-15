@@ -10,10 +10,11 @@ import type { ReservationWrite } from '@/repository/reservations'
 import { GENRE_MARK_CLASS } from '@/lib/guide-metrics'
 import { useOneTapReserve } from '@/components/guide/reserve-circle'
 import type { CircleMark } from '@/components/guide/reserve-circle'
-import { hitsByDay, marked } from '@/components/search/hit-parts'
+import { foldedDays, marked, type HitDay } from '@/components/search/hit-parts'
 import { pressable } from '@/lib/tactile'
 import type { HitVerdict } from '@/lib/rules'
 import { HitVerdictMark } from '@/components/search/hit-verdict-mark'
+import { Unfold } from '@/components/vela/unfold'
 
 interface Reserving {
   onReserve?: (programmeId: string) => Promise<ReservationWrite>
@@ -89,6 +90,8 @@ function ReservePill({
   )
 }
 
+export const CONTINUED = '[&>li:first-child]:before:block'
+
 const ROW =
   'group/hit relative grid min-h-[calc(66rem/16)] grid-cols-[calc(96rem/16)_calc(150rem/16)_minmax(0,1fr)_auto] items-center gap-x-5 rounded-md px-2.5 py-2 transition-[background-color] duration-[140ms] ease-toy hover:bg-surface max-[1000px]:grid-cols-[calc(76rem/16)_minmax(0,1fr)_auto]'
 
@@ -99,28 +102,34 @@ export function SearchHits({
   onCancel,
   onRestore,
   verdicts,
+  unfolded,
 }: Reserving & {
   hits: SearchHit[]
   words: readonly string[]
   verdicts?: Readonly<Record<string, HitVerdict>>
+  unfolded?: boolean
 }) {
-  return (
-    <div data-slot="search-hits" className="max-w-[calc(1180rem/16)]">
-      {hitsByDay(hits).map(({ day, near, hits: onTheDay }) => (
+  const { first, rest } = foldedDays(hits, unfolded)
+
+  const daysOf = (part: readonly HitDay[], inRest: boolean) =>
+    part.map(({ day, near, hits: onTheDay, continued }) => {
+      return (
         <section
           key={day}
-          aria-label={near ? `${near} ${day}` : day}
-          className="mt-4 first:mt-0"
+          aria-label={continued ? undefined : near ? `${near} ${day}` : day}
+          className={cn('mt-4', !inRest && 'first:mt-0', continued && 'mt-0')}
         >
-          <h3 className="mx-2.5 mt-2 mb-1.5 flex gap-1.5 text-[calc(13rem/16)] font-semibold text-ink">
-            {near}
-            <span
-              className={cn('tabular-nums', near && 'font-medium text-ink-2')}
-            >
-              {day}
-            </span>
-          </h3>
-          <ol>
+          {!continued && (
+            <h3 className="mx-2.5 mt-2 mb-1.5 flex gap-1.5 text-[calc(13rem/16)] font-semibold text-ink">
+              {near}
+              <span
+                className={cn('tabular-nums', near && 'font-medium text-ink-2')}
+              >
+                {day}
+              </span>
+            </h3>
+          )}
+          <ol className={cn(continued && CONTINUED)}>
             {onTheDay.map((hit) => (
               <li
                 key={hit.id}
@@ -189,7 +198,17 @@ export function SearchHits({
             ))}
           </ol>
         </section>
-      ))}
+      )
+    })
+
+  return (
+    <div data-slot="search-hits" className="max-w-[calc(1180rem/16)]">
+      {daysOf(first, false)}
+      {rest.length > 0 && (
+        <Unfold open className="-my-1" bodyClassName="py-1">
+          {daysOf(rest, true)}
+        </Unfold>
+      )}
     </div>
   )
 }

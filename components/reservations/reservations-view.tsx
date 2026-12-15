@@ -13,6 +13,7 @@ import { whatIsLost } from '@/lib/conflict-line'
 import type { WaitingNotices } from '@/lib/notifications'
 import {
   endingLineOf,
+  insteadLineOf,
   narrowedTimeline,
   problemTallyOf,
   reservationsOf,
@@ -40,6 +41,7 @@ import { NowLine } from '@/components/reservations/now-line'
 import { ProblemChips } from '@/components/reservations/problem-chips'
 import { RecordingResultRow } from '@/components/reservations/recording-result-row'
 import { ScreenMain } from '@/components/vela/screen-main'
+import { PhoneBarTools } from '@/components/vela/phone-bar-tools'
 import { unfoldShows, useUnfolding } from '@/components/vela/unfold'
 import { OnAnUprightPhone } from '@/components/vela/on-an-upright-phone'
 import { PhoneReservationRows } from '@/components/reservations/phone-reservation-rows'
@@ -238,7 +240,8 @@ export function ReservationsView({
       loses={
         reservation.standing === 'conflict' ? lossOf(reservation) : undefined
       }
-      said={endingLineOf(reservation, items)}
+      said={endingLineOf(reservation)}
+      instead={insteadLineOf(reservation, items)}
     />
   )
 
@@ -256,7 +259,7 @@ export function ReservationsView({
   const filters = (
     <div
       data-slot="reservation-filters"
-      className="flex flex-wrap items-center gap-x-2.5 gap-y-2 phone:gap-y-3.5 phone:px-1 phone:py-1.5"
+      className="flex flex-wrap items-center gap-x-2.5 gap-y-2 phone:-mx-3.5 phone:flex-nowrap phone:overflow-x-auto phone:px-3.5 phone:py-1.5 phone:[scrollbar-width:none] phone:*:shrink-0"
     >
       <SegmentedControl
         label="表示"
@@ -266,18 +269,6 @@ export function ReservationsView({
         onValueChange={onShowChange}
       />
       <ProblemChips tally={tally} value={problem} onChange={onProblemPick} />
-      <span className="ml-auto hidden text-sub whitespace-nowrap text-ink-2 phone:inline">
-        {narrowed ? (
-          <>
-            該当 <span className="font-code">{shownUnits}</span> 件 / 全{' '}
-            <span className="font-code">{everyUnit}</span> 件
-          </>
-        ) : (
-          <>
-            全 <span className="font-code">{everyUnit}</span> 件
-          </>
-        )}
-      </span>
       {picks.length > 0 && (
         <button
           type="button"
@@ -416,6 +407,14 @@ export function ReservationsView({
       scroll="within"
       className="flex flex-col px-3.5 pt-3.5 phone:pt-1 min-[701px]:px-6 min-[1366px]:px-10"
     >
+      <PhoneBarTools>
+        <span
+          data-slot="reservations-count"
+          className="text-sub whitespace-nowrap text-ink-2"
+        >
+          {countSaying}
+        </span>
+      </PhoneBarTools>
       <div
         data-slot="reservations-head"
         className="flex flex-wrap items-center gap-x-4 gap-y-3 phone:pb-1.5"
@@ -450,6 +449,7 @@ export function ReservationsView({
               <ReservationBeside
                 reservation={pressed}
                 actions={actions}
+                instead={insteadLineOf(pressed, items)}
                 onDone={() => setBesideId(undefined)}
               />
             ) : conflicts.length > 0 ? (

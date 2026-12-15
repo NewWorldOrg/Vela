@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { delayOf, rowArrivesIn, rowDelayMs } from '@/lib/arrival'
 import { recordingSpanOf } from '@/lib/recording-span'
 import { cn } from '@/lib/utils'
+import { genreOfLabel, type Genre } from '@/repository/programs'
 import type { Recording } from '@/repository/recordings'
 import type { Reservation } from '@/repository/reservations'
 import { Button } from '@/components/ui/button'
@@ -19,6 +20,16 @@ import {
   whereFrom,
 } from '@/components/reservations/reservation-row'
 import { RowTimes } from '@/components/reservations/row-times'
+
+export function genreOf(
+  recording: Recording,
+  reservation?: Reservation,
+): Genre | undefined {
+  return (
+    reservation?.genre ??
+    (recording.genre ? genreOfLabel(recording.genre) : undefined)
+  )
+}
 
 export function RecordingResultRow({
   recording,
@@ -53,7 +64,7 @@ export function RecordingResultRow({
         />
         <span className="min-w-0">
           <span className="flex min-w-0 items-center gap-2 text-title font-semibold tracking-[-0.008em] text-ink">
-            <GenreDot genre={reservation?.genre} />
+            <GenreDot genre={genreOf(recording, reservation)} />
             <span className="min-w-0 truncate">
               {reservation?.title ?? recording.title}
             </span>

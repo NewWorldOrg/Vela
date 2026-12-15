@@ -23,6 +23,8 @@ import {
   RuleApplicationNotice,
 } from '@/components/reservations/rules/rule-application-notice'
 import { marked } from '@/components/search/hit-parts'
+import { CONTINUED } from '@/components/search/search-hits'
+import { Unfold } from '@/components/vela/unfold'
 
 const ROW =
   'relative flex min-h-[calc(56rem/16)] items-center gap-4 rounded-md px-2.5 py-2 transition-[background-color] duration-[140ms] ease-toy hover:bg-surface'
@@ -52,6 +54,29 @@ const MARK_DOT: Record<ReservationMark, string> = {
   booked: 'border-accent bg-accent',
   recording: 'border-rec bg-rec',
   conflict: 'border-warn bg-warn',
+}
+
+function Listed<T>({
+  items,
+  all,
+  row,
+}: {
+  items: readonly T[]
+  all: boolean
+  row: (item: T) => ReactNode
+}) {
+  const rest = items.slice(FIRST_FEW)
+
+  return (
+    <>
+      <ul>{firstFew(items, false).map(row)}</ul>
+      {all && rest.length > 0 && (
+        <Unfold open className="-my-1" bodyClassName="py-1">
+          <ul className={CONTINUED}>{rest.map(row)}</ul>
+        </Unfold>
+      )}
+    </>
+  )
 }
 
 export function SearchSection({
@@ -189,7 +214,13 @@ function ReservationLine({
           {MARK_WORDS[mark]}
         </span>
         {onCancel && (
-          <Button variant="tone" size="sm" disabled={pending} onClick={cancel}>
+          <Button
+            variant="tone"
+            size="sm"
+            disabled={pending}
+            onClick={cancel}
+            className="not-disabled:not-aria-disabled:hover:bg-rec-soft not-disabled:not-aria-disabled:hover:text-rec-text"
+          >
             取消
           </Button>
         )}
@@ -214,8 +245,10 @@ export function ReservationsSection({
   return (
     <SearchSection name="reservations" title="予約" count={reservations.length}>
       {(all) => (
-        <ul>
-          {firstFew(reservations, all).map((one) => (
+        <Listed
+          items={reservations}
+          all={all}
+          row={(one) => (
             <ReservationLine
               key={one.id}
               reservation={one}
@@ -224,8 +257,8 @@ export function ReservationsSection({
               onCancel={onCancel}
               onRestore={onRestore}
             />
-          ))}
-        </ul>
+          )}
+        />
       )}
     </SearchSection>
   )
@@ -241,8 +274,10 @@ export function RecordingsSection({
   return (
     <SearchSection name="recordings" title="録画" count={recordings.length}>
       {(all) => (
-        <ul>
-          {firstFew(recordings, all).map((one) => (
+        <Listed
+          items={recordings}
+          all={all}
+          row={(one) => (
             <li key={one.id} data-recording={one.id} className={DIVIDED}>
               <div className={ROW}>
                 <span className="min-w-0 flex-1">
@@ -260,8 +295,8 @@ export function RecordingsSection({
                 </span>
               </div>
             </li>
-          ))}
-        </ul>
+          )}
+        />
       )}
     </SearchSection>
   )
@@ -319,8 +354,10 @@ export function RulesSection({
       }
     >
       {(all) => (
-        <ul>
-          {firstFew(rules, all).map((rule) => (
+        <Listed
+          items={rules}
+          all={all}
+          row={(rule) => (
             <li key={rule.id} data-rule={rule.id} className={DIVIDED}>
               <div className={ROW}>
                 <span className="min-w-0 flex-1">
@@ -337,8 +374,8 @@ export function RulesSection({
                 {!rule.enabled && <Badge variant="mute">無効</Badge>}
               </div>
             </li>
-          ))}
-        </ul>
+          )}
+        />
       )}
     </SearchSection>
   )

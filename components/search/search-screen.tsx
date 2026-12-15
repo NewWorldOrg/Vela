@@ -313,10 +313,7 @@ export function SearchScreen({
   const chosen =
     found?.hits.find((hit) => hit.id === chosenId) ?? found?.hits[0]
 
-  const hitsOf = (
-    shownHits: SearchHit[],
-    paged: boolean,
-  ): ReactElement | null => {
+  const hitsOf = (all: boolean): ReactElement | null => {
     if (!found) {
       return null
     }
@@ -339,6 +336,8 @@ export function SearchScreen({
         />
       )
     }
+
+    const shownHits = [...firstFew(found.hits, all)]
 
     return (
       <>
@@ -385,7 +384,8 @@ export function SearchScreen({
         )}
         <OnAnUprightPhone>
           <PhoneSearchHits
-            hits={shownHits}
+            hits={found.hits}
+            unfolded={all}
             total={found.total}
             words={words}
             saving={saveButton}
@@ -397,7 +397,8 @@ export function SearchScreen({
         </OnAnUprightPhone>
         <div className="phone:hidden">
           <SearchHits
-            hits={shownHits}
+            hits={found.hits}
+            unfolded={all}
             words={words}
             onReserve={onReserve}
             onCancel={onCancel}
@@ -412,7 +413,7 @@ export function SearchScreen({
           onPage={(page) => show({ page }, true)}
           className={cn(
             'mt-6 max-w-[calc(1180rem/16)] upright:mt-4 sideways:hidden',
-            (found.lastPage <= 1 || !paged) && 'hidden',
+            (found.lastPage <= 1 || !all) && 'hidden',
           )}
         />
       </>
@@ -730,7 +731,7 @@ export function SearchScreen({
                     title="これからの放送"
                     count={found.total}
                   >
-                    {(all) => hitsOf([...firstFew(found.hits, all)], all)}
+                    {hitsOf}
                   </SearchSection>
                   {besides && besidesOf(besides)}
                 </div>

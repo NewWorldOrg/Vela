@@ -290,7 +290,7 @@ export function ConflictPanel({
             )}
           </span>
           <Button
-            variant="tone"
+            variant="play"
             size="sm"
             disabled={pending}
             onClick={takeIt}

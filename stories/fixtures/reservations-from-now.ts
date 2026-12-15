@@ -1,4 +1,6 @@
+import type { Genre } from '@/repository/programs'
 import type { Recording } from '@/repository/recordings'
+import type { SearchHit } from '@/repository/search'
 import type { Reservation, ReservationWrite } from '@/repository/reservations'
 import type { ReservationActions } from '@/components/reservations/reservation-row'
 
@@ -178,7 +180,7 @@ const CANCELLED = bookedOn('r-705', '真昼の博物誌', 3, '12:00', 1, {
   restorable: true,
 })
 
-const MISSED = bookedOn('r-721', '夕方の情報ワイド', -1, '21:30', 1, {
+const MISSED = bookedOn('r-721', '深夜の情報ワイド', -1, '23:00', 0.5, {
   genre: 'info',
   channelName: '第一テレビ1',
   channelNo: '181',
@@ -188,7 +190,7 @@ const MISSED = bookedOn('r-721', '夕方の情報ワイド', -1, '21:30', 1, {
 
 MISSED.endedWithout = {
   kind: 'competing',
-  recordedInstead: { id: 'r-720', title: '週末キッチンの手帖' },
+  recordedInstead: { id: 'r-1274', title: '週末キッチンの手帖' },
   at: spanOf(MISSED).startAt,
 }
 
@@ -290,7 +292,88 @@ export function recordingsFromNow(
       year: new Date(start + TOKYO).getUTCFullYear(),
       recordedAtLabel: `${dayOf(start)} ${clockOf(start)}`,
       recordedAtNote: recording ? one.recordedAtNote : undefined,
+      expectedEndAt: recording
+        ? new Date(start + HOUR).toISOString()
+        : undefined,
       recordedRange: rangeOf(start, one.recordedRange),
+    }
+  })
+}
+
+const KEPT_BY_RULE: Record<string, Partial<Reservation>> = {
+  '1270': {
+    origin: 'ルール',
+    ruleId: 'rule-301',
+    ruleName: '深夜アニメを追う',
+  },
+  '1247': { origin: 'ルール', ruleId: 'rule-304', ruleName: '街歩きの番組' },
+}
+
+const GENRE_OF: Record<string, Genre> = {
+  バラエティ: 'variety',
+  アニメ: 'anime',
+  スポーツ: 'sports',
+  ドキュメンタリー: 'doc',
+  映画: 'movie',
+  音楽: 'music',
+}
+
+const STANDING_OF: Record<Recording['outcome'], Reservation['standing']> = {
+  recording: 'recording',
+  complete: 'complete',
+  truncated: 'truncated',
+  failed: 'failed',
+}
+
+export function reservationsKeeping(
+  recordings: readonly Recording[],
+): Reservation[] {
+  return recordings.map((recording) => {
+    const start = Date.parse(recording.startedAt)
+    const end = recording.expectedEndAt
+      ? Date.parse(recording.expectedEndAt)
+      : start +
+        (recording.expectedLengthSec ?? recording.lengthSec ?? 30 * 60) * 1000
+
+    return bookedAt(
+      `r-${recording.id}`,
+      recording.title,
+      start,
+      (end - start) / HOUR,
+      {
+        channelName: recording.channel,
+        channelNo: recording.channelNo,
+        genre: recording.genre ? GENRE_OF[recording.genre] : undefined,
+        standing: STANDING_OF[recording.outcome],
+        recordingId: recording.id,
+        ...KEPT_BY_RULE[recording.id],
+      },
+    )
+  })
+}
+
+const HITS_TODAY = Date.parse('2026-08-09T12:00:00+09:00')
+
+function daysSinceHitsToday(): number {
+  return Math.round((midnightOf(Date.now()) - midnightOf(HITS_TODAY)) / DAY)
+}
+
+export function dateFromNow(days: number): string {
+  const at = new Date(midnightOf(Date.now()) + days * DAY + TOKYO)
+
+  return `${at.getUTCFullYear()}-${pad(at.getUTCMonth() + 1)}-${pad(at.getUTCDate())}`
+}
+
+export function hitsFromNow(hits: readonly SearchHit[]): SearchHit[] {
+  const shift = daysSinceHitsToday() * DAY
+
+  return hits.map((hit) => {
+    const [month, date] = hit.dayLabel.split(/[/(]/).map(Number)
+    const at = new Date(Date.UTC(2026, month - 1, date, 12) + shift)
+
+    return {
+      ...hit,
+      dayLabel: `${at.getUTCMonth() + 1}/${at.getUTCDate()}(${WEEK[at.getUTCDay()]})`,
     }
   })
 }

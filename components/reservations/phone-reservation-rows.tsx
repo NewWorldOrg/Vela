@@ -9,6 +9,7 @@ import { dayHeadingOf } from '@/lib/library-days'
 import { recordingSpanOf } from '@/lib/recording-span'
 import {
   endingLineOf,
+  insteadLineOf,
   reservationsOf,
   runsByDay,
   type Timeline,
@@ -37,6 +38,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { AttentionChips } from '@/components/library/attention-chips'
 import { NowLine } from '@/components/reservations/now-line'
+import { genreOf } from '@/components/reservations/recording-result-row'
 import { ReservationSaid } from '@/components/reservations/reservation-said'
 import { Unfold, unfoldShows, useUnfolding } from '@/components/vela/unfold'
 import {
@@ -45,6 +47,10 @@ import {
 } from '@/components/notifications/notify-only-row'
 import { NotifyBell } from '@/components/notifications/notify-bell'
 import { ReservationChange } from '@/components/reservations/reservation-change'
+import {
+  ReservationSettled,
+  settlesHere,
+} from '@/components/reservations/reservation-settled'
 
 export function clockOf(at: string): string {
   return formatClock(new Date(at).getTime())
@@ -68,7 +74,10 @@ const ROW_LINE =
   "relative before:absolute before:top-0 before:right-3 before:left-[calc(78rem/16)] before:h-px before:bg-hair before:content-[''] first:before:hidden"
 
 const TAKE_BACK =
-  'flex size-11 shrink-0 items-center justify-center self-center rounded-full text-ink-2 outline-none hover:bg-surface-2 focus-visible:shadow-ring [&_svg]:size-[calc(17rem/16)]'
+  'flex size-11 shrink-0 items-center justify-center self-center rounded-full text-ink-2 outline-none hover:bg-rec-soft hover:text-rec-text focus-visible:shadow-ring [&_svg]:size-[calc(17rem/16)]'
+
+const ROW_FACE =
+  'flex min-h-[calc(62rem/16)] min-w-0 flex-1 items-center gap-2.5 py-2.5 pr-1 pl-[calc(18rem/16)]'
 
 function WatchRow({
   watch,
@@ -145,7 +154,7 @@ function PhoneRecordingRow({
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-center gap-[calc(7rem/16)] text-title leading-[calc(19rem/16)] font-semibold text-ink">
-            <GenreDot genre={reservation?.genre} />
+            <GenreDot genre={genreOf(recording, reservation)} />
             <span className="min-w-0 truncate">
               {reservation?.title ?? recording.title}
             </span>
@@ -245,7 +254,46 @@ export function PhoneReservationRows({
     const cancellable =
       reservation.standing === 'scheduled' ||
       reservation.standing === 'conflict'
-    const ending = endingLineOf(reservation, reservations)
+    const ending = endingLineOf(reservation)
+    const instead = insteadLineOf(reservation, reservations)
+    const openable = cancellable || settlesHere(reservation, instead)
+    const pressing = onChoose !== undefined || openable
+    const face = (
+      <>
+        <span className="flex w-[calc(50rem/16)] shrink-0 flex-col font-code leading-[calc(19rem/16)] tabular-nums">
+          <span className="text-title font-semibold text-ink">
+            {span ? clockOf(span.startAt) : ''}
+          </span>
+          <span className="text-sub text-ink-2">
+            {span ? clockOf(span.endAt) : ''}
+          </span>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex min-w-0 items-center gap-[calc(7rem/16)] text-title leading-[calc(19rem/16)] font-semibold text-ink">
+            <GenreDot genre={reservation.genre} />
+            <span className="min-w-0 truncate">{reservation.title}</span>
+          </span>
+          <span className="mt-0.5 block truncate text-sub text-ink-2">
+            {reservation.channelName} · {whereFrom(reservation)}
+          </span>
+          {ending ? (
+            <ReservationSaid said={ending} />
+          ) : (
+            reservation.standing !== 'scheduled' &&
+            !recording && (
+              <span className="mt-1 flex">
+                <ReservationStateChip reservation={reservation} />
+              </span>
+            )
+          )}
+        </span>
+        {recording && (
+          <span className="mr-1 flex shrink-0">
+            <ReservationStateChip reservation={reservation} />
+          </span>
+        )}
+      </>
+    )
 
     return (
       <li
@@ -261,51 +309,27 @@ export function PhoneReservationRows({
         )}
       >
         <div className="flex items-stretch pr-1.5">
-          <button
-            type="button"
-            aria-expanded={onChoose ? undefined : opened}
-            aria-pressed={onChoose ? reservation.id === chosenId : undefined}
-            onClick={() =>
-              onChoose ? onChoose(reservation) : unfolded.toggle(reservation.id)
-            }
-            className={cn(
-              'flex min-h-[calc(62rem/16)] min-w-0 flex-1 items-center gap-2.5 py-2.5 pr-1 pl-[calc(18rem/16)] text-left outline-none focus-visible:shadow-ring',
-              pressable,
-            )}
-          >
-            <span className="flex w-[calc(50rem/16)] shrink-0 flex-col font-code leading-[calc(19rem/16)] tabular-nums">
-              <span className="text-title font-semibold text-ink">
-                {span ? clockOf(span.startAt) : ''}
-              </span>
-              <span className="text-sub text-ink-2">
-                {span ? clockOf(span.endAt) : ''}
-              </span>
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex min-w-0 items-center gap-[calc(7rem/16)] text-title leading-[calc(19rem/16)] font-semibold text-ink">
-                <GenreDot genre={reservation.genre} />
-                <span className="min-w-0 truncate">{reservation.title}</span>
-              </span>
-              <span className="mt-0.5 block truncate text-sub text-ink-2">
-                {reservation.channelName} · {whereFrom(reservation)}
-              </span>
-              {ending ? (
-                <ReservationSaid said={ending} />
-              ) : (
-                reservation.standing !== 'scheduled' &&
-                !recording && (
-                  <span className="mt-1 flex">
-                    <ReservationStateChip reservation={reservation} />
-                  </span>
-                )
+          {pressing ? (
+            <button
+              type="button"
+              aria-expanded={onChoose ? undefined : opened}
+              aria-pressed={onChoose ? reservation.id === chosenId : undefined}
+              onClick={() =>
+                onChoose
+                  ? onChoose(reservation)
+                  : unfolded.toggle(reservation.id)
+              }
+              className={cn(
+                ROW_FACE,
+                'text-left outline-none focus-visible:shadow-ring',
+                pressable,
               )}
-            </span>
-            {recording && (
-              <span className="mr-1 flex shrink-0">
-                <ReservationStateChip reservation={reservation} />
-              </span>
-            )}
-          </button>
+            >
+              {face}
+            </button>
+          ) : (
+            <div className={ROW_FACE}>{face}</div>
+          )}
           {cancellable && !recording ? (
             <button
               type="button"
@@ -319,13 +343,21 @@ export function PhoneReservationRows({
             !recording && <span aria-hidden="true" className="w-11 shrink-0" />
           )}
         </div>
-        {!onChoose && unfoldShows(unfolded, reservation.id) && (
+        {!onChoose && openable && unfoldShows(unfolded, reservation.id) && (
           <Unfold open={opened} bodyClassName="px-[calc(18rem/16)] pt-1 pb-4">
-            <ReservationChange
-              reservation={reservation}
-              actions={actions}
-              onDone={() => opened && unfolded.toggle(reservation.id)}
-            />
+            {cancellable ? (
+              <ReservationChange
+                reservation={reservation}
+                actions={actions}
+                onDone={() => opened && unfolded.toggle(reservation.id)}
+              />
+            ) : (
+              <ReservationSettled
+                reservation={reservation}
+                instead={instead}
+                actions={actions}
+              />
+            )}
           </Unfold>
         )}
       </li>

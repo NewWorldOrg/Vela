@@ -99,6 +99,7 @@ export interface Recording {
   recordedRange: string
   lengthSec?: number
   expectedLengthSec?: number
+  expectedEndAt?: string
   sizeBytes?: number
   sizeObservedAt?: string
   filePath: string
@@ -595,6 +596,7 @@ export function toRecording(
       outcome === 'truncated'
         ? Math.round(toInt(r.expectedWindow.durationMs) / 1000)
         : undefined,
+    expectedEndAt: outcome === 'recording' ? r.expectedWindow.end : undefined,
     sizeBytes,
     sizeObservedAt: observedLabelOf(r.observedAt),
     filePath: `${r.outputRoot.replace(/\/+$/, '')}/${r.fileName}`,

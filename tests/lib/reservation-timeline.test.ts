@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import {
   contendersOf,
   endingLineOf,
+  insteadLineOf,
   narrowedTimeline,
   problemsOf,
   problemTallyOf,
@@ -182,7 +183,62 @@ test('中継で分かれた放送は 1 行にまとまる', () => {
   assert.deepEqual(idsOf(timeline.ahead), ['relay-1'])
 })
 
-test('録れなかった回の理由は、種類と理由と代わりに録った番組を 1 行で言う', () => {
+test('録れなかった回の理由は、種類と理由をふつうの文で 1 行に言う', () => {
+  const instead = reservation('movie', -6, { title: '土曜シネマ' })
+  const lost = reservation('lost', -6, {
+    standing: 'missed',
+    endedWithout: {
+      kind: 'competing',
+      recordedInstead: { id: 'movie', title: '土曜シネマ' },
+      at: hoursFromNow(-6),
+    },
+  })
+
+  assert.equal(endingLineOf(lost), '録り逃し・チューナーが足りませんでした')
+  assert.equal(
+    endingLineOf(
+      reservation('gave-up', -9, {
+        standing: 'failed',
+        endedWithout: {
+          kind: 'recordingFailure',
+          gaveUpBecause: 'attemptsSpent',
+          at: hoursFromNow(-9),
+        },
+      }),
+    ),
+    '録画失敗・やり直しても録れませんでした',
+  )
+  assert.equal(endingLineOf(reservation('fine', 3)), undefined)
+})
+
+test('選局失敗の 4 つの分類は、何が起きたかを文で言う', () => {
+  const said = (
+    [
+      ['noLock', '選局失敗・電波を受信できませんでした'],
+      ['noData', '選局失敗・受信したデータが届きませんでした'],
+      ['incompletePsi', '選局失敗・番組の情報を読めませんでした'],
+      ['streamMismatch', '選局失敗・別の局の電波を受信しました'],
+    ] as const
+  ).map(([tuneFailure, words]) => [
+    endingLineOf(
+      reservation(tuneFailure, -8, {
+        standing: 'failed',
+        endedWithout: {
+          kind: 'tuneFailure',
+          tuneFailure,
+          at: hoursFromNow(-8),
+        },
+      }),
+    ),
+    words,
+  ])
+
+  for (const [line, words] of said) {
+    assert.equal(line, words)
+  }
+})
+
+test('代わりに録った番組は、開いた行に出す 1 行として時刻と番組名で言う', () => {
   const instead = reservation('movie', -6, { title: '土曜シネマ' })
   const lost = reservation('lost', -6, {
     standing: 'missed',
@@ -194,38 +250,11 @@ test('録れなかった回の理由は、種類と理由と代わりに録っ�
   })
 
   assert.equal(
-    endingLineOf(lost, [instead, lost]),
-    '録り逃し・チューナーが足りませんでした(代わりに 15:00 土曜シネマ を録りました)',
+    insteadLineOf(lost, [instead, lost]),
+    '代わりに録った番組: 15:00 土曜シネマ',
   )
-  assert.equal(
-    endingLineOf(
-      reservation('tune', -8, {
-        standing: 'failed',
-        endedWithout: {
-          kind: 'tuneFailure',
-          tuneFailure: 'noLock',
-          at: hoursFromNow(-8),
-        },
-      }),
-      [],
-    ),
-    '選局失敗・信号を掴めない',
-  )
-  assert.equal(
-    endingLineOf(
-      reservation('gave-up', -9, {
-        standing: 'failed',
-        endedWithout: {
-          kind: 'recordingFailure',
-          gaveUpBecause: 'attemptsSpent',
-          at: hoursFromNow(-9),
-        },
-      }),
-      [],
-    ),
-    '録画失敗・試行の上限',
-  )
-  assert.equal(endingLineOf(reservation('fine', 3), []), undefined)
+  assert.equal(insteadLineOf(lost, [lost]), '代わりに録った番組: 土曜シネマ')
+  assert.equal(insteadLineOf(instead, [instead, lost]), undefined)
 })
 
 test('札は、競合・失敗・録り逃し・番組変更・番組消失のうち件数のあるものだけを数える', () => {

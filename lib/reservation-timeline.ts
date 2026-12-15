@@ -12,16 +12,9 @@ import type {
   Reservation,
   ReservationEnding,
   ReservationEndingKind,
-  ReservationGiveUp,
   ReservationStanding,
   ReservationTuneFailure,
 } from '@/repository/reservations'
-import {
-  INCOMPLETE_TABLES,
-  LOCKED_WITHOUT_DATA,
-  NO_LOCK,
-  UNEXPECTED_STREAM,
-} from '@/repository/scan-failures'
 
 export type TimelineRow =
   | { kind: 'line'; at: string; line: ReservationLine }
@@ -67,19 +60,13 @@ const ENDING_WHY: Partial<Record<ReservationEndingKind, string>> = {
 }
 
 const TUNE_FAILURE_WORDS: Record<ReservationTuneFailure, string> = {
-  noLock: NO_LOCK.label,
-  noData: LOCKED_WITHOUT_DATA.label,
-  incompletePsi: INCOMPLETE_TABLES.label,
-  streamMismatch: UNEXPECTED_STREAM.label,
+  noLock: '電波を受信できませんでした',
+  noData: '受信したデータが届きませんでした',
+  incompletePsi: '番組の情報を読めませんでした',
+  streamMismatch: '別の局の電波を受信しました',
 }
 
-const GIVE_UP_WORDS: Record<ReservationGiveUp, string> = {
-  notTransient: '一時的な失敗ではない',
-  precheckFailed: '事前の確認で不可',
-  candidateNeedsAttention: '選局先に対処が必要',
-  broadcastOver: '放送が終了',
-  attemptsSpent: '試行の上限',
-}
+const GAVE_UP = 'やり直しても録れませんでした'
 
 function msOf(at: string | undefined): number {
   return at ? new Date(at).getTime() : Number.NaN
@@ -311,33 +298,30 @@ function whyOf(ending: ReservationEnding): string | undefined {
   }
 
   if (ending.kind === 'recordingFailure') {
-    return ending.gaveUpBecause && wordFor(GIVE_UP_WORDS, ending.gaveUpBecause)
+    return ending.gaveUpBecause && GAVE_UP
   }
 
   return ENDING_WHY[ending.kind]
 }
 
-function insteadOf(
-  ending: ReservationEnding,
+export function insteadLineOf(
+  reservation: Reservation,
   reservations: readonly Reservation[],
-): string {
-  const instead = ending.recordedInstead
+): string | undefined {
+  const instead = endingOf(reservation)?.recordedInstead
 
   if (!instead) {
-    return ''
+    return undefined
   }
 
   const startAt = reservations.find((one) => one.id === instead.id)?.span
     ?.startAt
   const clock = startAt ? `${formatClock(msOf(startAt))} ` : ''
 
-  return `(代わりに ${clock}${instead.title} を録りました)`
+  return `代わりに録った番組: ${clock}${instead.title}`
 }
 
-export function endingLineOf(
-  reservation: Reservation,
-  reservations: readonly Reservation[],
-): string | undefined {
+export function endingLineOf(reservation: Reservation): string | undefined {
   const ending = endingOf(reservation)
 
   if (!ending) {
@@ -346,7 +330,7 @@ export function endingLineOf(
 
   const why = whyOf(ending)
 
-  return `${ENDING_HEAD[ending.kind]}${why ? `・${why}` : ''}${insteadOf(ending, reservations)}`
+  return `${ENDING_HEAD[ending.kind]}${why ? `・${why}` : ''}`
 }
 
 export function runsByDay(

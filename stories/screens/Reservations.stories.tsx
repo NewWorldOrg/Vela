@@ -36,6 +36,7 @@ import {
   RESERVATIONS_FROM_NOW,
   recordingsFromNow,
   reservationsAsked,
+  reservationsKeeping,
 } from '@/stories/fixtures/reservations-from-now'
 
 const accept = async (): Promise<ReservationWrite> => ({ state: 'ok' })
@@ -1783,9 +1784,13 @@ const WAITING = RESERVATIONS_FROM_NOW.filter(
   (one) => one.standing !== 'cancelled',
 )
 
+const RECORDINGS_FROM_NOW = recordingsFromNow(RECORDING_FIXTURES)
+
+const KEEPING = reservationsKeeping(RECORDINGS_FROM_NOW)
+
 const TOGETHER = {
-  result: shown(WAITING),
-  recordings: recordingsFromNow(RECORDING_FIXTURES),
+  result: shown([...WAITING, ...KEEPING]),
+  recordings: RECORDINGS_FROM_NOW,
   actions: ASKING_ACTIONS,
 }
 
@@ -1865,6 +1870,21 @@ export const 予約と録画: Story = {
     ).toHaveAttribute('href', '/recordings/1291')
     await expect(going).not.toHaveTextContent('未視聴')
 
+    for (const [id, from] of [
+      ['1291', '第一テレビ1 · 手動'],
+      ['1274', '中央テレビ1 · 手動'],
+      ['1270', 'シティ MX1 · ルール「深夜アニメを追う」'],
+    ]) {
+      const row = list.querySelector<HTMLElement>(`li[data-recording="${id}"]`)!
+
+      await expect(within(row).getByText(from)).toBeVisible()
+      await expect(row.querySelector('[data-slot="genre-dot"]')).not.toBeNull()
+      await expect(
+        row.querySelector('.font-code')?.textContent,
+        `${id} の時刻が開始と終わりの 2 つで並ぶ`,
+      ).toMatch(/^\d{2}:\d{2}– \d{2}:\d{2}$/)
+    }
+
     await expect(
       canvas.getByRole('complementary', { name: '競合と次の録画' }),
     ).toBeVisible()
@@ -1874,7 +1894,9 @@ export const 予約と録画: Story = {
 export const 取り消した予約も並べる: Story = {
   args: {
     ...TOGETHER,
-    result: shown(RESERVATIONS_FROM_NOW, { filter: { show: 'all' } }),
+    result: shown([...RESERVATIONS_FROM_NOW, ...KEEPING], {
+      filter: { show: 'all' },
+    }),
   },
   parameters: { screen: WIDE },
   play: async ({ canvasElement }) => {
@@ -1909,13 +1931,19 @@ export const 録れなかった回: Story = {
     const spent = listedRow(list, 'r-723')
 
     await expect(
-      within(missed).getByText(
-        '録り逃し・チューナーが足りませんでした(代わりに 週末キッチンの手帖 を録りました)',
-      ),
+      within(missed).getByText('録り逃し・チューナーが足りませんでした'),
     ).toBeVisible()
-    await expect(within(tuned).getByText(/^選局失敗・/)).toBeVisible()
-    await expect(within(spent).getByText('録画失敗・試行の上限')).toBeVisible()
+    await expect(missed).not.toHaveTextContent('代わりに')
+    await expect(
+      within(tuned).getByText('選局失敗・電波を受信できませんでした'),
+    ).toBeVisible()
+    await expect(
+      within(spent).getByText('録画失敗・やり直しても録れませんでした'),
+    ).toBeVisible()
     await expect(within(chipsOf(missed)).queryByText('録り逃し')).toBeNull()
+    await expect(
+      within(tuned).queryByRole('button', { name: '灯台守の一日' }),
+    ).toBeNull()
 
     const order = orderIn(list)
 
@@ -1924,6 +1952,20 @@ export const 録れなかった回: Story = {
     await expect(order.indexOf('r-722')).toBeLessThan(order.indexOf('r-723'))
     await expect(
       within(missed).queryByRole('button', { name: '取り消し' }),
+    ).toBeNull()
+
+    await userEvent.click(
+      within(missed).getByRole('button', { name: '深夜の情報ワイド' }),
+    )
+    await within(missed).findByText(
+      '代わりに録った番組: 23:00 週末キッチンの手帖',
+    )
+    await afterTheArrival(missed)
+    await expect(
+      within(missed).getByText('代わりに録った番組: 23:00 週末キッチンの手帖'),
+    ).toBeVisible()
+    await expect(
+      missed.querySelector('[data-slot="reservation-change"]'),
     ).toBeNull()
 
     reservationsAsked.length = 0
@@ -2043,6 +2085,186 @@ export const 電話: Story = {
         list.querySelector<HTMLElement>('li[data-recording="1291"]')!,
       ).getByRole('link', { name: 'ライブラリで観る' }),
     ).toHaveAttribute('href', '/recordings/1291')
+
+    const count = canvasElement.querySelector<HTMLElement>(
+      '[data-slot="phone-bar-tools"] [data-slot="reservations-count"]',
+    )
+
+    await expect(count).not.toBeNull()
+    await expect(count).toBeVisible()
+    await expect(count).toHaveTextContent(/^\d+ 件$/)
+
+    const filters = problemChip(
+      canvasElement,
+      '競合 1 件',
+    ).closest<HTMLElement>('[data-slot="reservation-filters"]')!
+    const middles = [...filters.children]
+      .filter((one) => one.checkVisibility())
+      .map((one) => {
+        const drawn = one.getBoundingClientRect()
+
+        return drawn.top + drawn.height / 2
+      })
+
+    await expect(
+      Math.max(...middles) - Math.min(...middles),
+      '札の並びが 1 行に収まる',
+    ).toBeLessThan(2)
+    await expect(getComputedStyle(filters).overflowX).toBe('auto')
+  },
+}
+
+export const 電話で録れなかった回を開く: Story = {
+  args: TOGETHER,
+  parameters: { screen: PHONE },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const list = canvasElement.querySelector<HTMLElement>(
+      '[data-slot="phone-reservations"]',
+    )!
+    const missed = listedRow(list, 'r-721')
+
+    await expect(missed).not.toHaveTextContent('代わりに')
+    await userEvent.click(
+      missed.querySelector<HTMLElement>('button[aria-expanded]')!,
+    )
+    await within(missed).findByText(
+      '代わりに録った番組: 23:00 週末キッチンの手帖',
+    )
+    await afterTheArrival(missed)
+    await expect(
+      missed.querySelector('[data-slot="reservation-change"]'),
+    ).toBeNull()
+
+    reservationsAsked.length = 0
+    await userEvent.click(within(missed).getByRole('button', { name: '削除' }))
+    await userEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: '削除する',
+      }),
+    )
+    await waitFor(() => expect(reservationsAsked).toEqual(['discard:r-721']))
+  },
+}
+
+export const 電話で取り消した予約を復元する: Story = {
+  args: {
+    ...TOGETHER,
+    result: shown([...RESERVATIONS_FROM_NOW, ...KEEPING], {
+      filter: { show: 'all' },
+    }),
+  },
+  parameters: { screen: PHONE },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const list = canvasElement.querySelector<HTMLElement>(
+      '[data-slot="phone-reservations"]',
+    )!
+    const cancelled = listedRow(list, 'r-705')
+
+    await userEvent.click(
+      cancelled.querySelector<HTMLElement>('button[aria-expanded]')!,
+    )
+
+    const restore = await within(cancelled).findByRole('button', {
+      name: '復元',
+    })
+
+    await expect(restore).toHaveAttribute('data-variant', 'redo')
+    await expect(
+      cancelled.querySelector('[data-slot="reservation-change"]'),
+    ).toBeNull()
+
+    reservationsAsked.length = 0
+    await userEvent.click(restore)
+    await waitFor(() => expect(reservationsAsked).toEqual(['restore:r-705']))
+  },
+}
+
+export const ボタンの色は用途で分ける: Story = {
+  args: {
+    ...TOGETHER,
+    result: shown([...RESERVATIONS_FROM_NOW, ...KEEPING], {
+      filter: { show: 'all' },
+    }),
+  },
+  parameters: { screen: WIDE },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const list = listOf(canvasElement)
+    const watch = list.querySelector<HTMLElement>('li[data-recording="1274"]')!
+
+    await expect(
+      within(watch).getByRole('link', { name: 'ライブラリで観る' }),
+    ).toHaveAttribute('data-variant', 'play')
+    await expect(
+      within(listedRow(list, 'r-705')).getByRole('button', { name: '復元' }),
+    ).toHaveAttribute('data-variant', 'redo')
+    await expect(
+      within(conflictPanel(canvasElement)).getByRole('button', {
+        name: 'こちらを録る',
+      }),
+    ).toHaveAttribute('data-variant', 'play')
+
+    const clash = listedRow(list, 'r-703')
+
+    await userEvent.click(
+      within(clash).getByRole('button', {
+        name: '土曜ドキュメント「峠を越える人々」',
+      }),
+    )
+    await expect(
+      await within(clash).findByRole('button', { name: 'この予約を優先' }),
+    ).toHaveAttribute('data-variant', 'play')
+  },
+}
+
+export const 予約も録画も無い: Story = {
+  args: { result: shown([]), recordings: [] },
+  parameters: { screen: WIDE },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await expect(
+      canvas.getByRole('heading', { name: '予約がありません' }),
+    ).toBeVisible()
+    await expect(
+      canvasElement.querySelector('[data-slot="reservation-list"]'),
+    ).toBeNull()
+    await expect(
+      canvas.queryByRole('button', { name: '条件を解除' }),
+    ).toBeNull()
+  },
+}
+
+export const 未完了の予約も録画も無い: Story = {
+  args: {
+    result: shown([], { total: EVERY_STANDING_FIXTURES.length }),
+    recordings: [],
+  },
+  parameters: { screen: WIDE },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await expect(
+      canvas.getByRole('heading', { name: '未完了の予約がありません' }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('button', { name: '条件を解除' }),
+    ).toBeEnabled()
+  },
+}
+
+export const 電話で予約も録画も無い: Story = {
+  args: { result: shown([]), recordings: [] },
+  parameters: { screen: PHONE },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole('heading', { name: '予約がありません' }),
+    ).toBeVisible()
   },
 }
 

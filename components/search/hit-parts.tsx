@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 
 import type { SearchHit } from '@/repository/search'
+import { FIRST_FEW } from '@/lib/search-sections'
 
 export function marked(text: string, words: readonly string[]): ReactNode {
   const asked = words.filter((word) => word.length > 0)
@@ -26,6 +27,43 @@ export function marked(text: string, words: readonly string[]): ReactNode {
       <Fragment key={nth}>{part}</Fragment>
     ),
   )
+}
+
+export interface HitDay {
+  day: string
+  near?: string
+  hits: SearchHit[]
+  continued?: true
+}
+
+export function foldedDays(
+  hits: readonly SearchHit[],
+  unfolded: boolean | undefined,
+): { first: HitDay[]; rest: HitDay[] } {
+  const days: HitDay[] = hitsByDay(hits)
+
+  if (unfolded === undefined) {
+    return { first: days, rest: [] }
+  }
+
+  const first: HitDay[] = []
+  const rest: HitDay[] = []
+  let left = FIRST_FEW
+
+  for (const one of days) {
+    if (left >= one.hits.length) {
+      first.push(one)
+      left -= one.hits.length
+    } else if (left > 0) {
+      first.push({ ...one, hits: one.hits.slice(0, left) })
+      rest.push({ ...one, hits: one.hits.slice(left), continued: true })
+      left = 0
+    } else {
+      rest.push(one)
+    }
+  }
+
+  return { first, rest: unfolded ? rest : [] }
 }
 
 export function hitsByDay(

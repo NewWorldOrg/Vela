@@ -381,6 +381,18 @@ test('a recording still being written has no outcome yet, and reads as one', asy
   assert.match(one.recordedRange, /進行中$/)
 })
 
+test('a recording still being written carries when it is expected to end, and one that ended does not', async () => {
+  const going = await only([
+    recording({ standing: 'inFlight', outcome: null, stoppedAt: null }),
+  ])
+
+  assert.equal(going.expectedEndAt, '2026-08-09T14:30:00Z')
+
+  const ended = await only()
+
+  assert.equal(ended.expectedEndAt, undefined)
+})
+
 test('a recording that ended carries what was written as its length', async () => {
   const one = await only()
 

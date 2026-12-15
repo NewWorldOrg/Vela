@@ -159,6 +159,7 @@ const THE_SUITE = [
   'tests/lib/recording-data-broadcast-timeline.test.ts',
   'tests/lib/recording-data-broadcast.test.ts',
   'tests/lib/recording-playlist.test.ts',
+  'tests/lib/recording-span.test.ts',
   'tests/lib/recording-stream.test.ts',
   'tests/lib/recordings.test.ts',
   'tests/lib/reservation-outcomes.test.ts',

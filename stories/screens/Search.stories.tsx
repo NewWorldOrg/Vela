@@ -42,7 +42,12 @@ import type {
   SearchBesides,
 } from '@/components/search/search-view'
 import { RECORDING_FIXTURES } from '@/stories/fixtures/recordings'
-import { bookedFromNow } from '@/stories/fixtures/reservations-from-now'
+import {
+  bookedFromNow,
+  dateFromNow,
+  hitsFromNow,
+  recordingsFromNow,
+} from '@/stories/fixtures/reservations-from-now'
 import type { RuleApplication, RuleWrite } from '@/repository/rules'
 import type { RuleKeepingActions } from '@/hooks/useRuleKeeping'
 import { HIT_VERDICT_WORDS } from '@/lib/rules'
@@ -371,6 +376,7 @@ async function showEveryHit(canvasElement: HTMLElement): Promise<void> {
 
   if (more) {
     await userEvent.click(more)
+    await afterTheArrival(broadcasts)
   }
 }
 
@@ -2153,11 +2159,27 @@ const OBSERVED = [
   bookedFromNow('r-808', '真昼の博物誌', 5, 1, { genre: 'doc' }),
 ]
 
-const OBSERVED_RECORDINGS = [
+const OBSERVED_RECORDINGS = recordingsFromNow([
   { ...RECORDING_FIXTURES[1], id: '1301', title: '湾の観測所 第1話' },
   { ...RECORDING_FIXTURES[2], id: '1302', title: '湾の観測所 第2話' },
   ...RECORDING_FIXTURES,
-]
+])
+
+const HITS_FROM_NOW = hitsFromNow(SEARCH_HIT_FIXTURES)
+
+const SEARCHED_FROM_NOW: SearchResult = {
+  ...SEARCHED,
+  condition: { ...condition, from: dateFromNow(0), to: dateFromNow(6) },
+  outcome: searched({
+    hits: HITS_FROM_NOW,
+    total: 67,
+    page: 1,
+    lastPage: 4,
+    perPage: 20,
+    rangeFrom: 1,
+    rangeTo: 20,
+  }),
+}
 
 const OBSERVED_RULES = [
   {
@@ -2168,6 +2190,41 @@ const OBSERVED_RULES = [
   },
   ...RULE_FIXTURES,
 ]
+
+export const もっと見るは続きを滑らかに広げる: Story = {
+  args: { result: SEARCHED_FROM_NOW },
+  parameters: { screen: { width: 768, height: 1024 } },
+  play: async ({ canvasElement }) => {
+    const broadcasts = sectionOf(canvasElement, 'broadcasts')
+    const rows = () =>
+      broadcasts.querySelectorAll(
+        '[data-slot="search-hits"] li[data-programme]',
+      )
+
+    await expect(rows()).toHaveLength(5)
+    await userEvent.click(
+      within(broadcasts).getByRole('button', { name: 'もっと見る' }),
+    )
+
+    const opening = broadcasts.querySelector<HTMLElement>(
+      '[data-slot="unfold"]',
+    )!
+    const moving = opening
+      .getAnimations()
+      .filter((one) => one instanceof CSSTransition)
+
+    await expect(moving).toHaveLength(1)
+    await expect((moving[0] as CSSTransition).transitionProperty).toBe(
+      'grid-template-rows',
+    )
+    await afterTheArrival(broadcasts)
+    await expect(rows()).toHaveLength(HITS_FROM_NOW.length)
+    await expect(
+      broadcasts.querySelectorAll('section[aria-label]').length,
+      '日の見出しが続きで繰り返されない',
+    ).toBe(new Set(HITS_FROM_NOW.map((hit) => hit.dayLabel)).size)
+  },
+}
 
 const appliedHere: string[] = []
 
@@ -2195,7 +2252,7 @@ const BESIDES: SearchBesides = {
   onApply: applying,
 }
 
-const BOOKED_HITS: SearchHit[] = SEARCH_HIT_FIXTURES.map((hit, at) => {
+const BOOKED_HITS: SearchHit[] = HITS_FROM_NOW.map((hit, at) => {
   const standing = (['scheduled', 'recording', undefined, 'conflict'] as const)[
     at - 1
   ]
@@ -2240,7 +2297,7 @@ function paintOfToken(token: string): string {
 export const 節に分けた結果: Story = {
   args: {
     result: {
-      ...SEARCHED,
+      ...SEARCHED_FROM_NOW,
       outcome: searched({
         hits: BOOKED_HITS,
         total: 67,
@@ -2471,7 +2528,7 @@ function Editing({
 }
 
 export const ルールの節からルールを直す: Story = {
-  args: { result: SEARCHED },
+  args: { result: SEARCHED_FROM_NOW },
   parameters: { screen: WIDE },
   render: ({ result, onReserve, onCancel, onRestore }) => (
     <Editing result={result} reserving={{ onReserve, onCancel, onRestore }} />

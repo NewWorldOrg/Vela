@@ -9,6 +9,10 @@ export function recordingSpanOf(
     return reservation.span
   }
 
+  if (recording.outcome === 'recording' && recording.expectedEndAt) {
+    return { startAt: recording.startedAt, endAt: recording.expectedEndAt }
+  }
+
   const seconds = recording.lengthSec ?? recording.expectedLengthSec
 
   if (seconds === undefined) {

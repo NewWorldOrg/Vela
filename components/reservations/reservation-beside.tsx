@@ -9,17 +9,25 @@ import {
   clockOf,
 } from '@/components/reservations/phone-reservation-rows'
 import { ReservationChange } from '@/components/reservations/reservation-change'
+import {
+  ReservationSettled,
+  settlesHere,
+} from '@/components/reservations/reservation-settled'
 
 export function ReservationBeside({
   reservation,
   actions,
   onDone,
+  instead,
 }: {
   reservation: Reservation
   actions: ReservationActions
   onDone: () => void
+  instead?: string
 }) {
   const span = spanOf(reservation)
+  const changeable =
+    reservation.standing === 'scheduled' || reservation.standing === 'conflict'
 
   return (
     <div data-slot="reservation-beside">
@@ -38,13 +46,26 @@ export function ReservationBeside({
           <ReservationStateChip reservation={reservation} />
         </p>
       )}
-      <div className="mt-4 border-t border-hair pt-4">
-        <ReservationChange
-          reservation={reservation}
-          actions={actions}
-          onDone={onDone}
-        />
-      </div>
+      {changeable ? (
+        <div className="mt-4 border-t border-hair pt-4">
+          <ReservationChange
+            reservation={reservation}
+            actions={actions}
+            onDone={onDone}
+          />
+        </div>
+      ) : (
+        settlesHere(reservation, instead) && (
+          <div className="mt-4 border-t border-hair pt-4">
+            <ReservationSettled
+              key={reservation.id}
+              reservation={reservation}
+              instead={instead}
+              actions={actions}
+            />
+          </div>
+        )
+      )}
     </div>
   )
 }
