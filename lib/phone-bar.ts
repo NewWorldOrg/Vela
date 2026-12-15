@@ -30,7 +30,7 @@ const SETTINGS_SUB_SCREENS: Readonly<Record<string, string>> = {
 
 const TO_THE_SETTINGS = { href: '/settings' as Route, label: '設定' }
 const TO_THE_GUIDE = { href: '/guide' as Route, label: '番組表' }
-const TO_THE_LIBRARY = { href: '/library' as Route, label: 'ライブラリ' }
+const TO_THE_LIBRARY = { href: '/library' as Route, label: '録画' }
 
 const PRESSED_INTO: readonly { root: string; bar: PhoneBar }[] = [
   {
@@ -44,8 +44,8 @@ const PRESSED_INTO: readonly { root: string; bar: PhoneBar }[] = [
 const HEADS: readonly { root: string; title: string }[] = [
   { root: '/guide', title: '番組表' },
   { root: '/live', title: 'ライブ' },
-  { root: '/library', title: 'ライブラリ' },
-  { root: '/reservations', title: '予約' },
+  { root: '/library', title: '録画' },
+  { root: '/reservations', title: '録画' },
 ]
 
 function settingsBarOf(pathname: string): PhoneBar {

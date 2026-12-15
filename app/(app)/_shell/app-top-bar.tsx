@@ -21,9 +21,7 @@ import { PhoneThemeButton } from '@/components/theme/phone-theme-button'
 
 const SERVICES = DESTINATIONS.filter(({ href }) => href !== SETTINGS_HREF)
 
-const RESERVATIONS = '/reservations'
-
-const GUIDE = '/guide'
+const RECORDINGS = '/library'
 
 const SEARCH = '/search'
 
@@ -32,6 +30,7 @@ function BarSearch() {
     <Form
       action="/search"
       role="search"
+      aria-label="番組を検索"
       className="relative w-[min(calc(300*var(--px)),28vw)] max-[1100px]:hidden"
     >
       <SearchIcon className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-ink-2" />
@@ -62,13 +61,13 @@ export function AppTopBar({ conflicts }: { conflicts?: ReactNode }) {
           <GlobalNavItem key={href} asChild active={href === current}>
             <Link href={href}>
               {label}
-              {href === RESERVATIONS && conflicts}
+              {href === RECORDINGS && conflicts}
             </Link>
           </GlobalNavItem>
         ))}
       </GlobalNav>
       <div className="ml-auto flex items-center gap-1.5 phone:hidden">
-        {current === GUIDE && pathname !== SEARCH && <BarSearch />}
+        {pathname !== SEARCH && <BarSearch />}
         <BarThemeButton />
         <SettingsLink asChild active={current === SETTINGS_HREF}>
           <Link href="/settings/system" />

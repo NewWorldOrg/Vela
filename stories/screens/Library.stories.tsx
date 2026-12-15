@@ -1058,7 +1058,7 @@ export const 選ぶを押すと窓の下に選ぶ帯が浮かぶ: Story = {
     )!
     const heading = canvas.getByRole('heading', {
       level: 1,
-      name: 'ライブラリ',
+      name: '録画',
     })
     const filtersAt = topOf(genres)
     const shelvesAt = topOf(shelves)
@@ -1077,7 +1077,7 @@ export const 選ぶを押すと窓の下に選ぶ帯が浮かぶ: Story = {
     await expect(row.getByRole('button', { name: '削除' })).toBeDisabled()
 
     await expect(
-      canvas.getByRole('heading', { level: 1, name: 'ライブラリ' }),
+      canvas.getByRole('heading', { level: 1, name: '録画' }),
     ).toBeVisible()
     await expect(topOf(heading)).toBe(headingAt)
     await expect(topOf(genres)).toBe(filtersAt)
@@ -1681,7 +1681,7 @@ export const iPadでも選ぶ帯は窓の下に浮かぶ: Story = {
     await expect(
       within(canvasElement).getByRole('heading', {
         level: 1,
-        name: 'ライブラリ',
+        name: '録画',
       }),
     ).toBeVisible()
   },

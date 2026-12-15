@@ -73,6 +73,31 @@ import { type Picking } from '@/lib/library-tiles'
 import { useHeldDeletions } from '@/hooks/useHeldDeletions'
 import { PhoneContinue } from '@/components/library/phone-continue'
 import { PhoneRecordingRows } from '@/components/library/phone-recording-rows'
+import type { Reservation } from '@/repository/reservations'
+import type { TunerRow } from '@/repository/tuners'
+import type { ReservationActions } from '@/components/reservations/reservation-row'
+import { ConflictPanel } from '@/components/reservations/conflict-panel'
+import { NextRecording } from '@/components/reservations/next-recording'
+import { useReservationKeeping } from '@/hooks/useReservationKeeping'
+import type { LibraryProblem } from '@/lib/library-timeline'
+import {
+  narrowedTimeline,
+  problemTallyOf,
+  seriesWithReservations,
+  timelineOf,
+} from '@/lib/library-timeline'
+import { ProblemChips } from '@/components/library/problem-chips'
+
+export interface LibraryReservations {
+  items: Reservation[]
+  actions: ReservationActions
+  tuners?: TunerRow[]
+  cancelled?: boolean
+}
+
+function nearestFirst(a: Reservation, b: Reservation): number {
+  return (a.span?.startAt ?? '').localeCompare(b.span?.startAt ?? '')
+}
 
 const EVERY_CHANNEL = ''
 
@@ -94,8 +119,10 @@ export function LibraryView({
   onDelete,
   onDeleteAll,
   onRemakeThumbnails,
+  reservations,
 }: {
   result: RecordingsResult
+  reservations?: LibraryReservations
   filter: RecordingsFilter
   view?: View
   onDelete: (id: string) => Promise<RecordingDiscarded>
@@ -172,6 +199,39 @@ export function LibraryView({
     addressWith(pathname, searchParams.toString(), patch) as Route
   const series = useMemo(() => seriesOf(items), [items])
   const now = new Date()
+  const keeping = useReservationKeeping(reservations?.actions)
+  const [problem, setProblem] = useState<LibraryProblem>()
+  const whole =
+    reservations &&
+    timelineOf(items, reservations.items, now, {
+      cancelled: reservations.cancelled,
+    })
+  const tally = whole ? problemTallyOf([...whole.ahead, ...whole.behind]) : []
+  const shown = whole && narrowedTimeline(whole, problem)
+  const aheadReservations = (shown?.ahead ?? []).flatMap((one) =>
+    one.kind === 'reservation' ? [one.reservation] : [],
+  )
+  const listed =
+    shown !== undefined && (view.as === 'table' || problem !== undefined)
+  const tableTimeline = shown &&
+    reservations && {
+      ahead: shown.ahead,
+      behind: listed ? shown.behind : [],
+      reservations: reservations.items,
+      now,
+      keeping,
+    }
+  const upcoming = [...(reservations?.items ?? [])]
+    .filter((one) => one.span && new Date(one.span.startAt) > now)
+    .sort(nearestFirst)
+  const conflicts = upcoming.filter(
+    (one) => one.standing === 'conflict' && one.conflict,
+  )
+  const side =
+    reservations !== undefined &&
+    (conflicts.length > 0 ||
+      upcoming.some((one) => one.standing === 'scheduled'))
+  const anything = items.length > 0 || (whole?.ahead.length ?? 0) > 0
   const shownIds = items.map((one) => one.id)
   const inOrder =
     view.by === 'series'
@@ -254,6 +314,13 @@ export function LibraryView({
 
   useLeaveOnEscape(picking, stopChoosing)
 
+  useEffect(() => {
+    drawnIn(document.body, '[data-slot="now-line"]')?.scrollIntoView({
+      block: 'start',
+      behavior: 'instant',
+    })
+  }, [view.by, view.as])
+
   const pickToggleWith = (ref?: Ref<HTMLButtonElement>, className?: string) => (
     <PickToggle
       ref={ref}
@@ -318,7 +385,7 @@ export function LibraryView({
       <div className="phone:hidden">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <h1 className="text-display font-bold tracking-[-0.03em] text-ink">
-            ライブラリ
+            録画
           </h1>
           <span className="mt-2.5 mr-2.5 text-sub whitespace-nowrap text-ink-2">
             {hasFilter ? (
@@ -395,6 +462,7 @@ export function LibraryView({
           value={filter.genre}
           onChange={(next) => onFiltersChange({ genre: next })}
         />
+        <ProblemChips tally={tally} value={problem} onChange={setProblem} />
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <FilterSelect
             quiet
@@ -528,85 +596,147 @@ export function LibraryView({
       />
       {deletion.dialog}
 
-      {items.length > 0 && (
+      {anything && (
         <OnAPhone>
           <div
             data-slot="phone-library"
-            className="-mx-3.5 min-h-0 flex-1 overflow-y-auto px-3.5 pb-24"
+            className="-mx-3.5 min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 pb-24"
           >
+            <ProblemChips
+              tally={tally}
+              value={problem}
+              onChange={setProblem}
+              className="pt-2 pb-1"
+            />
             <PhoneContinue
               recordings={items.filter(goesOnFrom)}
               dimmed={picking}
             />
             <PhoneRecordingRows
               recordings={items}
-              now={new Date()}
+              now={now}
               picking={pickingCards}
               onDelete={onDelete}
+              timeline={
+                shown &&
+                reservations && {
+                  ahead: shown.ahead,
+                  behind: shown.behind,
+                  reservations: reservations.items,
+                  keeping,
+                }
+              }
             />
           </div>
         </OnAPhone>
       )}
 
-      {items.length > 0 ? (
+      {anything ? (
         <div
-          ref={shelvesRef}
-          data-slot="library-shelves"
-          className="-mx-3.5 mt-[calc(22rem/16)] flex min-h-0 flex-1 flex-col gap-[calc(26rem/16)] overflow-y-auto px-3.5 pb-10 phone:hidden min-[701px]:-mx-6 min-[701px]:px-6 min-[1366px]:-mx-10 min-[1366px]:px-10"
+          data-slot="library-columns"
+          className={cn(
+            'flex min-h-0 flex-1 flex-col phone:hidden',
+            side &&
+              'min-[1366px]:grid min-[1366px]:grid-cols-[minmax(0,1fr)_calc(400rem/16)] min-[1366px]:grid-rows-[minmax(0,1fr)] min-[1366px]:gap-9',
+          )}
         >
           <div
-            key={`${view.by}-${view.as}`}
-            data-slot="library-view"
-            className="screen-hops flex min-h-0 flex-1 flex-col gap-[calc(26rem/16)]"
+            ref={shelvesRef}
+            data-slot="library-shelves"
+            className={cn(
+              '-mx-3.5 mt-[calc(22rem/16)] flex min-h-0 flex-1 flex-col gap-[calc(26rem/16)] overflow-y-auto px-3.5 pb-10 [scroll-padding-top:calc(40rem/16)] min-[701px]:-mx-6 min-[701px]:px-6',
+              side
+                ? 'min-[1366px]:mr-0 min-[1366px]:-ml-10 min-[1366px]:pr-0 min-[1366px]:pl-10'
+                : 'min-[1366px]:-mx-10 min-[1366px]:px-10',
+            )}
           >
-            {view.as === 'table' ? (
-              <>
-                {view.by !== 'series' && (
-                  <ContinueRow
-                    recordings={items.filter(goesOnFrom)}
-                    compact
-                    dimmed={picking}
+            <div
+              key={`${view.by}-${view.as}`}
+              data-slot="library-view"
+              className="screen-hops flex min-h-0 flex-1 flex-col gap-[calc(26rem/16)]"
+            >
+              {view.as === 'table' || listed ? (
+                <>
+                  {view.by !== 'series' && !problem && (
+                    <ContinueRow
+                      recordings={items.filter(goesOnFrom)}
+                      compact
+                      dimmed={picking}
+                    />
+                  )}
+                  <RecordingsTable
+                    items={items}
+                    groups={
+                      view.by === 'series'
+                        ? reservations
+                          ? seriesWithReservations(series, aheadReservations)
+                          : series
+                        : undefined
+                    }
+                    timeline={tableTimeline}
+                    waiting={waiting}
+                    onDelete={onDelete}
+                    picking={pickingCards}
+                    onPickStart={onPickStart}
+                    className={cn(picking && ROOM_FOR_THE_BAR)}
                   />
-                )}
-                <RecordingsTable
-                  items={items}
-                  groups={view.by === 'series' ? series : undefined}
-                  waiting={waiting}
-                  onDelete={onDelete}
-                  picking={pickingCards}
-                  onPickStart={onPickStart}
-                  className={cn(picking && ROOM_FOR_THE_BAR)}
-                />
-              </>
-            ) : view.by === 'series' ? (
-              <SeriesGrid
-                series={series}
-                now={now}
-                picking={pickingCards}
-                onPickStart={onPickStart}
-              />
-            ) : (
-              <>
-                <ContinueRow
-                  recordings={items.filter(goesOnFrom)}
-                  dimmed={picking}
-                />
-                <DateGrid
-                  recordings={items}
+                </>
+              ) : view.by === 'series' ? (
+                <SeriesGrid
+                  series={series}
                   now={now}
                   picking={pickingCards}
                   onPickStart={onPickStart}
                 />
-              </>
-            )}
-            {picking && view.as !== 'table' && (
-              <div
-                aria-hidden="true"
-                data-slot="room-for-the-bar"
-                className="h-[calc(80rem/16)] shrink-0"
-              />
-            )}
+              ) : (
+                <>
+                  {tableTimeline && (
+                    <RecordingsTable
+                      items={[]}
+                      timeline={tableTimeline}
+                      onDelete={onDelete}
+                    />
+                  )}
+                  <ContinueRow
+                    recordings={items.filter(goesOnFrom)}
+                    dimmed={picking}
+                  />
+                  <DateGrid
+                    recordings={items}
+                    now={now}
+                    picking={pickingCards}
+                    onPickStart={onPickStart}
+                  />
+                </>
+              )}
+              {picking && view.as !== 'table' && (
+                <div
+                  aria-hidden="true"
+                  data-slot="room-for-the-bar"
+                  className="h-[calc(80rem/16)] shrink-0"
+                />
+              )}
+            </div>
           </div>
+          {side && (
+            <aside
+              aria-label="録画の予定"
+              data-slot="library-side"
+              className="mt-[calc(22rem/16)] hidden min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain pb-10 min-[1366px]:flex"
+            >
+              {conflicts.map((one) => (
+                <ConflictPanel
+                  key={one.id}
+                  reservation={one}
+                  onRaise={reservations.actions.onRaise}
+                />
+              ))}
+              <NextRecording
+                reservations={upcoming}
+                tuners={reservations.tuners}
+              />
+            </aside>
+          )}
         </div>
       ) : hasFilter ? (
         <EmptyState
@@ -647,9 +777,6 @@ export function LibraryView({
             <div className="flex flex-wrap justify-center gap-2.5">
               <Button variant="tone" size="sm" asChild>
                 <Link href="/guide">番組表へ</Link>
-              </Button>
-              <Button variant="tone" size="sm" asChild>
-                <Link href="/reservations">予約へ</Link>
               </Button>
             </div>
           }

@@ -7,6 +7,9 @@ import {
   libraryProblemsOf,
   narrowedTimeline,
   problemTallyOf,
+  runsByDay,
+  saidOf,
+  seriesWithReservations,
   timelineOf,
   untilLabelOf,
 } from '@/lib/library-timeline'
@@ -237,4 +240,63 @@ test('開始までの時間は、分・時間・日で言う', () => {
   assert.equal(untilLabelOf(hoursFromNow(0.4), NOW), 'あと 24 分')
   assert.equal(untilLabelOf(hoursFromNow(5.5), NOW), 'あと 5 時間')
   assert.equal(untilLabelOf(hoursFromNow(50), NOW), 'あと 2 日')
+})
+
+test('競合の予約の 3 段目は、欠ける分を言う', () => {
+  const kept = reservation('kept', 4)
+  const clash = reservation('clash', 4.5, {
+    standing: 'conflict',
+    conflict: {
+      headline: '',
+      body: '',
+      raiseTo: 11,
+      entries: [
+        { title: kept.title, meta: '', origin: '手動', span: kept.span },
+      ],
+    },
+  })
+
+  assert.equal(saidOf(clash, [kept, clash]), '競合・頭 30 分が欠ける')
+  assert.equal(saidOf(kept, [kept, clash]), undefined)
+})
+
+test('シリーズには、録画のある回とこれからの予約をまとめ、予約だけのシリーズは先に置く', () => {
+  const groups = seriesWithReservations(
+    [
+      {
+        key: '星の旅',
+        name: '星の旅',
+        items: [recording('star-1', -24, { title: '星の旅 #1' })],
+      },
+    ],
+    [
+      reservation('star-2', 24, { title: '星の旅 #2' }),
+      reservation('sea-1', 48, { title: '海の話 #1' }),
+    ],
+  )
+
+  assert.deepEqual(
+    groups.map((one) => [
+      one.name,
+      one.items.length,
+      one.reservations.map((r) => r.id),
+    ]),
+    [
+      ['海の話', 0, ['sea-1']],
+      ['星の旅', 1, ['star-2']],
+    ],
+  )
+})
+
+test('一覧の行は、続いている同じ日ごとにまとまる', () => {
+  const entries = timelineOf(
+    [recording('a', -1), recording('b', -2), recording('c', -30)],
+    [],
+    NOW,
+  ).behind
+
+  assert.deepEqual(
+    runsByDay(entries).map((run) => run.entries.length),
+    [2, 1],
+  )
 })

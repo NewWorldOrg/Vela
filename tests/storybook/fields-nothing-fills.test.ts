@@ -15,7 +15,18 @@ const NOT_SOURCE = new Set(['node_modules'])
 
 const ONLY_FOR_STORIES = /\.fixtures\.tsx?$/
 
-const NOT_FILLED_ON_PURPOSE: { because: string; fields: string[] }[] = []
+const NOT_FILLED_ON_PURPOSE: { because: string; fields: string[] }[] = [
+  {
+    because:
+      'Carina が GET /api/reservations に endedWithout を足すまでは、録れなかった理由を Vela の型として先に持ち、話で絵を確かめる',
+    fields: [
+      'Reservation.endedWithout',
+      'ReservationEnding.gaveUpBecause',
+      'ReservationEnding.recordedInstead',
+      'ReservationEnding.tuneFailure',
+    ],
+  },
+]
 
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),

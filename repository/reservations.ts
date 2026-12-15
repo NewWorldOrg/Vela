@@ -74,10 +74,7 @@ export interface RelaySegment {
 }
 
 export type ReservationEndingKind =
-  | 'competing'
-  | 'missed'
-  | 'tuneFailure'
-  | 'recordingFailure'
+  'competing' | 'missed' | 'tuneFailure' | 'recordingFailure'
 
 export type ReservationTuneFailure = NonNullable<
   components['schemas']['TuneFailureKind']

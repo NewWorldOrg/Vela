@@ -12,6 +12,27 @@ import { TableHead } from '@/components/ui/table'
 import type { Picking, PickStarting } from '@/lib/library-tiles'
 import { ChevronDownIcon } from '@/components/vela/icons'
 import { waitsWhile } from '@/components/vela/waiting-rows'
+import type { LibraryEntry } from '@/lib/library-timeline'
+import { saidOf } from '@/lib/library-timeline'
+import type { Reservation } from '@/repository/reservations'
+import type { ReservationKeeping } from '@/hooks/useReservationKeeping'
+import { ReservationLineRow } from '@/components/library/reservation-line-row'
+import { NowLine } from '@/components/library/now-line'
+
+export interface TableTimeline {
+  ahead: LibraryEntry[]
+  behind: LibraryEntry[]
+  reservations: readonly Reservation[]
+  now: Date
+  keeping: ReservationKeeping
+}
+
+interface TableGroup {
+  key: string
+  name: string
+  items: Recording[]
+  reservations?: Reservation[]
+}
 
 const TABLE_MIN = '60rem'
 
@@ -20,6 +41,7 @@ const HEAD = 'sticky top-0 z-10 h-10 border-0 text-ink-2'
 export function RecordingsTable({
   items,
   groups,
+  timeline,
   onDelete,
   picking,
   onPickStart,
@@ -27,7 +49,8 @@ export function RecordingsTable({
   className,
 }: {
   items: Recording[]
-  groups?: { key: string; name: string; items: Recording[] }[]
+  groups?: TableGroup[]
+  timeline?: TableTimeline
   onDelete: (id: string) => Promise<RecordingDiscarded>
   picking?: Picking
   onPickStart?: PickStarting
@@ -38,6 +61,7 @@ export function RecordingsTable({
   const [asked, setAsked] = useState<Recording | null>(null)
   const wait = waitsWhile(waiting)
   const columns = 8
+  const [open, setOpen] = useState<string>()
 
   const rowOf = (r: Recording, nth: number) => (
     <RecordingRow
@@ -53,6 +77,102 @@ export function RecordingsTable({
       onPickStart={onPickStart && (() => onPickStart(r.id))}
     />
   )
+
+  const reservationRowOf = (
+    reservation: Reservation,
+    nth: number,
+    along: TableTimeline,
+  ) => (
+    <ReservationLineRow
+      key={reservation.id}
+      reservation={reservation}
+      said={saidOf(reservation, along.reservations)}
+      now={along.now}
+      nth={nth}
+      columns={columns}
+      open={open === reservation.id}
+      onToggle={() =>
+        setOpen((was) => (was === reservation.id ? undefined : reservation.id))
+      }
+      keeping={along.keeping}
+    />
+  )
+
+  const entryRowOf = (
+    entry: LibraryEntry,
+    nth: number,
+    along: TableTimeline,
+  ) =>
+    entry.kind === 'recording'
+      ? rowOf(entry.recording, nth)
+      : reservationRowOf(entry.reservation, nth, along)
+
+  const groupHeadOf = (group: TableGroup) => {
+    if (!group.reservations || group.reservations.length === 0) {
+      return (
+        <>
+          <span className="font-code">{group.items.length}</span> 話
+        </>
+      )
+    }
+
+    const next = group.reservations.at(-1)
+
+    return (
+      <>
+        録画 <span className="font-code">{group.items.length}</span>・予約{' '}
+        <span className="font-code">{group.reservations.length}</span>
+        {next && (
+          <span className="ml-3">
+            次回 <span className="font-code">{next.whenLabel}</span>
+          </span>
+        )}
+      </>
+    )
+  }
+
+  const bodyOf = () => {
+    if (groups) {
+      return groups.map((group) => (
+        <tbody key={group.key} role="rowgroup">
+          <tr role="row">
+            <TableHead
+              role="rowheader"
+              colSpan={columns}
+              className="border-0 bg-transparent px-2.5 pt-6 pb-2 text-left text-heading leading-[calc(22rem/16)] font-bold tracking-[-0.015em] text-ink"
+            >
+              {group.name}
+              <span
+                data-slot="series-count"
+                className="ml-2 text-sub font-medium tracking-normal text-ink-2"
+              >
+                {groupHeadOf(group)}
+              </span>
+            </TableHead>
+          </tr>
+          {timeline &&
+            (group.reservations ?? []).map((one, nth) =>
+              reservationRowOf(one, nth, timeline),
+            )}
+          {group.items.map(rowOf)}
+        </tbody>
+      ))
+    }
+
+    if (timeline) {
+      return (
+        <tbody role="rowgroup">
+          {timeline.ahead.map((entry, nth) => entryRowOf(entry, nth, timeline))}
+          <NowLine now={timeline.now} columns={columns} />
+          {timeline.behind.map((entry, nth) =>
+            entryRowOf(entry, nth, timeline),
+          )}
+        </tbody>
+      )
+    }
+
+    return <tbody role="rowgroup">{items.map(rowOf)}</tbody>
+  }
 
   return (
     <div
@@ -76,7 +196,7 @@ export function RecordingsTable({
             className="hidden min-[1366px]:table-column"
             style={{ width: '13rem' }}
           />
-          <col style={{ width: 'calc(46rem/16)' }} />
+          <col style={{ width: `calc(${timeline ? 76 : 46}rem/16)` }} />
         </colgroup>
         <thead role="rowgroup">
           <tr role="row">
@@ -101,27 +221,7 @@ export function RecordingsTable({
             </TableHead>
           </tr>
         </thead>
-        {groups ? (
-          groups.map((group) => (
-            <tbody key={group.key} role="rowgroup">
-              <tr role="row">
-                <TableHead
-                  role="rowheader"
-                  colSpan={columns}
-                  className="border-0 bg-transparent px-2.5 pt-6 pb-2 text-left text-heading leading-[calc(22rem/16)] font-bold tracking-[-0.015em] text-ink"
-                >
-                  {group.name}
-                  <span className="ml-2 text-sub font-medium tracking-normal text-ink-2">
-                    <span className="font-code">{group.items.length}</span> 話
-                  </span>
-                </TableHead>
-              </tr>
-              {group.items.map(rowOf)}
-            </tbody>
-          ))
-        ) : (
-          <tbody role="rowgroup">{items.map(rowOf)}</tbody>
-        )}
+        {bodyOf()}
       </table>
       <DeleteRecordingDialog
         recording={asked}

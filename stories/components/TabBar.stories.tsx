@@ -40,7 +40,7 @@ function Shell({
       <AppFrame>
         <AppTopBar />
         <ScreenMain className="px-[calc(18rem/16)] pt-4">
-          <PageHeading>ライブラリ</PageHeading>
+          <PageHeading>録画</PageHeading>
           <TintPanel
             tint="lavender"
             className="mt-3.5 flex h-[1400px] items-end justify-center pb-4 text-body text-ink-2"
@@ -104,13 +104,12 @@ export const 電話: Story = {
     await expect(links.map((link) => link.textContent)).toEqual([
       '番組表',
       'ライブ',
-      'ライブラリ',
-      '予約',
+      '録画',
       '設定',
     ])
     await expect(
       within(bar).getByRole('link', { current: 'page' }),
-    ).toHaveTextContent('ライブラリ')
+    ).toHaveTextContent('録画')
 
     for (const link of links) {
       const box = link.getBoundingClientRect()
@@ -173,8 +172,7 @@ export const 横向きの電話: Story = {
     await expect(links.map((link) => link.textContent)).toEqual([
       '番組表',
       'ライブ',
-      'ライブラリ',
-      '予約',
+      '録画',
       '設定',
     ])
 
@@ -189,7 +187,7 @@ export const 横向きの電話: Story = {
     ).not.toBeVisible()
     await expect(
       canvasElement.querySelector('[data-slot="phone-bar-title"]'),
-    ).toHaveTextContent('ライブラリ')
+    ).toHaveTextContent('録画')
 
     const bar = canvasElement
       .querySelector('[data-slot="top-bar"]')!
@@ -222,7 +220,7 @@ export const 広い窓: Story = {
     await showsTheTopBar(canvasElement)
     await expect(
       within(canvasElement).getByRole('link', { current: 'page' }),
-    ).toHaveTextContent('ライブラリ')
+    ).toHaveTextContent('録画')
   },
 }
 
@@ -258,7 +256,7 @@ export const 電話では上の帯が画面の名前を言う: Story = {
     const canvas = within(canvasElement)
     const title = canvasElement.querySelector('[data-slot="phone-bar-title"]')
 
-    await expect(title).toHaveTextContent('ライブラリ')
+    await expect(title).toHaveTextContent('録画')
     await expect(parseFloat(getComputedStyle(title!).fontSize)).toBe(22)
     await expect(
       canvasElement.querySelector('[data-slot="brand"]'),
@@ -286,22 +284,22 @@ export const 開いているタブをもう一度押すと上へ戻る: Story = 
     await expect(window.scrollY).toBeGreaterThan(0)
 
     await userEvent.click(
-      within(tabBarOf(canvasElement)).getByRole('link', { name: 'ライブラリ' }),
+      within(tabBarOf(canvasElement)).getByRole('link', { name: '録画' }),
     )
 
     await expect(window.scrollY).toBe(0)
   },
 }
 
-export const 予約のタブは競合を数える: Story = {
+export const 録画のタブは競合を数える: Story = {
   render: () => <Shell conflicts={2} />,
   parameters: { screen: PHONE },
   play: async ({ canvasElement }) => {
     const bar = within(tabBarOf(canvasElement))
-    const reservations = bar.getByRole('link', { name: /予約/ })
+    const reservations = bar.getByRole('link', { name: /録画/ })
     const badge = reservations.querySelector('[data-slot="tab-badge"]')
 
-    await expect(reservations).toHaveAccessibleName('予約 競合 2 件')
+    await expect(reservations).toHaveAccessibleName('録画 競合 2 件')
     await expect(badge).toBeVisible()
 
     const icon = reservations.querySelector('svg')!.getBoundingClientRect()

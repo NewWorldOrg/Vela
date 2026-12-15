@@ -1,4 +1,9 @@
+import { whatIsLost } from '@/lib/conflict-line'
 import { formatClock } from '@/lib/format'
+import { wordFor } from '@/lib/not-yet-in-this-build'
+import { calendarDayOf } from '@/lib/library-days'
+import { seriesNameOf } from '@/lib/library-series'
+import type { Series } from '@/lib/library-series'
 import {
   RESERVATION_EPG_DIVERGED_TERM,
   RESERVATION_EPG_MISSING_TERM,
@@ -273,11 +278,11 @@ export function narrowedTimeline(
 
 function whyOf(ending: ReservationEnding): string | undefined {
   if (ending.kind === 'tuneFailure') {
-    return ending.tuneFailure && TUNE_FAILURE_WORDS[ending.tuneFailure]
+    return ending.tuneFailure && wordFor(TUNE_FAILURE_WORDS, ending.tuneFailure)
   }
 
   if (ending.kind === 'recordingFailure') {
-    return ending.gaveUpBecause && GIVE_UP_WORDS[ending.gaveUpBecause]
+    return ending.gaveUpBecause && wordFor(GIVE_UP_WORDS, ending.gaveUpBecause)
   }
 
   return ENDING_WHY[ending.kind]
@@ -327,4 +332,69 @@ export function untilLabelOf(startAt: string, now: Date): string {
   }
 
   return `あと ${Math.floor(left / DAY)} 日`
+}
+
+export function saidOf(
+  reservation: Reservation,
+  reservations: readonly Reservation[],
+): string | undefined {
+  const ending = endingLineOf(reservation, reservations)
+
+  if (ending || reservation.standing !== 'conflict') {
+    return ending
+  }
+
+  const kept = (reservation.conflict?.entries ?? []).flatMap((entry) =>
+    entry.span ? [entry.span] : [],
+  )
+  const lost =
+    reservation.span && kept.length > 0
+      ? whatIsLost(kept, reservation.span)
+      : undefined
+
+  return lost ? `競合・${lost}` : '競合'
+}
+
+export interface SeriesWithReservations extends Series<Recording> {
+  reservations: Reservation[]
+}
+
+export function seriesWithReservations(
+  series: readonly Series<Recording>[],
+  reservations: readonly Reservation[],
+): SeriesWithReservations[] {
+  const theirs = (name: string) =>
+    reservations.filter((one) => seriesNameOf(one.title) === name)
+  const known = new Set(series.map((one) => one.name))
+  const ahead = [
+    ...new Set(
+      reservations
+        .map((one) => seriesNameOf(one.title))
+        .filter((name) => !known.has(name)),
+    ),
+  ].map((name) => ({ key: name, name, items: [], reservations: theirs(name) }))
+
+  return [
+    ...ahead,
+    ...series.map((one) => ({ ...one, reservations: theirs(one.name) })),
+  ]
+}
+
+export function runsByDay(
+  entries: readonly LibraryEntry[],
+): { day: string; entries: LibraryEntry[] }[] {
+  const runs: { day: string; entries: LibraryEntry[] }[] = []
+
+  for (const entry of entries) {
+    const day = entry.at ? calendarDayOf(entry.at) : ''
+    const last = runs.at(-1)
+
+    if (last && last.day === day) {
+      last.entries.push(entry)
+    } else {
+      runs.push({ day, entries: [entry] })
+    }
+  }
+
+  return runs
 }
