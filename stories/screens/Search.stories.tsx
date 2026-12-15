@@ -36,6 +36,12 @@ import {
   SEARCH_HIT_FIXTURES,
 } from '@/repository/search.fixtures'
 import { SearchView } from '@/components/search/search-view'
+import type { Reserving, RuleSaving } from '@/components/search/search-view'
+import type { RuleKeepingActions } from '@/hooks/useRuleKeeping'
+import { HIT_VERDICT_WORDS } from '@/lib/rules'
+import { NOTHING_NARROWS } from '@/lib/rule-entry'
+import type { RuleDraft, RulePreview } from '@/repository/rules'
+import { RULE_FIXTURES } from '@/stories/fixtures/rules'
 import { NOTIFY_START, STOP_NOTIFYING } from '@/lib/notifications-wording'
 import { afterTheArrival } from '@/stories/after-the-arrival'
 import { standsOnAGround } from '@/stories/stands-on-a-ground'
@@ -106,7 +112,15 @@ function answering(
   }
 }
 
-function Live({ result }: { result: SearchResult }) {
+function Live({
+  result,
+  saving,
+  reserving,
+}: {
+  result: SearchResult
+  saving?: RuleSaving
+  reserving?: Reserving
+}) {
   const [condition, setCondition] = useState<SearchCondition>(result.condition)
 
   getRouter().push.mockImplementation((href: string) => {
@@ -116,7 +130,13 @@ function Live({ result }: { result: SearchResult }) {
     setCondition(arriveAt(href))
   })
 
-  return <SearchView result={answering(result, condition)} />
+  return (
+    <SearchView
+      result={answering(result, condition)}
+      saving={saving}
+      {...reserving}
+    />
+  )
 }
 
 const BROWSER_BUTTON = {
@@ -230,8 +250,67 @@ async function press(panel: HTMLElement, name: string): Promise<void> {
   await userEvent.click(within(panel).getByRole('button', { name }))
 }
 
-function ruleLink(canvas: ReturnType<typeof within>): HTMLElement {
-  return canvas.getByRole('link', { name: 'この条件でルールを作成' })
+async function savingInTheSheet(
+  canvas: ReturnType<typeof within>,
+): Promise<HTMLElement> {
+  await userEvent.click(
+    canvas.getByRole('button', { name: 'ルールとして保存' }),
+  )
+
+  const sheet = await screen.findByRole('dialog', { name: 'ルールとして保存' })
+
+  return within(sheet).getByRole('button', { name: /件を録るルールを保存$/ })
+}
+
+async function savesInTheSheet(
+  canvas: ReturnType<typeof within>,
+  can: boolean,
+): Promise<void> {
+  const save = await savingInTheSheet(canvas)
+
+  if (can) {
+    await expect(save).toBeEnabled()
+  } else {
+    await expect(save).toBeDisabled()
+  }
+
+  await closePanel()
+}
+
+const savedHere: { id: string | undefined; draft: RuleDraft }[] = []
+
+const weighedHere: RuleDraft[] = []
+
+const retiredHere: string[] = []
+
+const KEEPING: RuleKeepingActions = {
+  onSave: async (id, draft) => {
+    savedHere.push({ id, draft })
+
+    return {
+      state: 'ok',
+      data: { ...RULE_FIXTURES[0], id: id ?? 'rule-401', name: draft.name },
+    }
+  },
+  onDelete: async (id) => {
+    retiredHere.push(id)
+
+    return { state: 'ok', data: { withdrawn: 0, swept: 0 } }
+  },
+  onImpact: async (draft) => {
+    weighedHere.push(draft)
+
+    return {
+      state: 'ok',
+      data: {
+        making: 3,
+        withdrawing: 0,
+        sweeping: 0,
+        changingHands: 0,
+        excluded: { shadows: 1, moved: 0 },
+      },
+    }
+  },
 }
 
 const reservedHere: string[] = []
@@ -244,6 +323,7 @@ const meta = {
   parameters: {
     layout: 'fullscreen',
     nextjs: { appDirectory: true, navigation: { pathname: '/search' } },
+    screen: { width: 960, height: 900 },
   },
   args: {
     onReserve: async (programmeId: string) => {
@@ -261,6 +341,9 @@ const meta = {
   beforeEach: () => {
     reservedHere.length = 0
     takenBackHere.length = 0
+    savedHere.length = 0
+    weighedHere.length = 0
+    retiredHere.length = 0
   },
   decorators: [inTheApp],
 } satisfies Meta<typeof SearchView>
@@ -275,6 +358,7 @@ const searched = (found: SearchHits): SearchResult['outcome'] => ({
 
 export const 入力前: Story = {
   args: {
+    saving: { actions: KEEPING },
     result: {
       condition: emptyCondition,
       channels,
@@ -287,8 +371,9 @@ export const 入力前: Story = {
     await expect(canvas.getByText('まだ検索結果がありません')).toBeVisible()
     await expect(words(canvas)).toHaveFocus()
     await expect(
-      canvas.getByRole('button', { name: 'この条件でルールを作成' }),
-    ).toBeDisabled()
+      canvas.queryByRole('button', { name: 'この条件でルールを作成' }),
+    ).toBeNull()
+    await savesInTheSheet(canvas, false)
     await expect(
       canvas.getByRole('link', { name: '番組表へ' }),
     ).toHaveAttribute('href', '/guide')
@@ -860,8 +945,9 @@ export const 入力中の語は見せ方を変えても確定しない: Story = 
   },
 }
 
-export const ルールの行き先は押す前から手元の条件を映す: Story = {
+export const 保存できるかは押す前から手元の条件を映す: Story = {
   args: {
+    saving: { actions: KEEPING },
     result: {
       condition: emptyCondition,
       channels,
@@ -875,27 +961,11 @@ export const ルールの行き先は押す前から手元の条件を映す: St
     await expect(
       canvas.queryByRole('link', { name: 'この条件でルールを作成' }),
     ).toBeNull()
-    await expect(
-      canvas.getByRole('button', { name: 'この条件でルールを作成' }),
-    ).toBeDisabled()
+    await savesInTheSheet(canvas, false)
 
     await userEvent.type(words(canvas), '夏 絶景')
 
-    await waitFor(async () => {
-      await expect(ruleLink(canvas)).toHaveAttribute(
-        'href',
-        '/reservations/rules?rule=new&q=%E5%A4%8F+%E7%B5%B6%E6%99%AF',
-      )
-    })
-
-    const panel = await openPanel(canvas, 'ジャンル')
-
-    await press(panel, '映画')
-
-    await expect(ruleLink(canvas)).toHaveAttribute(
-      'href',
-      '/reservations/rules?rule=new&q=%E5%A4%8F+%E7%B5%B6%E6%99%AF&genre=movie',
-    )
+    await savesInTheSheet(canvas, true)
     await expect(router.push).not.toHaveBeenCalled()
     await expect(router.replace).not.toHaveBeenCalled()
   },
@@ -948,10 +1018,6 @@ export const サブジャンルと曜日を選ぶ: Story = {
         'サブジャンル 海外ドラマ(ドラマ) を外す',
       ])
     })
-    await expect(ruleLink(canvas)).toHaveAttribute(
-      'href',
-      '/reservations/rules?rule=new&genre=anime&subgenre=3-1&day=monday&day=wednesday',
-    )
     await expect(router.push).toHaveBeenCalledTimes(1)
 
     await closePanel()
@@ -1010,6 +1076,7 @@ export const 曜日を全選択して解除する: Story = {
 
 export const サブジャンルや曜日だけでもルールを作れる: Story = {
   args: {
+    saving: { actions: KEEPING },
     result: {
       condition: emptyCondition,
       channels,
@@ -1021,19 +1088,12 @@ export const サブジャンルや曜日だけでもルールを作れる: Story
     const days = await openPanel(canvas, '曜日')
 
     await press(days, '金曜')
-
-    await expect(ruleLink(canvas)).toHaveAttribute(
-      'href',
-      '/reservations/rules?rule=new&day=friday',
-    )
-
-    await press(days, '金曜')
-
-    await expect(
-      canvas.getByRole('button', { name: 'この条件でルールを作成' }),
-    ).toBeDisabled()
-
     await closePanel()
+    await savesInTheSheet(canvas, true)
+
+    await press(await openPanel(canvas, '曜日'), '金曜')
+    await closePanel()
+    await savesInTheSheet(canvas, false)
 
     const genre = await openPanel(canvas, 'ジャンル')
 
@@ -1044,15 +1104,14 @@ export const サブジャンルや曜日だけでもルールを作れる: Story
         name: 'サブジャンル 国内アニメ(アニメ/特撮) を外す',
       }),
     ).toBeVisible()
-    await expect(ruleLink(canvas)).toHaveAttribute(
-      'href',
-      '/reservations/rules?rule=new&subgenre=7-0',
-    )
+    await closePanel()
+    await savesInTheSheet(canvas, true)
   },
 }
 
 export const 曜日を7つとも選ぶと条件に数えない: Story = {
   args: {
+    saving: { actions: KEEPING },
     result: {
       condition: {
         ...emptyCondition,
@@ -1075,16 +1134,15 @@ export const 曜日を7つとも選ぶと条件に数えない: Story = {
     await expect(chipOf(canvas, '曜日')).toHaveTextContent(
       '曜日月・火・水・木・金・土',
     )
-    await expect(ruleLink(canvas)).toBeVisible()
+    await savesInTheSheet(canvas, true)
 
     const days = await openPanel(canvas, '曜日')
 
     await press(days, '日曜')
 
     await expect(chipOf(canvas, '曜日')).toHaveTextContent('曜日すべて')
-    await expect(
-      canvas.getByRole('button', { name: 'この条件でルールを作成' }),
-    ).toBeDisabled()
+    await closePanel()
+    await savesInTheSheet(canvas, false)
   },
 }
 
@@ -1338,6 +1396,7 @@ export const 条件を消すと入力欄も空になる: Story = {
 
 export const 探す場所だけでは条件に数えない: Story = {
   args: {
+    saving: { actions: KEEPING },
     result: {
       condition: emptyCondition,
       channels,
@@ -1357,9 +1416,7 @@ export const 探す場所だけでは条件に数えない: Story = {
     })
     await standsOnAGround(canvas.getByRole('button', { name: '条件を解除' }))
 
-    await expect(
-      canvas.getByRole('button', { name: 'この条件でルールを作成' }),
-    ).toBeDisabled()
+    await savesInTheSheet(canvas, false)
     await expect(canvas.getByText('まだ検索結果がありません')).toBeVisible()
   },
 }
@@ -1732,5 +1789,316 @@ export const 横向きの電話の詳細でも録画予約の隣で視聴予約�
     await expect(
       started.queryByRole('button', { name: NOTIFY_START }),
     ).toBeNull()
+  },
+}
+
+const WIDE = { width: 1280, height: 900 }
+
+function takeOf(
+  hit: SearchHit,
+  alreadyReserved: boolean,
+  verdict?: 'secured' | 'contended',
+): RulePreview['takes'][number] {
+  return {
+    id: hit.id,
+    whenLabel: `${hit.dayLabel} ${hit.startLabel}`,
+    channelName: hit.channelName,
+    channelNo: hit.channelNo,
+    title: hit.title,
+    alreadyReserved,
+    verdict,
+  }
+}
+
+const RULE_PREVIEW: RulePreview = {
+  takes: [
+    takeOf(SEARCH_HIT_FIXTURES[0], true),
+    takeOf(SEARCH_HIT_FIXTURES[1], false, 'secured'),
+    takeOf(SEARCH_HIT_FIXTURES[2], false, 'contended'),
+    takeOf(SEARCH_HIT_FIXTURES[4], false, 'secured'),
+  ],
+  matched: 12,
+  making: 3,
+  alreadyReserved: 1,
+  contended: 1,
+  excluded: { shadows: 1, moved: 0 },
+}
+
+const RULE_SHADOWS = [SEARCH_HIT_FIXTURES[3].id]
+
+const VERDICT_SAID: [string, string | undefined][] = [
+  [SEARCH_HIT_FIXTURES[0].id, HIT_VERDICT_WORDS.reserved],
+  [SEARCH_HIT_FIXTURES[1].id, HIT_VERDICT_WORDS.take],
+  [SEARCH_HIT_FIXTURES[2].id, HIT_VERDICT_WORDS.contended],
+  [SEARCH_HIT_FIXTURES[3].id, HIT_VERDICT_WORDS.shadow],
+  [SEARCH_HIT_FIXTURES[4].id, HIT_VERDICT_WORDS.take],
+  [SEARCH_HIT_FIXTURES[5].id, undefined],
+]
+
+const SEARCHED: SearchResult = {
+  condition,
+  channels,
+  outcome: searched({
+    hits: SEARCH_HIT_FIXTURES,
+    total: 67,
+    page: 1,
+    lastPage: 4,
+    perPage: 20,
+    rangeFrom: 1,
+    rangeTo: 20,
+  }),
+}
+
+function columnOf(canvasElement: HTMLElement): HTMLElement {
+  return canvasElement.querySelector<HTMLElement>(
+    '[data-slot="search-column"]',
+  )!
+}
+
+async function saysTheVerdicts(canvasElement: HTMLElement): Promise<void> {
+  const rows = canvasElement.querySelector<HTMLElement>(
+    '[data-slot="search-hits"], [data-slot="phone-search-hits"]',
+  )!
+
+  for (const [id, said] of VERDICT_SAID) {
+    const row = rows.querySelector<HTMLElement>(`li[data-programme="${id}"]`)!
+    const verdict = row.querySelector<HTMLElement>('[data-hit-verdict]')
+
+    if (said === undefined) {
+      await expect(verdict, `${id} にルールの判定が出ている`).toBeNull()
+      continue
+    }
+
+    await expect(verdict).toBeVisible()
+    await expect(verdict).toHaveTextContent(said)
+  }
+}
+
+export const 新しく作る: Story = {
+  args: {
+    result: SEARCHED,
+    saving: { actions: KEEPING, preview: RULE_PREVIEW, shadows: RULE_SHADOWS },
+  },
+  parameters: { screen: WIDE },
+  render: ({ result, saving, onReserve, onCancel, onRestore }) => (
+    <Live
+      result={result}
+      saving={saving}
+      reserving={{ onReserve, onCancel, onRestore }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const router = getRouter()
+    const column = columnOf(canvasElement)
+    const hits = canvasElement.querySelector<HTMLElement>(
+      '[data-slot="search-hits"]',
+    )!
+
+    await expect(column).toBeVisible()
+    await expect(
+      column.getBoundingClientRect().right,
+      '条件の列と結果が左右に並んでいない',
+    ).toBeLessThanOrEqual(hits.getBoundingClientRect().left)
+    await expect(getComputedStyle(column).overflowY).toBe('auto')
+    await expect(getComputedStyle(column).position).toBe('sticky')
+    await expect(
+      canvas.queryByRole('searchbox', { name: 'キーワード' }),
+    ).toBeNull()
+    await expect(
+      canvas.queryByRole('button', { name: /^ジャンル / }),
+    ).toBeNull()
+    await expect(
+      canvas.queryByRole('button', { name: 'ルールとして保存' }),
+    ).toBeNull()
+    await expect(
+      within(column).getByRole('heading', { name: 'ルールとして保存' }),
+    ).toBeVisible()
+    await saysTheVerdicts(canvasElement)
+
+    const keyword = within(column).getByLabelText('キーワード')
+
+    await expect(keyword).toHaveValue('観測所')
+
+    await userEvent.clear(keyword)
+    await userEvent.type(keyword, '星')
+
+    await expect(router.replace).not.toHaveBeenCalled()
+    await waitFor(
+      async () => {
+        await expect(router.replace).toHaveBeenLastCalledWith(
+          expect.stringContaining('q=%E6%98%9F'),
+          { scroll: false },
+        )
+      },
+      { timeout: 3000 },
+    )
+    await expect(keyword, '結果が変わって条件の欄が作り直された').toHaveFocus()
+    await expect(keyword).toHaveValue('星')
+
+    await userEvent.type(within(column).getByLabelText(/ルール名/), '星を録る')
+    await userEvent.click(
+      within(column).getByRole('button', { name: '12 件を録るルールを保存' }),
+    )
+
+    const asking = await screen.findByRole('dialog', {
+      name: 'このルールを保存します',
+    })
+
+    await userEvent.click(
+      await within(asking).findByRole('button', { name: '保存する' }),
+    )
+
+    await waitFor(async () => {
+      await expect(savedHere).toHaveLength(1)
+    })
+    await expect(savedHere[0].id).toBeUndefined()
+    await expect(savedHere[0].draft.name).toBe('星を録る')
+    await expect(savedHere[0].draft.terms.q).toBe('星')
+    await expect(savedHere[0].draft.enabled).toBe(true)
+    await expect(weighedHere.map((draft) => draft.terms.q)).toEqual(['星'])
+  },
+}
+
+const EDITED = RULE_FIXTURES[0]
+
+export const ルールを直す: Story = {
+  args: {
+    result: {
+      ...SEARCHED,
+      condition: {
+        ...emptyCondition,
+        q: EDITED.terms.q,
+        exclude: EDITED.terms.exclude,
+        genres: EDITED.terms.genres,
+      },
+    },
+    saving: {
+      actions: KEEPING,
+      rule: EDITED,
+      preview: RULE_PREVIEW,
+      shadows: RULE_SHADOWS,
+    },
+  },
+  parameters: { screen: WIDE },
+  play: async ({ canvasElement }) => {
+    const column = within(columnOf(canvasElement))
+
+    await expect(
+      column.getByRole('heading', { name: `編集中: ${EDITED.name}` }),
+    ).toBeVisible()
+    await expect(column.getByLabelText('キーワード')).toHaveValue(
+      EDITED.terms.q,
+    )
+    await expect(column.getByLabelText(/ルール名/)).toHaveValue(EDITED.name)
+    await expect(column.getByRole('switch', { name: '有効' })).toBeChecked()
+    await expect(
+      column.queryByRole('button', { name: /件を録るルールを保存$/ }),
+    ).toBeNull()
+    await expect(
+      column.queryByRole('heading', { name: 'ルールとして保存' }),
+    ).toBeNull()
+    await saysTheVerdicts(canvasElement)
+
+    await userEvent.click(column.getByRole('switch', { name: '有効' }))
+    await userEvent.click(column.getByRole('button', { name: '更新' }))
+
+    const asking = await screen.findByRole('dialog', {
+      name: 'このルールを保存します',
+    })
+
+    await userEvent.click(
+      await within(asking).findByRole('button', { name: '保存する' }),
+    )
+
+    await waitFor(async () => {
+      await expect(savedHere).toHaveLength(1)
+    })
+    await expect(savedHere[0].id).toBe(EDITED.id)
+    await expect(savedHere[0].draft.enabled).toBe(false)
+
+    await userEvent.click(column.getByRole('button', { name: '削除' }))
+
+    const leaving = await screen.findByRole('alertdialog', {
+      name: 'このルールを削除します',
+    })
+
+    await expect(leaving).toBeVisible()
+    await userEvent.click(
+      within(leaving).getByRole('button', { name: 'キャンセル' }),
+    )
+    await waitFor(async () => {
+      await expect(screen.queryByRole('alertdialog')).toBeNull()
+    })
+    await expect(retiredHere).toEqual([])
+  },
+}
+
+export const 保存できない条件: Story = {
+  args: {
+    saving: { actions: KEEPING },
+    result: {
+      condition: emptyCondition,
+      channels,
+      outcome: { state: 'idle' },
+    },
+  },
+  parameters: { screen: WIDE },
+  play: async ({ canvasElement }) => {
+    const column = within(columnOf(canvasElement))
+    const save = column.getByRole('button', {
+      name: /件を録るルールを保存$/,
+    })
+
+    await expect(save).toBeDisabled()
+    await expect(column.getByText(NOTHING_NARROWS)).toBeVisible()
+    await expect(save).toHaveAccessibleDescription(NOTHING_NARROWS)
+
+    await userEvent.type(column.getByLabelText('キーワード'), '星')
+
+    await expect(save).toBeEnabled()
+    await expect(column.queryByText(NOTHING_NARROWS)).toBeNull()
+
+    await userEvent.clear(column.getByLabelText('キーワード'))
+
+    await expect(save).toBeDisabled()
+    await expect(column.getByText(NOTHING_NARROWS)).toBeVisible()
+  },
+}
+
+export const 狭い幅: Story = {
+  args: {
+    result: SEARCHED,
+    saving: { actions: KEEPING, preview: RULE_PREVIEW, shadows: RULE_SHADOWS },
+  },
+  parameters: { screen: { width: 768, height: 1024 } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await expect(columnOf(canvasElement)).not.toBeVisible()
+    await expect(chipOf(canvas, 'ジャンル')).toBeVisible()
+    await saysTheVerdicts(canvasElement)
+
+    const opener = canvas.getByRole('button', { name: 'ルールとして保存' })
+    const hits = canvasElement.querySelector<HTMLElement>(
+      '[data-slot="search-hits"]',
+    )!
+
+    await expect(
+      opener.getBoundingClientRect().bottom,
+      'ルールとして保存のボタンが結果より下にある',
+    ).toBeLessThanOrEqual(hits.getBoundingClientRect().top)
+
+    const save = await savingInTheSheet(canvas)
+    const sheet = screen.getByRole('dialog', { name: 'ルールとして保存' })
+
+    await afterTheArrival(document.body)
+
+    await expect(save).toHaveAccessibleName('12 件を録るルールを保存')
+    await expect(
+      Math.abs(sheet.getBoundingClientRect().bottom - window.innerHeight),
+      '面が画面の下に付いていない',
+    ).toBeLessThanOrEqual(1)
+    await expect(sheet.getBoundingClientRect().width).toBe(window.innerWidth)
   },
 }
