@@ -165,6 +165,7 @@ const THE_SUITE = [
   'tests/lib/reservations.test.ts',
   'tests/lib/residence.test.ts',
   'tests/lib/rom-sounder.test.ts',
+  'tests/lib/rule-entry.test.ts',
   'tests/lib/rules.test.ts',
   'tests/lib/search-condition.test.ts',
   'tests/lib/seek-events.test.ts',
