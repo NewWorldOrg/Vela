@@ -15,7 +15,7 @@ import { EMPTY_VALUE } from '@/lib/empty-value'
 import { GenreDot } from '@/components/reservations/genre-dot'
 import { ReservationAttention } from '@/components/reservations/reservation-attention'
 import { whereFrom } from '@/components/reservations/reservation-row'
-import { CELL } from '@/components/library/recording-row'
+import { CELL, STATE_CELL } from '@/components/library/recording-row'
 import { ReservationPlate } from '@/components/library/reservation-plate'
 import { ReservationSaid } from '@/components/library/reservation-said'
 import type { ReservationKeeping } from '@/hooks/useReservationKeeping'
@@ -38,7 +38,6 @@ export function ReservationLineRow({
   said,
   now,
   nth,
-  columns,
   open,
   onToggle,
   keeping,
@@ -47,7 +46,6 @@ export function ReservationLineRow({
   said?: string
   now: Date
   nth: number
-  columns: number
   open: boolean
   onToggle: () => void
   keeping: ReservationKeeping
@@ -112,6 +110,11 @@ export function ReservationLineRow({
               {whereFrom(reservation)}
             </span>
             <ReservationSaid said={said} ended={ended} />
+            {!ended && reservation.standing !== 'conflict' && (
+              <span className="flex flex-wrap gap-1.5 min-[1366px]:hidden group-data-[beside]/columns:min-[1366px]:flex [&:not(:empty)]:mt-1">
+                <ReservationAttention reservation={reservation} />
+              </span>
+            )}
           </span>
         </td>
         <td role="cell" className={cn(CELL, 'truncate')}>
@@ -127,10 +130,12 @@ export function ReservationLineRow({
           {lengthOf(reservation)}
         </td>
         <td role="cell" className={CELL} />
-        <td role="cell" className={cn(CELL, 'hidden min-[1366px]:table-cell')}>
-          <span className="flex flex-wrap gap-1.5">
-            <ReservationAttention reservation={reservation} />
-          </span>
+        <td role="cell" className={cn(CELL, STATE_CELL)}>
+          {!ended && (
+            <span className="flex flex-wrap gap-1.5">
+              <ReservationAttention reservation={reservation} />
+            </span>
+          )}
         </td>
         <td
           role="cell"
@@ -142,14 +147,17 @@ export function ReservationLineRow({
       </tr>
       {open && choosable && (
         <tr role="row" data-choice-for={reservation.id}>
+          <td role="cell" className="border-b border-hair" />
           <td
             role="cell"
             id={panel}
-            colSpan={columns}
-            className="border-b border-hair pt-1 pr-3 pb-3.5 pl-[calc(118rem/16)]"
+            colSpan={5}
+            className="border-b border-hair px-[calc(13rem/16)] pt-1 pb-3.5"
           >
             <ReservationChoice reservation={reservation} keeping={keeping} />
           </td>
+          <td role="cell" className={cn(STATE_CELL, 'border-b border-hair')} />
+          <td role="cell" className="border-b border-hair" />
         </tr>
       )}
     </>

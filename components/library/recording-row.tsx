@@ -25,6 +25,9 @@ import { PickShade } from '@/components/library/pick-shade'
 import { PickStart, SHOWN_AT_REST } from '@/components/library/pick-start'
 import { usePointerResting } from '@/components/library/recording-tile'
 
+export const STATE_CELL =
+  'hidden min-[1366px]:table-cell group-data-[beside]/columns:min-[1366px]:hidden'
+
 export const CELL =
   'h-[calc(70rem/16)] border-b border-hair px-[calc(13rem/16)] align-middle text-ui transition-[background-color,border-color] duration-[140ms] ease-toy group-last:border-b-0 group-hover:border-transparent group-hover:bg-surface [tr:has(+tr:hover)>&]:border-transparent [tr:has(+tr[data-state=selected])>&]:border-transparent [tr[data-state=selected]>&]:border-transparent [tr[data-state=selected]>&]:bg-accent-tint'
 
@@ -206,7 +209,7 @@ export function RecordingRow({
           </span>
           <AttentionChips
             recording={r}
-            className="shrink-0 flex-nowrap min-[1366px]:hidden"
+            className="shrink-0 flex-nowrap min-[1366px]:hidden group-data-[beside]/columns:min-[1366px]:flex"
           />
         </span>
       </td>
@@ -225,7 +228,7 @@ export function RecordingRow({
       <td role="cell" className={CELL}>
         <Watched recording={r} />
       </td>
-      <td role="cell" className={cn(CELL, 'hidden min-[1366px]:table-cell')}>
+      <td role="cell" className={cn(CELL, STATE_CELL)}>
         <AttentionChips recording={r} />
       </td>
       <td

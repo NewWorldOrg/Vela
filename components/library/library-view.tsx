@@ -634,10 +634,11 @@ export function LibraryView({
       {anything ? (
         <div
           data-slot="library-columns"
+          data-beside={side || undefined}
           className={cn(
-            'flex min-h-0 flex-1 flex-col phone:hidden',
+            'group/columns flex min-h-0 flex-1 flex-col phone:hidden',
             side &&
-              'min-[1366px]:grid min-[1366px]:grid-cols-[minmax(0,1fr)_calc(400rem/16)] min-[1366px]:grid-rows-[minmax(0,1fr)] min-[1366px]:gap-9',
+              'min-[1366px]:grid min-[1366px]:grid-cols-[minmax(0,1fr)_calc(296rem/16)] min-[1366px]:grid-rows-[minmax(0,1fr)] min-[1366px]:gap-6',
           )}
         >
           <div

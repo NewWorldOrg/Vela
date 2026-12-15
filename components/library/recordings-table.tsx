@@ -89,7 +89,6 @@ export function RecordingsTable({
       said={saidOf(reservation, along.reservations)}
       now={along.now}
       nth={nth}
-      columns={columns}
       open={open === reservation.id}
       onToggle={() =>
         setOpen((was) => (was === reservation.id ? undefined : reservation.id))
@@ -163,7 +162,7 @@ export function RecordingsTable({
       return (
         <tbody role="rowgroup">
           {timeline.ahead.map((entry, nth) => entryRowOf(entry, nth, timeline))}
-          <NowLine now={timeline.now} columns={columns} />
+          <NowLine now={timeline.now} inTable />
           {timeline.behind.map((entry, nth) =>
             entryRowOf(entry, nth, timeline),
           )}
@@ -193,7 +192,7 @@ export function RecordingsTable({
           <col style={{ width: '5.5rem' }} />
           <col style={{ width: '9rem' }} />
           <col
-            className="hidden min-[1366px]:table-column"
+            className="hidden min-[1366px]:table-column group-data-[beside]/columns:min-[1366px]:hidden"
             style={{ width: '13rem' }}
           />
           <col style={{ width: `calc(${timeline ? 76 : 46}rem/16)` }} />
@@ -213,7 +212,12 @@ export function RecordingsTable({
             </TableHead>
             <TableHead className={HEAD}>長さ</TableHead>
             <TableHead className={HEAD}>視聴</TableHead>
-            <TableHead className={cn(HEAD, 'hidden min-[1366px]:table-cell')}>
+            <TableHead
+              className={cn(
+                HEAD,
+                'hidden min-[1366px]:table-cell group-data-[beside]/columns:min-[1366px]:hidden',
+              )}
+            >
               状態
             </TableHead>
             <TableHead className={HEAD}>
