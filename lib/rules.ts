@@ -4,6 +4,7 @@ import { formatCalendarDate } from '@/lib/format'
 import type { Moment } from '@/lib/format'
 import { mainTitleOf } from '@/lib/program-title'
 import type { SearchTerms } from '@/lib/search-condition'
+import type { RuleTake } from '@/repository/rules'
 import {
   SEARCH_DAY_OPTIONS,
   SEARCH_DEFAULT_FIELDS,
@@ -337,4 +338,27 @@ export function ruleApplicationFellShort(
   applied: RuleApplicationCounts,
 ): boolean {
   return applied.refused + applied.turnedOff + applied.faulted > 0
+}
+
+export type HitVerdict = 'take' | 'contended' | 'reserved' | 'shadow'
+
+export const HIT_VERDICT_WORDS: Record<HitVerdict, string> = {
+  take: '録る',
+  contended: '録る・競合',
+  reserved: '予約済み',
+  shadow: '録らない(同じ放送の別の局)',
+}
+
+export function verdictsOfTakes(
+  takes: readonly RuleTake[],
+): Record<string, HitVerdict> {
+  return Object.fromEntries(takes.map((take) => [take.id, verdictOfTake(take)]))
+}
+
+function verdictOfTake(take: RuleTake): HitVerdict {
+  if (take.alreadyReserved) {
+    return 'reserved'
+  }
+
+  return take.verdict === 'contended' ? 'contended' : 'take'
 }

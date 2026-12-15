@@ -9,6 +9,7 @@ import {
 } from '@/lib/search-condition'
 import type { RuleTerms } from '@/lib/rules'
 import {
+  HIT_VERDICT_WORDS,
   NEW_RULE,
   exclusionPartsOf,
   RULE_MARK_OPTIONS,
@@ -24,6 +25,7 @@ import {
   rulePeriodLabelOf,
   ruleTermsOfSearch,
   seriesSearchHref,
+  verdictsOfTakes,
   seriesTermsOf,
   withinRuleName,
   withinRulePeriod,
@@ -373,4 +375,31 @@ test('an application fell short when a reservation was not made or a rule was no
     ruleApplicationFellShort({ ...APPLIED_CLEANLY, faulted: 1 }),
     true,
   )
+})
+
+const TAKE = {
+  whenLabel: '08/09(土) 19:30 〜 20:00',
+  channelName: '衛星第一',
+  title: '星のさまよいびと',
+}
+
+test('番組検索の行の判定は、ルールが録る番組を番組の識別子で引いて決まる', () => {
+  assert.deepEqual(
+    verdictsOfTakes([
+      { ...TAKE, id: 'p-1', alreadyReserved: false, verdict: 'secured' },
+      { ...TAKE, id: 'p-2', alreadyReserved: false, verdict: 'contended' },
+      { ...TAKE, id: 'p-3', alreadyReserved: true, verdict: 'contended' },
+      { ...TAKE, id: 'p-4', alreadyReserved: false },
+    ]),
+    { 'p-1': 'take', 'p-2': 'contended', 'p-3': 'reserved', 'p-4': 'take' },
+  )
+})
+
+test('判定の言葉は、録る・録る・競合・予約済み・同じ放送の別の局を言い分ける', () => {
+  assert.deepEqual(HIT_VERDICT_WORDS, {
+    take: '録る',
+    contended: '録る・競合',
+    reserved: '予約済み',
+    shadow: '録らない(同じ放送の別の局)',
+  })
 })
