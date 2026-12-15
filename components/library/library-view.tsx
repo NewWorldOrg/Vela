@@ -24,12 +24,11 @@ import type {
 } from '@/repository/recordings'
 import { cn } from '@/lib/utils'
 import { RECORDING_STATE_FILTERS } from '@/lib/recordings'
-import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/vela/empty-state'
-import { BAND_CONTROL, BAND_PRESS } from '@/lib/band'
+import { BAND_PRESS } from '@/lib/band'
 import { FilterSelect } from '@/components/vela/filter-select'
-import { GridIcon, RowsIcon, SearchIcon } from '@/components/vela/icons'
+import { GridIcon, RowsIcon } from '@/components/vela/icons'
 import {
   FilterFoldButton,
   foldedFiltersOf,
@@ -232,6 +231,13 @@ export function LibraryView({
     (conflicts.length > 0 ||
       upcoming.some((one) => one.standing === 'scheduled'))
   const anything = items.length > 0 || (whole?.ahead.length ?? 0) > 0
+  const booked = whole
+    ? [...whole.ahead, ...whole.behind].filter(
+        (one) => one.kind === 'reservation',
+      ).length
+    : 0
+  const counted = items.length + booked
+  const everything = total + booked
   const shownIds = items.map((one) => one.id)
   const inOrder =
     view.by === 'series'
@@ -339,26 +345,6 @@ export function LibraryView({
 
   const searchAndFilter = (
     <>
-      <form
-        className="relative min-w-0 flex-1"
-        onSubmit={(e) => {
-          e.preventDefault()
-          const q = new FormData(e.currentTarget).get('q')
-          onFiltersChange({ q: typeof q === 'string' ? q : null })
-        }}
-      >
-        <SearchIcon className="pointer-events-none absolute top-1/2 left-[calc(13rem/16)] z-10 size-[calc(15rem/16)] -translate-y-1/2 text-ink-2" />
-        <Input
-          key={filter.q ?? ''}
-          name="q"
-          defaultValue={filter.q ?? ''}
-          placeholder="番組名・概要・出演者で検索"
-          className={cn(
-            BAND_CONTROL,
-            'rounded-full pl-[calc(34rem/16)] text-ellipsis',
-          )}
-        />
-      </form>
       <FilterFoldButton
         open={filtersOpen}
         onOpenChange={setFiltersOpen}
@@ -390,12 +376,12 @@ export function LibraryView({
           <span className="mt-2.5 mr-2.5 text-sub whitespace-nowrap text-ink-2">
             {hasFilter ? (
               <>
-                <span className="font-code">{items.length}</span> /{' '}
-                <span className="font-code">{total}</span> 件
+                <span className="font-code">{counted}</span> /{' '}
+                <span className="font-code">{everything}</span> 件
               </>
             ) : (
               <>
-                <span className="font-code">{total}</span> 件
+                <span className="font-code">{everything}</span> 件
               </>
             )}
           </span>
@@ -432,25 +418,6 @@ export function LibraryView({
           />
           <div className="ml-auto flex min-w-0 items-center gap-2.5">
             {pickToggleWith(pickRef, 'mouse:hidden')}
-            <form
-              role="search"
-              className="relative w-[calc(320rem/16)] min-w-0 max-[999px]:w-[calc(240rem/16)]"
-              onSubmit={(e) => {
-                e.preventDefault()
-                const q = new FormData(e.currentTarget).get('q')
-                onFiltersChange({ q: typeof q === 'string' ? q : null })
-              }}
-            >
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2 text-ink-3" />
-              <Input
-                key={filter.q ?? ''}
-                name="q"
-                aria-label="録画を検索"
-                defaultValue={filter.q ?? ''}
-                placeholder="番組名・概要・出演者で検索"
-                className="h-10 rounded-full border-0 pl-10 text-body text-ellipsis"
-              />
-            </form>
           </div>
         </div>
       </div>
@@ -543,15 +510,15 @@ export function LibraryView({
               {hasFilter ? (
                 <>
                   該当{' '}
-                  <b className="font-code font-medium text-ink">
-                    {items.length}
-                  </b>{' '}
-                  件 / 全{' '}
-                  <b className="font-code font-medium text-ink">{total}</b> 件
+                  <b className="font-code font-medium text-ink">{counted}</b> 件
+                  / 全{' '}
+                  <b className="font-code font-medium text-ink">{everything}</b>{' '}
+                  件
                 </>
               ) : (
                 <>
-                  全 <b className="font-code font-medium text-ink">{total}</b>{' '}
+                  全{' '}
+                  <b className="font-code font-medium text-ink">{everything}</b>{' '}
                   件
                 </>
               )}

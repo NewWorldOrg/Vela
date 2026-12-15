@@ -361,6 +361,19 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+async function showEveryHit(canvasElement: HTMLElement): Promise<void> {
+  const broadcasts = canvasElement.querySelector<HTMLElement>(
+    '[data-section="broadcasts"]',
+  )
+  const more =
+    broadcasts &&
+    within(broadcasts).queryByRole('button', { name: 'もっと見る' })
+
+  if (more) {
+    await userEvent.click(more)
+  }
+}
+
 const searched = (found: SearchHits): SearchResult['outcome'] => ({
   state: 'searched',
   found,
@@ -464,12 +477,15 @@ export const 検索結果: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+
+    await showEveryHit(canvasElement)
+
     const hits = canvasElement.querySelector<HTMLElement>(
       '[data-slot="search-hits"]',
     )!
 
     await expect(
-      canvas.getByRole('heading', { name: '検索結果' }),
+      canvas.getByRole('heading', { name: /^これからの放送/ }),
     ).toBeInTheDocument()
     await expect(hits.querySelectorAll('li[data-programme]')).toHaveLength(
       SEARCH_HIT_FIXTURES.length,
@@ -561,6 +577,7 @@ export const ページ送り: Story = {
     const canvas = within(canvasElement)
 
     await expect(canvas.getByText(/41–60 件目/)).toBeVisible()
+    await showEveryHit(canvasElement)
     await expect(
       canvas.getByRole('button', { name: '4 ページ目' }),
     ).toBeVisible()
@@ -916,6 +933,7 @@ export const 並び替えと表示件数とページ送りはその場で効く:
       )
     })
 
+    await showEveryHit(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: '2 ページ目' }))
 
     await waitFor(async () => {
@@ -1294,6 +1312,7 @@ export const 頼み直すと最初のページから: Story = {
       '&from=2026-08-09&to=2026-08-15'
 
     const walkOut = async (to: string): Promise<void> => {
+      await showEveryHit(canvasElement)
       await userEvent.click(
         await canvas.findByRole('button', { name: '4 ページ目' }),
       )
@@ -1477,6 +1496,8 @@ const aPageOfFifty: SearchResult = {
 }
 
 async function hitsStayInTheWindow(canvasElement: HTMLElement): Promise<void> {
+  await showEveryHit(canvasElement)
+
   const hits = canvasElement.querySelector<HTMLElement>(
     '[data-slot="search-hits"]',
   )!
@@ -1866,6 +1887,8 @@ function columnOf(canvasElement: HTMLElement): HTMLElement {
 }
 
 async function saysTheVerdicts(canvasElement: HTMLElement): Promise<void> {
+  await showEveryHit(canvasElement)
+
   const rows = canvasElement.querySelector<HTMLElement>(
     '[data-slot="search-hits"], [data-slot="phone-search-hits"]',
   )!

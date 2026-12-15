@@ -1,3 +1,4 @@
+import type { Recording } from '@/repository/recordings'
 import type { Reservation, ReservationWrite } from '@/repository/reservations'
 import type { ReservationActions } from '@/components/reservations/reservation-row'
 import type { TunerRow } from '@/repository/tuners'
@@ -30,6 +31,20 @@ function onTheHour(hours: number): number {
   return Math.floor(now / (HOUR / 2)) * (HOUR / 2) + hours * HOUR
 }
 
+const DAY = 24 * HOUR
+
+function midnightOf(ms: number): number {
+  const local = ms + TOKYO
+
+  return local - (local % DAY) - TOKYO
+}
+
+function onDay(days: number, clock: string): number {
+  const [hour, minute] = clock.split(':').map(Number)
+
+  return midnightOf(Date.now()) + days * DAY + (hour * 60 + minute) * 60 * 1000
+}
+
 export function bookedFromNow(
   id: string,
   title: string,
@@ -37,7 +52,27 @@ export function bookedFromNow(
   lengthHours: number,
   more: Partial<Reservation> = {},
 ): Reservation {
-  const start = onTheHour(fromHours)
+  return bookedAt(id, title, onTheHour(fromHours), lengthHours, more)
+}
+
+function bookedOn(
+  id: string,
+  title: string,
+  days: number,
+  clock: string,
+  lengthHours: number,
+  more: Partial<Reservation> = {},
+): Reservation {
+  return bookedAt(id, title, onDay(days, clock), lengthHours, more)
+}
+
+function bookedAt(
+  id: string,
+  title: string,
+  start: number,
+  lengthHours: number,
+  more: Partial<Reservation>,
+): Reservation {
   const end = start + lengthHours * HOUR
 
   return {
@@ -68,23 +103,24 @@ function spanOf(reservation: Reservation) {
   return reservation.span!
 }
 
-const KITCHEN = bookedFromNow('r-701', '週末キッチンの手帖', 26, 0.5, {
+const KITCHEN = bookedOn('r-701', '週末キッチンの手帖', 1, '19:30', 0.5, {
   genre: 'info',
   channelName: '湾岸放送1',
   channelNo: '141',
 })
 
-const DRAMA = bookedFromNow('r-702', '水曜ドラマ「約束の丘」', 26, 1, {
+const DRAMA = bookedOn('r-702', '水曜ドラマ「約束の丘」', 1, '19:30', 1, {
   genre: 'drama',
   origin: 'ルール',
   ruleId: 'rule-302',
   ruleName: 'ドラマの最終回だけ',
 })
 
-const DOC_CLASH = bookedFromNow(
+const DOC_CLASH = bookedOn(
   'r-703',
   '土曜ドキュメント「峠を越える人々」',
-  26.25,
+  1,
+  '19:45',
   1,
   {
     genre: 'doc',
@@ -117,33 +153,33 @@ DOC_CLASH.conflict = {
   ],
 }
 
-const COMET_NEXT = bookedFromNow('r-711', 'コメット急行 #104', 50, 0.5, {
+const COMET_NEXT = bookedOn('r-711', 'コメット急行 #104', 2, '19:30', 0.5, {
   genre: 'anime',
   origin: 'ルール',
   ruleId: 'rule-301',
   ruleName: '深夜アニメを追う',
 })
 
-const COMET_AFTER = bookedFromNow('r-712', 'コメット急行 #105', 218, 0.5, {
+const COMET_AFTER = bookedOn('r-712', 'コメット急行 #105', 9, '19:30', 0.5, {
   genre: 'anime',
   origin: 'ルール',
   ruleId: 'rule-301',
   ruleName: '深夜アニメを追う',
 })
 
-const MUSIC = bookedFromNow('r-704', '真夜中の音楽室', 5, 1, {
+const MUSIC = bookedOn('r-704', '真夜中の音楽室', 1, '06:00', 1, {
   genre: 'music',
   channelName: '湾岸放送1',
   channelNo: '141',
 })
 
-const CANCELLED = bookedFromNow('r-705', '真昼の博物誌', 74, 1, {
+const CANCELLED = bookedOn('r-705', '真昼の博物誌', 3, '12:00', 1, {
   genre: 'doc',
   standing: 'cancelled',
   restorable: true,
 })
 
-const MISSED = bookedFromNow('r-721', '夕方の情報ワイド', -20, 1, {
+const MISSED = bookedOn('r-721', '夕方の情報ワイド', -1, '21:30', 1, {
   genre: 'info',
   channelName: '第一テレビ1',
   channelNo: '181',
@@ -157,7 +193,7 @@ MISSED.endedWithout = {
   at: spanOf(MISSED).startAt,
 }
 
-const TUNE_FAILED = bookedFromNow('r-722', '灯台守の一日', -30, 0.5, {
+const TUNE_FAILED = bookedOn('r-722', '灯台守の一日', -1, '11:30', 0.5, {
   genre: 'doc',
   standing: 'failed',
   discardable: true,
@@ -169,7 +205,7 @@ TUNE_FAILED.endedWithout = {
   at: spanOf(TUNE_FAILED).startAt,
 }
 
-const GAVE_UP = bookedFromNow('r-723', '世界の車窓紀行', -52, 0.5, {
+const GAVE_UP = bookedOn('r-723', '世界の車窓紀行', -2, '13:30', 0.5, {
   genre: 'doc',
   channelName: '湾岸放送1',
   channelNo: '141',
@@ -226,4 +262,38 @@ export const LIBRARY_RESERVATION_ACTIONS: ReservationActions = {
 
     return done()
   },
+}
+
+const FIXTURES_TODAY = Date.parse('2026-08-10T12:00:00+09:00')
+
+const ON_THE_WAY = 20 * 60 * 1000
+
+function rangeOf(start: number, was: string): string {
+  const at = new Date(start + TOKYO)
+  const rest = was.split(' — ')[1] ?? ''
+
+  return `${at.getUTCFullYear()}/${dayOf(start)} ${clockOf(start)} — ${rest}`
+}
+
+export function recordingsFromNow(
+  recordings: readonly Recording[],
+): Recording[] {
+  const now = Date.now()
+  const shift = midnightOf(now) - midnightOf(FIXTURES_TODAY)
+
+  return recordings.map((one) => {
+    const recording = one.outcome === 'recording'
+    const start = recording
+      ? now - ON_THE_WAY
+      : Date.parse(one.startedAt) + shift
+
+    return {
+      ...one,
+      startedAt: new Date(start).toISOString(),
+      year: new Date(start + TOKYO).getUTCFullYear(),
+      recordedAtLabel: `${dayOf(start)} ${clockOf(start)}`,
+      recordedAtNote: recording ? one.recordedAtNote : undefined,
+      recordedRange: rangeOf(start, one.recordedRange),
+    }
+  })
 }

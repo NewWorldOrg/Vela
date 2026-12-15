@@ -548,20 +548,11 @@ export function SearchScreen({
       <div className="min-[1000px]:mt-2 min-[1000px]:grid min-[1000px]:grid-cols-[calc(380rem/16)_minmax(0,1fr)] min-[1000px]:items-start min-[1000px]:gap-8 sideways:flex sideways:min-h-0 sideways:flex-1 sideways:flex-col">
         <div data-slot="search-column" className={THE_COLUMN}>
           <div className="rounded-xl bg-surface px-5 pt-4 pb-5">
-            <div className="mb-4 flex items-center gap-3">
-              <Link
-                href="/guide"
-                aria-label="番組表へ"
-                className={cn(BACK_TO_THE_GUIDE, 'bg-bg hover:bg-surface-2')}
-              >
-                <ChevronLeftIcon />
-              </Link>
-              {rule && (
-                <h2 className="min-w-0 flex-1 text-section font-bold text-ink">
-                  編集中: {rule.name}
-                </h2>
-              )}
-            </div>
+            {rule && (
+              <h2 className="mb-4 text-section font-bold text-ink">
+                編集中: {rule.name}
+              </h2>
+            )}
             <div className="grid gap-y-[calc(18rem/16)]">
               <RuleTermsFields
                 entry={entry}
@@ -733,23 +724,16 @@ export function SearchScreen({
                   'mt-5 phone:mt-0 sideways:flex sideways:min-h-0 sideways:flex-1 sideways:flex-col',
                 )}
               >
-                {besides ? (
-                  <div className="flex flex-col gap-10 phone:gap-8">
-                    <SearchSection
-                      name="broadcasts"
-                      title="これからの放送"
-                      count={found.total}
-                    >
-                      {(all) => hitsOf([...firstFew(found.hits, all)], all)}
-                    </SearchSection>
-                    {besidesOf(besides)}
-                  </div>
-                ) : (
-                  <>
-                    <h2 className="sr-only">検索結果</h2>
-                    {hitsOf(found.hits, true)}
-                  </>
-                )}
+                <div className="flex flex-col gap-10 phone:gap-8">
+                  <SearchSection
+                    name="broadcasts"
+                    title="これからの放送"
+                    count={found.total}
+                  >
+                    {(all) => hitsOf([...firstFew(found.hits, all)], all)}
+                  </SearchSection>
+                  {besides && besidesOf(besides)}
+                </div>
               </div>
             ))}
         </div>

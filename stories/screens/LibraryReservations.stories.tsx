@@ -17,13 +17,14 @@ import {
   LIBRARY_RESERVATION_ACTIONS,
   LIBRARY_RESERVATIONS,
   LIBRARY_TUNERS,
+  recordingsFromNow,
   reservationsAsked,
 } from '@/stories/fixtures/library-reservations'
 
 const WIDE = { width: 1440, height: 900 }
 
 const all = inProgressFirst(
-  [...RECORDING_FIXTURES].sort((a, b) =>
+  recordingsFromNow(RECORDING_FIXTURES).sort((a, b) =>
     (b.startedAt ?? '').localeCompare(a.startedAt ?? ''),
   ),
 )
