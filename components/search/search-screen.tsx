@@ -756,6 +756,7 @@ export function SearchScreen({
                 narrowing={narrowing}
                 matched={matched}
                 keeping={keeping}
+                onSheet
               />
             </SheetBody>
           </SheetContent>

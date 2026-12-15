@@ -2139,6 +2139,17 @@ export const 狭い幅: Story = {
       '面が画面の下に付いていない',
     ).toBeLessThanOrEqual(1)
     await expect(sheet.getBoundingClientRect().width).toBe(window.innerWidth)
+
+    const backOf = (element: Element) =>
+      getComputedStyle(element).backgroundColor
+    const face = backOf(sheet)
+
+    for (const field of [
+      within(sheet).getByRole('textbox', { name: /^ルール名/ }),
+      within(sheet).getByRole('textbox', { name: /^優先度/ }).parentElement!,
+    ]) {
+      await expect(backOf(field), '入れ物が面の色に溶けない').not.toBe(face)
+    }
   },
 }
 

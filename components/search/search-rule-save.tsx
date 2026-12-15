@@ -30,6 +30,7 @@ export function SearchRuleSave({
   narrowing,
   matched,
   keeping,
+  onSheet,
   className,
 }: {
   rule?: Rule
@@ -39,6 +40,7 @@ export function SearchRuleSave({
   narrowing: boolean
   matched: number
   keeping: RuleKeeping
+  onSheet?: boolean
   className?: string
 }) {
   const id = useId()
@@ -57,7 +59,7 @@ export function SearchRuleSave({
           aria-invalid={wrongName || undefined}
           aria-describedby={wrongName ? `${id}-name-error` : undefined}
           onChange={(event) => amend({ name: event.target.value })}
-          className={ON_THE_PANEL}
+          className={onSheet ? undefined : ON_THE_PANEL}
         />
         <span aria-live="polite">
           {wrongName && (
@@ -65,7 +67,12 @@ export function SearchRuleSave({
           )}
         </span>
       </Field>
-      <RuleKeepingFields entry={keep} amend={amend} problem={problem} />
+      <RuleKeepingFields
+        entry={keep}
+        amend={amend}
+        problem={problem}
+        onSheet={onSheet}
+      />
       <span className="flex items-center gap-2.5">
         <Switch
           id={`${id}-enabled`}

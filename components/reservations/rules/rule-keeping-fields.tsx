@@ -23,11 +23,13 @@ export function RuleKeepingFields({
   entry,
   amend,
   problem,
+  onSheet,
   className,
 }: {
   entry: RuleKeepingEntry
   amend: (part: Partial<RuleKeepingEntry>) => void
   problem?: RuleEntryProblem
+  onSheet?: boolean
   className?: string
 }) {
   const id = useId()
@@ -48,6 +50,7 @@ export function RuleKeepingFields({
         range={PRIORITY_RANGE}
         step={1}
         problem={problem}
+        onSheet={onSheet}
       />
       <RuleNumber
         field="before"
@@ -58,6 +61,7 @@ export function RuleKeepingFields({
         range={MARGIN_RANGE}
         step={10}
         problem={problem}
+        onSheet={onSheet}
       />
       <RuleNumber
         field="after"
@@ -68,6 +72,7 @@ export function RuleKeepingFields({
         range={MARGIN_RANGE}
         step={10}
         problem={problem}
+        onSheet={onSheet}
       />
       <div className="flex h-9 items-center gap-2.5 self-end">
         <Switch
@@ -92,6 +97,7 @@ function RuleNumber({
   range,
   step,
   problem,
+  onSheet,
 }: {
   field: RuleEntryField
   id: string
@@ -101,6 +107,7 @@ function RuleNumber({
   range: { least: number; most: number }
   step: number
   problem?: RuleEntryProblem
+  onSheet?: boolean
 }) {
   const wrong = problem?.field === field
 
@@ -118,7 +125,7 @@ function RuleNumber({
         step={step}
         invalid={wrong}
         describedBy={wrong ? `${id}-error` : undefined}
-        className="bg-bg"
+        className={onSheet ? undefined : 'bg-bg'}
       />
       <span aria-live="polite" className="-mt-2 has-[*]:mt-0">
         {wrong && <FieldError id={`${id}-error`}>{problem.text}</FieldError>}
