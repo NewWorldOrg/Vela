@@ -428,7 +428,7 @@ export const 放送中に予約済みならライブ視聴の下に予約の面:
   },
 }
 
-export const シリーズはルールの下書きへ渡す: Story = {
+export const シリーズは番組検索へ渡す: Story = {
   args: { detail: standard },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -442,10 +442,9 @@ export const シリーズはルールの下書きへ渡す: Story = {
       searchConditionOfQuery(asked.searchParams.toString()),
     )
 
-    await expect(asked.pathname).toBe('/reservations/rules')
-    await expect(asked.searchParams.get('rule')).toBe('new')
-    await expect(readBack.fields).toBe('title')
-    await expect(readBack.channels).toEqual([standard.program.channelId])
+    await expect(asked.pathname).toBe('/search')
+    await expect(asked.searchParams.get('rule')).toBeNull()
+    await expect([...asked.searchParams.keys()]).toEqual(['q'])
     await expect(readBack.q).toBeTruthy()
     await expect(standard.program.title).toContain(readBack.q)
 

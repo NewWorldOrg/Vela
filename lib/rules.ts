@@ -119,6 +119,16 @@ export function newRuleHref(terms: SearchTerms): Route {
   return (query ? `${opening}&${query}` : opening) as Route
 }
 
+export function seriesSearchHref(title: string): Route | undefined {
+  const main = mainTitleOf(title)
+
+  if (!main) {
+    return undefined
+  }
+
+  return `/search?${new URLSearchParams({ q: main })}` as Route
+}
+
 export function seriesTermsOf(
   title: string,
   channelId: string,

@@ -23,6 +23,7 @@ import {
   ruleNarrowsAnything,
   rulePeriodLabelOf,
   ruleTermsOfSearch,
+  seriesSearchHref,
   seriesTermsOf,
   withinRuleName,
   withinRulePeriod,
@@ -241,6 +242,21 @@ test('a channel on its own passes the gate, so a nameless programme hands nothin
   assert.equal(ruleNarrowsAnything({ ...NOTHING, channels: ['4-101'] }), true)
   assert.equal(seriesTermsOf('', '4-101'), undefined)
   assert.equal(seriesTermsOf('　  ', '4-101'), undefined)
+})
+
+test('a series opens the search screen with its main title as the keyword', () => {
+  const href = seriesSearchHref('【新】未明のレイライン▽第1話🈑')
+  const [path, query] = (href ?? '').split('?')
+
+  assert.equal(path, '/search')
+  assert.deepEqual(searchTermsOf(searchConditionOfQuery(query)), {
+    ...searchTermsOf(searchConditionOfQuery('')),
+    q: '未明のレイライン',
+  })
+})
+
+test('a nameless programme opens no search for its series', () => {
+  assert.equal(seriesSearchHref('　  '), undefined)
 })
 
 test('a draft is opened on the rules screen, which is where the impact is shown', () => {

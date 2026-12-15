@@ -2,7 +2,6 @@
 
 import { useCallback, useState, useTransition } from 'react'
 import type { Route } from 'next'
-import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 
 import { addressWith } from '@/lib/path'
@@ -27,7 +26,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { EmptyState } from '@/components/vela/empty-state'
-import { PlusIcon } from '@/components/vela/icons'
 import { iconButtonVariants } from '@/components/vela/icon-button'
 import { SegmentedControl } from '@/components/vela/segmented-control'
 import { waitsWhile } from '@/components/vela/waiting-rows'
@@ -41,13 +39,11 @@ import { ReservationTabs } from '@/components/reservations/reservation-tabs'
 import { ConflictPanel } from '@/components/reservations/conflict-panel'
 import { NextRecording } from '@/components/reservations/next-recording'
 import { ScreenMain } from '@/components/vela/screen-main'
-import { PhoneBarLink } from '@/components/vela/phone-bar-link'
-import { PhoneBarTools } from '@/components/vela/phone-bar-tools'
 import { OnAnUprightPhone } from '@/components/vela/on-an-upright-phone'
 import { PhoneReservationRows } from '@/components/reservations/phone-reservation-rows'
 import { ReservationBeside } from '@/components/reservations/reservation-beside'
 import { SidewaysPanes } from '@/components/vela/sideways-panes'
-import { useOnAPhone, usePhoneOnItsSide } from '@/hooks/usePhone'
+import { usePhoneOnItsSide } from '@/hooks/usePhone'
 import { cn } from '@/lib/utils'
 
 const SHOW_PARAM = 'show'
@@ -174,7 +170,6 @@ export function ReservationsView({
   const [picking, setPicking] = useState(false)
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
   const sideways = usePhoneOnItsSide()
-  const onAPhone = useOnAPhone()
   const [besideId, setBesideId] = useState<string>()
   const pick = useCallback(
     (ids: readonly string[], taken: boolean) =>
@@ -365,25 +360,7 @@ export function ReservationsView({
       scroll="within"
       className="flex flex-col px-3.5 pt-3.5 phone:pt-1 min-[701px]:px-6 min-[1366px]:px-10"
     >
-      <PhoneBarTools>
-        <PhoneBarLink href="/guide" aria-label="予約を追加">
-          <PlusIcon />
-        </PhoneBarLink>
-      </PhoneBarTools>
-      <ReservationTabs
-        current="reservations"
-        count={countSaying}
-        action={
-          onAPhone ? undefined : (
-            <Button asChild>
-              <Link href="/guide">
-                <PlusIcon />
-                予約を追加
-              </Link>
-            </Button>
-          )
-        }
-      />
+      <ReservationTabs current="reservations" count={countSaying} />
 
       <div className="hidden phone:block">{filters}</div>
 

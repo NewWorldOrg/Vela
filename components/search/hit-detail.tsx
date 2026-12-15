@@ -4,7 +4,7 @@ import type { Route } from 'next'
 import Link from 'next/link'
 
 import { SPAN_DASH } from '@/lib/format'
-import { newRuleHref, seriesTermsOf } from '@/lib/rules'
+import { seriesSearchHref } from '@/lib/rules'
 import type { Noticing } from '@/lib/notifications'
 import type { SearchHit } from '@/repository/search'
 import type { ReservationWrite } from '@/repository/reservations'
@@ -30,9 +30,7 @@ export function HitDetail({
   onReserve?: (programmeId: string) => Promise<ReservationWrite>
   noticing?: Noticing
 }) {
-  const series = hit.channelId
-    ? seriesTermsOf(hit.title, hit.channelId)
-    : undefined
+  const series = seriesSearchHref(hit.title)
 
   return (
     <div data-slot="hit-detail">
@@ -70,7 +68,7 @@ export function HitDetail({
         {onReserve && !hit.booked && (
           <ReservationArea
             programmeId={hit.id}
-            seriesHref={series ? newRuleHref(series) : undefined}
+            seriesHref={series}
             onReserve={onReserve}
             notice={
               hit.ahead &&
