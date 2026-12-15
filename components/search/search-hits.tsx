@@ -9,6 +9,7 @@ import type { SearchHit } from '@/repository/search'
 import type { ReservationWrite } from '@/repository/reservations'
 import { GENRE_MARK_CLASS } from '@/lib/guide-metrics'
 import { useOneTapReserve } from '@/components/guide/reserve-circle'
+import type { CircleMark } from '@/components/guide/reserve-circle'
 import { hitsByDay, marked } from '@/components/search/hit-parts'
 import { pressable } from '@/lib/tactile'
 import type { HitVerdict } from '@/lib/rules'
@@ -18,6 +19,27 @@ interface Reserving {
   onReserve?: (programmeId: string) => Promise<ReservationWrite>
   onCancel?: (id: string) => Promise<ReservationWrite>
   onRestore?: (id: string) => Promise<ReservationWrite>
+}
+
+const HELD_PILL: Record<CircleMark, string> = {
+  none: '',
+  booked: 'bg-accent-tint text-acc-text hover:bg-accent/20',
+  recording: 'bg-rec-soft text-rec-text hover:bg-rec/20',
+  conflict: 'bg-warn-soft text-warn-text hover:bg-warn/20',
+}
+
+const HELD_DOT: Record<CircleMark, string> = {
+  none: '',
+  booked: 'border-accent bg-accent shadow-[inset_0_0_0_2px_var(--bg)]',
+  recording: 'border-rec bg-rec shadow-[inset_0_0_0_2px_var(--bg)]',
+  conflict: 'border-warn bg-warn shadow-[inset_0_0_0_2px_var(--bg)]',
+}
+
+const PILL_WORDS: Record<CircleMark, string> = {
+  none: '予約',
+  booked: '予約済み',
+  recording: '録画中',
+  conflict: '競合',
 }
 
 function ReservePill({
@@ -49,9 +71,7 @@ function ReservePill({
         'transition-[background-color,color] duration-[140ms] ease-toy',
         pressable,
         held
-          ? mark === 'recording'
-            ? 'bg-rec-soft text-rec-text hover:bg-rec/20'
-            : 'bg-warn-soft text-warn-text hover:bg-warn/20'
+          ? HELD_PILL[mark]
           : 'bg-surface-2 text-ink group-hover/hit:bg-accent-fill group-hover/hit:text-on-accent hover:bg-accent-fill-hover! hover:text-on-accent',
       )}
     >
@@ -60,13 +80,11 @@ function ReservePill({
         className={cn(
           'size-3 rounded-full border-[1.75px]',
           held
-            ? mark === 'recording'
-              ? 'border-rec bg-rec shadow-[inset_0_0_0_2px_var(--bg)]'
-              : 'border-warn bg-warn shadow-[inset_0_0_0_2px_var(--bg)]'
-            : 'border-warn group-hover/hit:border-on-accent',
+            ? HELD_DOT[mark]
+            : 'border-accent group-hover/hit:border-on-accent',
         )}
       />
-      {mark === 'recording' ? '録画中' : held ? '予約済み' : '予約'}
+      {PILL_WORDS[mark]}
     </button>
   )
 }
@@ -161,7 +179,7 @@ export function SearchHits({
                     />
                   ) : (
                     hit.booked && (
-                      <span className="px-[calc(13rem/16)] text-sub font-semibold text-warn-text">
+                      <span className="px-[calc(13rem/16)] text-sub font-semibold text-acc-text">
                         予約済み
                       </span>
                     )

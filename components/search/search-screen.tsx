@@ -72,7 +72,25 @@ import { termsOf, type SearchDraft } from '@/lib/search-draft'
 import { SidewaysPanes } from '@/components/vela/sideways-panes'
 import { useToast } from '@/components/vela/toasts'
 import { usePhoneOnItsSide } from '@/hooks/usePhone'
-import type { Reserving, RuleSaving } from '@/components/search/search-view'
+import type {
+  Reserving,
+  RuleSaving,
+  SearchBesides,
+} from '@/components/search/search-view'
+import type { SearchHit } from '@/repository/search'
+import {
+  firstFew,
+  recordingsHolding,
+  reservationsAhead,
+  rulesHolding,
+  wordsOf,
+} from '@/lib/search-sections'
+import {
+  RecordingsSection,
+  ReservationsSection,
+  RulesSection,
+  SearchSection,
+} from '@/components/search/search-sections'
 import {
   Sheet,
   SheetBody,
@@ -143,10 +161,12 @@ export function SearchScreen({
   onRestore,
   noticing,
   saving,
+  besides,
   onAsk,
 }: Reserving & {
   result: SearchResult
   saving?: RuleSaving
+  besides?: SearchBesides
   onAsk?: (key: string) => void
 }) {
   const sideways = usePhoneOnItsSide()
@@ -292,6 +312,160 @@ export function SearchScreen({
   const words = (found ? condition.q : undefined)?.split(/\s+/) ?? []
   const chosen =
     found?.hits.find((hit) => hit.id === chosenId) ?? found?.hits[0]
+
+  const hitsOf = (
+    shownHits: SearchHit[],
+    paged: boolean,
+  ): ReactElement | null => {
+    if (!found) {
+      return null
+    }
+
+    if (found.hits.length === 0) {
+      return (
+        <EmptyState
+          title="条件に合う番組がありません"
+          className="mt-6 max-w-[calc(560rem/16)]"
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button size="sm" variant="tone" onClick={clear}>
+                条件を解除
+              </Button>
+              <Button size="sm" variant="tone" asChild>
+                <Link href="/guide">番組表へ</Link>
+              </Button>
+            </div>
+          }
+        />
+      )
+    }
+
+    return (
+      <>
+        {sideways && (
+          <SidewaysPanes
+            detailLabel="番組の詳細"
+            list={
+              <>
+                <PhoneSearchHits
+                  hits={shownHits}
+                  total={found.total}
+                  words={words}
+                  saving={saveButton}
+                  verdicts={verdicts}
+                  onReserve={onReserve}
+                  onCancel={onCancel}
+                  onRestore={onRestore}
+                  chosenId={chosen?.id}
+                  onChoose={(hit) => choose(hit.id)}
+                  className="mx-0"
+                />
+                {found.lastPage > 1 && (
+                  <Pager
+                    total={found.total}
+                    page={found.page}
+                    lastPage={found.lastPage}
+                    onPage={(page) => show({ page }, true)}
+                    className="mx-4 my-3"
+                  />
+                )}
+              </>
+            }
+            detail={
+              chosen && (
+                <HitDetail
+                  hit={chosen}
+                  words={words}
+                  onReserve={onReserve}
+                  noticing={noticing}
+                />
+              )
+            }
+          />
+        )}
+        <OnAnUprightPhone>
+          <PhoneSearchHits
+            hits={shownHits}
+            total={found.total}
+            words={words}
+            saving={saveButton}
+            verdicts={verdicts}
+            onReserve={onReserve}
+            onCancel={onCancel}
+            onRestore={onRestore}
+          />
+        </OnAnUprightPhone>
+        <div className="phone:hidden">
+          <SearchHits
+            hits={shownHits}
+            words={words}
+            onReserve={onReserve}
+            onCancel={onCancel}
+            onRestore={onRestore}
+            verdicts={verdicts}
+          />
+        </div>
+        <Pager
+          total={found.total}
+          page={found.page}
+          lastPage={found.lastPage}
+          onPage={(page) => show({ page }, true)}
+          className={cn(
+            'mt-6 max-w-[calc(1180rem/16)] upright:mt-4 sideways:hidden',
+            (found.lastPage <= 1 || !paged) && 'hidden',
+          )}
+        />
+      </>
+    )
+  }
+
+  const asked = found ? wordsOf(condition.q) : []
+  const now = new Date()
+
+  const besidesOf = (around: SearchBesides): ReactElement | null => {
+    if (asked.length === 0) {
+      return null
+    }
+
+    const reservations = reservationsAhead(around.reservations, asked, now)
+    const recordings = recordingsHolding(around.recordings, asked)
+    const rules = rulesHolding(around.rules, asked)
+
+    return (
+      <>
+        {reservations.length > 0 && (
+          <ReservationsSection
+            reservations={reservations}
+            words={asked}
+            now={now}
+            onCancel={onCancel}
+            onRestore={onRestore}
+          />
+        )}
+        {recordings.length > 0 && (
+          <RecordingsSection recordings={recordings} words={asked} />
+        )}
+        {rules.length > 0 && (
+          <RulesSection
+            rules={rules}
+            words={asked}
+            channels={channels}
+            onApply={around.onApply}
+          />
+        )}
+      </>
+    )
+  }
+
+  const everyRule =
+    besides && outcome.state === 'idle' && !waiting ? (
+      <RulesSection
+        rules={besides.rules}
+        words={[]}
+        channels={channels}
+        onApply={besides.onApply}
+      />
+    ) : null
 
   const copy = async (): Promise<void> => {
     try {
@@ -549,7 +723,8 @@ export function SearchScreen({
             </div>
           </div>
 
-          {instead ??
+          {everyRule ??
+            instead ??
             (found && (
               <div
                 {...waitsWhile(waiting)}
@@ -558,97 +733,21 @@ export function SearchScreen({
                   'mt-5 phone:mt-0 sideways:flex sideways:min-h-0 sideways:flex-1 sideways:flex-col',
                 )}
               >
-                <h2 className="sr-only">検索結果</h2>
-                {found.hits.length === 0 ? (
-                  <EmptyState
-                    title="条件に合う番組がありません"
-                    className="mt-6 max-w-[calc(560rem/16)]"
-                    action={
-                      <div className="flex flex-wrap justify-center gap-2">
-                        <Button size="sm" variant="tone" onClick={clear}>
-                          条件を解除
-                        </Button>
-                        <Button size="sm" variant="tone" asChild>
-                          <Link href="/guide">番組表へ</Link>
-                        </Button>
-                      </div>
-                    }
-                  />
+                {besides ? (
+                  <div className="flex flex-col gap-10 phone:gap-8">
+                    <SearchSection
+                      name="broadcasts"
+                      title="これからの放送"
+                      count={found.total}
+                    >
+                      {(all) => hitsOf([...firstFew(found.hits, all)], all)}
+                    </SearchSection>
+                    {besidesOf(besides)}
+                  </div>
                 ) : (
                   <>
-                    {sideways && (
-                      <SidewaysPanes
-                        detailLabel="番組の詳細"
-                        list={
-                          <>
-                            <PhoneSearchHits
-                              hits={found.hits}
-                              total={found.total}
-                              words={words}
-                              saving={saveButton}
-                              verdicts={verdicts}
-                              onReserve={onReserve}
-                              onCancel={onCancel}
-                              onRestore={onRestore}
-                              chosenId={chosen?.id}
-                              onChoose={(hit) => choose(hit.id)}
-                              className="mx-0"
-                            />
-                            {found.lastPage > 1 && (
-                              <Pager
-                                total={found.total}
-                                page={found.page}
-                                lastPage={found.lastPage}
-                                onPage={(page) => show({ page }, true)}
-                                className="mx-4 my-3"
-                              />
-                            )}
-                          </>
-                        }
-                        detail={
-                          chosen && (
-                            <HitDetail
-                              hit={chosen}
-                              words={words}
-                              onReserve={onReserve}
-                              noticing={noticing}
-                            />
-                          )
-                        }
-                      />
-                    )}
-                    <OnAnUprightPhone>
-                      <PhoneSearchHits
-                        hits={found.hits}
-                        total={found.total}
-                        words={words}
-                        saving={saveButton}
-                        verdicts={verdicts}
-                        onReserve={onReserve}
-                        onCancel={onCancel}
-                        onRestore={onRestore}
-                      />
-                    </OnAnUprightPhone>
-                    <div className="phone:hidden">
-                      <SearchHits
-                        hits={found.hits}
-                        words={words}
-                        onReserve={onReserve}
-                        onCancel={onCancel}
-                        onRestore={onRestore}
-                        verdicts={verdicts}
-                      />
-                    </div>
-                    <Pager
-                      total={found.total}
-                      page={found.page}
-                      lastPage={found.lastPage}
-                      onPage={(page) => show({ page }, true)}
-                      className={cn(
-                        'mt-6 max-w-[calc(1180rem/16)] upright:mt-4 sideways:hidden',
-                        found.lastPage <= 1 && 'hidden',
-                      )}
-                    />
+                    <h2 className="sr-only">検索結果</h2>
+                    {hitsOf(found.hits, true)}
                   </>
                 )}
               </div>

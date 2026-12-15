@@ -1,11 +1,10 @@
 import { HIT_VERDICT_WORDS } from '@/lib/rules'
-import type { HitVerdict } from '@/lib/rules'
+import type { HitVerdict, SaidVerdict } from '@/lib/rules'
 import { cn } from '@/lib/utils'
 
-const TONE_OF: Record<HitVerdict, string> = {
+const TONE_OF: Record<SaidVerdict, string> = {
   take: 'text-acc-text',
   contended: 'text-warn-text',
-  reserved: 'text-ink-2',
   shadow: 'text-ink-2 font-medium',
 }
 
@@ -16,6 +15,10 @@ export function HitVerdictMark({
   verdict: HitVerdict
   className?: string
 }) {
+  if (verdict === 'reserved') {
+    return null
+  }
+
   return (
     <span
       data-hit-verdict={verdict}

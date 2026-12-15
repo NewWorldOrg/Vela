@@ -36,7 +36,14 @@ import {
   SEARCH_HIT_FIXTURES,
 } from '@/repository/search.fixtures'
 import { SearchView } from '@/components/search/search-view'
-import type { Reserving, RuleSaving } from '@/components/search/search-view'
+import type {
+  Reserving,
+  RuleSaving,
+  SearchBesides,
+} from '@/components/search/search-view'
+import { RECORDING_FIXTURES } from '@/stories/fixtures/recordings'
+import { bookedFromNow } from '@/stories/fixtures/library-reservations'
+import type { RuleApplication, RuleWrite } from '@/repository/rules'
 import type { RuleKeepingActions } from '@/hooks/useRuleKeeping'
 import { HIT_VERDICT_WORDS } from '@/lib/rules'
 import { NOTHING_NARROWS } from '@/lib/rule-entry'
@@ -116,10 +123,12 @@ function Live({
   result,
   saving,
   reserving,
+  besides,
 }: {
   result: SearchResult
   saving?: RuleSaving
   reserving?: Reserving
+  besides?: SearchBesides
 }) {
   const [condition, setCondition] = useState<SearchCondition>(result.condition)
 
@@ -134,6 +143,7 @@ function Live({
     <SearchView
       result={answering(result, condition)}
       saving={saving}
+      besides={besides}
       {...reserving}
     />
   )
@@ -1827,7 +1837,7 @@ const RULE_PREVIEW: RulePreview = {
 const RULE_SHADOWS = [SEARCH_HIT_FIXTURES[3].id]
 
 const VERDICT_SAID: [string, string | undefined][] = [
-  [SEARCH_HIT_FIXTURES[0].id, HIT_VERDICT_WORDS.reserved],
+  [SEARCH_HIT_FIXTURES[0].id, undefined],
   [SEARCH_HIT_FIXTURES[1].id, HIT_VERDICT_WORDS.take],
   [SEARCH_HIT_FIXTURES[2].id, HIT_VERDICT_WORDS.contended],
   [SEARCH_HIT_FIXTURES[3].id, HIT_VERDICT_WORDS.shadow],
@@ -2100,5 +2110,368 @@ export const 狭い幅: Story = {
       '面が画面の下に付いていない',
     ).toBeLessThanOrEqual(1)
     await expect(sheet.getBoundingClientRect().width).toBe(window.innerWidth)
+  },
+}
+
+const OBSERVED = [
+  bookedFromNow('r-801', '観測所の生中継', -0.25, 1, { genre: 'doc' }),
+  bookedFromNow('r-802', '砂浜の観測所 前編', 3, 2, {
+    genre: 'movie',
+    standing: 'conflict',
+  }),
+  bookedFromNow('r-803', '砂浜の観測所 後編', 27, 2, { genre: 'movie' }),
+  bookedFromNow('r-804', '観測所の朝', 30, 0.5, { genre: 'info' }),
+  bookedFromNow('r-805', '観測所の夜', 40, 0.5, { genre: 'info' }),
+  bookedFromNow('r-806', '観測所だより', 70, 0.5, { genre: 'info' }),
+  bookedFromNow('r-807', '観測所の昔話', 90, 0.5, {
+    genre: 'info',
+    standing: 'cancelled',
+  }),
+  bookedFromNow('r-808', '真昼の博物誌', 5, 1, { genre: 'doc' }),
+]
+
+const OBSERVED_RECORDINGS = [
+  { ...RECORDING_FIXTURES[1], id: '1301', title: '湾の観測所 第1話' },
+  { ...RECORDING_FIXTURES[2], id: '1302', title: '湾の観測所 第2話' },
+  ...RECORDING_FIXTURES,
+]
+
+const OBSERVED_RULES = [
+  {
+    ...RULE_FIXTURES[0],
+    id: 'rule-311',
+    name: '観測所を追う',
+    terms: { ...RULE_FIXTURES[0].terms, q: '観測所' },
+  },
+  ...RULE_FIXTURES,
+]
+
+const appliedHere: string[] = []
+
+async function applying(id: string): Promise<RuleWrite<RuleApplication>> {
+  appliedHere.push(id)
+
+  return {
+    state: 'ok',
+    data: {
+      read: 3,
+      made: 2,
+      refused: 0,
+      withdrawn: 0,
+      turnedOff: 0,
+      faulted: 0,
+      excludedAsMoved: 0,
+    },
+  }
+}
+
+const BESIDES: SearchBesides = {
+  reservations: OBSERVED,
+  recordings: OBSERVED_RECORDINGS,
+  rules: OBSERVED_RULES,
+  onApply: applying,
+}
+
+const BOOKED_HITS: SearchHit[] = SEARCH_HIT_FIXTURES.map((hit, at) => {
+  const standing = (['scheduled', 'recording', undefined, 'conflict'] as const)[
+    at - 1
+  ]
+
+  return standing
+    ? {
+        ...hit,
+        booked: true,
+        booking: {
+          id: `b-${hit.id}`,
+          standing,
+          priority: 10,
+          marginBeforeSeconds: 0,
+          marginAfterSeconds: 0,
+          encodeWhenRecorded: true,
+        },
+      }
+    : hit
+})
+
+function sectionOf(canvasElement: HTMLElement, name: string): HTMLElement {
+  return canvasElement.querySelector<HTMLElement>(`[data-section="${name}"]`)!
+}
+
+function paintOf(element: Element, property: 'backgroundColor' | 'color') {
+  return getComputedStyle(element)[property]
+}
+
+function paintOfToken(token: string): string {
+  const probe = document.createElement('span')
+
+  probe.style.backgroundColor = `var(${token})`
+  document.body.append(probe)
+
+  const painted = getComputedStyle(probe).backgroundColor
+
+  probe.remove()
+
+  return painted
+}
+
+export const 節に分けた結果: Story = {
+  args: {
+    result: {
+      ...SEARCHED,
+      outcome: searched({
+        hits: BOOKED_HITS,
+        total: 67,
+        page: 1,
+        lastPage: 4,
+        perPage: 20,
+        rangeFrom: 1,
+        rangeTo: 20,
+      }),
+    },
+    saving: { actions: KEEPING, preview: RULE_PREVIEW, shadows: RULE_SHADOWS },
+  },
+  parameters: { screen: WIDE },
+  render: ({ result, saving, onReserve, onCancel, onRestore }) => (
+    <Live
+      result={result}
+      saving={saving}
+      besides={BESIDES}
+      reserving={{ onReserve, onCancel, onRestore }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const sections = [
+      ...canvasElement.querySelectorAll<HTMLElement>('[data-section]'),
+    ]
+
+    await expect(sections.map((one) => one.dataset.section)).toEqual([
+      'broadcasts',
+      'reservations',
+      'recordings',
+      'rules',
+    ])
+    await expect(
+      sections.map((one) => one.querySelector('h2')!.textContent),
+    ).toEqual(['これからの放送67 件', '予約6 件', '録画2 件', 'ルール1 件'])
+
+    const broadcasts = sectionOf(canvasElement, 'broadcasts')
+
+    await expect(
+      broadcasts.querySelectorAll('li[data-programme]'),
+    ).toHaveLength(5)
+    await expect(
+      within(broadcasts).queryByRole('navigation', { name: /ページ/ }),
+    ).toBeNull()
+
+    const verdict = broadcasts
+      .querySelector('li[data-programme="' + SEARCH_HIT_FIXTURES[0].id + '"]')!
+      .querySelector('[data-hit-verdict]')
+
+    await expect(verdict, '予約済みの行に判定の言葉が出ている').toBeNull()
+
+    const pills = [1, 2, 4].map((at) =>
+      broadcasts.querySelector<HTMLElement>(
+        `li[data-programme="${SEARCH_HIT_FIXTURES[at].id}"] [data-slot="reserve-pill"]`,
+      )!,
+    )
+
+    await expect(pills.map((pill) => pill.dataset.mark)).toEqual([
+      'booked',
+      'recording',
+      'conflict',
+    ])
+    await expect(pills.map((pill) => pill.textContent)).toEqual([
+      '予約済み',
+      '録画中',
+      '競合',
+    ])
+    await expect(paintOf(pills[0].querySelector('i')!, 'backgroundColor')).toBe(
+      paintOfToken('--accent'),
+    )
+    await expect(paintOf(pills[1].querySelector('i')!, 'backgroundColor')).toBe(
+      paintOfToken('--rec'),
+    )
+    await expect(paintOf(pills[2].querySelector('i')!, 'backgroundColor')).toBe(
+      paintOfToken('--warn'),
+    )
+
+    await userEvent.click(
+      within(broadcasts).getByRole('button', { name: 'もっと見る' }),
+    )
+    await expect(
+      broadcasts.querySelectorAll('li[data-programme]'),
+    ).toHaveLength(BOOKED_HITS.length)
+    await expect(
+      within(broadcasts).queryByRole('button', { name: 'もっと見る' }),
+    ).toBeNull()
+
+    const reservations = sectionOf(canvasElement, 'reservations')
+    const rows = [
+      ...reservations.querySelectorAll<HTMLElement>('li[data-reservation]'),
+    ]
+
+    await expect(rows.map((row) => row.dataset.reservation)).toEqual([
+      'r-801',
+      'r-802',
+      'r-803',
+      'r-804',
+      'r-805',
+    ])
+    await expect(
+      rows
+        .slice(0, 3)
+        .map(
+          (row) =>
+            row.querySelector<HTMLElement>('[data-slot="reservation-mark"]')!
+              .dataset.mark,
+        ),
+    ).toEqual(['recording', 'conflict', 'booked'])
+
+    await userEvent.click(within(rows[2]).getByRole('button', { name: '取消' }))
+    await waitFor(() => expect(takenBackHere).toEqual(['r-803']))
+    await waitFor(() =>
+      expect(
+        reservations.querySelector('li[data-reservation="r-803"]'),
+      ).toBeNull(),
+    )
+
+    const recordings = sectionOf(canvasElement, 'recordings')
+
+    await expect(
+      within(recordings).getByRole('link', { name: '湾の観測所 第1話' }),
+    ).toHaveAttribute('href', '/recordings/1301')
+
+    const rules = sectionOf(canvasElement, 'rules')
+
+    await expect(
+      within(rules).getByRole('link', { name: '観測所を追う' }),
+    ).toHaveAttribute('href', '/search?rule=rule-311')
+  },
+}
+
+export const 言葉も条件も無いときはルールの一覧: Story = {
+  args: {
+    saving: { actions: KEEPING },
+    result: {
+      condition: emptyCondition,
+      channels,
+      outcome: { state: 'idle' },
+    },
+  },
+  parameters: { screen: WIDE },
+  render: ({ result, saving, onReserve, onCancel, onRestore }) => (
+    <Live
+      result={result}
+      saving={saving}
+      besides={BESIDES}
+      reserving={{ onReserve, onCancel, onRestore }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    appliedHere.length = 0
+    await expect(canvas.queryByText('まだ検索結果がありません')).toBeNull()
+
+    const rules = sectionOf(canvasElement, 'rules')
+
+    await expect(rules.querySelector('h2')).toHaveTextContent(
+      `ルール${OBSERVED_RULES.length} 件`,
+    )
+    await expect(rules.querySelectorAll('li[data-rule]')).toHaveLength(5)
+    await userEvent.click(
+      within(rules).getByRole('button', { name: 'もっと見る' }),
+    )
+    await expect(rules.querySelectorAll('li[data-rule]')).toHaveLength(
+      OBSERVED_RULES.length,
+    )
+    await expect(
+      within(
+        rules.querySelector<HTMLElement>(
+          `li[data-rule="${RULE_FIXTURES[2].id}"]`,
+        )!,
+      ).getByText('無効'),
+    ).toBeVisible()
+
+    const apply = within(rules).getByRole('button', {
+      name: 'ルールを即時適用',
+    })
+
+    await expect(
+      apply.compareDocumentPosition(rules.querySelector('ul')!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    await userEvent.click(apply)
+    await waitFor(() => expect(appliedHere).toEqual(['rule-311']))
+    await expect(
+      await within(rules).findByText(/ルールを適用しました/),
+    ).toBeVisible()
+  },
+}
+
+function Editing({
+  result,
+  reserving,
+}: {
+  result: SearchResult
+  reserving: Reserving
+}) {
+  const [condition, setCondition] = useState<SearchCondition>(result.condition)
+  const [ruleId, setRuleId] = useState<string>()
+  const rule = OBSERVED_RULES.find((one) => one.id === ruleId)
+
+  const arrive = (href: string) => {
+    const query = new URLSearchParams(href.split('?')[1] ?? '')
+    const opened = OBSERVED_RULES.find((one) => one.id === query.get('rule'))
+
+    setRuleId(opened?.id)
+    setCondition(
+      opened
+        ? { ...emptyCondition, q: opened.terms.q, genres: opened.terms.genres }
+        : arriveAt(href),
+    )
+  }
+
+  getRouter().push.mockImplementation(arrive)
+  getRouter().replace.mockImplementation(arrive)
+
+  return (
+    <SearchView
+      result={answering(result, condition)}
+      saving={{ actions: KEEPING, rule }}
+      besides={BESIDES}
+      {...reserving}
+    />
+  )
+}
+
+export const ルールの節からルールを直す: Story = {
+  args: { result: SEARCHED },
+  parameters: { screen: WIDE },
+  render: ({ result, onReserve, onCancel, onRestore }) => (
+    <Editing result={result} reserving={{ onReserve, onCancel, onRestore }} />
+  ),
+  play: async ({ canvasElement }) => {
+    const rules = sectionOf(canvasElement, 'rules')
+    const column = within(columnOf(canvasElement))
+
+    await expect(column.queryByRole('heading', { name: /^編集中/ })).toBeNull()
+    const link = within(rules).getByRole('link', { name: '観測所を追う' })
+
+    await expect(link).toHaveAttribute('href', '/search?rule=rule-311')
+    getRouter().push(link.getAttribute('href')!)
+
+    const editing = await waitFor(() => {
+      const opened = within(columnOf(canvasElement))
+
+      opened.getByRole('heading', { name: '編集中: 観測所を追う' })
+
+      return opened
+    })
+
+    await expect(editing.getByLabelText('キーワード')).toHaveValue('観測所')
+    await expect(editing.getByRole('button', { name: '更新' })).toBeVisible()
   },
 }

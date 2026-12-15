@@ -120,6 +120,10 @@ export function newRuleHref(terms: SearchTerms): Route {
   return (query ? `${opening}&${query}` : opening) as Route
 }
 
+export function ruleSearchHref(id: string): Route {
+  return `/search?${RULE_PARAM}=${encodeURIComponent(id)}` as Route
+}
+
 export function seriesSearchHref(title: string): Route | undefined {
   const main = mainTitleOf(title)
 
@@ -342,10 +346,11 @@ export function ruleApplicationFellShort(
 
 export type HitVerdict = 'take' | 'contended' | 'reserved' | 'shadow'
 
-export const HIT_VERDICT_WORDS: Record<HitVerdict, string> = {
+export type SaidVerdict = Exclude<HitVerdict, 'reserved'>
+
+export const HIT_VERDICT_WORDS: Record<SaidVerdict, string> = {
   take: '録る',
   contended: '録る・競合',
-  reserved: '予約済み',
   shadow: '録らない(同じ放送の別の局)',
 }
 

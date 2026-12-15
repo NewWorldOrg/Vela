@@ -169,6 +169,7 @@ const THE_SUITE = [
   'tests/lib/rule-entry.test.ts',
   'tests/lib/rules.test.ts',
   'tests/lib/search-condition.test.ts',
+  'tests/lib/search-sections.test.ts',
   'tests/lib/seek-events.test.ts',
   'tests/lib/segment-detection.test.ts',
   'tests/lib/send-seek-while-leaving.test.ts',

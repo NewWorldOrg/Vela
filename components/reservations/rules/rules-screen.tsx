@@ -1,19 +1,11 @@
 'use client'
 
-import type { ReactNode } from 'react'
 import { useCallback, useState, useTransition } from 'react'
 import type { Route } from 'next'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 
-import { signedOut } from '@/lib/signed-out'
-import {
-  NEW_RULE,
-  RULE_PARAM,
-  ruleConditionParts,
-  ruleApplicationFellShort,
-  ruleApplicationPartsOf,
-} from '@/lib/rules'
+import { NEW_RULE, RULE_PARAM, ruleConditionParts } from '@/lib/rules'
 import { cn } from '@/lib/utils'
 import type { GuideChannel } from '@/repository/programs'
 import type {
@@ -24,13 +16,7 @@ import type {
 import { Button } from '@/components/ui/button'
 import { ActionRow } from '@/components/vela/action-row'
 import { EmptyState } from '@/components/vela/empty-state'
-import {
-  PlusIcon,
-  RebuildIcon,
-  SearchIcon,
-  SuccessIcon,
-  WarningIcon,
-} from '@/components/vela/icons'
+import { PlusIcon, RebuildIcon, SearchIcon } from '@/components/vela/icons'
 import { ReservationTabs } from '@/components/reservations/reservation-tabs'
 import { ScreenMain } from '@/components/vela/screen-main'
 import type {
@@ -39,10 +25,10 @@ import type {
 } from '@/components/reservations/rules-view'
 import { RuleRow } from '@/components/reservations/rules/rule-row'
 import { RuleEditor } from '@/components/reservations/rules/rule-editor'
-import { Count } from '@/components/reservations/rules/count'
-import { Excluded } from '@/components/reservations/rules/excluded'
-
-const NOTHING_TO_APPLY = '有効なルールがないため、適用できません。'
+import {
+  NOTHING_TO_APPLY,
+  RuleApplicationNotice,
+} from '@/components/reservations/rules/rule-application-notice'
 
 const LIST_PINNED =
   'min-[1000px]:sticky min-[1000px]:top-[calc(var(--top-bar)+16rem/16)] min-[1000px]:max-h-[calc(100svh-var(--top-bar)-56rem/16-env(safe-area-inset-bottom))] min-[1000px]:-mx-1.5 min-[1000px]:overflow-x-hidden min-[1000px]:overflow-y-auto min-[1000px]:px-1.5'
@@ -169,63 +155,5 @@ export function RulesScreen({
         )}
       </div>
     </ScreenMain>
-  )
-}
-
-function RuleApplicationNotice({
-  outcome,
-}: {
-  outcome: RuleWrite<RuleApplication>
-}) {
-  if (outcome.state !== 'ok') {
-    return (
-      <AppliedLine fellShort>
-        {outcome.state === 'unauthenticated'
-          ? signedOut('適用')
-          : outcome.message}
-      </AppliedLine>
-    )
-  }
-
-  return (
-    <AppliedLine fellShort={ruleApplicationFellShort(outcome.data)}>
-      <span className="block">
-        ルールを適用しました(
-        {ruleApplicationPartsOf(outcome.data).map((part, at) => (
-          <span key={part.label}>
-            {at > 0 && '、'}
-            {part.label} <Count value={part.count} /> 件
-          </span>
-        ))}
-        )。
-      </span>
-      <Excluded
-        excluded={{ shadows: 0, moved: outcome.data.excludedAsMoved }}
-        as="span"
-      />
-    </AppliedLine>
-  )
-}
-
-function AppliedLine({
-  fellShort,
-  children,
-}: {
-  fellShort: boolean
-  children: ReactNode
-}) {
-  const Icon = fellShort ? WarningIcon : SuccessIcon
-
-  return (
-    <div
-      data-slot="rule-application"
-      className={cn(
-        'mt-4 flex items-start gap-2 rounded-lg px-4 py-3 text-sub leading-[1.7]',
-        fellShort ? 'bg-warn-soft text-warn-text' : 'bg-surface text-ink',
-      )}
-    >
-      <Icon className="mt-[calc(3rem/16)] size-[calc(15rem/16)] shrink-0" />
-      <div className="min-w-0">{children}</div>
-    </div>
   )
 }

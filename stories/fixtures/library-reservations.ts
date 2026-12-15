@@ -30,7 +30,7 @@ function onTheHour(hours: number): number {
   return Math.floor(now / (HOUR / 2)) * (HOUR / 2) + hours * HOUR
 }
 
-function booked(
+export function bookedFromNow(
   id: string,
   title: string,
   fromHours: number,
@@ -68,20 +68,20 @@ function spanOf(reservation: Reservation) {
   return reservation.span!
 }
 
-const KITCHEN = booked('r-701', '週末キッチンの手帖', 26, 0.5, {
+const KITCHEN = bookedFromNow('r-701', '週末キッチンの手帖', 26, 0.5, {
   genre: 'info',
   channelName: '湾岸放送1',
   channelNo: '141',
 })
 
-const DRAMA = booked('r-702', '水曜ドラマ「約束の丘」', 26, 1, {
+const DRAMA = bookedFromNow('r-702', '水曜ドラマ「約束の丘」', 26, 1, {
   genre: 'drama',
   origin: 'ルール',
   ruleId: 'rule-302',
   ruleName: 'ドラマの最終回だけ',
 })
 
-const DOC_CLASH = booked(
+const DOC_CLASH = bookedFromNow(
   'r-703',
   '土曜ドキュメント「峠を越える人々」',
   26.25,
@@ -117,33 +117,33 @@ DOC_CLASH.conflict = {
   ],
 }
 
-const COMET_NEXT = booked('r-711', 'コメット急行 #104', 50, 0.5, {
+const COMET_NEXT = bookedFromNow('r-711', 'コメット急行 #104', 50, 0.5, {
   genre: 'anime',
   origin: 'ルール',
   ruleId: 'rule-301',
   ruleName: '深夜アニメを追う',
 })
 
-const COMET_AFTER = booked('r-712', 'コメット急行 #105', 218, 0.5, {
+const COMET_AFTER = bookedFromNow('r-712', 'コメット急行 #105', 218, 0.5, {
   genre: 'anime',
   origin: 'ルール',
   ruleId: 'rule-301',
   ruleName: '深夜アニメを追う',
 })
 
-const MUSIC = booked('r-704', '真夜中の音楽室', 5, 1, {
+const MUSIC = bookedFromNow('r-704', '真夜中の音楽室', 5, 1, {
   genre: 'music',
   channelName: '湾岸放送1',
   channelNo: '141',
 })
 
-const CANCELLED = booked('r-705', '真昼の博物誌', 74, 1, {
+const CANCELLED = bookedFromNow('r-705', '真昼の博物誌', 74, 1, {
   genre: 'doc',
   standing: 'cancelled',
   restorable: true,
 })
 
-const MISSED = booked('r-721', '夕方の情報ワイド', -20, 1, {
+const MISSED = bookedFromNow('r-721', '夕方の情報ワイド', -20, 1, {
   genre: 'info',
   channelName: '第一テレビ1',
   channelNo: '181',
@@ -157,7 +157,7 @@ MISSED.endedWithout = {
   at: spanOf(MISSED).startAt,
 }
 
-const TUNE_FAILED = booked('r-722', '灯台守の一日', -30, 0.5, {
+const TUNE_FAILED = bookedFromNow('r-722', '灯台守の一日', -30, 0.5, {
   genre: 'doc',
   standing: 'failed',
   discardable: true,
@@ -169,7 +169,7 @@ TUNE_FAILED.endedWithout = {
   at: spanOf(TUNE_FAILED).startAt,
 }
 
-const GAVE_UP = booked('r-723', '世界の車窓紀行', -52, 0.5, {
+const GAVE_UP = bookedFromNow('r-723', '世界の車窓紀行', -52, 0.5, {
   genre: 'doc',
   channelName: '湾岸放送1',
   channelNo: '141',
