@@ -42,7 +42,7 @@ import type {
   SearchBesides,
 } from '@/components/search/search-view'
 import { RECORDING_FIXTURES } from '@/stories/fixtures/recordings'
-import { bookedFromNow } from '@/stories/fixtures/library-reservations'
+import { bookedFromNow } from '@/stories/fixtures/reservations-from-now'
 import type { RuleApplication, RuleWrite } from '@/repository/rules'
 import type { RuleKeepingActions } from '@/hooks/useRuleKeeping'
 import { HIT_VERDICT_WORDS } from '@/lib/rules'

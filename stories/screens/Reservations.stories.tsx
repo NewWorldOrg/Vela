@@ -29,6 +29,13 @@ import { afterTheArrival } from '@/stories/after-the-arrival'
 import { tipIn } from '@/stories/pills-in-a-column'
 import { inTheApp } from '@/stories/frames'
 import { FROM_600, NARROW_PHONE, PHONE } from '@/stories/rows-as-cards'
+import { RECORDING_FIXTURES } from '@/stories/fixtures/recordings'
+import {
+  ASKING_ACTIONS,
+  RESERVATIONS_FROM_NOW,
+  recordingsFromNow,
+  reservationsAsked,
+} from '@/stories/fixtures/reservations-from-now'
 
 const accept = async (): Promise<ReservationWrite> => ({ state: 'ok' })
 
@@ -208,12 +215,15 @@ export const 通常: Story = {
 
     await expect(canvas.queryByRole('link', { name: '予約を追加' })).toBeNull()
     await expect(
+      canvas.getByRole('heading', { level: 1, name: '録画' }),
+    ).toBeVisible()
+    await expect(
       within(
         canvasElement.querySelector<HTMLElement>(
           '[data-slot="reservations-head"]',
         )!,
-      ).getByRole('link', { name: '予約' }),
-    ).toHaveAttribute('aria-current', 'page')
+      ).queryAllByRole('link'),
+    ).toEqual([])
 
     await afterTheArrival(canvasElement)
 
@@ -480,20 +490,27 @@ export const 終わった予約: Story = {
 
     await expect(
       canvas
-        .getAllByRole('link', { name: 'この予約の録画へ' })
+        .getAllByRole('link', { name: 'ライブラリで観る' })
         .map((one) => one.getAttribute('href'))
         .sort(),
     ).toEqual(['/recordings/1247', '/recordings/1274'])
 
-    for (const [title, state] of [
-      ['朝のニュース', '取消済み'],
-      ['午後のロードショー', '録り逃し'],
-    ]) {
-      const row = rowOf(canvas, title)
+    const cancelled = rowOf(canvas, '朝のニュース')
 
-      await expect(within(chipsOf(row)).getByText(state)).toBeInTheDocument()
+    await expect(
+      within(chipsOf(cancelled)).getByText('取消済み'),
+    ).toBeInTheDocument()
+
+    const missed = rowOf(canvas, '午後のロードショー')
+
+    await expect(within(chipsOf(missed)).queryByText('録り逃し')).toBeNull()
+    await expect(
+      within(missed).getByText('録り逃し・時刻を過ぎても始まりませんでした'),
+    ).toBeInTheDocument()
+
+    for (const row of [cancelled, missed]) {
       await expect(
-        within(row).queryByRole('link', { name: 'この予約の録画へ' }),
+        within(row).queryByRole('link', { name: 'ライブラリで観る' }),
       ).toBeNull()
     }
 
@@ -506,7 +523,7 @@ export const 終わった予約: Story = {
     await expect(within(removed).getByText('削除済み')).toBeInTheDocument()
     await expect(await tipIn(chipsOf(removed))).toHaveTextContent('完了')
     await expect(
-      within(removed).queryByRole('link', { name: 'この予約の録画へ' }),
+      within(removed).queryByRole('link', { name: 'ライブラリで観る' }),
     ).toBeNull()
 
     for (const title of ['週末キッチンの手帖', '真夜中の音楽室']) {
@@ -588,7 +605,7 @@ export const 録画が削除された予約: Story = {
     }
 
     await expect(
-      canvas.queryAllByRole('link', { name: 'この予約の録画へ' }),
+      canvas.queryAllByRole('link', { name: 'ライブラリで観る' }),
     ).toEqual([])
   },
 }
@@ -649,9 +666,14 @@ const STANDING_WORDS = {
   failed: '失敗',
 }
 
+const SAID_ON_THE_THIRD_LINE = ['missed', 'failed']
+
 const SAID_WITH_A_CHIP = Object.entries(STANDING_WORDS).filter(
-  ([standing]) => standing !== 'scheduled',
+  ([standing]) =>
+    standing !== 'scheduled' && !SAID_ON_THE_THIRD_LINE.includes(standing),
 )
+
+const ENDED_SAYING = [/^録り逃し・/, /^録画失敗/]
 
 export const 未完了だけを出している: Story = {
   args: {
@@ -676,14 +698,12 @@ export const 未完了だけを出している: Story = {
 
     const list = within(listOf(canvasElement))
 
-    for (const standing of [
-      'conflict',
-      'missed',
-      'recording',
-      'truncated',
-      'failed',
-    ] as const) {
+    for (const standing of ['conflict', 'recording', 'truncated'] as const) {
       await expect(list.getByText(STANDING_WORDS[standing])).toBeVisible()
+    }
+
+    for (const said of ENDED_SAYING) {
+      await expect(list.getAllByText(said)[0]).toBeVisible()
     }
 
     for (const standing of ['scheduled', 'complete', 'cancelled'] as const) {
@@ -748,6 +768,10 @@ export const すべての予約を出している: Story = {
 
     for (const [, word] of SAID_WITH_A_CHIP) {
       await expect(list.getByText(word)).toBeVisible()
+    }
+
+    for (const said of ENDED_SAYING) {
+      await expect(list.getAllByText(said)[0]).toBeVisible()
     }
   },
 }
@@ -885,19 +909,11 @@ export const 番組表が動いた予約: Story = {
 }
 
 export const 番組変更だけに絞ったとき: Story = {
-  args: {
-    result: shown(
-      EPG_DRIFT_FIXTURES.filter((one) => one.epg?.diverged),
-      {
-        total: EPG_DRIFT_FIXTURES.length,
-        drift: { diverged: 2, missing: 1 },
-        filter: { epg: 'diverged' },
-      },
-    ),
-  },
+  args: { result: shown(EPG_DRIFT_FIXTURES) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
+    await userEvent.click(canvas.getByRole('button', { name: '番組変更 2 件' }))
     await expect(
       canvas.getByRole('button', { name: '番組変更 2 件' }),
     ).toHaveAttribute('aria-pressed', 'true')
@@ -1109,7 +1125,14 @@ export const 行の揃い: Story = {
       const end = row.lastElementChild!.getBoundingClientRect()
 
       await expect(title.right).toBeLessThanOrEqual(end.left)
-      await expect(Math.round(row.getBoundingClientRect().height)).toBe(62)
+
+      const height = Math.round(row.getBoundingClientRect().height)
+
+      if (row.querySelector('[data-slot="reservation-said"]')) {
+        await expect(height).toBeGreaterThan(62)
+      } else {
+        await expect(height).toBe(62)
+      }
     }
   },
 }
@@ -1463,8 +1486,8 @@ export const 横向きの電話は予約の一覧と競合を左右に置き押�
       )!
 
       await expect(
-        within(bar).getByRole('link', { name: 'ルール' }),
-      ).toBeVisible()
+        within(bar).queryByRole('link', { name: 'ルール' }),
+      ).toBeNull()
       await expect(
         within(bar).queryByRole('link', { name: '予約を追加' }),
       ).toBeNull()
@@ -1561,8 +1584,8 @@ export const 視聴予約は録画予約のあいだに開始の順で並ぶ: St
     const at = starts.indexOf('22:30')
 
     await expect(at).toBeGreaterThan(0)
-    await expect(starts[at - 1] <= '22:30').toBe(true)
-    await expect(starts[at + 1] >= '22:30').toBe(true)
+    await expect(starts[at - 1] >= '22:30').toBe(true)
+    await expect(starts[at + 1] <= '22:30').toBe(true)
 
     const middles = [...row.firstElementChild!.children].map((one) => {
       const box = one.getBoundingClientRect()
@@ -1669,19 +1692,15 @@ export const 録画予約が無くても視聴予約は並ぶ: Story = {
 }
 
 export const 番組変更だけに絞ると視聴予約は出ない: Story = {
-  args: {
-    result: shown(
-      EPG_DRIFT_FIXTURES.filter((one) => one.epg?.diverged),
-      {
-        total: EPG_DRIFT_FIXTURES.length,
-        drift: { diverged: 2, missing: 1 },
-        filter: { epg: 'diverged' },
-      },
-    ),
-    notices: NOTICES,
-  },
+  args: { result: shown(EPG_DRIFT_FIXTURES), notices: NOTICES },
   play: async ({ canvasElement }) => {
     await afterTheArrival(canvasElement)
+    await expect(
+      listOf(canvasElement).querySelectorAll('li[data-watch]'),
+    ).toHaveLength(2)
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: '番組変更 2 件' }),
+    )
 
     await expect(
       listOf(canvasElement).querySelectorAll('li[data-watch]'),
@@ -1739,5 +1758,272 @@ export const 横向きの電話でも視聴予約は一覧に並ぶ: Story = {
     await expect(
       within(watchRow(pane, BAY_CUP)).getByText(NOTIFY_ONLY),
     ).toBeVisible()
+  },
+}
+
+const WIDE = { width: 1440, height: 900 }
+
+const WAITING = RESERVATIONS_FROM_NOW.filter(
+  (one) => one.standing !== 'cancelled',
+)
+
+const TOGETHER = {
+  result: shown(WAITING),
+  recordings: recordingsFromNow(RECORDING_FIXTURES),
+  actions: ASKING_ACTIONS,
+}
+
+function orderIn(list: HTMLElement): string[] {
+  return [
+    ...list.querySelectorAll<HTMLElement>(
+      'li[data-reservation], li[data-recording], [data-slot="now-line"]',
+    ),
+  ].map(
+    (one) =>
+      one.dataset.reservation ??
+      one.dataset.recording ??
+      (one.dataset.slot === 'now-line' ? 'いま' : ''),
+  )
+}
+
+function listedRow(list: HTMLElement, id: string): HTMLElement {
+  const row = list.querySelector<HTMLElement>(`li[data-reservation="${id}"]`)
+
+  if (!row) {
+    throw new Error(`${id} is not in the list`)
+  }
+
+  return row
+}
+
+function problemChip(canvasElement: HTMLElement, name: string): HTMLElement {
+  const filters = [
+    ...canvasElement.querySelectorAll<HTMLElement>(
+      '[data-slot="reservation-filters"]',
+    ),
+  ].find((one) => one.checkVisibility())!
+
+  return within(filters).getByRole('button', { name })
+}
+
+const AHEAD = ['r-712', 'r-711', 'r-703', 'r-701', 'r-702', 'r-704']
+
+export const 予約と録画: Story = {
+  args: TOGETHER,
+  parameters: { screen: WIDE },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await expect(
+      canvas.getByRole('heading', { level: 1, name: '録画' }),
+    ).toBeVisible()
+    await expect(
+      canvasElement.querySelector('[data-slot="reservations-head"] a'),
+    ).toBeNull()
+
+    await afterTheArrival(canvasElement)
+
+    const list = listOf(canvasElement)
+    const order = orderIn(list)
+    const now = order.indexOf('いま')
+
+    await expect(order.slice(0, now)).toEqual(AHEAD)
+    await expect(order[now + 1]).toBe('1291')
+    await expect(order).not.toContain('r-705')
+
+    const line = list.querySelector<HTMLElement>('[data-slot="now-line"]')!
+
+    await waitFor(() =>
+      expect(
+        Math.abs(
+          line.getBoundingClientRect().top - list.getBoundingClientRect().top,
+        ),
+      ).toBeLessThan(8),
+    )
+
+    const going = list.querySelector<HTMLElement>('li[data-recording="1291"]')!
+
+    await expect(within(going).getByText('録画中')).toBeVisible()
+    await expect(
+      within(going).getByRole('link', { name: 'ライブラリで観る' }),
+    ).toHaveAttribute('href', '/recordings/1291')
+    await expect(going).not.toHaveTextContent('未視聴')
+
+    await expect(
+      canvas.getByRole('complementary', { name: '競合と次の録画' }),
+    ).toBeVisible()
+
+    reservationsAsked.length = 0
+    await userEvent.click(
+      within(listedRow(list, 'r-704')).getByRole('button', {
+        name: '取り消し',
+      }),
+    )
+    await waitFor(() => expect(reservationsAsked).toEqual(['cancel:r-704']))
+  },
+}
+
+export const 取り消した予約も並べる: Story = {
+  args: {
+    ...TOGETHER,
+    result: shown(RESERVATIONS_FROM_NOW, { filter: { show: 'all' } }),
+  },
+  parameters: { screen: WIDE },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const list = listOf(canvasElement)
+    const order = orderIn(list)
+
+    await expect(order.indexOf('r-705')).toBeLessThan(order.indexOf('いま'))
+
+    const row = listedRow(list, 'r-705')
+
+    await expect(
+      within(row).queryByRole('button', { name: '取り消し' }),
+    ).toBeNull()
+
+    reservationsAsked.length = 0
+    await userEvent.click(within(row).getByRole('button', { name: '復元' }))
+    await waitFor(() => expect(reservationsAsked).toEqual(['restore:r-705']))
+  },
+}
+
+export const 録れなかった回: Story = {
+  args: TOGETHER,
+  parameters: { screen: WIDE },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const list = listOf(canvasElement)
+    const missed = listedRow(list, 'r-721')
+    const tuned = listedRow(list, 'r-722')
+    const spent = listedRow(list, 'r-723')
+
+    await expect(
+      within(missed).getByText(
+        '録り逃し・チューナーが足りませんでした(代わりに 週末キッチンの手帖 を録りました)',
+      ),
+    ).toBeVisible()
+    await expect(within(tuned).getByText(/^選局失敗・/)).toBeVisible()
+    await expect(within(spent).getByText('録画失敗・試行の上限')).toBeVisible()
+    await expect(within(chipsOf(missed)).queryByText('録り逃し')).toBeNull()
+
+    const order = orderIn(list)
+
+    await expect(order.indexOf('いま')).toBeLessThan(order.indexOf('r-721'))
+    await expect(order.indexOf('r-721')).toBeLessThan(order.indexOf('r-722'))
+    await expect(order.indexOf('r-722')).toBeLessThan(order.indexOf('r-723'))
+    await expect(
+      within(missed).queryByRole('button', { name: '取り消し' }),
+    ).toBeNull()
+
+    reservationsAsked.length = 0
+    await userEvent.click(within(spent).getByRole('button', { name: '削除' }))
+    await afterTheArrival(canvasElement)
+    await userEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: '削除する',
+      }),
+    )
+    await waitFor(() => expect(reservationsAsked).toEqual(['discard:r-723']))
+  },
+}
+
+export const 競合で絞った: Story = {
+  args: TOGETHER,
+  parameters: { screen: WIDE },
+  play: async ({ canvasElement }) => {
+    const conflict = problemChip(canvasElement, '競合 1 件')
+
+    await expect(conflict).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(conflict)
+    await expect(conflict).toHaveAttribute('aria-pressed', 'true')
+
+    const list = listOf(canvasElement)
+
+    await waitFor(() =>
+      expect(orderIn(list)).toEqual(['r-703', 'r-701', 'r-702', 'いま']),
+    )
+
+    await afterTheArrival(canvasElement)
+
+    const clash = listedRow(list, 'r-703')
+
+    await userEvent.click(
+      within(clash).getByRole('button', {
+        name: '土曜ドキュメント「峠を越える人々」',
+      }),
+    )
+
+    reservationsAsked.length = 0
+    await userEvent.click(
+      await within(clash).findByRole('button', { name: 'この予約を優先' }),
+    )
+    await waitFor(() => expect(reservationsAsked).toEqual(['raise:r-703:11']))
+
+    await userEvent.click(conflict)
+    await expect(conflict).toHaveAttribute('aria-pressed', 'false')
+    await waitFor(() => expect(orderIn(list)).toContain('1291'))
+  },
+}
+
+export const 失敗で絞った: Story = {
+  args: TOGETHER,
+  parameters: { screen: WIDE },
+  play: async ({ canvasElement }) => {
+    const failed = problemChip(canvasElement, '失敗 3 件')
+
+    await expect(
+      [
+        ...failed
+          .closest<HTMLElement>('[data-slot="reservation-filters"]')!
+          .querySelectorAll<HTMLElement>('[data-problem]'),
+      ].map((one) => one.textContent),
+    ).toEqual(['競合 1 件', '失敗 3 件', '録り逃し 1 件'])
+
+    await userEvent.click(failed)
+
+    const list = listOf(canvasElement)
+
+    await waitFor(() =>
+      expect(orderIn(list)).toEqual(['いま', 'r-722', 'r-723', '1239']),
+    )
+
+    await userEvent.click(failed)
+    await waitFor(() => expect(orderIn(list)).toContain('r-721'))
+  },
+}
+
+export const 電話: Story = {
+  args: TOGETHER,
+  parameters: { screen: PHONE },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const list = canvasElement.querySelector<HTMLElement>(
+      '[data-slot="phone-reservations"]',
+    )!
+    const order = orderIn(list)
+    const now = order.indexOf('いま')
+
+    await expect(order.slice(0, now)).toEqual(AHEAD)
+    await expect(order[now + 1]).toBe('1291')
+    await expect(
+      within(listedRow(list, 'r-721')).getByText(/^録り逃し・/),
+    ).toBeVisible()
+    await expect(
+      within(
+        list.querySelector<HTMLElement>('li[data-recording="1291"]')!,
+      ).getByRole('link', { name: 'ライブラリで観る' }),
+    ).toHaveAttribute('href', '/recordings/1291')
+
+    reservationsAsked.length = 0
+    await userEvent.click(
+      within(listedRow(list, 'r-704')).getByRole('button', {
+        name: '取り消す',
+      }),
+    )
+    await waitFor(() => expect(reservationsAsked).toEqual(['cancel:r-704']))
   },
 }

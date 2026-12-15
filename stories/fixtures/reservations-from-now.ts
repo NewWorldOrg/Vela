@@ -1,7 +1,6 @@
 import type { Recording } from '@/repository/recordings'
 import type { Reservation, ReservationWrite } from '@/repository/reservations'
 import type { ReservationActions } from '@/components/reservations/reservation-row'
-import type { TunerRow } from '@/repository/tuners'
 
 const HOUR = 60 * 60 * 1000
 
@@ -219,7 +218,7 @@ GAVE_UP.endedWithout = {
   at: spanOf(GAVE_UP).startAt,
 }
 
-export const LIBRARY_RESERVATIONS: Reservation[] = [
+export const RESERVATIONS_FROM_NOW: Reservation[] = [
   KITCHEN,
   DRAMA,
   DOC_CLASH,
@@ -232,15 +231,13 @@ export const LIBRARY_RESERVATIONS: Reservation[] = [
   GAVE_UP,
 ]
 
-export const LIBRARY_TUNERS: TunerRow[] = []
-
 export const reservationsAsked: string[] = []
 
 async function done(): Promise<ReservationWrite> {
   return { state: 'ok' }
 }
 
-export const LIBRARY_RESERVATION_ACTIONS: ReservationActions = {
+export const ASKING_ACTIONS: ReservationActions = {
   onCancel: async (id) => {
     reservationsAsked.push(`cancel:${id}`)
 

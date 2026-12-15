@@ -35,6 +35,7 @@ import { ReservationAttention } from '@/components/reservations/reservation-atte
 import { WHEN_LABELS } from '@/lib/when-terms'
 import { cn } from '@/lib/utils'
 import { RowTimes } from '@/components/reservations/row-times'
+import { ReservationSaid } from '@/components/reservations/reservation-said'
 
 export interface ReservationActions {
   onCancel: (id: string) => Promise<ReservationWrite>
@@ -48,6 +49,8 @@ export interface ReservationActions {
 }
 
 const SIGNED_OUT = signedOut('操作')
+
+export const TO_THE_LIBRARY = 'ライブラリで観る'
 
 export const ROW_GRID =
   'grid min-h-[calc(62rem/16)] grid-cols-[calc(76rem/16)_minmax(0,1fr)_auto] items-center gap-x-5 px-2.5 py-2'
@@ -78,6 +81,7 @@ export function ReservationRow({
   actions,
   segment,
   loses,
+  said,
 }: {
   reservation: Reservation
   segment?: { nth: number; of: number }
@@ -89,6 +93,7 @@ export function ReservationRow({
   onSelect: (chosen: boolean) => void
   actions: ReservationActions
   loses?: string
+  said?: string
 }) {
   const cancellable =
     reservation.standing === 'conflict' || reservation.standing === 'scheduled'
@@ -209,18 +214,21 @@ export function ReservationRow({
             {segment && ` · 区切り ${segment.nth} / ${segment.of}`}
             {` · ${whereFrom(reservation)}`}
           </span>
+          <ReservationSaid said={said} />
         </span>
         <span className="relative z-[2] flex min-w-0 items-center justify-end gap-2">
           <span
             data-slot="row-chips"
             className="flex flex-wrap items-center justify-end gap-1.5"
           >
-            <ReservationAttention reservation={reservation} loses={loses} />
+            {!said && (
+              <ReservationAttention reservation={reservation} loses={loses} />
+            )}
           </span>
           {reservation.recordingId && (
             <Button variant="tone" size="sm" asChild>
               <Link href={`/recordings/${reservation.recordingId}`}>
-                この予約の録画へ
+                {TO_THE_LIBRARY}
               </Link>
             </Button>
           )}
@@ -267,6 +275,23 @@ export function ReservationRow({
         >
           {reservation.note && (
             <p className="mb-3.5 text-sub text-ink-2">{reservation.note}</p>
+          )}
+          {reservation.standing === 'conflict' && (
+            <Button
+              size="sm"
+              disabled={pending}
+              className="mb-3.5"
+              onClick={() =>
+                run(() =>
+                  actions.onRaise(
+                    reservation.id,
+                    reservation.conflict?.raiseTo ?? reservation.priority + 1,
+                  ),
+                )
+              }
+            >
+              この予約を優先
+            </Button>
           )}
           <EditReservationDialog
             key={reservation.id}

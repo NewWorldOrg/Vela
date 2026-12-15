@@ -1,28 +1,27 @@
 'use client'
 
-import { useCallback, useState, useTransition } from 'react'
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import type { Route } from 'next'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 
 import { addressWith } from '@/lib/path'
-import type {
-  EpgDriftKind,
-  Reservation,
-  ReservationsResult,
-} from '@/repository/reservations'
+import type { Recording } from '@/repository/recordings'
+import type { Reservation, ReservationsResult } from '@/repository/reservations'
 import type { TunerRow } from '@/repository/tuners'
-import {
-  RESERVATION_EPG_DIVERGED_TERM,
-  RESERVATION_EPG_MISSING_TERM,
-} from '@/lib/state-terms'
-import { calendarDayOf, dayHeadingOf } from '@/lib/library-days'
+import { dayHeadingOf } from '@/lib/library-days'
 import { whatIsLost } from '@/lib/conflict-line'
-import { linesOf, type ReservationLine } from '@/lib/reservations'
+import type { WaitingNotices } from '@/lib/notifications'
 import {
-  amongWatches,
-  type AmongWatches,
-  type WaitingNotices,
-} from '@/lib/notifications'
+  endingLineOf,
+  narrowedTimeline,
+  problemTallyOf,
+  reservationsOf,
+  runsByDay,
+  timelineOf,
+  type ReservationProblem,
+  type Timeline,
+  type TimelineRow,
+} from '@/lib/reservation-timeline'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { EmptyState } from '@/components/vela/empty-state'
@@ -35,9 +34,11 @@ import { RelayRow } from '@/components/reservations/relay-row'
 import { NotifyOnlyRow } from '@/components/notifications/notify-only-row'
 import type { ReservationBulkActions } from '@/components/reservations/reservation-selection'
 import { ReservationSelection } from '@/components/reservations/reservation-selection'
-import { ReservationTabs } from '@/components/reservations/reservation-tabs'
 import { ConflictPanel } from '@/components/reservations/conflict-panel'
 import { NextRecording } from '@/components/reservations/next-recording'
+import { NowLine } from '@/components/reservations/now-line'
+import { ProblemChips } from '@/components/reservations/problem-chips'
+import { RecordingResultRow } from '@/components/reservations/recording-result-row'
 import { ScreenMain } from '@/components/vela/screen-main'
 import { OnAnUprightPhone } from '@/components/vela/on-an-upright-phone'
 import { PhoneReservationRows } from '@/components/reservations/phone-reservation-rows'
@@ -48,8 +49,6 @@ import { cn } from '@/lib/utils'
 
 const SHOW_PARAM = 'show'
 
-const EPG_PARAM = 'epg'
-
 const UNSETTLED = 'unsettled'
 
 const EVERY = 'all'
@@ -58,35 +57,6 @@ const SHOW_OPTIONS = [
   { value: UNSETTLED, label: '未完了' },
   { value: EVERY, label: 'すべて' },
 ]
-
-function DriftButton({
-  label,
-  count,
-  pressed,
-  onClick,
-}: {
-  label: string
-  count: number
-  pressed: boolean
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      onClick={onClick}
-      className={cn(
-        'tap-target inline-flex h-8 cursor-pointer items-center gap-1 rounded-full px-3.5 text-ui font-medium whitespace-nowrap outline-none',
-        'transition-[background-color,color] duration-[140ms] ease-toy focus-visible:shadow-ring active:scale-[0.98]',
-        pressed
-          ? 'bg-accent-tint font-semibold text-acc-text'
-          : 'bg-surface text-ink hover:bg-surface-2',
-      )}
-    >
-      {label} <b className="font-code font-semibold tabular-nums">{count}</b> 件
-    </button>
-  )
-}
 
 function lossOf(reservation: Reservation): string | undefined {
   const kept = (reservation.conflict?.entries ?? []).flatMap((entry) =>
@@ -98,58 +68,59 @@ function lossOf(reservation: Reservation): string | undefined {
     : undefined
 }
 
-function startOf(line: ReservationLine): string | undefined {
-  return line.kind === 'one'
-    ? line.reservation.span?.startAt
-    : (line.segments[0].relay?.wholeStartAt ?? line.segments[0].span?.startAt)
+function unitsOf(timeline: Timeline): number {
+  return [...timeline.ahead, ...timeline.behind].filter(
+    (row) => row.kind !== 'watch',
+  ).length
 }
 
-type ListRow = AmongWatches<ReservationLine>
+function picksOf(timeline: Timeline): Reservation[] {
+  return [...timeline.ahead, ...timeline.behind].flatMap((row) =>
+    row.kind === 'line' ? reservationsOf(row) : [],
+  )
+}
 
-function daysOf(rows: readonly ListRow[]): { day: string; rows: ListRow[] }[] {
-  const days: { day: string; rows: ListRow[] }[] = []
-
-  for (const row of rows) {
-    const start = row.watch ? row.watch.startAt : startOf(row.own)
-    const day = start ? calendarDayOf(start) : ''
-    const found = days.find((one) => one.day === day)
-
-    if (found) {
-      found.rows.push(row)
-    } else {
-      days.push({ day, rows: [row] })
-    }
+function scrollToNow(list: HTMLElement | null, line: HTMLElement | null): void {
+  if (list && line) {
+    list.scrollTop = line.offsetTop
   }
-
-  return days
 }
 
 export function ReservationsView({
   result,
+  recordings = [],
   actions,
   bulk,
   tuners,
   notices,
 }: {
   result: ReservationsResult
+  recordings?: Recording[]
   actions: ReservationActions
   bulk: ReservationBulkActions
   tuners?: TunerRow[]
   notices?: WaitingNotices
 }) {
-  const { items, total, drift, filter } = result
-  const lines = linesOf(items)
-  const told = filter.epg ? undefined : notices
-  const anything = items.length > 0 || (told?.watches.length ?? 0) > 0
+  const { items, total, filter } = result
+  const whole = timelineOf(items, recordings, notices?.watches ?? [])
+  const tally = problemTallyOf(whole)
+  const [chosenProblem, setProblem] = useState<ReservationProblem>()
+  const problem = tally.some((one) => one.problem === chosenProblem)
+    ? chosenProblem
+    : undefined
+  const listed = narrowedTimeline(whole, problem)
+  const told = problem ? undefined : notices
+  const anything = whole.ahead.length + whole.behind.length > 0
   const [open, setOpen] = useState<string>()
   const firstConflict = items.find((one) => one.standing === 'conflict')?.id
   const [relaysOpen, setRelaysOpen] = useState<ReadonlySet<string>>(
     () =>
       new Set(
-        lines.flatMap((line) =>
-          line.kind === 'relay' &&
-          line.segments.some((one) => one.id === firstConflict)
-            ? [line.key]
+        [...whole.ahead, ...whole.behind].flatMap((row) =>
+          row.kind === 'line' &&
+          row.line.kind === 'relay' &&
+          row.line.segments.some((one) => one.id === firstConflict)
+            ? [row.line.key]
             : [],
         ),
       ),
@@ -188,7 +159,11 @@ export function ReservationsView({
       }),
     [],
   )
-  const chosen = items.filter((one) => picked.has(one.id))
+  const picks = picksOf(listed)
+  const pickable = new Set(picks.map((one) => one.id))
+  const chosen = items.filter(
+    (one) => picked.has(one.id) && pickable.has(one.id),
+  )
   const pressed = items.find((one) => one.id === besideId)
   const conflicts = items.filter(
     (one) => one.standing === 'conflict' && one.conflict,
@@ -216,17 +191,27 @@ export function ReservationsView({
     },
     [go],
   )
-  const onDriftPick = useCallback(
-    (kind: EpgDriftKind) => {
-      go({ [EPG_PARAM]: filter.epg === kind ? undefined : kind })
-    },
-    [go, filter.epg],
-  )
+  const onProblemPick = useCallback((next: ReservationProblem | undefined) => {
+    setPicked(new Set())
+    setProblem(next)
+  }, [])
   const onClearFilters = useCallback(() => {
-    go({ [SHOW_PARAM]: EVERY, [EPG_PARAM]: undefined })
+    setProblem(undefined)
+    go({ [SHOW_PARAM]: EVERY })
   }, [go])
   const now = new Date()
-  const narrowed = items.length !== total
+  const everyUnit = unitsOf(whole) + Math.max(0, total - items.length)
+  const shownUnits = unitsOf(listed)
+  const narrowed = shownUnits !== everyUnit
+  const listRef = useRef<HTMLDivElement>(null)
+  const nowRef = useRef<HTMLDivElement>(null)
+  const phoneListRef = useRef<HTMLDivElement>(null)
+  const phoneNowRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    scrollToNow(listRef.current, nowRef.current)
+    scrollToNow(phoneListRef.current, phoneNowRef.current)
+  }, [problem, filter.show])
   const wait = waitsWhile(waiting)
   const hasSide =
     conflicts.length > 0 ||
@@ -253,24 +238,25 @@ export function ReservationsView({
       loses={
         reservation.standing === 'conflict' ? lossOf(reservation) : undefined
       }
+      said={endingLineOf(reservation, items)}
     />
   )
 
   const countSaying = narrowed ? (
     <>
-      <span className="font-code">{items.length}</span> /{' '}
-      <span className="font-code">{total}</span> 件
+      <span className="font-code">{shownUnits}</span> /{' '}
+      <span className="font-code">{everyUnit}</span> 件
     </>
   ) : (
     <>
-      <span className="font-code">{total}</span> 件
+      <span className="font-code">{everyUnit}</span> 件
     </>
   )
 
   const filters = (
     <div
       data-slot="reservation-filters"
-      className="flex flex-wrap items-center gap-x-2.5 gap-y-2 phone:px-1 phone:py-1"
+      className="flex flex-wrap items-center gap-x-2.5 gap-y-2 phone:gap-y-3.5 phone:px-1 phone:py-1.5"
     >
       <SegmentedControl
         label="表示"
@@ -279,35 +265,20 @@ export function ReservationsView({
         value={filter.show === EVERY ? EVERY : UNSETTLED}
         onValueChange={onShowChange}
       />
-      {drift.diverged > 0 && (
-        <DriftButton
-          label={RESERVATION_EPG_DIVERGED_TERM.label}
-          count={drift.diverged}
-          pressed={filter.epg === 'diverged'}
-          onClick={() => onDriftPick('diverged')}
-        />
-      )}
-      {drift.missing > 0 && (
-        <DriftButton
-          label={RESERVATION_EPG_MISSING_TERM.label}
-          count={drift.missing}
-          pressed={filter.epg === 'missing'}
-          onClick={() => onDriftPick('missing')}
-        />
-      )}
+      <ProblemChips tally={tally} value={problem} onChange={onProblemPick} />
       <span className="ml-auto hidden text-sub whitespace-nowrap text-ink-2 phone:inline">
         {narrowed ? (
           <>
-            該当 <span className="font-code">{items.length}</span> 件 / 全{' '}
-            <span className="font-code">{total}</span> 件
+            該当 <span className="font-code">{shownUnits}</span> 件 / 全{' '}
+            <span className="font-code">{everyUnit}</span> 件
           </>
         ) : (
           <>
-            全 <span className="font-code">{total}</span> 件
+            全 <span className="font-code">{everyUnit}</span> 件
           </>
         )}
       </span>
-      {items.length > 0 && (
+      {picks.length > 0 && (
         <button
           type="button"
           aria-pressed={picking}
@@ -326,6 +297,91 @@ export function ReservationsView({
       )}
     </div>
   )
+
+  const entryOf = (row: TimelineRow, nth: number) => {
+    if (row.kind === 'watch') {
+      return (
+        told && (
+          <NotifyOnlyRow
+            key={row.watch.id}
+            watch={row.watch}
+            nth={nth}
+            picking={picking}
+            onCancel={told.onCancel}
+          />
+        )
+      )
+    }
+
+    if (row.kind === 'recording') {
+      return (
+        <RecordingResultRow
+          key={row.recording.id}
+          recording={row.recording}
+          reservation={row.reservation}
+          nth={nth}
+          picking={picking}
+        />
+      )
+    }
+
+    const line = row.line
+
+    if (line.kind === 'one') {
+      return rowOf(line.reservation, nth)
+    }
+
+    const relayOpen = relaysOpen.has(line.key)
+
+    return [
+      <RelayRow
+        key={line.key}
+        segments={line.segments}
+        nth={nth}
+        open={relayOpen}
+        onToggle={() => toggleRelay(line.key)}
+        picking={picking}
+        chosen={line.segments.filter((one) => picked.has(one.id)).length}
+        onSelect={(taken) =>
+          pick(
+            line.segments.map((one) => one.id),
+            taken,
+          )
+        }
+      />,
+      ...(relayOpen
+        ? line.segments.map((one, at) =>
+            rowOf(one, at, {
+              nth: one.relay?.nth ?? at + 1,
+              of: one.relay?.of ?? line.segments.length,
+            }),
+          )
+        : []),
+    ]
+  }
+
+  const daysOf = (side: string, rows: readonly TimelineRow[]) =>
+    runsByDay(rows).map(({ day, rows: theirs }, at) => {
+      const heading = day ? dayHeadingOf(day, now) : undefined
+
+      return (
+        <section key={`${side}-${day}-${at}`}>
+          {heading && (
+            <h2 className="mt-5 mb-1.5 ml-2.5 flex items-baseline gap-1.5 text-ui font-semibold text-ink">
+              {heading.near ?? (
+                <span className="font-code">{heading.date}</span>
+              )}
+              {heading.near && (
+                <span className="font-code font-medium text-ink-2">
+                  {heading.date}
+                </span>
+              )}
+            </h2>
+          )}
+          <ul>{theirs.map(entryOf)}</ul>
+        </section>
+      )
+    })
 
   const empty = (
     <EmptyState
@@ -360,7 +416,17 @@ export function ReservationsView({
       scroll="within"
       className="flex flex-col px-3.5 pt-3.5 phone:pt-1 min-[701px]:px-6 min-[1366px]:px-10"
     >
-      <ReservationTabs current="reservations" count={countSaying} />
+      <div
+        data-slot="reservations-head"
+        className="flex flex-wrap items-center gap-x-4 gap-y-3 phone:pb-1.5"
+      >
+        <h1 className="text-display font-bold tracking-[-0.03em] text-ink phone:sr-only">
+          録画
+        </h1>
+        <span className="mt-2.5 mr-1.5 text-sub whitespace-nowrap text-ink-2 phone:hidden">
+          {countSaying}
+        </span>
+      </div>
 
       <div className="hidden phone:block">{filters}</div>
 
@@ -369,6 +435,7 @@ export function ReservationsView({
           detailLabel="予約の詳細"
           list={
             <PhoneReservationRows
+              timeline={listed}
               reservations={items}
               notices={told}
               now={now}
@@ -411,8 +478,9 @@ export function ReservationsView({
       {anything && (
         <OnAnUprightPhone>
           <div
+            ref={phoneListRef}
             data-slot="phone-reservations"
-            className="-mx-3.5 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3.5 pt-1 pb-6"
+            className="relative -mx-3.5 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3.5 pt-1 pb-6"
           >
             {conflicts.map((one) => (
               <ConflictPanel
@@ -423,10 +491,12 @@ export function ReservationsView({
               />
             ))}
             <PhoneReservationRows
+              timeline={listed}
               reservations={items}
               notices={told}
               now={now}
               actions={actions}
+              nowRef={phoneNowRef}
             />
           </div>
         </OnAnUprightPhone>
@@ -443,20 +513,20 @@ export function ReservationsView({
       >
         <div className="flex min-h-0 flex-col max-[999px]:order-2">
           {filters}
-          {picking && items.length > 0 && (
+          {picking && picks.length > 0 && (
             <div className="mt-3 flex items-center gap-3 px-2.5">
               <Checkbox
                 checked={
                   chosen.length === 0
                     ? false
-                    : chosen.length === items.length
+                    : chosen.length === picks.length
                       ? true
                       : 'indeterminate'
                 }
                 onCheckedChange={(next) =>
                   setPicked(
                     next === true
-                      ? new Set(items.map((one) => one.id))
+                      ? new Set(picks.map((one) => one.id))
                       : new Set(),
                   )
                 }
@@ -479,96 +549,18 @@ export function ReservationsView({
             empty
           ) : (
             <div
+              ref={listRef}
               data-slot="reservation-list"
               aria-busy={waiting || undefined}
               inert={wait.inert}
               className={cn(
-                'min-h-0 flex-initial overflow-y-auto pb-6',
+                'relative min-h-0 flex-initial overflow-y-auto pb-6',
                 wait.className,
               )}
             >
-              {daysOf(amongWatches(lines, startOf, told?.watches ?? [])).map(
-                ({ day, rows: theirs }) => {
-                  const heading = day ? dayHeadingOf(day, now) : undefined
-
-                  return (
-                    <section
-                      key={day}
-                      aria-label={
-                        heading ? (heading.near ?? heading.date) : '予約'
-                      }
-                    >
-                      {heading && (
-                        <h2 className="mt-5 mb-1.5 ml-2.5 flex items-baseline gap-1.5 text-ui font-semibold text-ink">
-                          {heading.near ?? (
-                            <span className="font-code">{heading.date}</span>
-                          )}
-                          {heading.near && (
-                            <span className="font-code font-medium text-ink-2">
-                              {heading.date}
-                            </span>
-                          )}
-                        </h2>
-                      )}
-                      <ul>
-                        {theirs.map((row, nth) => {
-                          if (row.watch) {
-                            return (
-                              told && (
-                                <NotifyOnlyRow
-                                  key={row.watch.id}
-                                  watch={row.watch}
-                                  nth={nth}
-                                  picking={picking}
-                                  onCancel={told.onCancel}
-                                />
-                              )
-                            )
-                          }
-
-                          const line = row.own
-
-                          if (line.kind === 'one') {
-                            return rowOf(line.reservation, nth)
-                          }
-
-                          const relayOpen = relaysOpen.has(line.key)
-
-                          return [
-                            <RelayRow
-                              key={line.key}
-                              segments={line.segments}
-                              nth={nth}
-                              open={relayOpen}
-                              onToggle={() => toggleRelay(line.key)}
-                              picking={picking}
-                              chosen={
-                                line.segments.filter((one) =>
-                                  picked.has(one.id),
-                                ).length
-                              }
-                              onSelect={(taken) =>
-                                pick(
-                                  line.segments.map((one) => one.id),
-                                  taken,
-                                )
-                              }
-                            />,
-                            ...(relayOpen
-                              ? line.segments.map((one, at) =>
-                                  rowOf(one, at, {
-                                    nth: one.relay?.nth ?? at + 1,
-                                    of: one.relay?.of ?? line.segments.length,
-                                  }),
-                                )
-                              : []),
-                          ]
-                        })}
-                      </ul>
-                    </section>
-                  )
-                },
-              )}
+              {daysOf('ahead', listed.ahead)}
+              <NowLine ref={nowRef} now={now} className="px-2.5" />
+              {daysOf('behind', listed.behind)}
             </div>
           )}
         </div>

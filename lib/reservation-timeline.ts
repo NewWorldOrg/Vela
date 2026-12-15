@@ -1,9 +1,8 @@
-import { whatIsLost } from '@/lib/conflict-line'
 import { formatClock } from '@/lib/format'
 import { wordFor } from '@/lib/not-yet-in-this-build'
 import { calendarDayOf } from '@/lib/library-days'
-import { seriesNameOf } from '@/lib/library-series'
-import type { Series } from '@/lib/library-series'
+import type { WatchedProgramme } from '@/lib/notifications'
+import { linesOf, type ReservationLine } from '@/lib/reservations'
 import {
   RESERVATION_EPG_DIVERGED_TERM,
   RESERVATION_EPG_MISSING_TERM,
@@ -24,27 +23,26 @@ import {
   UNEXPECTED_STREAM,
 } from '@/repository/scan-failures'
 
-export type LibraryEntry =
-  | { kind: 'reservation'; at: string; reservation: Reservation }
-  | { kind: 'recording'; at: string; recording: Recording }
+export type TimelineRow =
+  | { kind: 'line'; at: string; line: ReservationLine }
+  | {
+      kind: 'recording'
+      at: string
+      recording: Recording
+      reservation?: Reservation
+    }
+  | { kind: 'watch'; at: string; watch: WatchedProgramme }
 
-export interface LibraryTimeline {
-  ahead: LibraryEntry[]
-  behind: LibraryEntry[]
+export interface Timeline {
+  ahead: TimelineRow[]
+  behind: TimelineRow[]
 }
 
-export type LibraryProblem =
-  | 'conflict'
-  | 'failed'
-  | 'missed'
-  | 'diverged'
-  | 'gone'
-  | 'truncated'
-  | 'scrambled'
-  | 'fileMissing'
+export type ReservationProblem =
+  'conflict' | 'failed' | 'missed' | 'diverged' | 'gone'
 
-export const LIBRARY_PROBLEMS: readonly {
-  problem: LibraryProblem
+export const RESERVATION_PROBLEMS: readonly {
+  problem: ReservationProblem
   label: string
 }[] = [
   { problem: 'conflict', label: '競合' },
@@ -52,9 +50,6 @@ export const LIBRARY_PROBLEMS: readonly {
   { problem: 'missed', label: '録り逃し' },
   { problem: 'diverged', label: RESERVATION_EPG_DIVERGED_TERM.label },
   { problem: 'gone', label: RESERVATION_EPG_MISSING_TERM.label },
-  { problem: 'truncated', label: '尻切れ' },
-  { problem: 'scrambled', label: 'スクランブル残存' },
-  { problem: 'fileMissing', label: 'ファイル不在' },
 ]
 
 const STILL_AHEAD: readonly ReservationStanding[] = ['scheduled', 'conflict']
@@ -86,18 +81,25 @@ const GIVE_UP_WORDS: Record<ReservationGiveUp, string> = {
   attemptsSpent: '試行の上限',
 }
 
-const MINUTE = 60 * 1000
-
-const HOUR = 60 * MINUTE
-
-const DAY = 24 * HOUR
-
 function msOf(at: string | undefined): number {
   return at ? new Date(at).getTime() : Number.NaN
 }
 
-function newestFirst(a: LibraryEntry, b: LibraryEntry): number {
-  return msOf(b.at) - msOf(a.at)
+function farFirst(a: TimelineRow, b: TimelineRow): number {
+  const left = msOf(a.at)
+  const right = msOf(b.at)
+
+  if (Number.isNaN(left) || Number.isNaN(right)) {
+    return Number(Number.isNaN(left)) - Number(Number.isNaN(right))
+  }
+
+  return right - left
+}
+
+export function lineStartOf(line: ReservationLine): string | undefined {
+  return line.kind === 'one'
+    ? line.reservation.span?.startAt
+    : (line.segments[0].relay?.wholeStartAt ?? line.segments[0].span?.startAt)
 }
 
 export function endingOf(
@@ -120,36 +122,43 @@ export function endingOf(
   return undefined
 }
 
-function reservationEntry(reservation: Reservation): LibraryEntry {
+function waitsAhead(reservation: Reservation): boolean {
+  return (
+    STILL_AHEAD.includes(reservation.standing) ||
+    (reservation.standing === 'cancelled' && reservation.restorable)
+  )
+}
+
+function lineRows(reservations: readonly Reservation[]): TimelineRow[] {
+  return linesOf(reservations).map((line) => ({
+    kind: 'line',
+    at: lineStartOf(line) ?? '',
+    line,
+  }))
+}
+
+function recordingRow(
+  recording: Recording,
+  reservations: readonly Reservation[],
+): TimelineRow {
+  const reservation = reservations.find(
+    (one) =>
+      one.id === recording.reservationId || one.recordingId === recording.id,
+  )
+
   return {
-    kind: 'reservation',
-    at: reservation.span?.startAt ?? '',
+    kind: 'recording',
+    at: reservation?.span?.startAt ?? recording.startedAt,
+    recording,
     reservation,
   }
 }
 
-function recordingEntry(recording: Recording): LibraryEntry {
-  return { kind: 'recording', at: recording.startedAt, recording }
-}
-
-function stillAhead(
-  reservation: Reservation,
-  now: Date,
-  cancelled: boolean,
-): boolean {
-  const waits =
-    STILL_AHEAD.includes(reservation.standing) ||
-    (cancelled && reservation.standing === 'cancelled')
-
-  return waits && msOf(reservation.span?.startAt) > now.getTime()
-}
-
 export function timelineOf(
-  recordings: readonly Recording[],
   reservations: readonly Reservation[],
-  now: Date,
-  { cancelled = false }: { cancelled?: boolean } = {},
-): LibraryTimeline {
+  recordings: readonly Recording[],
+  watches: readonly WatchedProgramme[] = [],
+): Timeline {
   const kept = new Set(recordings.map((one) => one.id))
   const keptFor = new Set(
     recordings.flatMap((one) => (one.reservationId ? [one.reservationId] : [])),
@@ -159,28 +168,45 @@ export function timelineOf(
       !keptFor.has(one.id) &&
       !(one.recordingId !== undefined && kept.has(one.recordingId)),
   )
-  const ahead = own
-    .filter((one) => stillAhead(one, now, cancelled))
-    .map(reservationEntry)
-    .sort(newestFirst)
-  const ended = own
-    .filter((one) => endingOf(one) !== undefined)
-    .map(reservationEntry)
-  const going = recordings
-    .filter((one) => one.outcome === 'recording')
-    .map(recordingEntry)
-    .sort(newestFirst)
+  const ahead = [
+    ...lineRows(own.filter(waitsAhead)),
+    ...watches.map((watch): TimelineRow => ({
+      kind: 'watch',
+      at: watch.startAt,
+      watch,
+    })),
+  ].sort(farFirst)
+  const going = [
+    ...recordings
+      .filter((one) => one.outcome === 'recording')
+      .map((one) => recordingRow(one, reservations)),
+    ...lineRows(own.filter((one) => one.standing === 'recording')),
+  ].sort(farFirst)
   const done = [
     ...recordings
       .filter((one) => one.outcome !== 'recording')
-      .map(recordingEntry),
-    ...ended,
-  ].sort(newestFirst)
+      .map((one) => recordingRow(one, reservations)),
+    ...lineRows(
+      own.filter((one) => !waitsAhead(one) && one.standing !== 'recording'),
+    ),
+  ].sort(farFirst)
 
   return { ahead, behind: [...going, ...done] }
 }
 
-function reservationProblems(reservation: Reservation): LibraryProblem[] {
+export function reservationsOf(row: TimelineRow): Reservation[] {
+  if (row.kind === 'watch') {
+    return []
+  }
+
+  if (row.kind === 'recording') {
+    return row.reservation ? [row.reservation] : []
+  }
+
+  return row.line.kind === 'one' ? [row.line.reservation] : row.line.segments
+}
+
+function reservationProblems(reservation: Reservation): ReservationProblem[] {
   const ending = endingOf(reservation)
   const failed =
     ending?.kind === 'tuneFailure' || ending?.kind === 'recordingFailure'
@@ -191,30 +217,36 @@ function reservationProblems(reservation: Reservation): LibraryProblem[] {
     ending !== undefined && !failed && 'missed',
     reservation.epg?.diverged && 'diverged',
     reservation.epg?.programmeMissing && 'gone',
-  ].filter((one): one is LibraryProblem => typeof one === 'string')
+  ].filter((one): one is ReservationProblem => typeof one === 'string')
 }
 
-function recordingProblems(recording: Recording): LibraryProblem[] {
+function problemsByOne(row: TimelineRow): ReservationProblem[][] {
+  if (row.kind !== 'recording') {
+    return reservationsOf(row).map(reservationProblems)
+  }
+
   return [
-    recording.outcome === 'failed' && 'failed',
-    recording.outcome === 'truncated' && 'truncated',
-    recording.leftScrambled && 'scrambled',
-    recording.fileMissing && 'fileMissing',
-  ].filter((one): one is LibraryProblem => typeof one === 'string')
+    [
+      ...new Set([
+        ...(row.recording.outcome === 'failed' ? ['failed' as const] : []),
+        ...reservationsOf(row).flatMap(reservationProblems),
+      ]),
+    ],
+  ]
 }
 
-export function libraryProblemsOf(entry: LibraryEntry): LibraryProblem[] {
-  return entry.kind === 'reservation'
-    ? reservationProblems(entry.reservation)
-    : recordingProblems(entry.recording)
+export function problemsOf(row: TimelineRow): ReservationProblem[] {
+  return [...new Set(problemsByOne(row).flat())]
 }
 
 export function problemTallyOf(
-  entries: readonly LibraryEntry[],
-): { problem: LibraryProblem; label: string; count: number }[] {
-  const found = entries.flatMap(libraryProblemsOf)
+  timeline: Timeline,
+): { problem: ReservationProblem; label: string; count: number }[] {
+  const found = [...timeline.ahead, ...timeline.behind].flatMap((row) =>
+    problemsByOne(row).flat(),
+  )
 
-  return LIBRARY_PROBLEMS.map((one) => ({
+  return RESERVATION_PROBLEMS.map((one) => ({
     ...one,
     count: found.filter((problem) => problem === one.problem).length,
   })).filter((one) => one.count > 0)
@@ -239,10 +271,8 @@ export function contendersOf(
   )
 }
 
-function withContenders(ahead: readonly LibraryEntry[]): LibraryEntry[] {
-  const reservations = ahead.flatMap((one) =>
-    one.kind === 'reservation' ? [one.reservation] : [],
-  )
+function withContenders(ahead: readonly TimelineRow[]): TimelineRow[] {
+  const reservations = ahead.flatMap(reservationsOf)
   const clashing = reservations.filter((one) => one.standing === 'conflict')
   const shown = new Set([
     ...clashing.map((one) => one.id),
@@ -251,21 +281,20 @@ function withContenders(ahead: readonly LibraryEntry[]): LibraryEntry[] {
     ),
   ])
 
-  return ahead.filter(
-    (one) => one.kind === 'reservation' && shown.has(one.reservation.id),
+  return ahead.filter((row) =>
+    reservationsOf(row).some((one) => shown.has(one.id)),
   )
 }
 
 export function narrowedTimeline(
-  timeline: LibraryTimeline,
-  problem: LibraryProblem | undefined,
-): LibraryTimeline {
+  timeline: Timeline,
+  problem: ReservationProblem | undefined,
+): Timeline {
   if (!problem) {
     return timeline
   }
 
-  const has = (entry: LibraryEntry) =>
-    libraryProblemsOf(entry).includes(problem)
+  const has = (row: TimelineRow) => problemsOf(row).includes(problem)
 
   return {
     ahead:
@@ -320,79 +349,19 @@ export function endingLineOf(
   return `${ENDING_HEAD[ending.kind]}${why ? `・${why}` : ''}${insteadOf(ending, reservations)}`
 }
 
-export function untilLabelOf(startAt: string, now: Date): string {
-  const left = Math.max(0, msOf(startAt) - now.getTime())
-
-  if (left < HOUR) {
-    return `あと ${Math.max(1, Math.round(left / MINUTE))} 分`
-  }
-
-  if (left < DAY) {
-    return `あと ${Math.floor(left / HOUR)} 時間`
-  }
-
-  return `あと ${Math.floor(left / DAY)} 日`
-}
-
-export function saidOf(
-  reservation: Reservation,
-  reservations: readonly Reservation[],
-): string | undefined {
-  const ending = endingLineOf(reservation, reservations)
-
-  if (ending || reservation.standing !== 'conflict') {
-    return ending
-  }
-
-  const kept = (reservation.conflict?.entries ?? []).flatMap((entry) =>
-    entry.span ? [entry.span] : [],
-  )
-  const lost =
-    reservation.span && kept.length > 0
-      ? whatIsLost(kept, reservation.span)
-      : undefined
-
-  return lost ? `競合・${lost}` : '競合'
-}
-
-export interface SeriesWithReservations extends Series<Recording> {
-  reservations: Reservation[]
-}
-
-export function seriesWithReservations(
-  series: readonly Series<Recording>[],
-  reservations: readonly Reservation[],
-): SeriesWithReservations[] {
-  const theirs = (name: string) =>
-    reservations.filter((one) => seriesNameOf(one.title) === name)
-  const known = new Set(series.map((one) => one.name))
-  const ahead = [
-    ...new Set(
-      reservations
-        .map((one) => seriesNameOf(one.title))
-        .filter((name) => !known.has(name)),
-    ),
-  ].map((name) => ({ key: name, name, items: [], reservations: theirs(name) }))
-
-  return [
-    ...ahead,
-    ...series.map((one) => ({ ...one, reservations: theirs(one.name) })),
-  ]
-}
-
 export function runsByDay(
-  entries: readonly LibraryEntry[],
-): { day: string; entries: LibraryEntry[] }[] {
-  const runs: { day: string; entries: LibraryEntry[] }[] = []
+  rows: readonly TimelineRow[],
+): { day: string; rows: TimelineRow[] }[] {
+  const runs: { day: string; rows: TimelineRow[] }[] = []
 
-  for (const entry of entries) {
-    const day = entry.at ? calendarDayOf(entry.at) : ''
+  for (const row of rows) {
+    const day = row.at ? calendarDayOf(row.at) : ''
     const last = runs.at(-1)
 
     if (last && last.day === day) {
-      last.entries.push(entry)
+      last.rows.push(row)
     } else {
-      runs.push({ day, entries: [entry] })
+      runs.push({ day, rows: [row] })
     }
   }
 

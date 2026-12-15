@@ -1,0 +1,24 @@
+import type { Recording } from '@/repository/recordings'
+import type { Reservation } from '@/repository/reservations'
+
+export function recordingSpanOf(
+  recording: Recording,
+  reservation?: Reservation,
+): { startAt: string; endAt: string } | undefined {
+  if (reservation?.span) {
+    return reservation.span
+  }
+
+  const seconds = recording.lengthSec ?? recording.expectedLengthSec
+
+  if (seconds === undefined) {
+    return undefined
+  }
+
+  return {
+    startAt: recording.startedAt,
+    endAt: new Date(
+      new Date(recording.startedAt).getTime() + seconds * 1000,
+    ).toISOString(),
+  }
+}

@@ -1,20 +1,28 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState, useTransition, type ReactNode, type Ref } from 'react'
+import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
 import { formatClock } from '@/lib/format'
-import { calendarDayOf, dayHeadingOf } from '@/lib/library-days'
+import { dayHeadingOf } from '@/lib/library-days'
+import { recordingSpanOf } from '@/lib/recording-span'
+import {
+  endingLineOf,
+  reservationsOf,
+  runsByDay,
+  type Timeline,
+  type TimelineRow,
+} from '@/lib/reservation-timeline'
 import type { Span } from '@/lib/conflict-line'
 import type { Reservation, ReservationWrite } from '@/repository/reservations'
 import {
-  amongWatches,
   watchLine,
-  type AmongWatches,
   type NotificationWrite,
   type WaitingNotices,
   type WatchedProgramme,
 } from '@/lib/notifications'
+import type { Recording } from '@/repository/recordings'
 import { Badge } from '@/components/ui/badge'
 import { CloseIcon } from '@/components/vela/icons'
 import { useToast } from '@/components/vela/toasts'
@@ -22,7 +30,14 @@ import { pressable } from '@/lib/tactile'
 import { ReservationStateChip } from '@/components/reservations/reservation-state-chip'
 import { GenreDot } from '@/components/reservations/genre-dot'
 import type { ReservationActions } from '@/components/reservations/reservation-row'
-import { whereFrom } from '@/components/reservations/reservation-row'
+import {
+  TO_THE_LIBRARY,
+  whereFrom,
+} from '@/components/reservations/reservation-row'
+import { Button } from '@/components/ui/button'
+import { AttentionChips } from '@/components/library/attention-chips'
+import { NowLine } from '@/components/reservations/now-line'
+import { ReservationSaid } from '@/components/reservations/reservation-said'
 import {
   NOTIFY_ONLY,
   takenBackWords,
@@ -107,43 +122,101 @@ function WatchRow({
   )
 }
 
+function PhoneRecordingRow({
+  recording,
+  reservation,
+}: {
+  recording: Recording
+  reservation?: Reservation
+}) {
+  const span = recordingSpanOf(recording, reservation)
+
+  return (
+    <li data-recording={recording.id} className={ROW_LINE}>
+      <div className="flex items-center gap-2.5 py-2.5 pr-3 pl-[calc(18rem/16)]">
+        <span className="flex w-[calc(50rem/16)] shrink-0 flex-col font-code leading-[calc(19rem/16)] tabular-nums">
+          <span className="text-title font-semibold text-ink">
+            {span ? clockOf(span.startAt) : ''}
+          </span>
+          <span className="text-sub text-ink-2">
+            {span ? clockOf(span.endAt) : ''}
+          </span>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex min-w-0 items-center gap-[calc(7rem/16)] text-title leading-[calc(19rem/16)] font-semibold text-ink">
+            <GenreDot genre={reservation?.genre} />
+            <span className="min-w-0 truncate">
+              {reservation?.title ?? recording.title}
+            </span>
+          </span>
+          <span className="mt-0.5 block truncate text-sub text-ink-2">
+            {recording.channel}
+            {reservation && ` · ${whereFrom(reservation)}`}
+          </span>
+          <AttentionChips recording={recording} className="mt-1" />
+        </span>
+        <Button variant="tone" size="sm" asChild className="shrink-0">
+          <Link href={`/recordings/${recording.id}`}>{TO_THE_LIBRARY}</Link>
+        </Button>
+      </div>
+    </li>
+  )
+}
+
+function DayRuns({
+  rows,
+  now,
+  children,
+}: {
+  rows: readonly TimelineRow[]
+  now: Date
+  children: (row: TimelineRow) => ReactNode
+}) {
+  return runsByDay(rows).map(({ day, rows: theirs }, at) => {
+    const heading = day ? dayHeadingOf(day, now) : undefined
+
+    return (
+      <section key={`${day}-${at}`}>
+        {heading && (
+          <h2 className="flex items-baseline gap-1.5 px-[calc(18rem/16)] pt-3.5 pb-2 text-title font-bold tracking-[-0.01em] text-ink">
+            {heading.near ?? <span className="font-code">{heading.date}</span>}
+            {heading.near && (
+              <span className="font-code text-sub font-medium text-ink-2">
+                {heading.date}
+              </span>
+            )}
+          </h2>
+        )}
+        <ul>{theirs.map(children)}</ul>
+      </section>
+    )
+  })
+}
+
 export function PhoneReservationRows({
+  timeline,
   reservations,
   notices,
   now,
   actions,
   chosenId,
   onChoose,
+  nowRef,
   className,
 }: {
-  reservations: Reservation[]
+  timeline: Timeline
+  reservations: readonly Reservation[]
   notices?: WaitingNotices
   now: Date
   actions: ReservationActions
   chosenId?: string
   onChoose?: (reservation: Reservation) => void
+  nowRef?: Ref<HTMLDivElement>
   className?: string
 }) {
   const [open, setOpen] = useState<string>()
   const say = useToast()
   const [, start] = useTransition()
-  const days: { day: string; items: AmongWatches<Reservation>[] }[] = []
-
-  for (const row of amongWatches(
-    reservations,
-    (one) => spanOf(one)?.startAt,
-    notices?.watches ?? [],
-  )) {
-    const startAt = row.watch ? row.watch.startAt : spanOf(row.own)?.startAt
-    const day = startAt ? calendarDayOf(startAt) : ''
-    const last = days.find((one) => one.day === day)
-
-    if (last) {
-      last.items.push(row)
-    } else {
-      days.push({ day, items: [row] })
-    }
-  }
 
   const takeBack = (reservation: Reservation) =>
     start(async () => {
@@ -164,145 +237,140 @@ export function PhoneReservationRows({
       })
     })
 
+  const reservationRow = (reservation: Reservation) => {
+    const span = spanOf(reservation)
+    const opened = open === reservation.id
+    const recording = reservation.standing === 'recording'
+    const cancellable =
+      reservation.standing === 'scheduled' ||
+      reservation.standing === 'conflict'
+    const ending = endingLineOf(reservation, reservations)
+
+    return (
+      <li
+        key={reservation.id}
+        data-reservation={reservation.id}
+        data-keep={reservation.id}
+        data-chosen={reservation.id === chosenId ? '' : undefined}
+        className={cn(
+          ROW_LINE,
+          reservation.id === chosenId &&
+            'z-[1] rounded-md bg-surface before:hidden [&+li]:before:hidden',
+          opened && 'rounded-md bg-surface before:hidden [&+li]:before:hidden',
+        )}
+      >
+        <div className="flex items-stretch pr-1.5">
+          <button
+            type="button"
+            aria-expanded={onChoose ? undefined : opened}
+            aria-pressed={onChoose ? reservation.id === chosenId : undefined}
+            onClick={() =>
+              onChoose
+                ? onChoose(reservation)
+                : setOpen(opened ? undefined : reservation.id)
+            }
+            className={cn(
+              'flex min-h-[calc(62rem/16)] min-w-0 flex-1 items-center gap-2.5 py-2.5 pr-1 pl-[calc(18rem/16)] text-left outline-none focus-visible:shadow-ring',
+              pressable,
+            )}
+          >
+            <span className="flex w-[calc(50rem/16)] shrink-0 flex-col font-code leading-[calc(19rem/16)] tabular-nums">
+              <span className="text-title font-semibold text-ink">
+                {span ? clockOf(span.startAt) : ''}
+              </span>
+              <span className="text-sub text-ink-2">
+                {span ? clockOf(span.endAt) : ''}
+              </span>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex min-w-0 items-center gap-[calc(7rem/16)] text-title leading-[calc(19rem/16)] font-semibold text-ink">
+                <GenreDot genre={reservation.genre} />
+                <span className="min-w-0 truncate">{reservation.title}</span>
+              </span>
+              <span className="mt-0.5 block truncate text-sub text-ink-2">
+                {reservation.channelName} · {whereFrom(reservation)}
+              </span>
+              {ending ? (
+                <ReservationSaid said={ending} />
+              ) : (
+                reservation.standing !== 'scheduled' &&
+                !recording && (
+                  <span className="mt-1 flex">
+                    <ReservationStateChip reservation={reservation} />
+                  </span>
+                )
+              )}
+            </span>
+            {recording && (
+              <span className="mr-1 flex shrink-0">
+                <ReservationStateChip reservation={reservation} />
+              </span>
+            )}
+          </button>
+          {cancellable && !recording ? (
+            <button
+              type="button"
+              aria-label="取り消す"
+              onClick={() => takeBack(reservation)}
+              className={cn(TAKE_BACK, pressable)}
+            >
+              <CloseIcon />
+            </button>
+          ) : (
+            !recording && <span aria-hidden="true" className="w-11 shrink-0" />
+          )}
+        </div>
+        {opened && !onChoose && (
+          <div className="px-[calc(18rem/16)] pt-1 pb-4">
+            <ReservationChange
+              reservation={reservation}
+              actions={actions}
+              onDone={() => setOpen(undefined)}
+            />
+          </div>
+        )}
+      </li>
+    )
+  }
+
+  const rowOf = (row: TimelineRow) => {
+    if (row.kind === 'watch') {
+      return (
+        notices && (
+          <WatchRow
+            key={row.watch.id}
+            watch={row.watch}
+            onCancel={notices.onCancel}
+          />
+        )
+      )
+    }
+
+    if (row.kind === 'recording') {
+      return (
+        <PhoneRecordingRow
+          key={row.recording.id}
+          recording={row.recording}
+          reservation={row.reservation}
+        />
+      )
+    }
+
+    return reservationsOf(row).map(reservationRow)
+  }
+
   return (
     <div
       data-slot="phone-reservation-rows"
       className={cn('-mx-3.5', className)}
     >
-      {days.map(({ day, items }) => {
-        const heading = day ? dayHeadingOf(day, now) : undefined
-
-        return (
-          <section key={day} aria-label={heading?.near ?? heading?.date}>
-            {heading && (
-              <h2 className="flex items-baseline gap-1.5 px-[calc(18rem/16)] pt-3.5 pb-2 text-title font-bold tracking-[-0.01em] text-ink">
-                {heading.near ?? (
-                  <span className="font-code">{heading.date}</span>
-                )}
-                {heading.near && (
-                  <span className="font-code text-sub font-medium text-ink-2">
-                    {heading.date}
-                  </span>
-                )}
-              </h2>
-            )}
-            <ul>
-              {items.map((row) => {
-                if (row.watch) {
-                  return (
-                    notices && (
-                      <WatchRow
-                        key={row.watch.id}
-                        watch={row.watch}
-                        onCancel={notices.onCancel}
-                      />
-                    )
-                  )
-                }
-
-                const reservation = row.own
-                const span = spanOf(reservation)
-                const opened = open === reservation.id
-                const recording = reservation.standing === 'recording'
-                const cancellable =
-                  reservation.standing === 'scheduled' ||
-                  reservation.standing === 'conflict'
-
-                return (
-                  <li
-                    key={reservation.id}
-                    data-reservation={reservation.id}
-                    data-keep={reservation.id}
-                    data-chosen={reservation.id === chosenId ? '' : undefined}
-                    className={cn(
-                      ROW_LINE,
-                      reservation.id === chosenId &&
-                        'z-[1] rounded-md bg-surface before:hidden [&+li]:before:hidden',
-                      opened &&
-                        'rounded-md bg-surface before:hidden [&+li]:before:hidden',
-                    )}
-                  >
-                    <div className="flex items-stretch pr-1.5">
-                      <button
-                        type="button"
-                        aria-expanded={onChoose ? undefined : opened}
-                        aria-pressed={
-                          onChoose ? reservation.id === chosenId : undefined
-                        }
-                        onClick={() =>
-                          onChoose
-                            ? onChoose(reservation)
-                            : setOpen(opened ? undefined : reservation.id)
-                        }
-                        className={cn(
-                          'flex min-h-[calc(62rem/16)] min-w-0 flex-1 items-center gap-2.5 py-2.5 pr-1 pl-[calc(18rem/16)] text-left outline-none focus-visible:shadow-ring',
-                          pressable,
-                        )}
-                      >
-                        <span className="flex w-[calc(50rem/16)] shrink-0 flex-col font-code leading-[calc(19rem/16)] tabular-nums">
-                          <span className="text-title font-semibold text-ink">
-                            {span ? clockOf(span.startAt) : ''}
-                          </span>
-                          <span className="text-sub text-ink-2">
-                            {span ? clockOf(span.endAt) : ''}
-                          </span>
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex min-w-0 items-center gap-[calc(7rem/16)] text-title leading-[calc(19rem/16)] font-semibold text-ink">
-                            <GenreDot genre={reservation.genre} />
-                            <span className="min-w-0 truncate">
-                              {reservation.title}
-                            </span>
-                          </span>
-                          <span className="mt-0.5 block truncate text-sub text-ink-2">
-                            {reservation.channelName} · {whereFrom(reservation)}
-                          </span>
-                          {reservation.standing !== 'scheduled' &&
-                            !recording && (
-                              <span className="mt-1 flex">
-                                <ReservationStateChip
-                                  reservation={reservation}
-                                />
-                              </span>
-                            )}
-                        </span>
-                        {recording && (
-                          <span className="mr-1 flex shrink-0">
-                            <ReservationStateChip reservation={reservation} />
-                          </span>
-                        )}
-                      </button>
-                      {cancellable && !recording ? (
-                        <button
-                          type="button"
-                          aria-label="取り消す"
-                          onClick={() => takeBack(reservation)}
-                          className={cn(TAKE_BACK, pressable)}
-                        >
-                          <CloseIcon />
-                        </button>
-                      ) : (
-                        !recording && (
-                          <span aria-hidden="true" className="w-11 shrink-0" />
-                        )
-                      )}
-                    </div>
-                    {opened && !onChoose && (
-                      <div className="px-[calc(18rem/16)] pt-1 pb-4">
-                        <ReservationChange
-                          reservation={reservation}
-                          actions={actions}
-                          onDone={() => setOpen(undefined)}
-                        />
-                      </div>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
-        )
-      })}
+      <DayRuns rows={timeline.ahead} now={now}>
+        {rowOf}
+      </DayRuns>
+      <NowLine ref={nowRef} now={now} className="px-[calc(18rem/16)]" />
+      <DayRuns rows={timeline.behind} now={now}>
+        {rowOf}
+      </DayRuns>
     </div>
   )
 }
