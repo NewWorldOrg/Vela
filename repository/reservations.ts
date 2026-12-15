@@ -73,6 +73,28 @@ export interface RelaySegment {
   wholeEndAt: string
 }
 
+export type ReservationEndingKind =
+  | 'competing'
+  | 'missed'
+  | 'tuneFailure'
+  | 'recordingFailure'
+
+export type ReservationTuneFailure = NonNullable<
+  components['schemas']['TuneFailureKind']
+>
+
+export type ReservationGiveUp = NonNullable<
+  components['schemas']['RetryGiveUp']
+>
+
+export interface ReservationEnding {
+  kind: ReservationEndingKind
+  tuneFailure?: ReservationTuneFailure
+  gaveUpBecause?: ReservationGiveUp
+  recordedInstead?: { id: string; title: string }
+  at: string
+}
+
 export interface Reservation {
   id: string
   title: string
@@ -100,6 +122,7 @@ export interface Reservation {
   restorable: boolean
   relay?: RelaySegment
   sameBroadcast?: boolean
+  endedWithout?: ReservationEnding
 }
 
 export interface ReservationRevision {
