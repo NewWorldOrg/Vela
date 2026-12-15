@@ -23,7 +23,7 @@ export function BarSearch({ words }: { words?: string }) {
       aria-label="番組を検索"
       className="relative w-[min(calc(300*var(--px)),28vw)] max-[1100px]:hidden"
     >
-      <SearchIcon className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-ink-2" />
+      <SearchIcon className="pointer-events-none absolute top-1/2 left-4 z-[1] size-4 -translate-y-1/2 text-ink-2" />
       <label className="tap-area block">
         <span className="sr-only">番組を検索</span>
         <input

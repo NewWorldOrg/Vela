@@ -223,6 +223,26 @@ export const 広い窓: Story = {
     await expect(
       within(canvasElement).getByRole('link', { current: 'page' }),
     ).toHaveTextContent('ライブラリ')
+
+    const search = within(canvasElement).getByRole('search', {
+      name: '番組を検索',
+    })
+    const glass = search.querySelector('svg')!
+    const { left, top, width, height } = glass.getBoundingClientRect()
+
+    glass.style.pointerEvents = 'auto'
+
+    const topmost = document.elementFromPoint(
+      left + width / 2,
+      top + height / 2,
+    )
+
+    glass.style.pointerEvents = ''
+
+    await expect(
+      glass.contains(topmost),
+      '検索欄の虫眼鏡が欄の地の下に隠れずに描かれている',
+    ).toBe(true)
   },
 }
 
