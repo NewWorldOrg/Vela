@@ -35,6 +35,7 @@ import { ReservationAttention } from '@/components/reservations/reservation-atte
 import { WHEN_LABELS } from '@/lib/when-terms'
 import { cn } from '@/lib/utils'
 import { RowTimes } from '@/components/reservations/row-times'
+import { RowOpening } from '@/components/reservations/row-opening'
 import { ReservationSaid } from '@/components/reservations/reservation-said'
 
 export interface ReservationActions {
@@ -226,7 +227,7 @@ export function ReservationRow({
             )}
           </span>
           {reservation.recordingId && (
-            <Button variant="tone" size="sm" asChild>
+            <Button variant="play" size="sm" asChild>
               <Link href={`/recordings/${reservation.recordingId}`}>
                 {TO_THE_LIBRARY}
               </Link>
@@ -268,11 +269,12 @@ export function ReservationRow({
           )}
         </span>
       </div>
-      {open && changeable && (
-        <div
-          id={panel}
-          className="rounded-b-md bg-surface pt-1.5 pr-4 pb-4 pl-[calc(116rem/16)]"
-        >
+      <RowOpening
+        open={open && changeable}
+        id={panel}
+        className="rounded-b-md bg-surface"
+      >
+        <div className="pt-1.5 pr-4 pb-4 pl-[calc(116rem/16)]">
           {reservation.note && (
             <p className="mb-3.5 text-sub text-ink-2">{reservation.note}</p>
           )}
@@ -309,7 +311,7 @@ export function ReservationRow({
             }}
           />
         </div>
-      )}
+      </RowOpening>
       {(refusal || displaced) && (
         <div
           aria-live="polite"

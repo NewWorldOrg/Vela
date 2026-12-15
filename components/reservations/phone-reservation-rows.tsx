@@ -38,6 +38,7 @@ import { Button } from '@/components/ui/button'
 import { AttentionChips } from '@/components/library/attention-chips'
 import { NowLine } from '@/components/reservations/now-line'
 import { ReservationSaid } from '@/components/reservations/reservation-said'
+import { RowOpening } from '@/components/reservations/row-opening'
 import {
   NOTIFY_ONLY,
   takenBackWords,
@@ -155,7 +156,7 @@ function PhoneRecordingRow({
           </span>
           <AttentionChips recording={recording} className="mt-1" />
         </span>
-        <Button variant="tone" size="sm" asChild className="shrink-0">
+        <Button variant="play" size="sm" asChild className="shrink-0">
           <Link href={`/recordings/${recording.id}`}>{TO_THE_LIBRARY}</Link>
         </Button>
       </div>
@@ -320,14 +321,16 @@ export function PhoneReservationRows({
             !recording && <span aria-hidden="true" className="w-11 shrink-0" />
           )}
         </div>
-        {opened && !onChoose && (
-          <div className="px-[calc(18rem/16)] pt-1 pb-4">
-            <ReservationChange
-              reservation={reservation}
-              actions={actions}
-              onDone={() => setOpen(undefined)}
-            />
-          </div>
+        {!onChoose && (
+          <RowOpening open={opened}>
+            <div className="px-[calc(18rem/16)] pt-1 pb-4">
+              <ReservationChange
+                reservation={reservation}
+                actions={actions}
+                onDone={() => setOpen(undefined)}
+              />
+            </div>
+          </RowOpening>
         )}
       </li>
     )

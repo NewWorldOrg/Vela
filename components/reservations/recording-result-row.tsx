@@ -65,7 +65,7 @@ export function RecordingResultRow({
           <AttentionChips recording={recording} className="mt-1" />
         </span>
         <span className="relative z-[2] flex min-w-0 items-center justify-end gap-2">
-          <Button variant="tone" size="sm" asChild>
+          <Button variant="play" size="sm" asChild>
             <Link href={`/recordings/${recording.id}`}>{TO_THE_LIBRARY}</Link>
           </Button>
           <span aria-hidden="true" className="w-[calc(34rem/16)]" />

@@ -73,16 +73,8 @@ export function whatIsLost(kept: Span[], lost: Span): string | undefined {
   }
 
   if (start <= lostStart && end >= lostEnd) {
-    return '全部が欠ける'
+    return '録れません'
   }
 
-  const minutes = Math.ceil((end - start) / 60_000)
-
-  if (start <= lostStart) {
-    return `頭 ${minutes} 分が欠ける`
-  }
-
-  return end >= lostEnd
-    ? `終わり ${minutes} 分が欠ける`
-    : `途中 ${minutes} 分が欠ける`
+  return `${formatClock(start)}〜${formatClock(end)} は録れません`
 }

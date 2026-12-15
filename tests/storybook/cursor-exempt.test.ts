@@ -13,6 +13,7 @@ const KEEPS_DEFAULT = [
 
 const SHUT = [
   "components/guide/collection-drawer.tsx | data-cursor-shut={!open ? 'the drawer is shut' : undefined}",
+  "components/reservations/row-opening.tsx | data-cursor-shut={open ? undefined : 'the row is closing'}",
 ]
 
 const NAMES_EXEMPT = new Set([

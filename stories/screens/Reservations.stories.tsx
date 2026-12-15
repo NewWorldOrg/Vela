@@ -348,7 +348,7 @@ export const 優先度を上げて競合になった予約を示す: Story = {
       panel.getByRole('link', { name: 'チューナーへ' }),
     ).toHaveAttribute('href', '/settings/tuners')
     await expect(panel.getAllByText('録る方')).toHaveLength(2)
-    await expect(panel.getByText('頭 60 分が欠ける')).toBeVisible()
+    await expect(panel.getByText('22:00〜23:00 は録れません')).toBeVisible()
 
     await userEvent.click(panel.getByRole('button', { name: 'こちらを録る' }))
 
@@ -410,7 +410,7 @@ export const 競合の予約は行のばつで取り消す: Story = {
     const row = rowOf(canvas, '金曜シネマ「星の渡り鳥」')
 
     await expect(
-      within(chipsOf(row)).getByText('頭 60 分が欠ける'),
+      within(chipsOf(row)).getByText('22:00〜23:00 は録れません'),
     ).toBeVisible()
     await userEvent.click(within(row).getByRole('button', { name: '取り消し' }))
     await waitFor(() => expect(cancelledInTheList).toEqual(['r-303']))
@@ -1946,6 +1946,15 @@ export const 競合で絞った: Story = {
 
     const clash = listedRow(list, 'r-703')
 
+    await expect(
+      within(chipsOf(clash)).getByText('19:45〜20:30 は録れません'),
+    ).toBeVisible()
+    await expect(
+      within(conflictPanel(canvasElement)).getByText(
+        '19:45〜20:30 は録れません',
+      ),
+    ).toBeVisible()
+
     await userEvent.click(
       within(clash).getByRole('button', {
         name: '土曜ドキュメント「峠を越える人々」',
@@ -2010,8 +2019,127 @@ export const 電話: Story = {
     ).toBeVisible()
     await expect(
       within(
+        list.querySelector<HTMLElement>('[data-slot="phone-conflict"]')!,
+      ).getByText('19:45〜20:30 は録れません'),
+    ).toBeInTheDocument()
+    await expect(
+      within(
         list.querySelector<HTMLElement>('li[data-recording="1291"]')!,
       ).getByRole('link', { name: 'ライブラリで観る' }),
     ).toHaveAttribute('href', '/recordings/1291')
+  },
+}
+
+const MIDWAY_MS = 70
+
+function heightMidway(opening: HTMLElement): number {
+  const [moving] = opening.getAnimations()
+
+  if (!moving) {
+    throw new Error('the opening does not move')
+  }
+
+  moving.pause()
+  moving.currentTime = MIDWAY_MS
+
+  const midway = opening.getBoundingClientRect().height
+
+  moving.finish()
+
+  return midway
+}
+
+async function openingOf(row: HTMLElement): Promise<HTMLElement> {
+  return await waitFor(() => {
+    const found = row.querySelector<HTMLElement>('[data-slot="row-opening"]')
+
+    expect(found).not.toBeNull()
+
+    return found!
+  })
+}
+
+async function opensAndClosesSmoothly(row: HTMLElement, toggle: HTMLElement) {
+  await userEvent.click(toggle)
+
+  const opening = await openingOf(row)
+  const growing = heightMidway(opening)
+  const full = opening.getBoundingClientRect().height
+
+  await expect(growing).toBeGreaterThan(0)
+  await expect(growing).toBeLessThan(full)
+
+  await userEvent.click(toggle)
+  await waitFor(() => expect(opening).toHaveAttribute('data-state', 'closed'))
+  await expect(opening.childElementCount).toBeGreaterThan(0)
+
+  const shrinking = heightMidway(opening)
+
+  await expect(shrinking).toBeGreaterThan(0)
+  await expect(shrinking).toBeLessThan(full)
+  await waitFor(() =>
+    expect(row.querySelector('[data-slot="row-opening"]')).toBeNull(),
+  )
+}
+
+export const 行の開閉は高さを滑らかに動かす: Story = {
+  args: TOGETHER,
+  parameters: { screen: WIDE },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const clash = listedRow(listOf(canvasElement), 'r-703')
+
+    await opensAndClosesSmoothly(
+      clash,
+      within(clash).getByRole('button', {
+        name: '土曜ドキュメント「峠を越える人々」',
+      }),
+    )
+  },
+}
+
+export const 電話の行の開閉も高さを滑らかに動かす: Story = {
+  args: TOGETHER,
+  parameters: { screen: PHONE },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const row = listedRow(
+      canvasElement.querySelector<HTMLElement>(
+        '[data-slot="phone-reservations"]',
+      )!,
+      'r-704',
+    )
+
+    await opensAndClosesSmoothly(
+      row,
+      row.querySelector<HTMLElement>('button[aria-expanded]')!,
+    )
+  },
+}
+
+export const 動きを減らす設定では行の開閉は動かない: Story = {
+  args: TOGETHER,
+  parameters: { screen: WIDE, lessMotion: true },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const clash = listedRow(listOf(canvasElement), 'r-703')
+    const toggle = within(clash).getByRole('button', {
+      name: '土曜ドキュメント「峠を越える人々」',
+    })
+
+    await userEvent.click(toggle)
+
+    const opening = await openingOf(clash)
+
+    await expect(opening.getAnimations()).toHaveLength(0)
+    await expect(opening.getBoundingClientRect().height).toBeGreaterThan(0)
+
+    await userEvent.click(toggle)
+    await waitFor(() =>
+      expect(clash.querySelector('[data-slot="row-opening"]')).toBeNull(),
+    )
   },
 }
