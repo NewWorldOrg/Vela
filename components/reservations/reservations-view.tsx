@@ -40,6 +40,7 @@ import { NowLine } from '@/components/reservations/now-line'
 import { ProblemChips } from '@/components/reservations/problem-chips'
 import { RecordingResultRow } from '@/components/reservations/recording-result-row'
 import { ScreenMain } from '@/components/vela/screen-main'
+import { unfoldShows, useUnfolding } from '@/components/vela/unfold'
 import { OnAnUprightPhone } from '@/components/vela/on-an-upright-phone'
 import { PhoneReservationRows } from '@/components/reservations/phone-reservation-rows'
 import { ReservationBeside } from '@/components/reservations/reservation-beside'
@@ -111,7 +112,7 @@ export function ReservationsView({
   const listed = narrowedTimeline(whole, problem)
   const told = problem ? undefined : notices
   const anything = whole.ahead.length + whole.behind.length > 0
-  const [open, setOpen] = useState<string>()
+  const unfolded = useUnfolding()
   const firstConflict = items.find((one) => one.standing === 'conflict')?.id
   const [relaysOpen, setRelaysOpen] = useState<ReadonlySet<string>>(
     () =>
@@ -228,10 +229,9 @@ export function ReservationsView({
       segment={segment}
       reservation={reservation}
       actions={actions}
-      open={open === reservation.id}
-      onToggle={() =>
-        setOpen((was) => (was === reservation.id ? undefined : reservation.id))
-      }
+      open={unfolded.open === reservation.id}
+      shown={unfoldShows(unfolded, reservation.id)}
+      onToggle={() => unfolded.toggle(reservation.id)}
       picking={picking}
       selected={picked.has(reservation.id)}
       onSelect={(taken) => pick([reservation.id], taken)}

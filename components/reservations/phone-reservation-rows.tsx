@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition, type ReactNode, type Ref } from 'react'
+import { useTransition, type ReactNode, type Ref } from 'react'
 import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
@@ -38,7 +38,7 @@ import { Button } from '@/components/ui/button'
 import { AttentionChips } from '@/components/library/attention-chips'
 import { NowLine } from '@/components/reservations/now-line'
 import { ReservationSaid } from '@/components/reservations/reservation-said'
-import { RowOpening } from '@/components/reservations/row-opening'
+import { Unfold, unfoldShows, useUnfolding } from '@/components/vela/unfold'
 import {
   NOTIFY_ONLY,
   takenBackWords,
@@ -215,7 +215,7 @@ export function PhoneReservationRows({
   nowRef?: Ref<HTMLDivElement>
   className?: string
 }) {
-  const [open, setOpen] = useState<string>()
+  const unfolded = useUnfolding()
   const say = useToast()
   const [, start] = useTransition()
 
@@ -240,7 +240,7 @@ export function PhoneReservationRows({
 
   const reservationRow = (reservation: Reservation) => {
     const span = spanOf(reservation)
-    const opened = open === reservation.id
+    const opened = unfolded.open === reservation.id
     const recording = reservation.standing === 'recording'
     const cancellable =
       reservation.standing === 'scheduled' ||
@@ -266,9 +266,7 @@ export function PhoneReservationRows({
             aria-expanded={onChoose ? undefined : opened}
             aria-pressed={onChoose ? reservation.id === chosenId : undefined}
             onClick={() =>
-              onChoose
-                ? onChoose(reservation)
-                : setOpen(opened ? undefined : reservation.id)
+              onChoose ? onChoose(reservation) : unfolded.toggle(reservation.id)
             }
             className={cn(
               'flex min-h-[calc(62rem/16)] min-w-0 flex-1 items-center gap-2.5 py-2.5 pr-1 pl-[calc(18rem/16)] text-left outline-none focus-visible:shadow-ring',
@@ -321,16 +319,14 @@ export function PhoneReservationRows({
             !recording && <span aria-hidden="true" className="w-11 shrink-0" />
           )}
         </div>
-        {!onChoose && (
-          <RowOpening open={opened}>
-            <div className="px-[calc(18rem/16)] pt-1 pb-4">
-              <ReservationChange
-                reservation={reservation}
-                actions={actions}
-                onDone={() => setOpen(undefined)}
-              />
-            </div>
-          </RowOpening>
+        {!onChoose && unfoldShows(unfolded, reservation.id) && (
+          <Unfold open={opened} bodyClassName="px-[calc(18rem/16)] pt-1 pb-4">
+            <ReservationChange
+              reservation={reservation}
+              actions={actions}
+              onDone={() => opened && unfolded.toggle(reservation.id)}
+            />
+          </Unfold>
         )}
       </li>
     )

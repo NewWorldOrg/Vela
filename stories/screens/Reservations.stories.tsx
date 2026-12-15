@@ -24,6 +24,7 @@ import {
   SETTLED_RESERVATION_FIXTURES,
 } from '@/stories/fixtures/reservations'
 import { ReservationsView } from '@/components/reservations/reservations-view'
+import { FOLD_MS } from '@/components/vela/unfold'
 import { NOTIFY_ONLY } from '@/components/notifications/notify-only-row'
 import { afterTheArrival } from '@/stories/after-the-arrival'
 import { tipIn } from '@/stories/pills-in-a-column'
@@ -158,7 +159,7 @@ async function openRow(
 
   await userEvent.click(within(row).getByRole('button', { name: title }))
 
-  return await waitFor(() => {
+  const opened = await waitFor(() => {
     const change = row.querySelector<HTMLElement>(
       '[data-slot="reservation-change"]',
     )
@@ -167,6 +168,18 @@ async function openRow(
 
     return change!
   })
+
+  await afterTheArrival(row)
+
+  return opened
+}
+
+async function afterTheFold(canvasElement: HTMLElement): Promise<void> {
+  await waitFor(() =>
+    expect(
+      canvasElement.querySelector('[data-slot="unfold"]:not([data-open])'),
+    ).toBeNull(),
+  )
 }
 
 async function startPicking(canvas: ReturnType<typeof within>) {
@@ -460,6 +473,7 @@ export const 編集で競合になった予約を示す: Story = {
     await expect(
       await canvas.findByText('次の予約が競合になりました。'),
     ).toBeVisible()
+    await afterTheFold(canvasElement)
   },
 }
 
@@ -982,6 +996,7 @@ export const 予約ごとにエンコードを切り替える: Story = {
         { id: 'r-302', revision: { encodeWhenRecorded: true } },
       ]),
     )
+    await afterTheFold(canvasElement)
   },
 }
 
@@ -1037,6 +1052,7 @@ export const 前後のマージンは増やすと減らすで変える: Story = 
         },
       ]),
     )
+    await afterTheFold(canvasElement)
   },
 }
 
@@ -2030,10 +2046,12 @@ export const 電話: Story = {
   },
 }
 
-const MIDWAY_MS = 70
+const MIDWAY_MS = FOLD_MS / 2
 
 function heightMidway(opening: HTMLElement): number {
-  const [moving] = opening.getAnimations()
+  const [moving] = opening
+    .getAnimations()
+    .filter((one) => one instanceof CSSTransition)
 
   if (!moving) {
     throw new Error('the opening does not move')
@@ -2051,7 +2069,7 @@ function heightMidway(opening: HTMLElement): number {
 
 async function openingOf(row: HTMLElement): Promise<HTMLElement> {
   return await waitFor(() => {
-    const found = row.querySelector<HTMLElement>('[data-slot="row-opening"]')
+    const found = row.querySelector<HTMLElement>('[data-slot="unfold"]')
 
     expect(found).not.toBeNull()
 
@@ -2070,7 +2088,7 @@ async function opensAndClosesSmoothly(row: HTMLElement, toggle: HTMLElement) {
   await expect(growing).toBeLessThan(full)
 
   await userEvent.click(toggle)
-  await waitFor(() => expect(opening).toHaveAttribute('data-state', 'closed'))
+  await waitFor(() => expect(opening).not.toHaveAttribute('data-open'))
   await expect(opening.childElementCount).toBeGreaterThan(0)
 
   const shrinking = heightMidway(opening)
@@ -2078,7 +2096,7 @@ async function opensAndClosesSmoothly(row: HTMLElement, toggle: HTMLElement) {
   await expect(shrinking).toBeGreaterThan(0)
   await expect(shrinking).toBeLessThan(full)
   await waitFor(() =>
-    expect(row.querySelector('[data-slot="row-opening"]')).toBeNull(),
+    expect(row.querySelector('[data-slot="unfold"]')).toBeNull(),
   )
 }
 
@@ -2134,12 +2152,14 @@ export const 動きを減らす設定では行の開閉は動かない: Story = 
 
     const opening = await openingOf(clash)
 
-    await expect(opening.getAnimations()).toHaveLength(0)
+    await expect(
+      opening.getAnimations().filter((one) => one instanceof CSSTransition),
+    ).toHaveLength(0)
     await expect(opening.getBoundingClientRect().height).toBeGreaterThan(0)
 
     await userEvent.click(toggle)
     await waitFor(() =>
-      expect(clash.querySelector('[data-slot="row-opening"]')).toBeNull(),
+      expect(clash.querySelector('[data-slot="unfold"]')).toBeNull(),
     )
   },
 }

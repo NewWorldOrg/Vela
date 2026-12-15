@@ -35,7 +35,7 @@ import { ReservationAttention } from '@/components/reservations/reservation-atte
 import { WHEN_LABELS } from '@/lib/when-terms'
 import { cn } from '@/lib/utils'
 import { RowTimes } from '@/components/reservations/row-times'
-import { RowOpening } from '@/components/reservations/row-opening'
+import { Unfold } from '@/components/vela/unfold'
 import { ReservationSaid } from '@/components/reservations/reservation-said'
 
 export interface ReservationActions {
@@ -75,6 +75,7 @@ export function ReservationRow({
   reservation,
   nth,
   open,
+  shown = open,
   onToggle,
   picking,
   selected,
@@ -88,6 +89,7 @@ export function ReservationRow({
   segment?: { nth: number; of: number }
   nth: number
   open: boolean
+  shown?: boolean
   onToggle: () => void
   picking: boolean
   selected: boolean
@@ -269,12 +271,13 @@ export function ReservationRow({
           )}
         </span>
       </div>
-      <RowOpening
-        open={open && changeable}
-        id={panel}
-        className="rounded-b-md bg-surface"
-      >
-        <div className="pt-1.5 pr-4 pb-4 pl-[calc(116rem/16)]">
+      {shown && changeable && (
+        <Unfold
+          open={open}
+          id={panel}
+          className="rounded-b-md bg-surface"
+          bodyClassName="pt-1.5 pr-4 pb-4 pl-[calc(116rem/16)]"
+        >
           {reservation.note && (
             <p className="mb-3.5 text-sub text-ink-2">{reservation.note}</p>
           )}
@@ -310,8 +313,8 @@ export function ReservationRow({
               encodeWhenRecorded: reservation.encodeWhenRecorded,
             }}
           />
-        </div>
-      </RowOpening>
+        </Unfold>
+      )}
       {(refusal || displaced) && (
         <div
           aria-live="polite"
