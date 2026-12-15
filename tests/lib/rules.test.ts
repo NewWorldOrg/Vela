@@ -385,13 +385,22 @@ const TAKE = {
 
 test('番組検索の行の判定は、ルールが録る番組を番組の識別子で引いて決まる', () => {
   assert.deepEqual(
-    verdictsOfTakes([
-      { ...TAKE, id: 'p-1', alreadyReserved: false, verdict: 'secured' },
-      { ...TAKE, id: 'p-2', alreadyReserved: false, verdict: 'contended' },
-      { ...TAKE, id: 'p-3', alreadyReserved: true, verdict: 'contended' },
-      { ...TAKE, id: 'p-4', alreadyReserved: false },
-    ]),
-    { 'p-1': 'take', 'p-2': 'contended', 'p-3': 'reserved', 'p-4': 'take' },
+    verdictsOfTakes(
+      [
+        { ...TAKE, id: 'p-1', alreadyReserved: false, verdict: 'secured' },
+        { ...TAKE, id: 'p-2', alreadyReserved: false, verdict: 'contended' },
+        { ...TAKE, id: 'p-3', alreadyReserved: true, verdict: 'contended' },
+        { ...TAKE, id: 'p-4', alreadyReserved: false },
+      ],
+      ['p-5'],
+    ),
+    {
+      'p-1': 'take',
+      'p-2': 'contended',
+      'p-3': 'reserved',
+      'p-4': 'take',
+      'p-5': 'shadow',
+    },
   )
 })
 

@@ -11,6 +11,8 @@ import { GENRE_MARK_CLASS } from '@/lib/guide-metrics'
 import { useOneTapReserve } from '@/components/guide/reserve-circle'
 import { hitsByDay, marked } from '@/components/search/hit-parts'
 import { pressable } from '@/lib/tactile'
+import type { HitVerdict } from '@/lib/rules'
+import { HitVerdictMark } from '@/components/search/hit-verdict-mark'
 
 interface Reserving {
   onReserve?: (programmeId: string) => Promise<ReservationWrite>
@@ -78,7 +80,12 @@ export function SearchHits({
   onReserve,
   onCancel,
   onRestore,
-}: Reserving & { hits: SearchHit[]; words: readonly string[] }) {
+  verdicts,
+}: Reserving & {
+  hits: SearchHit[]
+  words: readonly string[]
+  verdicts?: Readonly<Record<string, HitVerdict>>
+}) {
   return (
     <div data-slot="search-hits" className="max-w-[calc(1180rem/16)]">
       {hitsByDay(hits).map(({ day, near, hits: onTheDay }) => (
@@ -141,7 +148,10 @@ export function SearchHits({
                     {hit.description && marked(hit.description, words)}
                   </span>
                 </span>
-                <span className="flex justify-end">
+                <span className="flex items-center justify-end gap-3">
+                  {verdicts?.[hit.id] && (
+                    <HitVerdictMark verdict={verdicts[hit.id]} />
+                  )}
                   {onReserve && onCancel && !(hit.booked && !hit.booking) ? (
                     <ReservePill
                       hit={hit}

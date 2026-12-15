@@ -6,6 +6,8 @@ import {
   NOTHING_NARROWS,
   draftedOf,
   entryOf,
+  searchDraftOfEntry,
+  termsEntryOfSearch,
   termsOfEntry,
 } from '@/lib/rule-entry'
 
@@ -54,4 +56,23 @@ test('何も絞らない条件は、名前があっても下書きにならな�
     state: 'wrong',
     problem: { field: 'terms', text: NOTHING_NARROWS },
   })
+})
+
+test('検索の条件から作った欄は印を持たず、検索へ戻すと元の条件になる', () => {
+  const searched = {
+    q: '星',
+    exclude: undefined,
+    fields: 'title' as const,
+    genres: [],
+    subgenres: [],
+    kind: undefined,
+    channels: [],
+    days: [],
+    from: undefined,
+    to: undefined,
+  }
+  const entry = termsEntryOfSearch(searched)
+
+  assert.deepEqual(entry.marks, [])
+  assert.deepEqual(searchDraftOfEntry(entry), { ...searched, exclude: '' })
 })

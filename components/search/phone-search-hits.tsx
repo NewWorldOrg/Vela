@@ -5,7 +5,6 @@ import type { Route } from 'next'
 import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
 import { GENRE_MARK_CLASS } from '@/lib/guide-metrics'
 import type { SearchHit } from '@/repository/search'
 import type { ReservationWrite } from '@/repository/reservations'
@@ -13,12 +12,15 @@ import { ChannelMark } from '@/components/vela/channel-mark'
 import { ReserveCircle } from '@/components/guide/reserve-circle'
 import { pressable } from '@/lib/tactile'
 import { hitsByDay, marked } from '@/components/search/hit-parts'
+import type { HitVerdict } from '@/lib/rules'
+import { HitVerdictMark } from '@/components/search/hit-verdict-mark'
 
 export function PhoneSearchHits({
   hits,
   total,
   words,
-  ruleHref,
+  saving,
+  verdicts,
   onReserve,
   onCancel,
   onRestore,
@@ -32,7 +34,8 @@ export function PhoneSearchHits({
   hits: SearchHit[]
   total: number
   words: readonly string[]
-  ruleHref?: Route
+  saving?: ReactNode
+  verdicts?: Readonly<Record<string, HitVerdict>>
   onReserve?: (programmeId: string) => Promise<ReservationWrite>
   onCancel?: (id: string) => Promise<ReservationWrite>
   onRestore?: (id: string) => Promise<ReservationWrite>
@@ -43,11 +46,7 @@ export function PhoneSearchHits({
     <div data-slot="phone-search-hits" className={cn('-mx-3.5', className)}>
       <div className="flex items-center gap-2 px-4 pt-1 pb-2">
         <span className="text-ui text-ink-2 tabular-nums">{total} 件</span>
-        {ruleHref && (
-          <Button variant="tone" size="sm" asChild className="ml-auto">
-            <Link href={ruleHref}>この条件でルールを作成</Link>
-          </Button>
-        )}
+        {saving}
       </div>
       {days.map(({ day, near, hits: onTheDay }) => (
         <section key={day} aria-label={near ? `${near} ${day}` : day}>
@@ -93,6 +92,12 @@ export function PhoneSearchHits({
                       />
                       <span className="truncate">{hit.channelName}</span>
                     </span>
+                    {verdicts?.[hit.id] && (
+                      <HitVerdictMark
+                        verdict={verdicts[hit.id]}
+                        className="mt-1 block text-note"
+                      />
+                    )}
                     {hit.description && (
                       <span className="mt-0.5 line-clamp-2 text-note text-ink-2">
                         <span

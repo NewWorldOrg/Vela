@@ -351,8 +351,15 @@ export const HIT_VERDICT_WORDS: Record<HitVerdict, string> = {
 
 export function verdictsOfTakes(
   takes: readonly RuleTake[],
+  shadows: readonly string[] = [],
 ): Record<string, HitVerdict> {
-  return Object.fromEntries(takes.map((take) => [take.id, verdictOfTake(take)]))
+  return Object.fromEntries([
+    ...shadows.map((id): [string, HitVerdict] => [id, 'shadow']),
+    ...takes.map((take): [string, HitVerdict] => [
+      take.id,
+      verdictOfTake(take),
+    ]),
+  ])
 }
 
 function verdictOfTake(take: RuleTake): HitVerdict {

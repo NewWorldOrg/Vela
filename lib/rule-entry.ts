@@ -14,7 +14,9 @@ import {
   withinRuleName,
   withinRulePeriod,
 } from '@/lib/rules'
+import { draftOf } from '@/lib/search-draft'
 import type { SearchDraft } from '@/lib/search-draft'
+import type { SearchTerms } from '@/repository/search-options'
 import type { RuleDraft } from '@/repository/rules'
 
 export const NOTHING_NARROWS =
@@ -194,4 +196,23 @@ export function draftedOf(entry: RuleEntry): DraftReading {
   }
 
   return { state: 'drafted', draft: roughDraftOf(entry) }
+}
+
+export function termsEntryOfSearch(terms: SearchTerms): RuleTermsEntry {
+  return { ...draftOf(terms), marks: [], excludedMarks: [], beyond: [] }
+}
+
+export function searchDraftOfEntry(entry: RuleTermsEntry): SearchDraft {
+  return {
+    q: entry.q,
+    exclude: entry.exclude,
+    fields: entry.fields,
+    genres: entry.genres,
+    subgenres: entry.subgenres,
+    kind: entry.kind,
+    channels: entry.channels,
+    days: entry.days,
+    from: entry.from,
+    to: entry.to,
+  }
 }

@@ -61,7 +61,7 @@ export function useRuleKeeping({
   onDeleted,
 }: {
   rule?: Rule
-  actions: RuleKeepingActions
+  actions?: RuleKeepingActions
   drafted: () => RuleDraft | undefined
   onSaved: (saved: Rule) => void
   onDeleted: () => void
@@ -79,7 +79,7 @@ export function useRuleKeeping({
   const weigh = (): void => {
     const draft = drafted()
 
-    if (!draft) {
+    if (!draft || !actions) {
       return
     }
 
@@ -104,7 +104,7 @@ export function useRuleKeeping({
   const save = (): void => {
     const draft = drafted()
 
-    if (!draft) {
+    if (!draft || !actions) {
       setConfirming(false)
 
       return
@@ -123,7 +123,7 @@ export function useRuleKeeping({
   }
 
   const retire = (): void => {
-    if (!rule) {
+    if (!rule || !actions) {
       return
     }
 
@@ -146,7 +146,7 @@ export function useRuleKeeping({
   }
 
   const remove = (): void => {
-    if (!rule) {
+    if (!rule || !actions) {
       return
     }
 
