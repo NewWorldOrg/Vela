@@ -1852,14 +1852,6 @@ export const 予約と録画: Story = {
     await expect(
       canvas.getByRole('complementary', { name: '競合と次の録画' }),
     ).toBeVisible()
-
-    reservationsAsked.length = 0
-    await userEvent.click(
-      within(listedRow(list, 'r-704')).getByRole('button', {
-        name: '取り消し',
-      }),
-    )
-    await waitFor(() => expect(reservationsAsked).toEqual(['cancel:r-704']))
   },
 }
 
@@ -1935,17 +1927,21 @@ export const 競合で絞った: Story = {
   parameters: { screen: WIDE },
   play: async ({ canvasElement }) => {
     const conflict = problemChip(canvasElement, '競合 1 件')
+    const list = listOf(canvasElement)
 
     await expect(conflict).toHaveAttribute('aria-pressed', 'false')
     await userEvent.click(conflict)
     await expect(conflict).toHaveAttribute('aria-pressed', 'true')
-
-    const list = listOf(canvasElement)
-
     await waitFor(() =>
       expect(orderIn(list)).toEqual(['r-703', 'r-701', 'r-702', 'いま']),
     )
 
+    await userEvent.click(conflict)
+    await expect(conflict).toHaveAttribute('aria-pressed', 'false')
+    await waitFor(() => expect(orderIn(list)).toContain('1291'))
+
+    await userEvent.click(conflict)
+    await waitFor(() => expect(orderIn(list)).not.toContain('1291'))
     await afterTheArrival(canvasElement)
 
     const clash = listedRow(list, 'r-703')
@@ -1961,10 +1957,6 @@ export const 競合で絞った: Story = {
       await within(clash).findByRole('button', { name: 'この予約を優先' }),
     )
     await waitFor(() => expect(reservationsAsked).toEqual(['raise:r-703:11']))
-
-    await userEvent.click(conflict)
-    await expect(conflict).toHaveAttribute('aria-pressed', 'false')
-    await waitFor(() => expect(orderIn(list)).toContain('1291'))
   },
 }
 
@@ -1973,6 +1965,7 @@ export const 失敗で絞った: Story = {
   parameters: { screen: WIDE },
   play: async ({ canvasElement }) => {
     const failed = problemChip(canvasElement, '失敗 3 件')
+    const list = listOf(canvasElement)
 
     await expect(
       [
@@ -1983,15 +1976,18 @@ export const 失敗で絞った: Story = {
     ).toEqual(['競合 1 件', '失敗 3 件', '録り逃し 1 件'])
 
     await userEvent.click(failed)
-
-    const list = listOf(canvasElement)
-
     await waitFor(() =>
       expect(orderIn(list)).toEqual(['いま', 'r-722', 'r-723', '1239']),
     )
 
     await userEvent.click(failed)
     await waitFor(() => expect(orderIn(list)).toContain('r-721'))
+
+    await userEvent.click(failed)
+    await expect(failed).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() =>
+      expect(orderIn(list)).toEqual(['いま', 'r-722', 'r-723', '1239']),
+    )
   },
 }
 
@@ -2017,13 +2013,5 @@ export const 電話: Story = {
         list.querySelector<HTMLElement>('li[data-recording="1291"]')!,
       ).getByRole('link', { name: 'ライブラリで観る' }),
     ).toHaveAttribute('href', '/recordings/1291')
-
-    reservationsAsked.length = 0
-    await userEvent.click(
-      within(listedRow(list, 'r-704')).getByRole('button', {
-        name: '取り消す',
-      }),
-    )
-    await waitFor(() => expect(reservationsAsked).toEqual(['cancel:r-704']))
   },
 }

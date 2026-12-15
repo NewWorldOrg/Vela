@@ -136,7 +136,7 @@ function PhoneRecordingRow({
       <div className="flex items-center gap-2.5 py-2.5 pr-3 pl-[calc(18rem/16)]">
         <span className="flex w-[calc(50rem/16)] shrink-0 flex-col font-code leading-[calc(19rem/16)] tabular-nums">
           <span className="text-title font-semibold text-ink">
-            {span ? clockOf(span.startAt) : ''}
+            {clockOf(span?.startAt ?? recording.startedAt)}
           </span>
           <span className="text-sub text-ink-2">
             {span ? clockOf(span.endAt) : ''}
