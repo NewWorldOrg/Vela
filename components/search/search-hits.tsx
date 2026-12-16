@@ -1,6 +1,5 @@
 'use client'
 
-import type { Route } from 'next'
 import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
@@ -14,6 +13,8 @@ import { foldedDays, marked, type HitDay } from '@/components/search/hit-parts'
 import type { HitVerdict } from '@/lib/rules'
 import { HitVerdictMark } from '@/components/search/hit-verdict-mark'
 import { Unfold } from '@/components/vela/unfold'
+import { programmeHrefAlong } from '@/lib/way-back'
+import { useWayBack } from '@/components/vela/way-back'
 
 interface Reserving {
   onReserve?: (programmeId: string) => Promise<ReservationWrite>
@@ -60,6 +61,7 @@ export function SearchHits({
   unfolded?: boolean
 }) {
   const { first, rest } = foldedDays(hits, unfolded)
+  const way = useWayBack()
 
   const daysOf = (part: readonly HitDay[], inRest: boolean) =>
     part.map(({ day, near, hits: onTheDay, continued }) => {
@@ -103,7 +105,7 @@ export function SearchHits({
                 </span>
                 <span className="min-w-0">
                   <Link
-                    href={`/guide/programs/${hit.id}` as Route}
+                    href={programmeHrefAlong(way, hit.id)}
                     className="block text-[calc(14.5rem/16)] leading-5 font-semibold tracking-[-0.008em] text-ink no-underline outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:shadow-ring"
                   >
                     <i

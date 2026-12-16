@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import type { ReactNode } from 'react'
 
 import { DESTINATIONS, SETTINGS_HREF, destinationOf } from '@/lib/destinations'
@@ -27,7 +27,8 @@ const SEARCH = '/search'
 export function AppTopBar({ conflicts }: { conflicts?: ReactNode }) {
   const pathname = usePathname()
   const current = destinationOf(pathname)
-  const phone = phoneBarOf(pathname)
+  const asked = useSearchParams()
+  const phone = phoneBarOf(pathname, asked.toString())
   const besideTheEntrance = phone.back?.href === '/settings'
 
   return (

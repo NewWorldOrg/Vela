@@ -29,6 +29,7 @@ import {
   SEARCH_MOST_CHANNELS,
   narrowsAnything,
   searchConditionOfQuery,
+  searchQueryOf,
 } from '@/repository/search-options'
 import {
   MORE_HITS_THAN_FIT as MORE_HITS_AS_WRITTEN,
@@ -534,7 +535,10 @@ export const 検索結果: Story = {
     )
     await expect(
       canvas.getByRole('link', { name: SEARCH_HIT_FIXTURES[0].title }),
-    ).toHaveAttribute('href', `/guide/programs/${SEARCH_HIT_FIXTURES[0].id}`)
+    ).toHaveAttribute(
+      'href',
+      `/search/programs/${SEARCH_HIT_FIXTURES[0].id}?${searchQueryOf(condition)}`,
+    )
     await expect(
       within(hits).getByRole('region', {
         name: `今日 ${SEARCH_HIT_FIXTURES[0].dayLabel}`,
@@ -2161,6 +2165,130 @@ export const ルールを直す: Story = {
   },
 }
 
+function standsInside(inner: Element, outer: Element): boolean {
+  const box = inner.getBoundingClientRect()
+  const frame = outer.getBoundingClientRect()
+
+  return box.top >= frame.top - 0.5 && box.bottom <= frame.bottom + 0.5
+}
+
+export const 左の列は主の操作を下に貼り付け選んだものを緑で示す: Story = {
+  args: {
+    result: { ...SEARCHED, condition: everyCondition, channels },
+    saving: { actions: KEEPING, preview: RULE_PREVIEW },
+  },
+  parameters: { screen: WIDE },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const scroller = columnOf(canvasElement)
+    const column = within(scroller)
+    const save = column.getByRole('button', {
+      name: /件を録るルールを保存$/,
+    })
+
+    await expect(
+      scroller.scrollHeight,
+      '左の列が窓より高くないと、貼り付けを確かめられない',
+    ).toBeGreaterThan(scroller.clientHeight)
+
+    scroller.scrollTop = 0
+    await expect(
+      standsInside(save, scroller),
+      '左の列を下まで送らないと保存のボタンが見えない',
+    ).toBe(true)
+
+    scroller.scrollTop = scroller.scrollHeight
+    await expect(standsInside(save, scroller)).toBe(true)
+    scroller.scrollTop = 0
+
+    await expect(paintOf(save, 'backgroundColor')).toBe(
+      paintOfToken('--accent-fill'),
+    )
+
+    const from = column.getByLabelText('期間の開始日')
+    const to = column.getByLabelText('期間の終了日')
+
+    await expect(
+      Math.abs(
+        from.getBoundingClientRect().top - to.getBoundingClientRect().top,
+      ),
+      '期間の 2 つの日付が 1 行に並ばない',
+    ).toBeLessThan(1)
+    await expect(from.getBoundingClientRect().right).toBeLessThan(
+      to.getBoundingClientRect().left,
+    )
+    await expect(to.getBoundingClientRect().right).toBeLessThanOrEqual(
+      scroller.getBoundingClientRect().right,
+    )
+
+    const picked = [
+      column.getByRole('button', {
+        name: 'ジャンル ドキュメンタリー/教養 を外す',
+      }),
+      column.getByRole('button', {
+        name: `チャンネル ${SEARCH_CHANNEL_FIXTURES[0].name} を外す`,
+      }),
+    ].map((remove) => remove.parentElement!)
+    const day = column.getByRole('button', { name: '土曜' })
+
+    await expect(day).toHaveAttribute('aria-pressed', 'true')
+
+    for (const chosen of [...picked, day]) {
+      await expect(paintOf(chosen, 'backgroundColor')).toBe(
+        paintOfToken('--accent-tint'),
+      )
+    }
+
+    const open = canvasElement.querySelector<HTMLElement>(
+      '[data-slot="booking-pill"][data-mark="none"]',
+    )!
+
+    await expect(
+      paintOf(open.querySelector('i')!, 'borderTopColor'),
+      'まだ予約していない ○ は琥珀の輪',
+    ).toBe(paintOfToken('--warn'))
+    await expect(paintOf(open.querySelector('i')!, 'backgroundColor')).toBe(
+      'rgba(0, 0, 0, 0)',
+    )
+
+    for (const aside of [
+      column.getByRole('combobox', { name: 'ジャンルを追加' }),
+      column.getByRole('button', { name: '曜日を全選択' }),
+    ]) {
+      await expect(paintOf(aside, 'backgroundColor')).not.toBe(
+        paintOfToken('--accent-tint'),
+      )
+    }
+  },
+}
+
+export const ルールを直すときも更新は左の列の下に見えている: Story = {
+  args: {
+    result: { ...SEARCHED, condition: everyCondition, channels },
+    saving: { actions: KEEPING, rule: EDITED, preview: RULE_PREVIEW },
+  },
+  parameters: { screen: WIDE },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const scroller = columnOf(canvasElement)
+    const update = within(scroller).getByRole('button', { name: '更新' })
+
+    scroller.scrollTop = 0
+    await expect(standsInside(update, scroller)).toBe(true)
+    await expect(paintOf(update, 'backgroundColor')).toBe(
+      paintOfToken('--accent-fill'),
+    )
+    await expect(
+      standsInside(
+        within(scroller).getByRole('button', { name: '削除' }),
+        scroller,
+      ),
+    ).toBe(true)
+  },
+}
+
 export const ルールを読めなかったときは保存させない: Story = {
   args: {
     result: SEARCHED,
@@ -2484,6 +2612,7 @@ export const 節に分けた結果: Story = {
       'recording',
       'conflict',
     ])
+
     await expect(pills.map((pill) => pill.textContent)).toEqual([
       '予約済み',
       '録画中',
@@ -2561,7 +2690,10 @@ export const 節に分けた結果: Story = {
 
     await expect(
       within(recordings).getByRole('link', { name: '湾の観測所 第1話' }),
-    ).toHaveAttribute('href', '/recordings/1301')
+    ).toHaveAttribute(
+      'href',
+      `/search/recordings/1301?${searchQueryOf(SEARCHED_FROM_NOW.condition)}`,
+    )
 
     const rules = sectionOf(canvasElement, 'rules')
 

@@ -36,6 +36,8 @@ import { NotifyLeadChip } from '@/components/notifications/notify-lead-chip'
 import { NotifyStartButton } from '@/components/notifications/notify-start-button'
 import { InlineAlert } from '@/components/vela/inline-alert'
 import { WAITING_LABEL, WaitingRows } from '@/components/vela/waiting-rows'
+import { FROM_THE_GUIDE, programmeHrefAlong } from '@/lib/way-back'
+import type { WayBack } from '@/lib/way-back'
 
 const RELATION_WORDING: Record<
   RelationKind,
@@ -79,6 +81,7 @@ export function ProgramDetailBody({
   extras = 'ready',
   ahead = false,
   noticing,
+  way = FROM_THE_GUIDE,
 }: {
   program: Program
   channel?: Channel
@@ -89,6 +92,7 @@ export function ProgramDetailBody({
   extras?: 'ready' | 'waiting' | 'failed'
   ahead?: boolean
   noticing?: Noticing
+  way?: WayBack
 }) {
   const related = program.related ?? []
   const items = program.items ?? []
@@ -151,6 +155,7 @@ export function ProgramDetailBody({
             key={`${item.kind}-${item.key}`}
             related={item}
             onAir={onAir}
+            way={way}
           />
         ))}
         {items.map((item, index) => (
@@ -237,11 +242,12 @@ function announcedOf(program: Program): Announced[] {
 function relatedHrefOf(
   related: RelatedProgram,
   onAir: boolean,
+  way: WayBack,
 ): string | undefined {
   const destination = relationDestinationOf(related, onAir)
 
   if (destination.to === 'programme') {
-    return `/guide/programs/${destination.key}`
+    return programmeHrefAlong(way, destination.key)
   }
 
   if (destination.to === 'live') {
@@ -254,16 +260,18 @@ function relatedHrefOf(
 function RelatedNotice({
   related,
   onAir,
+  way,
 }: {
   related: RelatedProgram
   onAir: boolean
+  way: WayBack
 }) {
   const wording = shapeFor(
     RELATION_WORDING,
     related.kind,
     NOT_YET_KNOWN_RELATION,
   )
-  const href = relatedHrefOf(related, onAir)
+  const href = relatedHrefOf(related, onAir, way)
 
   return (
     <div className="mb-[calc(22rem/16)] flex items-start gap-[calc(11rem/16)] rounded-lg bg-sky-soft px-4 py-[calc(13rem/16)] text-ui leading-[1.75] text-sky max-[700px]:flex-wrap">

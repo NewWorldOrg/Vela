@@ -30,6 +30,8 @@ import { cn } from '@/lib/utils'
 import { RowTimes } from '@/components/reservations/row-times'
 import { Unfold } from '@/components/vela/unfold'
 import { ReservationSaid } from '@/components/reservations/reservation-said'
+import { recordingHrefAlong } from '@/lib/way-back'
+import { useWayBack } from '@/components/vela/way-back'
 
 export interface ReservationActions {
   onCancel: (id: string) => Promise<ReservationWrite>
@@ -109,6 +111,7 @@ export function ReservationRow({
   said?: string
   instead?: string
 }) {
+  const way = useWayBack()
   const cancellable =
     reservation.standing === 'conflict' || reservation.standing === 'scheduled'
   const changeable = cancellable
@@ -213,7 +216,7 @@ export function ReservationRow({
         <span className="min-w-0">
           {recorded ? (
             <Link
-              href={`/recordings/${recorded}`}
+              href={recordingHrefAlong(way, recorded)}
               aria-labelledby={named}
               className={COVERS_THE_ROW}
             />

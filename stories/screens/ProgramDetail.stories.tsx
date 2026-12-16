@@ -9,6 +9,7 @@ import type {
   WatchWrite,
 } from '@/lib/notifications'
 import { searchConditionOfQuery, searchTermsOf } from '@/lib/search-condition'
+import { wayBackFrom } from '@/lib/way-back'
 import type { ProgramDetail } from '@/repository/programs'
 import {
   NOW_MIN,
@@ -129,6 +130,57 @@ export const 通常: Story = {
     await expect(
       canvas.getByRole('link', { name: '番組表へ' }),
     ).toHaveAttribute('href', '/guide')
+  },
+}
+
+const ASKED_IN_THE_SEARCH = 'q=%E8%A6%B3%E6%B8%AC%E6%89%80&genre=news&page=2'
+
+export const 検索から開いた詳細は同じ検索へ戻る: Story = {
+  args: {
+    detail: PROGRAM_DETAIL_FIXTURES.relayed,
+    way: wayBackFrom('search', new URLSearchParams(ASKED_IN_THE_SEARCH)),
+  },
+  parameters: {
+    nextjs: {
+      navigation: {
+        pathname: '/search/programs/p001',
+        query: { q: '観測所', genre: 'news', page: '2' },
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await expect(canvas.getByRole('link', { name: '検索へ' })).toHaveAttribute(
+      'href',
+      `/search?${ASKED_IN_THE_SEARCH}`,
+    )
+    await expect(canvas.queryByRole('link', { name: '番組表へ' })).toBeNull()
+
+    const related = (PROGRAM_DETAIL_FIXTURES.relayed.program.related ?? [])
+      .map((other) =>
+        relationDestinationOf(
+          other,
+          isOnAir(
+            PROGRAM_DETAIL_FIXTURES.relayed.program,
+            PROGRAM_DETAIL_FIXTURES.relayed.nowMin,
+          ),
+        ),
+      )
+      .flatMap((destination) =>
+        destination.to === 'programme' ? [destination.key] : [],
+      )
+
+    await expect(related.length).toBeGreaterThan(0)
+
+    for (const key of related) {
+      await expect(
+        canvasElement.querySelector(
+          `a[href="/search/programs/${key}?${ASKED_IN_THE_SEARCH}"]`,
+        ),
+        '検索から開いた詳細の先の番組が番組表の道へ出てしまう',
+      ).not.toBeNull()
+    }
   },
 }
 

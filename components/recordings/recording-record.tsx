@@ -2,7 +2,6 @@ import Link from 'next/link'
 
 import { EMPTY_VALUE } from '@/lib/empty-value'
 import type { CSSProperties, ReactNode } from 'react'
-import type { Route } from 'next'
 
 import { cn } from '@/lib/utils'
 import { formatBytes } from '@/lib/format'
@@ -23,6 +22,8 @@ import { EncodeChip } from '@/components/recordings/encode-chip'
 import { OutcomeChip } from '@/components/recordings/outcome-chip'
 import { QualityChip } from '@/components/recordings/quality-chip'
 import { ThumbnailChip } from '@/components/recordings/thumbnail-chip'
+import { FROM_THE_LIBRARY, recordingHrefAlong } from '@/lib/way-back'
+import type { WayBack } from '@/lib/way-back'
 
 function Caption({
   children,
@@ -49,8 +50,10 @@ export function RecordingRecord({
   encodeJob,
   onCallOffEncode,
   className,
+  way = FROM_THE_LIBRARY,
 }: {
   detail: RecordingDetail
+  way?: WayBack
   plan?: PlaybackPlan
   encodeJob?: EncodeJob
   onCallOffEncode: (id: string) => Promise<EncodeWrite>
@@ -133,7 +136,9 @@ export function RecordingRecord({
                 </span>
                 <span className="font-code text-ink-2">{spot.packets}</span>
                 <Link
-                  href={`/recordings/${d.id}?at=${spot.second}` as Route}
+                  href={recordingHrefAlong(way, d.id, {
+                    at: String(spot.second),
+                  })}
                   scroll={false}
                   replace
                   className="tap-target ml-auto text-sub font-bold whitespace-nowrap text-brand underline-offset-[3px] hover:underline"

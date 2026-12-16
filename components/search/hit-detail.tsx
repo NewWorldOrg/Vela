@@ -1,6 +1,5 @@
 'use client'
 
-import type { Route } from 'next'
 import Link from 'next/link'
 
 import { SPAN_DASH } from '@/lib/format'
@@ -18,6 +17,8 @@ import { ProgramDescription } from '@/components/guide/program-description'
 import { NotifyLeadChip } from '@/components/notifications/notify-lead-chip'
 import { NotifyStartButton } from '@/components/notifications/notify-start-button'
 import { marked } from '@/components/search/hit-parts'
+import { programmeHrefAlong } from '@/lib/way-back'
+import { useWayBack } from '@/components/vela/way-back'
 
 export function HitDetail({
   hit,
@@ -31,6 +32,7 @@ export function HitDetail({
   noticing?: Noticing
 }) {
   const series = seriesSearchHref(hit.title)
+  const way = useWayBack()
 
   return (
     <div data-slot="hit-detail">
@@ -83,7 +85,7 @@ export function HitDetail({
           />
         )}
         <Button variant="tone" size="sm" className="mt-3" asChild>
-          <Link href={`/guide/programs/${hit.id}` as Route}>
+          <Link href={programmeHrefAlong(way, hit.id)}>
             番組の詳細へ
             <ChevronRightIcon />
           </Link>

@@ -29,6 +29,8 @@ import {
   redrawsThumbnail,
   ThumbnailButton,
 } from '@/components/recordings/thumbnail-button'
+import { FROM_THE_LIBRARY, backOf } from '@/lib/way-back'
+import type { WayBack } from '@/lib/way-back'
 
 export function RecordingActions({
   recording,
@@ -39,8 +41,10 @@ export function RecordingActions({
   encodeChoices,
   plan,
   laid = 'page',
+  way = FROM_THE_LIBRARY,
 }: {
   laid?: 'page' | 'face'
+  way?: WayBack
   recording: Recording
   onDelete: (id: string) => Promise<RecordingDiscarded>
   onRemakeThumbnail: (id: string) => Promise<ThumbnailWrite>
@@ -60,7 +64,7 @@ export function RecordingActions({
     const { id } = recording
 
     holdDeletion(id)
-    router.push('/library')
+    router.push(backOf(way).href)
     say({
       text: '録画を削除しました',
       action: { label: '元に戻す', onPress: () => releaseDeletion(id) },
@@ -81,7 +85,7 @@ export function RecordingActions({
     const result = await onDelete(id)
 
     if (result.state === 'ok') {
-      router.push('/library')
+      router.push(backOf(way).href)
     }
 
     return result

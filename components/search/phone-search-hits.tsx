@@ -1,7 +1,6 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import type { Route } from 'next'
 import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
@@ -17,6 +16,8 @@ import { pressable } from '@/lib/tactile'
 import { foldedDays, marked, type HitDay } from '@/components/search/hit-parts'
 import type { HitVerdict } from '@/lib/rules'
 import { HitVerdictMark } from '@/components/search/hit-verdict-mark'
+import { programmeHrefAlong } from '@/lib/way-back'
+import { useWayBack } from '@/components/vela/way-back'
 
 function PhoneReservePill({
   hit,
@@ -202,6 +203,8 @@ function RowPress({
   onChoose?: (hit: SearchHit) => void
   children: ReactNode
 }) {
+  const way = useWayBack()
+
   if (onChoose) {
     return (
       <button
@@ -215,7 +218,7 @@ function RowPress({
   }
 
   return (
-    <Link href={`/guide/programs/${hit.id}` as Route} className={ROW_PRESS}>
+    <Link href={programmeHrefAlong(way, hit.id)} className={ROW_PRESS}>
       {children}
     </Link>
   )

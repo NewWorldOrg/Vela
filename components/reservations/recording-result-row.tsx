@@ -23,6 +23,8 @@ import {
   whereFrom,
 } from '@/components/reservations/reservation-row'
 import { RowTimes } from '@/components/reservations/row-times'
+import { recordingHrefAlong } from '@/lib/way-back'
+import { useWayBack } from '@/components/vela/way-back'
 
 export function genreOf(
   recording: Recording,
@@ -46,6 +48,7 @@ export function RecordingResultRow({
   picking: boolean
 }) {
   const named = useId()
+  const way = useWayBack()
 
   return (
     <li
@@ -69,7 +72,7 @@ export function RecordingResultRow({
         />
         <span className="min-w-0">
           <Link
-            href={`/recordings/${recording.id}`}
+            href={recordingHrefAlong(way, recording.id)}
             aria-labelledby={named}
             className={COVERS_THE_ROW}
           />

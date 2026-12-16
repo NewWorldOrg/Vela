@@ -103,6 +103,7 @@ function measureTapTargets(): Findings {
   const inSight = (box: DOMRect) =>
     box.left >= 0 && box.top >= 0 && box.right <= width && box.bottom <= height
   const BARS_AT_THE_FOOT = '[data-slot="tab-bar"], [data-slot="picking-band"]'
+  const PINNED_AT_THE_FOOT = '[data-pinned="foot"]'
   const footing = Math.min(
     height,
     ...[...document.querySelectorAll(BARS_AT_THE_FOOT)]
@@ -161,10 +162,18 @@ function measureTapTargets(): Findings {
       (area.top < ceiling && !node.closest('[data-slot="top-bar"]')) ||
       panesAround(node).some((pane) => {
         const edge = pane.getBoundingClientRect()
+        const foot = Math.min(
+          edge.bottom,
+          ...[...pane.querySelectorAll(PINNED_AT_THE_FOOT)]
+            .filter((bar) => !bar.contains(node))
+            .map((bar) => bar.getBoundingClientRect())
+            .filter(drawn)
+            .map((bar) => bar.top),
+        )
 
         return (
-          (area.height <= edge.height &&
-            (area.top < edge.top || area.bottom > edge.bottom)) ||
+          (area.height <= foot - edge.top &&
+            (area.top < edge.top || area.bottom > foot)) ||
           (area.width <= edge.width &&
             (area.left < edge.left || area.right > edge.right))
         )

@@ -2,13 +2,14 @@
 
 import type { ReactNode } from 'react'
 import { useState, useTransition } from 'react'
-import type { Route } from 'next'
 import Link from 'next/link'
 
 import { signedOut } from '@/lib/signed-out'
 import type { ReservationWrite } from '@/repository/reservations'
 import { Button } from '@/components/ui/button'
 import { InlineAlert } from '@/components/vela/inline-alert'
+import { programmeHrefAlong } from '@/lib/way-back'
+import { useWayBack } from '@/components/vela/way-back'
 
 const SIGNED_OUT = signedOut('予約')
 
@@ -37,6 +38,7 @@ export function ReserveButton({
     movedTo?: string
   }>()
   const [reserved, setReserved] = useState(false)
+  const way = useWayBack()
 
   return (
     <>
@@ -91,7 +93,7 @@ export function ReserveButton({
               {notice.text}
               {notice.movedTo && (
                 <Link
-                  href={`/guide/programs/${notice.movedTo}` as Route}
+                  href={programmeHrefAlong(way, notice.movedTo)}
                   className="tap-target ml-[calc(9rem/16)] font-bold whitespace-nowrap underline underline-offset-[3px]"
                 >
                   移動先へ

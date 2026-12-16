@@ -210,7 +210,7 @@ async function settledIn(row: HTMLElement): Promise<HTMLElement> {
 
 function recordingLinksIn(inside: HTMLElement): string[] {
   return [
-    ...inside.querySelectorAll<HTMLAnchorElement>('a[href^="/recordings/"]'),
+    ...inside.querySelectorAll<HTMLAnchorElement>('a[href*="/recordings/"]'),
   ]
     .map((one) => one.getAttribute('href') ?? '')
     .sort()
@@ -579,8 +579,8 @@ export const 終わった予約: Story = {
     ).toBe(true)
 
     await expect(recordingLinksIn(listOf(canvasElement))).toEqual([
-      '/recordings/1247',
-      '/recordings/1274',
+      '/reservations/recordings/1247?show=all',
+      '/reservations/recordings/1274?show=all',
     ])
 
     const cancelled = rowOf(canvas, '朝のニュース')
@@ -2008,7 +2008,7 @@ export const 予約と録画: Story = {
     ).not.toContain('録画中')
     await expect(
       within(going).getByRole('link', { name: '夜ふかしラジオ倶楽部' }),
-    ).toHaveAttribute('href', '/recordings/1291')
+    ).toHaveAttribute('href', '/reservations/recordings/1291')
     await expect(going).not.toHaveTextContent('未視聴')
     await expect(canvas.queryByText('ライブラリで観る')).toBeNull()
 
@@ -2246,7 +2246,7 @@ export const 電話: Story = {
       recordingLinksIn(
         list.querySelector<HTMLElement>('li[data-recording="1291"]')!,
       ),
-    ).toEqual(['/recordings/1291'])
+    ).toEqual(['/reservations/recordings/1291'])
     await expect(within(list).queryByText('ライブラリで観る')).toBeNull()
     await expect(
       within(list).queryByRole('button', { name: '取り消す' }),
@@ -2371,7 +2371,9 @@ export const ボタンの色は用途で分ける: Story = {
     const list = listOf(canvasElement)
     const watch = list.querySelector<HTMLElement>('li[data-recording="1274"]')!
 
-    await expect(recordingLinksIn(watch)).toEqual(['/recordings/1274'])
+    await expect(recordingLinksIn(watch)).toEqual([
+      '/reservations/recordings/1274?show=all',
+    ])
     await expect(
       within(await settledIn(listedRow(list, 'r-705'))).getByRole('button', {
         name: '復元',

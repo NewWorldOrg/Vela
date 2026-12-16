@@ -39,10 +39,7 @@ function Glyph({ mark }: { mark: CircleMark }) {
   return (
     <i
       aria-hidden="true"
-      className={cn(
-        'size-2.5 shrink-0 rounded-full border-[1.5px]',
-        mark === 'booked' ? 'border-warn' : 'border-current',
-      )}
+      className="size-2.5 shrink-0 rounded-full border-[1.5px] border-warn"
     />
   )
 }

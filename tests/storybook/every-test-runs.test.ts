@@ -186,6 +186,7 @@ const THE_SUITE = [
   'tests/lib/utils.test.ts',
   'tests/lib/version.test.ts',
   'tests/lib/viewing.test.ts',
+  'tests/lib/way-back.test.ts',
   'tests/lib/web-push.test.ts',
   'tests/lib/when-terms.test.ts',
   'tests/middleware.test.ts',

@@ -51,6 +51,7 @@ import {
 } from '@/stories/handed-over'
 import { inTheApp } from '@/stories/frames'
 import { LIBRARY_SHELF } from '@/stories/fixtures/library-shelf'
+import { wayBackFrom } from '@/lib/way-back'
 
 function detail(id: string) {
   const found = RECORDING_DETAIL_FIXTURES.find((r) => r.id === id)
@@ -1775,6 +1776,74 @@ export const 電話_観た位置で止めて開き最初からを出す: Story =
     const video = canvasElement.querySelector('video')
 
     await expect(video?.paused ?? true).toBe(true)
+  },
+}
+
+export const 電話_検索から開いた録画は同じ検索へ戻る: Story = {
+  args: {
+    detail: detail('1274'),
+    playback: planned({ resumeAtSec: 754 }),
+    way: wayBackFrom('search', new URLSearchParams('q=x&page=2')),
+  },
+  parameters: {
+    screen: UPRIGHT,
+    nextjs: {
+      navigation: {
+        pathname: '/search/recordings/1274',
+        query: { q: 'x', page: '2' },
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await expect(canvas.getByRole('link', { name: '検索へ' })).toHaveAttribute(
+      'href',
+      '/search?q=x&page=2',
+    )
+    await expect(
+      canvas.queryByRole('link', { name: 'ライブラリへ' }),
+    ).toBeNull()
+    await expect(
+      within(drawnAs(canvasElement, 'picks-up')).getByRole('link', {
+        name: '最初から',
+      }),
+    ).toHaveAttribute('href', '/search/recordings/1274?q=x&page=2&at=0')
+  },
+}
+
+export const 録画の画面から開いた録画は消すと同じ一覧へ戻る: Story = {
+  args: {
+    detail: detail('1274'),
+    way: wayBackFrom('reservations', new URLSearchParams('show=all')),
+  },
+  parameters: {
+    nextjs: {
+      navigation: {
+        pathname: '/reservations/recordings/1274',
+        query: { show: 'all' },
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const router = getRouter()
+
+    router.push.mockClear()
+    asked.length = 0
+
+    await userEvent.click(canvas.getByRole('button', { name: '削除' }))
+
+    const dialog = within(await screen.findByRole('alertdialog'))
+
+    await afterTheArrival(canvasElement)
+
+    await userEvent.click(dialog.getByRole('button', { name: '削除する' }))
+    await waitFor(() => expect(asked).toEqual(['1274']))
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith('/reservations?show=all'),
+    )
+    await expect(router.push).not.toHaveBeenCalledWith('/library')
   },
 }
 

@@ -22,6 +22,9 @@ import { RuleLabel } from '@/components/reservations/rules/rule-label'
 import { RuleKeepingFields } from '@/components/reservations/rules/rule-keeping-fields'
 import { ON_THE_PANEL } from '@/components/reservations/rules/rule-terms-fields'
 
+const PINNED_TO_THE_FOOT =
+  'sticky bottom-0 z-[1] -mx-5 -mb-5 mt-5 rounded-b-xl border-t border-hair bg-surface px-5 pt-4 pb-5'
+
 export function SearchRuleSave({
   rule,
   keep,
@@ -31,6 +34,7 @@ export function SearchRuleSave({
   matched,
   keeping,
   onSheet,
+  actionsApart = false,
   className,
 }: {
   rule?: Rule
@@ -41,6 +45,7 @@ export function SearchRuleSave({
   matched: number
   keeping: RuleKeeping
   onSheet?: boolean
+  actionsApart?: boolean
   className?: string
 }) {
   const id = useId()
@@ -83,6 +88,39 @@ export function SearchRuleSave({
           有効
         </FieldLabel>
       </span>
+      {!actionsApart && (
+        <RuleSaveActions
+          rule={rule}
+          narrowing={narrowing}
+          matched={matched}
+          keeping={keeping}
+        />
+      )}
+    </div>
+  )
+}
+
+export function RuleSaveActions({
+  rule,
+  narrowing,
+  matched,
+  keeping,
+  pinned = false,
+}: {
+  rule?: Rule
+  narrowing: boolean
+  matched: number
+  keeping: RuleKeeping
+  pinned?: boolean
+}) {
+  const id = useId()
+
+  return (
+    <div
+      data-slot="rule-save-actions"
+      data-pinned={pinned ? 'foot' : undefined}
+      className={cn('grid gap-4', pinned && PINNED_TO_THE_FOOT)}
+    >
       <div className="flex flex-wrap items-center gap-2.5">
         {rule ? (
           <>
@@ -117,7 +155,7 @@ export function SearchRuleSave({
           {NOTHING_NARROWS}
         </p>
       )}
-      <span aria-live="polite">
+      <span aria-live="polite" className="empty:hidden">
         {keeping.refusal && (
           <InlineAlert tone="warn">{keeping.refusal}</InlineAlert>
         )}

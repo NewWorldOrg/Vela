@@ -1,6 +1,7 @@
 import type { Route } from 'next'
 
 import { isPathActive } from '@/lib/path'
+import { backOf, wayBackOf } from '@/lib/way-back'
 
 export interface PhoneBar {
   title: string
@@ -30,15 +31,20 @@ const SETTINGS_SUB_SCREENS: Readonly<Record<string, string>> = {
 
 const TO_THE_SETTINGS = { href: '/settings' as Route, label: '設定' }
 const TO_THE_GUIDE = { href: '/guide' as Route, label: '番組表' }
-const TO_THE_LIBRARY = { href: '/library' as Route, label: 'ライブラリ' }
+
+const OPENED_INTO: readonly { root: string; title: string }[] = [
+  { root: '/search/programs', title: '番組詳細' },
+  { root: '/search/recordings', title: '録画詳細' },
+  { root: '/reservations/recordings', title: '録画詳細' },
+  { root: '/guide/programs', title: '番組詳細' },
+  { root: '/recordings', title: '録画詳細' },
+]
 
 const PRESSED_INTO: readonly { root: string; bar: PhoneBar }[] = [
   {
     root: '/search',
     bar: { title: '番組検索', back: TO_THE_GUIDE, withoutTheme: true },
   },
-  { root: '/guide/programs', bar: { title: '番組詳細', back: TO_THE_GUIDE } },
-  { root: '/recordings', bar: { title: '録画詳細', back: TO_THE_LIBRARY } },
 ]
 
 const HEADS: readonly { root: string; title: string }[] = [
@@ -67,9 +73,16 @@ function settingsBarOf(pathname: string): PhoneBar {
   return { title: screen.label, back: TO_THE_SETTINGS }
 }
 
-export function phoneBarOf(pathname: string): PhoneBar {
+export function phoneBarOf(pathname: string, query = ''): PhoneBar {
   if (isPathActive(pathname, '/settings')) {
     return settingsBarOf(pathname)
+  }
+
+  const opened = OPENED_INTO.find(({ root }) => isPathActive(pathname, root))
+  const way = wayBackOf(pathname, query)
+
+  if (opened && way) {
+    return { title: opened.title, back: backOf(way) }
   }
 
   const pressed = PRESSED_INTO.find(({ root }) => isPathActive(pathname, root))

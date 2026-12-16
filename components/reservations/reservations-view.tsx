@@ -49,6 +49,8 @@ import { ReservationBeside } from '@/components/reservations/reservation-beside'
 import { SidewaysPanes } from '@/components/vela/sideways-panes'
 import { usePhoneOnItsSide } from '@/hooks/usePhone'
 import { cn } from '@/lib/utils'
+import { wayBackFrom } from '@/lib/way-back'
+import { AlongTheWay } from '@/components/vela/way-back'
 
 const SHOW_PARAM = 'show'
 
@@ -434,176 +436,182 @@ export function ReservationsView({
   )
 
   return (
-    <ScreenMain
-      scroll="within"
-      className="flex flex-col px-3.5 pt-3.5 phone:pt-1 min-[701px]:px-6 min-[1366px]:px-10"
+    <AlongTheWay
+      way={wayBackFrom('reservations', {
+        [SHOW_PARAM]: filter.show === EVERY ? EVERY : undefined,
+      })}
     >
-      <PhoneBarTools>
-        <span
-          data-slot="reservations-count"
-          className="text-sub whitespace-nowrap text-ink-2"
-        >
-          {countSaying}
-        </span>
-      </PhoneBarTools>
-      <div
-        data-slot="reservations-head"
-        className="flex flex-wrap items-center gap-x-4 gap-y-3 phone:pb-1.5"
+      <ScreenMain
+        scroll="within"
+        className="flex flex-col px-3.5 pt-3.5 phone:pt-1 min-[701px]:px-6 min-[1366px]:px-10"
       >
-        <h1 className="text-display font-bold tracking-[-0.03em] text-ink phone:sr-only">
-          録画
-        </h1>
-        <span className="mt-2.5 mr-1.5 text-sub whitespace-nowrap text-ink-2 phone:hidden">
-          {countSaying}
-        </span>
-      </div>
+        <PhoneBarTools>
+          <span
+            data-slot="reservations-count"
+            className="text-sub whitespace-nowrap text-ink-2"
+          >
+            {countSaying}
+          </span>
+        </PhoneBarTools>
+        <div
+          data-slot="reservations-head"
+          className="flex flex-wrap items-center gap-x-4 gap-y-3 phone:pb-1.5"
+        >
+          <h1 className="text-display font-bold tracking-[-0.03em] text-ink phone:sr-only">
+            録画
+          </h1>
+          <span className="mt-2.5 mr-1.5 text-sub whitespace-nowrap text-ink-2 phone:hidden">
+            {countSaying}
+          </span>
+        </div>
 
-      <div className="hidden phone:block">{filters}</div>
+        <div className="hidden phone:block">{filters}</div>
 
-      {anything && sideways && (
-        <SidewaysPanes
-          detailLabel="予約の詳細"
-          list={
-            <PhoneReservationRows
-              timeline={listed}
-              reservations={items}
-              notices={told}
-              now={now}
-              actions={actions}
-              chosenId={besideId}
-              onChoose={(one) => setBesideId(one.id)}
-              className="mx-0 [&>section:first-child>h2]:pt-3"
-            />
-          }
-          detail={
-            pressed ? (
-              <ReservationBeside
-                reservation={pressed}
+        {anything && sideways && (
+          <SidewaysPanes
+            detailLabel="予約の詳細"
+            list={
+              <PhoneReservationRows
+                timeline={listed}
+                reservations={items}
+                notices={told}
+                now={now}
                 actions={actions}
-                instead={insteadLineOf(pressed, items)}
-                onDone={() => setBesideId(undefined)}
+                chosenId={besideId}
+                onChoose={(one) => setBesideId(one.id)}
+                className="mx-0 [&>section:first-child>h2]:pt-3"
               />
-            ) : conflicts.length > 0 ? (
-              <div className="flex flex-col gap-3">
-                {conflicts.map((one) => (
-                  <ConflictPanel
-                    key={one.id}
-                    on="phone"
-                    reservation={one}
-                    onRaise={actions.onRaise}
-                  />
-                ))}
-              </div>
-            ) : (
-              items[0] && (
+            }
+            detail={
+              pressed ? (
                 <ReservationBeside
-                  reservation={items[0]}
+                  reservation={pressed}
                   actions={actions}
+                  instead={insteadLineOf(pressed, items)}
                   onDone={() => setBesideId(undefined)}
                 />
+              ) : conflicts.length > 0 ? (
+                <div className="flex flex-col gap-3">
+                  {conflicts.map((one) => (
+                    <ConflictPanel
+                      key={one.id}
+                      on="phone"
+                      reservation={one}
+                      onRaise={actions.onRaise}
+                    />
+                  ))}
+                </div>
+              ) : (
+                items[0] && (
+                  <ReservationBeside
+                    reservation={items[0]}
+                    actions={actions}
+                    onDone={() => setBesideId(undefined)}
+                  />
+                )
               )
-            )
-          }
-        />
-      )}
-      {anything && (
-        <OnAnUprightPhone>
-          <div
-            ref={phoneListRef}
-            data-slot="phone-reservations"
-            className="relative -mx-3.5 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3.5 pt-1 pb-6"
-          >
-            {conflicts.map((one) => (
-              <ConflictPanel
-                key={one.id}
-                on="phone"
-                reservation={one}
-                onRaise={actions.onRaise}
-              />
-            ))}
-            <PhoneReservationRows
-              timeline={listed}
-              reservations={items}
-              notices={told}
-              now={now}
-              actions={actions}
-              nowRef={phoneNowRef}
-            />
-          </div>
-        </OnAnUprightPhone>
-      )}
-      {!anything && <div className="hidden phone:block">{empty}</div>}
-
-      <div
-        data-slot="reservations-columns"
-        className={cn(
-          'mt-4 grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-6 phone:hidden',
-          hasSide &&
-            'min-[1000px]:grid-cols-[minmax(0,1fr)_calc(360rem/16)] min-[1366px]:grid-cols-[minmax(0,1fr)_calc(420rem/16)] min-[1366px]:gap-9 max-[999px]:grid-rows-none',
+            }
+          />
         )}
-      >
-        <div className="flex min-h-0 flex-col max-[999px]:order-2">
-          {filters}
-          {picking && picks.length > 0 && (
-            <div className="mt-3 flex items-center gap-3 px-2.5">
-              <Checkbox
-                checked={
-                  chosen.length === 0
-                    ? false
-                    : chosen.length === picks.length
-                      ? true
-                      : 'indeterminate'
-                }
-                onCheckedChange={(next) =>
-                  setPicked(
-                    next === true
-                      ? new Set(picks.map((one) => one.id))
-                      : new Set(),
-                  )
-                }
-                aria-label="表示中の予約をすべて選ぶ"
-              />
-              <span aria-hidden="true" className="text-sub text-ink-2">
-                すべて選ぶ
-              </span>
-            </div>
-          )}
-          {chosen.length > 0 && (
-            <ReservationSelection
-              chosen={chosen}
-              onClear={clear}
-              actions={bulk}
-              className="mt-3 mb-0"
-            />
-          )}
-          {!anything ? (
-            empty
-          ) : (
+        {anything && (
+          <OnAnUprightPhone>
             <div
-              ref={listRef}
-              data-slot="reservation-list"
-              aria-busy={waiting || undefined}
-              inert={wait.inert}
-              className={cn(
-                'relative min-h-0 flex-initial overflow-y-auto pb-6',
-                wait.className,
-              )}
+              ref={phoneListRef}
+              data-slot="phone-reservations"
+              className="relative -mx-3.5 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3.5 pt-1 pb-6"
             >
-              {daysOf('ahead', listed.ahead)}
-              <NowLine ref={nowRef} now={now} className="px-2.5" />
-              {daysOf('behind', listed.behind)}
+              {conflicts.map((one) => (
+                <ConflictPanel
+                  key={one.id}
+                  on="phone"
+                  reservation={one}
+                  onRaise={actions.onRaise}
+                />
+              ))}
+              <PhoneReservationRows
+                timeline={listed}
+                reservations={items}
+                notices={told}
+                now={now}
+                actions={actions}
+                nowRef={phoneNowRef}
+              />
             </div>
+          </OnAnUprightPhone>
+        )}
+        {!anything && <div className="hidden phone:block">{empty}</div>}
+
+        <div
+          data-slot="reservations-columns"
+          className={cn(
+            'mt-4 grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-6 phone:hidden',
+            hasSide &&
+              'min-[1000px]:grid-cols-[minmax(0,1fr)_calc(360rem/16)] min-[1366px]:grid-cols-[minmax(0,1fr)_calc(420rem/16)] min-[1366px]:gap-9 max-[999px]:grid-rows-none',
+          )}
+        >
+          <div className="flex min-h-0 flex-col max-[999px]:order-2">
+            {filters}
+            {picking && picks.length > 0 && (
+              <div className="mt-3 flex items-center gap-3 px-2.5">
+                <Checkbox
+                  checked={
+                    chosen.length === 0
+                      ? false
+                      : chosen.length === picks.length
+                        ? true
+                        : 'indeterminate'
+                  }
+                  onCheckedChange={(next) =>
+                    setPicked(
+                      next === true
+                        ? new Set(picks.map((one) => one.id))
+                        : new Set(),
+                    )
+                  }
+                  aria-label="表示中の予約をすべて選ぶ"
+                />
+                <span aria-hidden="true" className="text-sub text-ink-2">
+                  すべて選ぶ
+                </span>
+              </div>
+            )}
+            {chosen.length > 0 && (
+              <ReservationSelection
+                chosen={chosen}
+                onClear={clear}
+                actions={bulk}
+                className="mt-3 mb-0"
+              />
+            )}
+            {!anything ? (
+              empty
+            ) : (
+              <div
+                ref={listRef}
+                data-slot="reservation-list"
+                aria-busy={waiting || undefined}
+                inert={wait.inert}
+                className={cn(
+                  'relative min-h-0 flex-initial overflow-y-auto pb-6',
+                  wait.className,
+                )}
+              >
+                {daysOf('ahead', listed.ahead)}
+                <NowLine ref={nowRef} now={now} className="px-2.5" />
+                {daysOf('behind', listed.behind)}
+              </div>
+            )}
+          </div>
+          {hasSide && (
+            <aside
+              aria-label="競合と次の録画"
+              className="flex min-h-0 flex-col gap-4 overflow-y-auto pb-6 max-[999px]:order-1 max-[999px]:pb-0"
+            >
+              {side}
+            </aside>
           )}
         </div>
-        {hasSide && (
-          <aside
-            aria-label="競合と次の録画"
-            className="flex min-h-0 flex-col gap-4 overflow-y-auto pb-6 max-[999px]:order-1 max-[999px]:pb-0"
-          >
-            {side}
-          </aside>
-        )}
-      </div>
-    </ScreenMain>
+      </ScreenMain>
+    </AlongTheWay>
   )
 }

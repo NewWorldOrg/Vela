@@ -51,6 +51,8 @@ import {
   ReservationSettled,
   settlesHere,
 } from '@/components/reservations/reservation-settled'
+import { recordingHrefAlong } from '@/lib/way-back'
+import { useWayBack } from '@/components/vela/way-back'
 
 export function clockOf(at: string): string {
   return formatClock(new Date(at).getTime())
@@ -130,11 +132,12 @@ function PhoneRecordingRow({
   reservation?: Reservation
 }) {
   const span = recordingSpanOf(recording, reservation)
+  const way = useWayBack()
 
   return (
     <li data-recording={recording.id} className={ROW_LINE}>
       <Link
-        href={`/recordings/${recording.id}`}
+        href={recordingHrefAlong(way, recording.id)}
         className={cn(
           ROW_FACE,
           'text-left no-underline outline-none focus-visible:shadow-ring',
@@ -233,6 +236,7 @@ export function PhoneReservationRows({
 }) {
   const unfolded = useUnfolding()
   const takeBack = useTakeBack(actions)
+  const way = useWayBack()
 
   const reservationRow = (reservation: Reservation) => {
     const span = spanOf(reservation)
@@ -301,7 +305,7 @@ export function PhoneReservationRows({
         <div className="flex items-stretch">
           {recorded ? (
             <Link
-              href={`/recordings/${recorded}`}
+              href={recordingHrefAlong(way, recorded)}
               className={cn(
                 ROW_FACE,
                 'text-left no-underline outline-none focus-visible:shadow-ring',

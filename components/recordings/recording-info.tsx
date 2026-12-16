@@ -24,6 +24,8 @@ import type { QueueEncode } from '@/components/recordings/encode-button'
 import { RecordingActions } from '@/components/recordings/recording-actions'
 import { RecordingRecord } from '@/components/recordings/recording-record'
 import { OnAnUprightPhone } from '@/components/vela/on-an-upright-phone'
+import { FROM_THE_LIBRARY } from '@/lib/way-back'
+import type { WayBack } from '@/lib/way-back'
 
 function Dot({ className }: { className?: string }) {
   return <span className={cn('text-ink-2', className)}>・</span>
@@ -52,10 +54,12 @@ export function RecordingInfo({
   encodeJob,
   onCallOffEncode,
   withLogs = false,
+  way = FROM_THE_LIBRARY,
 }: {
   detail: RecordingDetail
   playback: PlaybackRead
   laid: InfoLaid
+  way?: WayBack
   onDelete: (id: string) => Promise<RecordingDiscarded>
   onRemakeThumbnail: (id: string) => Promise<ThumbnailWrite>
   onTakeTicket: (id: string) => Promise<TicketWrite>
@@ -148,6 +152,7 @@ export function RecordingInfo({
         face ? 'order-5 mt-3.5 rounded-lg bg-surface-2 px-4' : 'upright:order-5'
       }
       detail={d}
+      way={way}
       plan={playback.state === 'planned' ? playback.plan : undefined}
       encodeJob={encodeJob}
       onCallOffEncode={onCallOffEncode}
@@ -194,6 +199,7 @@ export function RecordingInfo({
         <div className="order-2 mt-3.5">
           <RecordingActions
             recording={d}
+            way={way}
             onDelete={onDelete}
             onRemakeThumbnail={onRemakeThumbnail}
             onTakeTicket={onTakeTicket}
@@ -255,6 +261,7 @@ export function RecordingInfo({
         <div className="mt-[calc(18rem/16)] upright:order-2 upright:mt-3.5">
           <RecordingActions
             recording={d}
+            way={way}
             onDelete={onDelete}
             onRemakeThumbnail={onRemakeThumbnail}
             onTakeTicket={onTakeTicket}

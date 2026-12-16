@@ -330,7 +330,7 @@ export function RuleTermsFields({
 
       <Field>
         <RuleLabel>期間</RuleLabel>
-        <span className="flex flex-wrap items-center gap-2">
+        <span className={stacked ? PERIOD_IN_ONE_LINE : PERIOD}>
           <Input
             type="date"
             aria-label="期間の開始日"
@@ -342,8 +342,8 @@ export function RuleTermsFields({
             onChange={(event) =>
               amend({ from: event.target.value || undefined })
             }
-            areaClassName="w-[calc(160rem/16)]"
-            className={ON_THE_PANEL}
+            areaClassName={stacked ? undefined : 'w-[calc(160rem/16)]'}
+            className={cn(ON_THE_PANEL, stacked && TIGHT_DAY)}
           />
           <span className="text-sub text-ink-2">〜</span>
           <Input
@@ -355,8 +355,8 @@ export function RuleTermsFields({
               problem?.field === 'period' ? `${id}-period-error` : undefined
             }
             onChange={(event) => amend({ to: event.target.value || undefined })}
-            areaClassName="w-[calc(160rem/16)]"
-            className={ON_THE_PANEL}
+            areaClassName={stacked ? undefined : 'w-[calc(160rem/16)]'}
+            className={cn(ON_THE_PANEL, stacked && TIGHT_DAY)}
           />
         </span>
         <span aria-live="polite">
@@ -376,6 +376,13 @@ export function RuleTermsFields({
 }
 
 const STACKED = 'grid gap-y-[calc(18rem/16)]'
+
+const PERIOD = 'flex flex-wrap items-center gap-2'
+
+const PERIOD_IN_ONE_LINE =
+  'grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5'
+
+const TIGHT_DAY = 'px-2'
 
 export const ON_THE_PANEL =
   'rounded-md bg-bg enabled:hover:bg-bg focus-visible:bg-bg'
@@ -416,14 +423,14 @@ function RuleTag({
   onRemove: () => void
 }) {
   return (
-    <span className="inline-flex h-7 items-center gap-1.5 rounded-sm bg-raised pr-1.5 pl-2.5 text-ui font-medium text-ink shadow-[0_0_0_1px_var(--hair)]">
+    <span className="inline-flex h-7 items-center gap-1.5 rounded-sm bg-accent-tint pr-1.5 pl-2.5 text-ui font-medium text-acc-text">
       <GenreDot genre={dot} />
       {label}
       <button
         type="button"
         aria-label={spoken}
         onClick={onRemove}
-        className="tap-target grid size-5 shrink-0 cursor-pointer place-items-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink [&_svg]:size-3"
+        className="tap-target grid size-5 shrink-0 cursor-pointer place-items-center rounded-full text-acc-text hover:bg-accent-tint-hover [&_svg]:size-3"
       >
         <CloseIcon />
       </button>

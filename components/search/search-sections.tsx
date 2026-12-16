@@ -2,7 +2,6 @@
 
 import type { ReactNode } from 'react'
 import { useId, useState, useTransition } from 'react'
-import type { Route } from 'next'
 import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
@@ -16,6 +15,8 @@ import { marked } from '@/components/search/hit-parts'
 import { BookingPill } from '@/components/search/booking-pill'
 import { CONTINUED } from '@/components/search/search-hits'
 import { Unfold } from '@/components/vela/unfold'
+import { recordingHrefAlong } from '@/lib/way-back'
+import { useWayBack } from '@/components/vela/way-back'
 
 export const ROW =
   'relative flex min-h-[calc(56rem/16)] items-center gap-4 rounded-md px-2.5 py-2 transition-[background-color] duration-[140ms] ease-toy hover:bg-surface'
@@ -242,6 +243,8 @@ export function RecordingsSection({
   recordings: readonly Recording[]
   words: readonly string[]
 }) {
+  const way = useWayBack()
+
   return (
     <SearchSection name="recordings" title="録画" count={recordings.length}>
       {(all) => (
@@ -253,7 +256,7 @@ export function RecordingsSection({
               <div className={ROW}>
                 <span className="min-w-0 flex-1">
                   <Link
-                    href={`/recordings/${one.id}` as Route}
+                    href={recordingHrefAlong(way, one.id)}
                     className={cn(TITLE, COVERS, 'no-underline')}
                   >
                     {marked(one.title, words)}
