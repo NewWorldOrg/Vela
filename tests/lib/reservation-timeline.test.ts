@@ -10,6 +10,7 @@ import {
   problemTallyOf,
   runsByDay,
   timelineOf,
+  waitsForEveryOne,
   type TimelineRow,
 } from '@/lib/reservation-timeline'
 import type { WatchedProgramme } from '@/lib/notifications'
@@ -368,4 +369,56 @@ test('一覧の行は、続いている同じ日ごとにまとまる', () => {
     runsByDay(rows).map((run) => run.rows.length),
     [2, 1],
   )
+})
+
+test('未完了で隠すのは、取り消した予約と「削除済み」と出る予約だけ', () => {
+  assert.equal(
+    waitsForEveryOne(reservation('gone', -6, { standing: 'cancelled' })),
+    true,
+  )
+
+  for (const standing of ['complete', 'truncated'] as const) {
+    assert.equal(
+      waitsForEveryOne(reservation('removed', -6, { standing })),
+      true,
+      standing,
+    )
+    assert.equal(
+      waitsForEveryOne(
+        reservation('kept', -6, { standing, recordingId: 'rec-1' }),
+      ),
+      false,
+      standing,
+    )
+  }
+})
+
+test('録画失敗・録り逃しの予約は、録画が無くても理由の行で言うので未完了に残す', () => {
+  for (const standing of ['failed', 'missed'] as const) {
+    assert.equal(
+      waitsForEveryOne(reservation('lost', -6, { standing })),
+      false,
+      standing,
+    )
+  }
+
+  assert.equal(
+    waitsForEveryOne(
+      reservation('cut', -6, {
+        standing: 'truncated',
+        endedWithout: { kind: 'recordingFailure', at: hoursFromNow(-6) },
+      }),
+    ),
+    false,
+  )
+})
+
+test('予約を待っている行と録画中の行は未完了に出す', () => {
+  for (const standing of ['scheduled', 'conflict', 'recording'] as const) {
+    assert.equal(
+      waitsForEveryOne(reservation('ahead', 2, { standing })),
+      false,
+      standing,
+    )
+  }
 })

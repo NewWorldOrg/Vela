@@ -971,7 +971,7 @@ test('before the broadcast has ended, every standing but the cancelled one is li
   assert.equal(items.length, EVERY_STANDING.length - 1)
 })
 
-test('a reservation whose recording was thrown away is left out of the line until every one is asked for', async () => {
+test('a reservation shown as having its recording deleted is left out of the line until every one is asked for, and a failed one stays', async () => {
   standing(EVERY_STANDING)
   store.recordings = [madeFor('rec-s7', 's7')]
 
@@ -980,7 +980,7 @@ test('a reservation whose recording was thrown away is left out of the line unti
 
   assert.deepEqual(
     held.items.map((row) => row.id),
-    ['s1', 's2', 's4', 's5', 's7'],
+    ['s1', 's2', 's4', 's5', 's7', 's8'],
   )
   assert.equal(
     every.items.find((row) => row.id === 's6')?.title,

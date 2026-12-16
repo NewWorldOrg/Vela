@@ -76,15 +76,6 @@ export function recordingWasRemoved(reservation: {
   )
 }
 
-export function waitsForEveryOne(reservation: {
-  standing: ReservationStanding
-  recorded: boolean
-}): boolean {
-  return (
-    reservation.standing === 'cancelled' || recordingWasRemoved(reservation)
-  )
-}
-
 export type ReservationLine =
   | { kind: 'one'; reservation: Reservation }
   | { kind: 'relay'; key: string; segments: Reservation[] }

@@ -8,11 +8,8 @@ import {
   formatMomentSpan,
   formatReservationOrigin,
 } from '@/lib/format'
-import {
-  isDiscardable,
-  isRestorable,
-  waitsForEveryOne,
-} from '@/lib/reservations'
+import { isDiscardable, isRestorable } from '@/lib/reservations'
+import { waitsForEveryOne } from '@/lib/reservation-timeline'
 import { wordFor } from '@/lib/not-yet-in-this-build'
 import { carinaClient } from '@/repository/client/carina'
 import type { components } from '@/repository/client/schema'
@@ -211,19 +208,13 @@ export async function listReservations(
       recording.id,
     ]),
   )
-  const listed =
-    filter.show === 'all'
-      ? carried.items
-      : carried.items.filter(
-          (one) =>
-            !waitsForEveryOne({
-              standing: one.standing,
-              recorded: recordingIds.has(one.id),
-            }),
-        )
-  const items = listed.map((one) =>
+  const shaped = carried.items.map((one) =>
     toReservation(one, carried.items, known, recordingIds, rules, now),
   )
+  const items =
+    filter.show === 'all'
+      ? shaped
+      : shaped.filter((one) => !waitsForEveryOne(one))
 
   return {
     items,

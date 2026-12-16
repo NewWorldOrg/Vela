@@ -2,7 +2,11 @@ import { formatClock } from '@/lib/format'
 import { wordFor } from '@/lib/not-yet-in-this-build'
 import { calendarDayOf } from '@/lib/library-days'
 import type { WatchedProgramme } from '@/lib/notifications'
-import { linesOf, type ReservationLine } from '@/lib/reservations'
+import {
+  linesOf,
+  recordingWasRemoved,
+  type ReservationLine,
+} from '@/lib/reservations'
 import {
   RESERVATION_EPG_DIVERGED_TERM,
   RESERVATION_EPG_MISSING_TERM,
@@ -317,6 +321,19 @@ export function insteadLineOf(
   const clock = startAt ? `${formatClock(msOf(startAt))} ` : ''
 
   return `代わりに録った番組: ${clock}${instead.title}`
+}
+
+export function waitsForEveryOne(reservation: Reservation): boolean {
+  if (reservation.standing === 'cancelled') {
+    return true
+  }
+
+  return (
+    recordingWasRemoved({
+      standing: reservation.standing,
+      recorded: reservation.recordingId !== undefined,
+    }) && endingOf(reservation) === undefined
+  )
 }
 
 export function endingLineOf(reservation: Reservation): string | undefined {

@@ -14,7 +14,7 @@ import type {
   ReservationWrite,
 } from '@/repository/reservations'
 import { TUNERS } from '@/repository/tuners.fixtures'
-import { waitsForEveryOne } from '@/lib/reservations'
+import { waitsForEveryOne } from '@/lib/reservation-timeline'
 import {
   CONTENDED_RELAY_FIXTURES as CONTENDED_RELAY_AS_WRITTEN,
   EPG_DRIFT_FIXTURES as EPG_DRIFT_AS_WRITTEN,
@@ -750,14 +750,16 @@ const WITH_A_RECORDING_REMOVED: Reservation[] = [
     title: '録画を消した回',
     recordingId: undefined,
   },
+  {
+    ...EVERY_STANDING_FIXTURES.find((one) => one.standing === 'failed')!,
+    id: 'e-410',
+    title: '録画に失敗した回',
+    recordingId: undefined,
+  },
 ]
 
 const STILL_LISTED = WITH_A_RECORDING_REMOVED.filter(
-  (one) =>
-    !waitsForEveryOne({
-      standing: one.standing,
-      recorded: one.recordingId !== undefined,
-    }),
+  (one) => !waitsForEveryOne(one),
 )
 
 const STANDING_WORDS = {
@@ -825,6 +827,10 @@ export const 未完了だけを出している: Story = {
       '録画を消した予約が未完了に出ている',
     ).toBeNull()
     await expect(list.queryByText('削除済み')).toBeNull()
+    await expect(
+      list.getByText('録画に失敗した回'),
+      '録画の無い録画失敗の予約が未完了から消えている',
+    ).toBeVisible()
   },
 }
 
