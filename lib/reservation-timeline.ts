@@ -229,9 +229,7 @@ export function problemsOf(row: TimelineRow): ReservationProblem[] {
 export function problemTallyOf(
   timeline: Timeline,
 ): { problem: ReservationProblem; label: string; count: number }[] {
-  const found = [...timeline.ahead, ...timeline.behind].flatMap((row) =>
-    problemsByOne(row).flat(),
-  )
+  const found = [...timeline.ahead, ...timeline.behind].flatMap(problemsOf)
 
   return RESERVATION_PROBLEMS.map((one) => ({
     ...one,

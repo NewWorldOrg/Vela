@@ -21,6 +21,7 @@ import {
   ruleMarkLabelOf,
   ruleMarksInOrder,
   ruleNarrowsAnything,
+  ruleOfAsked,
   rulePeriodLabelOf,
   ruleTermsOfSearch,
   seriesSearchHref,
@@ -351,4 +352,19 @@ test('判定の言葉は、録る・録る・競合・同じ放送の別の局�
     contended: '録る・競合',
     shadow: '録らない(同じ放送の別の局)',
   })
+})
+
+test('開くように頼まれたルールが読めた一覧にあれば、そのルールを直す', () => {
+  const held = { id: 'r-1', name: '星' }
+
+  assert.deepEqual(ruleOfAsked('r-1', [held]), { state: 'editing', rule: held })
+})
+
+test('ルールを頼まれていなければ、新しいルールとして保存できる', () => {
+  assert.deepEqual(ruleOfAsked(undefined, undefined), { state: 'new' })
+  assert.deepEqual(ruleOfAsked(undefined, []), { state: 'new' })
+})
+
+test('頼まれたルールを読めなかったときは、新しいルールとして開かず、保存させない', () => {
+  assert.deepEqual(ruleOfAsked('r-1', undefined), { state: 'unread' })
 })

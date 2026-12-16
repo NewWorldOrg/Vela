@@ -50,7 +50,7 @@ import {
 } from '@/stories/fixtures/reservations-from-now'
 import type { RuleApplication, RuleWrite } from '@/repository/rules'
 import type { RuleKeepingActions } from '@/hooks/useRuleKeeping'
-import { HIT_VERDICT_WORDS } from '@/lib/rules'
+import { HIT_VERDICT_WORDS, RULE_UNREAD } from '@/lib/rules'
 import { NOTHING_NARROWS } from '@/lib/rule-entry'
 import type { RuleDraft, RulePreview } from '@/repository/rules'
 import { RULE_FIXTURES } from '@/stories/fixtures/rules'
@@ -349,6 +349,8 @@ const reservedHere: string[] = []
 
 const takenBackHere: string[] = []
 
+const broughtBackHere: string[] = []
+
 const meta = {
   title: 'Screens/番組表/番組検索',
   component: SearchView,
@@ -368,11 +370,16 @@ const meta = {
 
       return { state: 'ok' as const }
     },
-    onRestore: async () => ({ state: 'ok' as const }),
+    onRestore: async (id: string) => {
+      broughtBackHere.push(id)
+
+      return { state: 'ok' as const }
+    },
   },
   beforeEach: () => {
     reservedHere.length = 0
     takenBackHere.length = 0
+    broughtBackHere.length = 0
     savedHere.length = 0
     weighedHere.length = 0
     retiredHere.length = 0
@@ -2154,6 +2161,23 @@ export const ルールを直す: Story = {
   },
 }
 
+export const ルールを読めなかったときは保存させない: Story = {
+  args: {
+    result: SEARCHED,
+    refusal: RULE_UNREAD,
+  },
+  parameters: { screen: WIDE },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await expect(canvas.getByText(RULE_UNREAD)).toBeVisible()
+    await expect(
+      canvas.queryByRole('button', { name: /保存/ }),
+      '読めなかったルールを新しいルールとして保存できてしまう',
+    ).toBeNull()
+  },
+}
+
 export const 保存できない条件: Story = {
   args: {
     saving: { actions: KEEPING },
@@ -2235,7 +2259,10 @@ export const 狭い幅: Story = {
 }
 
 const OBSERVED = [
-  bookedFromNow('r-801', '観測所の生中継', -0.25, 1, { genre: 'doc' }),
+  bookedFromNow('r-801', '観測所の生中継', -0.25, 1, {
+    genre: 'doc',
+    standing: 'recording',
+  }),
   bookedFromNow('r-802', '砂浜の観測所 前編', 3, 2, {
     genre: 'movie',
     standing: 'conflict',
@@ -2505,6 +2532,10 @@ export const 節に分けた結果: Story = {
     ).toEqual(['recording', 'conflict', 'booked'])
 
     await expect(
+      within(rows[0]).queryByRole('button'),
+      '録画中の予約を検索の行から取り消せてしまう',
+    ).toBeNull()
+    await expect(
       within(rows[2]).queryByRole('button', { name: '取消' }),
     ).toBeNull()
     await userEvent.click(
@@ -2516,6 +2547,14 @@ export const 節に分けた結果: Story = {
       expect(
         reservations.querySelector('li[data-reservation="r-803"]'),
       ).toBeNull(),
+    )
+    await userEvent.click(screen.getByRole('button', { name: '元に戻す' }))
+    await waitFor(() => expect(broughtBackHere).toEqual(['r-803']))
+    await waitFor(() =>
+      expect(
+        reservations.querySelector('li[data-reservation="r-803"]'),
+        '元に戻した予約の行が戻らない',
+      ).not.toBeNull(),
     )
 
     const recordings = sectionOf(canvasElement, 'recordings')

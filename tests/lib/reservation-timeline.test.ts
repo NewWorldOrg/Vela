@@ -292,6 +292,36 @@ test('札は、競合・失敗・録り逃し・番組変更・番組消失の�
   assert.deepEqual(problemsOf(timeline.ahead[1]), ['conflict'])
 })
 
+test('札の件数は行の数で数え、中継で分かれた放送の区切りを別々に数えない', () => {
+  const relay = {
+    key: 'relay-1',
+    of: 3,
+    wholeStartAt: hoursFromNow(2),
+    wholeEndAt: hoursFromNow(5),
+  }
+  const timeline = timelineOf(
+    [
+      reservation('part-1', 2, {
+        standing: 'conflict',
+        relay: { ...relay, nth: 1 },
+      }),
+      reservation('part-2', 3, {
+        standing: 'conflict',
+        relay: { ...relay, nth: 2 },
+      }),
+      reservation('part-3', 4, {
+        standing: 'conflict',
+        relay: { ...relay, nth: 3 },
+      }),
+    ],
+    [],
+  )
+
+  assert.deepEqual(problemTallyOf(timeline), [
+    { problem: 'conflict', label: '競合', count: 1 },
+  ])
+})
+
 test('札で絞ると、その問題のある行だけが残り、視聴予約は出ない', () => {
   const timeline = timelineOf(
     [

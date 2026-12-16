@@ -45,11 +45,13 @@ interface Shown {
 export function SearchView({
   result,
   saving,
+  refusal,
   besides,
   ...reserving
 }: Reserving & {
   result: SearchResult
   saving?: RuleSaving
+  refusal?: string
   besides?: SearchBesides
 }) {
   const key = searchTermsQueryOf(result.condition)
@@ -70,6 +72,7 @@ export function SearchView({
       key={`${shown.turn}:${saving?.rule?.id ?? ''}`}
       result={result}
       saving={saving}
+      refusal={refusal}
       besides={besides}
       onAsk={(asked) =>
         setShown((previous) => ({

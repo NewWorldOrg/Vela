@@ -15,7 +15,7 @@ import type { components } from '@/repository/client/schema'
 import type { ChannelKind } from '@/repository/channels'
 import { fetchProgramme, toInt } from '@/repository/programmes'
 import type { Recording } from '@/repository/recordings'
-import { listRecordingsByReservation } from '@/repository/recordings'
+import { byReservationOf, readEveryRecording } from '@/repository/recordings'
 import type { Genre, GuideChannel, ProgramBooking } from '@/repository/programs'
 import {
   fetchServiceChannels,
@@ -173,6 +173,7 @@ export interface ReservationsResult {
 
 export interface ReservationsListing extends ReservationsResult {
   recordings: Recording[]
+  everyRecording: Recording[]
 }
 
 const MOST_PER_PAGE = 200
@@ -193,12 +194,13 @@ export async function listReservations(
   filter: ReservationsFilter = {},
   now: Date = new Date(),
 ): Promise<ReservationsListing> {
-  const [carried, known, kept, rules] = await Promise.all([
+  const [carried, known, everyRecording, rules] = await Promise.all([
     fetchEveryReservation(),
     fetchServiceChannels(),
-    listRecordingsByReservation(now),
+    readEveryRecording(now),
     ruleNames(),
   ])
+  const kept = byReservationOf(everyRecording)
   const recordingIds = new Map(
     [...kept].map(([reservationId, recording]) => [
       reservationId,
@@ -222,6 +224,7 @@ export async function listReservations(
 
       return recording ? [recording] : []
     }),
+    everyRecording,
   }
 }
 

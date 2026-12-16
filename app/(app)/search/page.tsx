@@ -1,6 +1,12 @@
 import type { Metadata } from 'next'
 
-import { RULE_PARAM, ruleNarrowsAnything, ruleTermsOfSearch } from '@/lib/rules'
+import {
+  RULE_PARAM,
+  RULE_UNREAD,
+  ruleNarrowsAnything,
+  ruleOfAsked,
+  ruleTermsOfSearch,
+} from '@/lib/rules'
 import type { RuleTerms } from '@/lib/rules'
 import { entryOf, roughDraftOf } from '@/lib/rule-entry'
 import type { RawSearchCondition } from '@/lib/search-condition'
@@ -12,7 +18,6 @@ import {
 } from '@/lib/search-condition'
 import { wordsOf } from '@/lib/search-sections'
 import { RULES_EVENT, RESERVATIONS_EVENT } from '@/repository/events'
-import { listRecordings } from '@/repository/recordings'
 import { listReservations } from '@/repository/reservations'
 import type { Rule, RulePreview } from '@/repository/rules'
 import { listRules, previewRule } from '@/repository/rules'
@@ -91,30 +96,27 @@ export default async function Page({
 }) {
   const params = await searchParams
   const asked = params[RULE_PARAM]
-  const rules = await listRules()
-    .then((read) => read.items)
-    .catch(() => [])
-  const rule =
-    typeof asked === 'string'
-      ? rules.find((one) => one.id === asked)
-      : undefined
+  const read = await listRules()
+    .then((listed) => listed.items)
+    .catch(() => undefined)
+  const rules = read ?? []
+  const opened = ruleOfAsked(
+    typeof asked === 'string' ? asked : undefined,
+    read,
+  )
+  const rule = opened.state === 'editing' ? opened.rule : undefined
   const raw = askedTerms(params, rule)
   const words = wordsOf(readSearchCondition(raw).q)
   const notices = readSingleNotices()
-  const [result, offer, preview, reservations, recordings] = await Promise.all([
+  const [result, offer, preview, listing] = await Promise.all([
     searchPrograms(raw, notices.watches),
     notices.offer,
-    previewOf(termsToWeigh(raw, rule), rule).catch(() => undefined),
+    opened.state === 'unread'
+      ? undefined
+      : previewOf(termsToWeigh(raw, rule), rule).catch(() => undefined),
     words.length > 0
-      ? listReservations({ show: 'all' })
-          .then((read) => read.items)
-          .catch(() => [])
-      : [],
-    words.length > 0
-      ? listRecordings({})
-          .then((read) => read.items)
-          .catch(() => [])
-      : [],
+      ? listReservations({ show: 'all' }).catch(() => undefined)
+      : undefined,
   ])
 
   return (
@@ -130,16 +132,26 @@ export default async function Page({
           onWatch: watchProgramme,
           onUnwatch: unwatchProgramme,
         }}
-        saving={{
-          rule,
-          preview,
-          actions: {
-            onSave: saveRule,
-            onDelete: dropRule,
-            onImpact: weighRule,
-          },
+        refusal={opened.state === 'unread' ? RULE_UNREAD : undefined}
+        saving={
+          opened.state === 'unread'
+            ? undefined
+            : {
+                rule,
+                preview,
+                actions: {
+                  onSave: saveRule,
+                  onDelete: dropRule,
+                  onImpact: weighRule,
+                },
+              }
+        }
+        besides={{
+          reservations: listing?.items ?? [],
+          recordings: listing?.everyRecording ?? [],
+          rules,
+          onApply: applyRules,
         }}
-        besides={{ reservations, recordings, rules, onApply: applyRules }}
       />
     </>
   )

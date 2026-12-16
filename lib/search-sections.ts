@@ -31,6 +31,12 @@ function msOf(at: string | undefined): number {
   return at ? new Date(at).getTime() : Number.NaN
 }
 
+const STILL_TO_COME: readonly Reservation['standing'][] = [
+  'scheduled',
+  'conflict',
+  'recording',
+]
+
 export function reservationsAhead(
   reservations: readonly Reservation[],
   words: readonly string[],
@@ -39,24 +45,19 @@ export function reservationsAhead(
   return reservations
     .filter(
       (one) =>
-        (one.standing === 'scheduled' || one.standing === 'conflict') &&
+        STILL_TO_COME.includes(one.standing) &&
         msOf(one.span?.endAt) > now.getTime() &&
         holdsWords(one.title, words),
     )
     .sort((a, b) => msOf(a.span?.startAt) - msOf(b.span?.startAt))
 }
 
-export function reservationMarkOf(
-  reservation: Reservation,
-  now: Date,
-): ReservationMark {
+export function reservationMarkOf(reservation: Reservation): ReservationMark {
   if (reservation.standing === 'conflict') {
     return 'conflict'
   }
 
-  return msOf(reservation.span?.startAt) <= now.getTime()
-    ? 'recording'
-    : 'booked'
+  return reservation.standing === 'recording' ? 'recording' : 'booked'
 }
 
 export function recordingsHolding(

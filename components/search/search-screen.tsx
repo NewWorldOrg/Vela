@@ -11,7 +11,7 @@ import {
   draftedOf,
   keepingEntryOf,
   searchDraftOfEntry,
-  termsEntryOf,
+  termsEntryOfAsked,
   termsEntryOfSearch,
   termsOfEntry,
 } from '@/lib/rule-entry'
@@ -22,6 +22,7 @@ import type {
 } from '@/lib/rule-entry'
 import type { RuleDraft } from '@/repository/rules'
 import { useRuleKeeping } from '@/hooks/useRuleKeeping'
+import { InlineAlert } from '@/components/vela/inline-alert'
 import { cn } from '@/lib/utils'
 import type { SearchOutcome, SearchResult } from '@/repository/search'
 import {
@@ -162,11 +163,13 @@ export function SearchScreen({
   onRestore,
   noticing,
   saving,
+  refusal,
   besides,
   onAsk,
 }: Reserving & {
   result: SearchResult
   saving?: RuleSaving
+  refusal?: string
   besides?: SearchBesides
   onAsk?: (key: string) => void
 }) {
@@ -182,9 +185,7 @@ export function SearchScreen({
   const saveId = useId()
 
   const [entry, setEntry] = useState<RuleTermsEntry>(() =>
-    rule
-      ? termsEntryOf(rule.terms)
-      : termsEntryOfSearch(searchTermsOf(condition)),
+    termsEntryOfAsked(searchTermsOf(condition), rule?.terms),
   )
   const [keep, setKeep] = useState<RuleKeepingEntry>(() => keepingEntryOf(rule))
   const [problem, setProblem] = useState<RuleEntryProblem>()
@@ -436,7 +437,6 @@ export function SearchScreen({
           <ReservationsSection
             reservations={reservations}
             words={asked}
-            now={now}
             onCancel={onCancel}
             onRestore={onRestore}
           />
@@ -623,6 +623,11 @@ export function SearchScreen({
       <div className="min-[1000px]:mt-2 min-[1000px]:grid min-[1000px]:grid-cols-[calc(380rem/16)_minmax(0,1fr)] min-[1000px]:items-start min-[1000px]:gap-8 sideways:flex sideways:min-h-0 sideways:flex-1 sideways:flex-col">
         <div data-slot="search-column" className={THE_COLUMN}>
           <div className="rounded-xl bg-surface px-5 pt-4 pb-5">
+            {refusal && (
+              <InlineAlert tone="warn" className="mb-4">
+                {refusal}
+              </InlineAlert>
+            )}
             {rule && (
               <h2 className="mb-4 text-section font-bold text-ink">
                 編集中: {rule.name}

@@ -2,11 +2,13 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import type { RuleTerms } from '@/lib/rules'
+import type { SearchTerms } from '@/lib/search-condition'
 import {
   NOTHING_NARROWS,
   draftedOf,
   entryOf,
   searchDraftOfEntry,
+  termsEntryOfAsked,
   termsEntryOfSearch,
   termsOfEntry,
 } from '@/lib/rule-entry'
@@ -75,4 +77,65 @@ test('検索の条件から作った欄は印を持たず、検索へ戻すと�
 
   assert.deepEqual(entry.marks, [])
   assert.deepEqual(searchDraftOfEntry(entry), { ...searched, exclude: '' })
+})
+
+test('ルールを開いても、欄は URL の条件から組み、URL に載らない印と細かい条件だけをルールから足す', () => {
+  const saved: RuleTerms = {
+    ...SOME,
+    q: '保存したときの言葉',
+    excludedMarks: ['Rerun'],
+    beyond: [['hour', '22']],
+  }
+  const asked: SearchTerms = {
+    q: 'いま URL にある言葉',
+    exclude: undefined,
+    fields: 'title',
+    genres: ['anime'],
+    subgenres: [],
+    kind: undefined,
+    channels: [],
+    days: [],
+    from: undefined,
+    to: undefined,
+  }
+
+  const entry = termsEntryOfAsked(asked, saved)
+
+  assert.equal(entry.q, 'いま URL にある言葉')
+  assert.deepEqual(entry.genres, ['anime'])
+  assert.deepEqual(entry.marks, ['New'])
+  assert.deepEqual(entry.excludedMarks, ['Rerun'])
+  assert.deepEqual(entry.beyond, [['hour', '22']])
+})
+
+test('ルールを開いていなければ、欄は URL の条件だけから組む', () => {
+  assert.deepEqual(
+    termsEntryOfAsked(
+      {
+        q: '星',
+        exclude: undefined,
+        fields: 'title',
+        genres: [],
+        subgenres: [],
+        kind: undefined,
+        channels: [],
+        days: [],
+        from: undefined,
+        to: undefined,
+      },
+      undefined,
+    ),
+    termsEntryOfSearch({
+      q: '星',
+      exclude: undefined,
+      fields: 'title',
+      genres: [],
+      subgenres: [],
+      kind: undefined,
+      channels: [],
+      days: [],
+      from: undefined,
+      to: undefined,
+    }),
+  )
 })

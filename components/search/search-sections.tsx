@@ -107,26 +107,48 @@ export function SearchSection({
   )
 }
 
+function refusalOf(
+  written: Exclude<ReservationWrite, { state: 'ok' }>,
+): string {
+  return written.state === 'rejected'
+    ? written.message
+    : 'サインインし直してください'
+}
+
 function ReservationLine({
   reservation,
   words,
-  now,
   onCancel,
   onRestore,
 }: {
   reservation: Reservation
   words: readonly string[]
-  now: Date
   onCancel?: (id: string) => Promise<ReservationWrite>
   onRestore?: (id: string) => Promise<ReservationWrite>
 }) {
   const say = useToast()
   const [pending, start] = useTransition()
   const [gone, setGone] = useState(false)
-  const mark = reservationMarkOf(reservation, now)
+  const mark = reservationMarkOf(reservation)
 
   if (gone) {
     return null
+  }
+
+  const restore = async () => {
+    if (!onRestore) {
+      return
+    }
+
+    const written = await onRestore(reservation.id)
+
+    if (written.state !== 'ok') {
+      say({ text: refusalOf(written) })
+
+      return
+    }
+
+    setGone(false)
   }
 
   const cancel = () =>
@@ -138,12 +160,7 @@ function ReservationLine({
       const written = await onCancel(reservation.id)
 
       if (written.state !== 'ok') {
-        say({
-          text:
-            written.state === 'rejected'
-              ? written.message
-              : 'サインインし直してください',
-        })
+        say({ text: refusalOf(written) })
 
         return
       }
@@ -154,7 +171,7 @@ function ReservationLine({
         action: onRestore
           ? {
               label: '元に戻す',
-              onPress: () => void onRestore(reservation.id),
+              onPress: () => void restore(),
             }
           : undefined,
       })
@@ -178,7 +195,7 @@ function ReservationLine({
           <BookingPill
             mark={mark}
             pending={pending}
-            onPress={onCancel ? cancel : undefined}
+            onPress={onCancel && mark !== 'recording' ? cancel : undefined}
           />
         </span>
       </div>
@@ -189,13 +206,11 @@ function ReservationLine({
 export function ReservationsSection({
   reservations,
   words,
-  now,
   onCancel,
   onRestore,
 }: {
   reservations: readonly Reservation[]
   words: readonly string[]
-  now: Date
   onCancel?: (id: string) => Promise<ReservationWrite>
   onRestore?: (id: string) => Promise<ReservationWrite>
 }) {
@@ -210,7 +225,6 @@ export function ReservationsSection({
               key={one.id}
               reservation={one}
               words={words}
-              now={now}
               onCancel={onCancel}
               onRestore={onRestore}
             />

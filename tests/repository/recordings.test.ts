@@ -285,7 +285,8 @@ const {
   discardRecordings,
   getRecording,
   listRecordings,
-  listRecordingsByReservation,
+  byReservationOf,
+  readEveryRecording,
   remakeThumbnail,
   remakeThumbnails,
   spanLabel,
@@ -333,7 +334,7 @@ test('the reservations each recording came from are keyed by reservation', async
     recording({ id: 'rec-2', reservationId: 'res-2' }),
   ])
 
-  const found = await listRecordingsByReservation()
+  const found = byReservationOf(await readEveryRecording())
 
   assert.deepEqual(
     [...found.entries()].map(([reservation, one]) => [reservation, one.id]),
@@ -350,7 +351,7 @@ test('a recording no reservation asked for is left out of the keying', async () 
     recording({ id: 'rec-2', reservationId: 'res-2' }),
   ])
 
-  const found = await listRecordingsByReservation()
+  const found = byReservationOf(await readEveryRecording())
 
   assert.deepEqual(
     [...found.entries()].map(([reservation, one]) => [reservation, one.id]),

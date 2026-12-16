@@ -202,6 +202,22 @@ export function termsEntryOfSearch(terms: SearchTerms): RuleTermsEntry {
   return { ...draftOf(terms), marks: [], excludedMarks: [], beyond: [] }
 }
 
+export function termsEntryOfAsked(
+  asked: SearchTerms,
+  rule: RuleTerms | undefined,
+): RuleTermsEntry {
+  const fromTheUrl = termsEntryOfSearch(asked)
+
+  return rule
+    ? {
+        ...fromTheUrl,
+        marks: rule.marks,
+        excludedMarks: rule.excludedMarks,
+        beyond: rule.beyond,
+      }
+    : fromTheUrl
+}
+
 export function searchDraftOfEntry(entry: RuleTermsEntry): SearchDraft {
   return {
     q: entry.q,

@@ -397,6 +397,23 @@ test('a reservation that has not ended without its recording carries no ending',
   assert.equal((await only()).endedWithout, undefined)
 })
 
+test('one read of the recordings hands back every recording beside the reservations, so a search reads them once', async () => {
+  standing([reservation({ id: 'a1', standing: 'complete' })])
+  store.recordings = [madeFor('rec-1', 'a1'), madeFor('rec-2', null)]
+
+  const listing = await listReservations({ show: 'all' }, BEFORE_THEM_ALL)
+
+  assert.deepEqual(
+    listing.everyRecording.map((one) => one.id),
+    ['rec-1', 'rec-2'],
+  )
+  assert.deepEqual(
+    listing.recordings.map((one) => one.id),
+    ['rec-1'],
+  )
+  assert.equal(sent.filter((one) => one.path === '/api/recordings').length, 1)
+})
+
 test('a reservation names the recording it came to', async () => {
   standing([reservation({ id: 'a1', standing: 'complete' })])
   store.recordings = [madeFor('rec-1', 'a1')]

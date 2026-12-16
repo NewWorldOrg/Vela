@@ -340,3 +340,26 @@ function verdictOfTake(take: RuleTake): HitVerdict {
 
   return take.verdict === 'contended' ? 'contended' : 'take'
 }
+
+export type AskedRule<R> =
+  { state: 'new' } | { state: 'editing'; rule: R } | { state: 'unread' }
+
+export const RULE_UNREAD =
+  'ルールを読めなかったため、このルールは保存できません。開き直してください。'
+
+export function ruleOfAsked<R extends { id: string }>(
+  asked: string | undefined,
+  read: readonly R[] | undefined,
+): AskedRule<R> {
+  if (asked === undefined) {
+    return { state: 'new' }
+  }
+
+  if (read === undefined) {
+    return { state: 'unread' }
+  }
+
+  const rule = read.find((one) => one.id === asked)
+
+  return rule ? { state: 'editing', rule } : { state: 'new' }
+}

@@ -80,6 +80,7 @@ test('予約の節は、言葉を全部含む、これから録る予約と録�
     [
       reservation('later', '星の旅 #2', 30),
       reservation('now', '星の旅 #1', -0.5),
+      reservation('taping', '星の旅 前夜祭', -0.8, { standing: 'recording' }),
       reservation('over', '星の旅 #0', -5),
       reservation('clash', '星の旅 特別編', 3, { standing: 'conflict' }),
       reservation('gone', '星の旅 #3', 50, { standing: 'cancelled' }),
@@ -91,17 +92,24 @@ test('予約の節は、言葉を全部含む、これから録る予約と録�
 
   assert.deepEqual(
     found.map((one) => one.id),
-    ['now', 'clash', 'later'],
+    ['taping', 'now', 'clash', 'later'],
   )
 })
 
-test('予約の丸は、録画中・競合・予約を見分ける', () => {
-  assert.equal(reservationMarkOf(reservation('a', 'x', -0.5), NOW), 'recording')
+test('予約の丸は、録画中・競合・予約を予約の状態で見分ける', () => {
   assert.equal(
-    reservationMarkOf(reservation('b', 'x', 2, { standing: 'conflict' }), NOW),
+    reservationMarkOf(reservation('a', 'x', -0.5, { standing: 'recording' })),
+    'recording',
+  )
+  assert.equal(
+    reservationMarkOf(reservation('b', 'x', 2, { standing: 'conflict' })),
     'conflict',
   )
-  assert.equal(reservationMarkOf(reservation('c', 'x', 2), NOW), 'booked')
+  assert.equal(reservationMarkOf(reservation('c', 'x', 2)), 'booked')
+})
+
+test('始まる時刻を過ぎても、録画が始まっていない予約は録画中と言わない', () => {
+  assert.equal(reservationMarkOf(reservation('late', 'x', -0.1)), 'booked')
 })
 
 test('録画の節は、番組名に言葉を全部含む録画で、大文字と小文字を区別しない', () => {
