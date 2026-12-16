@@ -7,7 +7,6 @@ import type {
   RuleApplication,
   RuleDraft,
   RuleImpact,
-  RulePreview,
   RuleRetirement,
   RuleWrite,
 } from '@/repository/rules'
@@ -16,7 +15,6 @@ import {
   createRule,
   deleteRule,
   impactOfRule,
-  previewRule,
   replaceRule,
 } from '@/repository/rules'
 
@@ -46,13 +44,6 @@ export async function dropRule(id: string): Promise<RuleWrite<RuleRetirement>> {
   written()
 
   return result
-}
-
-export async function rehearseRule(
-  draft: RuleDraft,
-  id?: string,
-): Promise<RuleWrite<RulePreview>> {
-  return previewRule(draft, id)
 }
 
 export async function weighRule(
