@@ -6,39 +6,30 @@ import type { Route } from 'next'
 import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
-import { ruleConditionParts, ruleSearchHref } from '@/lib/rules'
 import { FIRST_FEW, firstFew, reservationMarkOf } from '@/lib/search-sections'
-import type { GuideChannel } from '@/repository/programs'
 import type { Recording } from '@/repository/recordings'
 import type { Reservation, ReservationWrite } from '@/repository/reservations'
-import type { Rule, RuleApplication, RuleWrite } from '@/repository/rules'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { RebuildIcon } from '@/components/vela/icons'
 import { useToast } from '@/components/vela/toasts'
 import { GenreDot } from '@/components/reservations/genre-dot'
-import {
-  NOTHING_TO_APPLY,
-  RuleApplicationNotice,
-} from '@/components/reservations/rules/rule-application-notice'
 import { marked } from '@/components/search/hit-parts'
 import { BookingPill } from '@/components/search/booking-pill'
 import { CONTINUED } from '@/components/search/search-hits'
 import { Unfold } from '@/components/vela/unfold'
 
-const ROW =
+export const ROW =
   'relative flex min-h-[calc(56rem/16)] items-center gap-4 rounded-md px-2.5 py-2 transition-[background-color] duration-[140ms] ease-toy hover:bg-surface'
 
-const DIVIDED =
+export const DIVIDED =
   "relative before:absolute before:top-0 before:right-2.5 before:left-2.5 before:h-px before:bg-hair before:content-[''] first:before:hidden"
 
-const TITLE =
+export const TITLE =
   'block truncate text-[calc(14.5rem/16)] leading-5 font-semibold tracking-[-0.008em] text-ink'
 
-const COVERS =
+export const COVERS =
   "after:absolute after:inset-0 after:rounded-md after:content-[''] outline-none focus-visible:after:shadow-ring"
 
-function Listed<T>({
+export function Listed<T>({
   items,
   all,
   row,
@@ -259,85 +250,6 @@ export function RecordingsSection({
                     <span className="font-code">{one.recordedAtLabel}</span>
                   </span>
                 </span>
-              </div>
-            </li>
-          )}
-        />
-      )}
-    </SearchSection>
-  )
-}
-
-export function RulesSection({
-  rules,
-  words,
-  channels,
-  onApply,
-}: {
-  rules: readonly Rule[]
-  words: readonly string[]
-  channels: readonly GuideChannel[]
-  onApply?: (id: string) => Promise<RuleWrite<RuleApplication>>
-}) {
-  const [applied, setApplied] = useState<RuleWrite<RuleApplication>>()
-  const [applying, startApplying] = useTransition()
-  const anEnabledRule = rules.find((rule) => rule.enabled)
-  const channelNameOf = (id: string): string =>
-    channels.find((channel) => channel.id === id)?.name || id
-
-  const apply = () => {
-    if (!onApply || !anEnabledRule) {
-      return
-    }
-
-    setApplied(undefined)
-    startApplying(async () => setApplied(await onApply(anEnabledRule.id)))
-  }
-
-  return (
-    <SearchSection
-      name="rules"
-      title="ルール"
-      count={rules.length}
-      above={
-        onApply && (
-          <div className="mx-2.5 mt-3">
-            <Button
-              variant="tone"
-              size="sm"
-              disabled={applying || !anEnabledRule}
-              title={anEnabledRule ? undefined : NOTHING_TO_APPLY}
-              onClick={apply}
-            >
-              <RebuildIcon />
-              ルールを即時適用
-            </Button>
-            <div aria-live="polite">
-              {applied && <RuleApplicationNotice outcome={applied} />}
-            </div>
-          </div>
-        )
-      }
-    >
-      {(all) => (
-        <Listed
-          items={rules}
-          all={all}
-          row={(rule) => (
-            <li key={rule.id} data-rule={rule.id} className={DIVIDED}>
-              <div className={ROW}>
-                <span className="min-w-0 flex-1">
-                  <Link
-                    href={ruleSearchHref(rule.id)}
-                    className={cn(TITLE, COVERS, 'no-underline')}
-                  >
-                    {marked(rule.name, words)}
-                  </Link>
-                  <span className="mt-0.5 block truncate text-sub text-ink-2">
-                    {ruleConditionParts(rule.terms, channelNameOf).join(' · ')}
-                  </span>
-                </span>
-                {!rule.enabled && <Badge variant="mute">無効</Badge>}
               </div>
             </li>
           )}

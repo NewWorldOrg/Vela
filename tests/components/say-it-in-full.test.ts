@@ -37,6 +37,7 @@ const SAYS_IT_WHOLE: { file: string; prints: RegExp; what: string }[] = [
 ]
 
 const KEEPS_A_FIXED_BOX: string[] = [
+  'components/search/rules-section.tsx',
   'components/library/recording-row.tsx',
   'components/guide/guide-grid.tsx',
   'components/quality/row.tsx',

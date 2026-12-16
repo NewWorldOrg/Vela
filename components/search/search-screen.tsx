@@ -89,9 +89,9 @@ import {
 import {
   RecordingsSection,
   ReservationsSection,
-  RulesSection,
   SearchSection,
 } from '@/components/search/search-sections'
+import { RulesSection } from '@/components/search/rules-section'
 import {
   Sheet,
   SheetBody,
