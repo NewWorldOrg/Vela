@@ -215,15 +215,22 @@ export async function listRecordings(
   )
   return { items, total: carried.total, channels, years, genres, filter }
 }
-export async function listRecordingsByReservation(): Promise<
-  Map<string, string>
-> {
-  const carried = await fetchEveryRecording()
-  const byReservation = new Map<string, string>()
+export async function listRecordingsByReservation(
+  now: Date = new Date(),
+): Promise<Map<string, Recording>> {
+  const [carried, known] = await Promise.all([
+    fetchEveryRecording(),
+    fetchServiceChannels(),
+  ])
+  const grouped = broadcastGroupSizes(carried.items)
+  const byReservation = new Map<string, Recording>()
 
   for (const one of carried.items) {
     if (one.reservationId) {
-      byReservation.set(one.reservationId, one.id)
+      byReservation.set(
+        one.reservationId,
+        toRecording(one, known, now, segmentsOf(one, grouped)),
+      )
     }
   }
 

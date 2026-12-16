@@ -94,7 +94,6 @@ const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
       'RecordingListResponder.perPage',
       'ReservationListResponder.currentPage',
       'ReservationListResponder.perPage',
-      'ReservationOutcomeListResponder.perPage',
     ],
   },
   {
@@ -127,7 +126,6 @@ const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
       'RecordingDiscardResponder.recordingId',
       'ReservationDiscardRefusedResponder.reservationId',
       'ReservationDiscardResponder.reservationId',
-      'ReservationOutcomeProgrammeResponder.id',
       'RuleApplicationRefusedResponder.runningApplyId',
       'RulePreviewTakeResponder.eventId',
       'RuleRetirementResponder.ruleId',
@@ -144,7 +142,6 @@ const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
       'RescanNoticeResponder.networkId',
       'RescanNoticeResponder.serviceIds',
       'RescanNoticeResponder.transportStreamId',
-      'ReservationOutcomeProgrammeResponder.eventId',
       'ReservationProgrammeResponder.eventId',
       'ScanChannelChangeResponder.transportStreamId',
       'StreamTuningResponder.transportStreamId',
@@ -250,7 +247,6 @@ const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
       'ReservationResponder.recordingOutcome',
       'ReservationSettlementResponder.instead',
       'ReservationSettlementResponder.seatsLeftOut',
-      'RuleSwitchedResponder.rule',
     ],
   },
   {

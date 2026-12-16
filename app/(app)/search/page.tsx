@@ -1,8 +1,24 @@
 import type { Metadata } from 'next'
 
-import { rawSearchConditionOf } from '@/lib/search-condition'
+import { RULE_PARAM, ruleNarrowsAnything, ruleTermsOfSearch } from '@/lib/rules'
+import type { RuleTerms } from '@/lib/rules'
+import { entryOf, roughDraftOf } from '@/lib/rule-entry'
+import type { RawSearchCondition } from '@/lib/search-condition'
+import {
+  rawSearchConditionOf,
+  readSearchCondition,
+  searchTermsOf,
+  searchTermsQueryOf,
+} from '@/lib/search-condition'
+import { wordsOf } from '@/lib/search-sections'
+import { RULES_EVENT, RESERVATIONS_EVENT } from '@/repository/events'
+import { listRecordings } from '@/repository/recordings'
+import { listReservations } from '@/repository/reservations'
+import type { Rule, RulePreview } from '@/repository/rules'
+import { listRules, previewRule } from '@/repository/rules'
 import { searchPrograms } from '@/repository/search'
 import { readSingleNotices } from '@/repository/notifications'
+import { RefreshOnSignal } from '@/components/vela/refresh-on-signal'
 import {
   dropProgrammeReservation,
   reserveProgramme,
@@ -10,33 +26,121 @@ import {
   unwatchProgramme,
   watchProgramme,
 } from '../guide/actions'
+import { applyRules, dropRule, saveRule, weighRule } from './actions'
 import { SearchView } from '@/components/search/search-view'
 
 export const metadata: Metadata = { title: '番組検索' }
 
+type Asked = Record<string, string | string[] | undefined>
+
+function rawOfQuery(query: string): RawSearchCondition {
+  const params = new URLSearchParams(query)
+  const asked: Asked = {}
+
+  for (const key of new Set(params.keys())) {
+    const values = params.getAll(key)
+
+    asked[key] = values.length === 1 ? values[0] : values
+  }
+
+  return rawSearchConditionOf(asked)
+}
+
+function askedTerms(params: Asked, rule: Rule | undefined): RawSearchCondition {
+  const raw = rawSearchConditionOf(params)
+  const written = searchTermsQueryOf(searchTermsOf(readSearchCondition(raw)))
+
+  return rule && written === ''
+    ? rawOfQuery(searchTermsQueryOf(rule.terms))
+    : raw
+}
+
+function termsToWeigh(
+  raw: RawSearchCondition,
+  rule: Rule | undefined,
+): RuleTerms {
+  const terms = ruleTermsOfSearch(searchTermsOf(readSearchCondition(raw)))
+
+  return rule
+    ? {
+        ...terms,
+        marks: rule.terms.marks,
+        excludedMarks: rule.terms.excludedMarks,
+        beyond: rule.terms.beyond,
+      }
+    : terms
+}
+
+async function previewOf(
+  terms: RuleTerms,
+  rule: Rule | undefined,
+): Promise<RulePreview | undefined> {
+  if (!ruleNarrowsAnything(terms)) {
+    return undefined
+  }
+
+  const read = await previewRule(roughDraftOf(entryOf(rule, terms)), rule?.id)
+
+  return read.state === 'ok' ? read.data : undefined
+}
+
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>
+  searchParams: Promise<Asked>
 }) {
   const params = await searchParams
+  const asked = params[RULE_PARAM]
+  const rules = await listRules()
+    .then((read) => read.items)
+    .catch(() => [])
+  const rule =
+    typeof asked === 'string'
+      ? rules.find((one) => one.id === asked)
+      : undefined
+  const raw = askedTerms(params, rule)
+  const words = wordsOf(readSearchCondition(raw).q)
   const notices = readSingleNotices()
-  const [result, offer] = await Promise.all([
-    searchPrograms(rawSearchConditionOf(params), notices.watches),
+  const [result, offer, preview, reservations, recordings] = await Promise.all([
+    searchPrograms(raw, notices.watches),
     notices.offer,
+    previewOf(termsToWeigh(raw, rule), rule).catch(() => undefined),
+    words.length > 0
+      ? listReservations({ show: 'all' })
+          .then((read) => read.items)
+          .catch(() => [])
+      : [],
+    words.length > 0
+      ? listRecordings({})
+          .then((read) => read.items)
+          .catch(() => [])
+      : [],
   ])
 
   return (
-    <SearchView
-      result={result}
-      onReserve={reserveProgramme}
-      onCancel={dropProgrammeReservation}
-      onRestore={restoreProgrammeReservation}
-      noticing={{
-        offer,
-        onWatch: watchProgramme,
-        onUnwatch: unwatchProgramme,
-      }}
-    />
+    <>
+      <RefreshOnSignal events={[RULES_EVENT, RESERVATIONS_EVENT]} />
+      <SearchView
+        result={result}
+        onReserve={reserveProgramme}
+        onCancel={dropProgrammeReservation}
+        onRestore={restoreProgrammeReservation}
+        noticing={{
+          offer,
+          onWatch: watchProgramme,
+          onUnwatch: unwatchProgramme,
+        }}
+        saving={{
+          rule,
+          preview,
+          actions: {
+            onSave: saveRule,
+            onDelete: dropRule,
+            onImpact: weighRule,
+          },
+        }}
+        besides={{ reservations, recordings, rules, onApply: applyRules }}
+      />
+    </>
   )
 }

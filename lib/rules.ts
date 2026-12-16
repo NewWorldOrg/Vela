@@ -67,8 +67,6 @@ export const NEW_RULE = 'new'
 
 export const RULE_DEFAULT_PRIORITY = 10
 
-export const RULE_TAKES_SHOWN = 20
-
 export const RULE_MARK_OPTIONS: { value: RuleMark; label: string }[] = [
   { value: 'New', label: '新番組' },
   { value: 'Premiere', label: '初放送' },
@@ -111,15 +109,6 @@ const A_DAY_MS = 24 * 60 * 60 * 1000
 
 const PERIOD_TILDE = '〜'
 
-const RULES_PATH = '/reservations/rules'
-
-export function newRuleHref(terms: SearchTerms): Route {
-  const opening = `${RULES_PATH}?${RULE_PARAM}=${NEW_RULE}`
-  const query = searchTermsQueryOf(terms)
-
-  return (query ? `${opening}&${query}` : opening) as Route
-}
-
 export function ruleSearchHref(id: string): Route {
   return `/search?${RULE_PARAM}=${encodeURIComponent(id)}` as Route
 }
@@ -132,28 +121,6 @@ export function seriesSearchHref(title: string): Route | undefined {
   }
 
   return `/search?${new URLSearchParams({ q: main })}` as Route
-}
-
-export function seriesTermsOf(
-  title: string,
-  channelId: string,
-): SearchTerms | undefined {
-  const main = mainTitleOf(title)
-
-  if (!main) {
-    return undefined
-  }
-
-  return {
-    q: main,
-    exclude: undefined,
-    fields: 'title',
-    genres: [],
-    subgenres: [],
-    kind: undefined,
-    channels: [channelId],
-    days: [],
-  }
 }
 
 export function ruleTermsOfSearch(terms: SearchTerms): RuleTerms {

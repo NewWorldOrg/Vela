@@ -336,7 +336,7 @@ test('the reservations each recording came from are keyed by reservation', async
   const found = await listRecordingsByReservation()
 
   assert.deepEqual(
-    [...found.entries()],
+    [...found.entries()].map(([reservation, one]) => [reservation, one.id]),
     [
       ['res-1', 'rec-1'],
       ['res-2', 'rec-2'],
@@ -352,7 +352,10 @@ test('a recording no reservation asked for is left out of the keying', async () 
 
   const found = await listRecordingsByReservation()
 
-  assert.deepEqual([...found.entries()], [['res-2', 'rec-2']])
+  assert.deepEqual(
+    [...found.entries()].map(([reservation, one]) => [reservation, one.id]),
+    [['res-2', 'rec-2']],
+  )
 })
 
 test('a recording is named by the channel the services call it', async () => {

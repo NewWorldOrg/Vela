@@ -30,11 +30,6 @@ const SAYS_IT_WHOLE: { file: string; prints: RegExp; what: string }[] = [
     what: 'the title of a queued recording',
   },
   {
-    file: 'components/reservations/rules/rule-row.tsx',
-    prints: /\{rule\.name\}/,
-    what: 'the name of a rule and the conditions it stands for',
-  },
-  {
     file: 'components/recordings/encode-button.tsx',
     prints: /\{recording\.title\}/,
     what: 'the title the encode dialog is asking about',

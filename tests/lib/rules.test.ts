@@ -15,7 +15,6 @@ import {
   RULE_MARK_OPTIONS,
   RULE_NAME_LONGEST,
   RULE_PARAM,
-  newRuleHref,
   ruleApplicationFellShort,
   ruleApplicationPartsOf,
   ruleConditionParts,
@@ -26,7 +25,6 @@ import {
   ruleTermsOfSearch,
   seriesSearchHref,
   verdictsOfTakes,
-  seriesTermsOf,
   withinRuleName,
   withinRulePeriod,
 } from '@/lib/rules'
@@ -47,7 +45,16 @@ const NOTHING: RuleTerms = {
 const named = (id: string) =>
   ({ '131-1310': '中央テレビ1', '4-101': '衛星第一' })[id] ?? id
 
-const A_SERIES: SearchTerms = seriesTermsOf('星のさまよいびと 第1話', '4-101')!
+const A_SERIES: SearchTerms = {
+  q: '星のさまよいびと',
+  exclude: undefined,
+  fields: 'title',
+  genres: [],
+  subgenres: [],
+  kind: undefined,
+  channels: ['4-101'],
+  days: [],
+}
 
 test('a name is asked for, and is not longer than the API keeps', () => {
   assert.equal(withinRuleName('深夜アニメを追う'), true)
@@ -220,32 +227,6 @@ test('the channels are named one by one until there are too many to read', () =>
   )
 })
 
-test('a series is asked for by the main title on the channel it came from', () => {
-  assert.deepEqual(seriesTermsOf('星のさまよいびと 第1話', '4-101'), {
-    q: '星のさまよいびと',
-    exclude: undefined,
-    fields: 'title',
-    genres: [],
-    subgenres: [],
-    kind: undefined,
-    channels: ['4-101'],
-    days: [],
-  })
-})
-
-test('a series drops the marks and the trailing labels the title carries', () => {
-  assert.equal(
-    seriesTermsOf('【新】未明のレイライン▽第1話🈑', '131-1310')?.q,
-    '未明のレイライン',
-  )
-})
-
-test('a channel on its own passes the gate, so a nameless programme hands nothing over', () => {
-  assert.equal(ruleNarrowsAnything({ ...NOTHING, channels: ['4-101'] }), true)
-  assert.equal(seriesTermsOf('', '4-101'), undefined)
-  assert.equal(seriesTermsOf('　  ', '4-101'), undefined)
-})
-
 test('a series opens the search screen with its main title as the keyword', () => {
   const href = seriesSearchHref('【新】未明のレイライン▽第1話🈑')
   const [path, query] = (href ?? '').split('?')
@@ -259,52 +240,6 @@ test('a series opens the search screen with its main title as the keyword', () =
 
 test('a nameless programme opens no search for its series', () => {
   assert.equal(seriesSearchHref('　  '), undefined)
-})
-
-test('a draft is opened on the rules screen, which is where the impact is shown', () => {
-  const href = newRuleHref(A_SERIES)
-  const [path, query] = href.split('?')
-
-  assert.equal(path, '/reservations/rules')
-  assert.equal(new URLSearchParams(query).get(RULE_PARAM), NEW_RULE)
-})
-
-test('the draft the rules screen reads back is the one that was handed over', () => {
-  const query = newRuleHref(A_SERIES).split('?')[1]
-
-  assert.deepEqual(searchTermsOf(searchConditionOfQuery(query)), {
-    ...A_SERIES,
-    from: undefined,
-    to: undefined,
-  })
-})
-
-test('a search hands its subgenres and days of the week over to the rule it starts', () => {
-  const asked: SearchTerms = {
-    ...A_SERIES,
-    subgenres: ['7-0'],
-    days: ['saturday', 'sunday'],
-  }
-  const query = newRuleHref(asked).split('?')[1]
-
-  assert.deepEqual(
-    ruleTermsOfSearch(searchTermsOf(searchConditionOfQuery(query))),
-    {
-      ...asked,
-      from: undefined,
-      to: undefined,
-      marks: [],
-      excludedMarks: [],
-      beyond: [],
-    },
-  )
-})
-
-test('a draft that narrows nothing still opens the rules screen', () => {
-  assert.equal(
-    newRuleHref(NOTHING),
-    `/reservations/rules?${RULE_PARAM}=${NEW_RULE}`,
-  )
 })
 
 test('除外は種類ごとに、0 件でない種類だけを言う', () => {

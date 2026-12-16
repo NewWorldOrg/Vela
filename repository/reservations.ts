@@ -14,6 +14,7 @@ import { carinaClient } from '@/repository/client/carina'
 import type { components } from '@/repository/client/schema'
 import type { ChannelKind } from '@/repository/channels'
 import { fetchProgramme, toInt } from '@/repository/programmes'
+import type { Recording } from '@/repository/recordings'
 import { listRecordingsByReservation } from '@/repository/recordings'
 import type { Genre, GuideChannel, ProgramBooking } from '@/repository/programs'
 import {
@@ -160,23 +161,18 @@ const DISCARD_REFUSAL: Partial<Record<ReservationRefusal, string>> = {
 
 const CANNOT_DISCARD = '予約を削除できませんでした'
 
-export type EpgDriftKind = 'diverged' | 'missing'
-
 export interface ReservationsFilter {
   show?: 'all'
-  epg?: EpgDriftKind
-}
-
-export interface EpgDriftTally {
-  diverged: number
-  missing: number
 }
 
 export interface ReservationsResult {
   items: Reservation[]
   total: number
-  drift: EpgDriftTally
   filter: ReservationsFilter
+}
+
+export interface ReservationsListing extends ReservationsResult {
+  recordings: Recording[]
 }
 
 const MOST_PER_PAGE = 200
@@ -193,81 +189,40 @@ const HOLDS_A_SEAT: ReservationStanding[] = ['scheduled', 'recording']
 
 export const CONFLICT_HEADLINE = '録画が重なっています'
 
-const STILL_AHEAD: ReservationStanding[] = [
-  'scheduled',
-  'conflict',
-  'recording',
-]
-
-export async function countAheadByRule(): Promise<Map<string, number>> {
-  const carried = await fetchEveryReservation()
-  const counted = new Map<string, number>()
-
-  for (const one of carried.items) {
-    if (!one.ruleId || !STILL_AHEAD.includes(one.standing)) {
-      continue
-    }
-
-    counted.set(one.ruleId, (counted.get(one.ruleId) ?? 0) + 1)
-  }
-
-  return counted
-}
-
 export async function listReservations(
   filter: ReservationsFilter = {},
   now: Date = new Date(),
-): Promise<ReservationsResult> {
-  const [carried, known, recordings, rules] = await Promise.all([
+): Promise<ReservationsListing> {
+  const [carried, known, kept, rules] = await Promise.all([
     fetchEveryReservation(),
     fetchServiceChannels(),
-    listRecordingsByReservation(),
+    listRecordingsByReservation(now),
     ruleNames(),
   ])
-  const kept =
+  const recordingIds = new Map(
+    [...kept].map(([reservationId, recording]) => [
+      reservationId,
+      recording.id,
+    ]),
+  )
+  const listed =
     filter.show === 'all'
       ? carried.items
-      : carried.items.filter((one) => !isSettled(one, now))
-  const shaped = kept.map((one) =>
-    toReservation(one, carried.items, known, recordings, rules, now),
+      : carried.items.filter((one) => one.standing !== 'cancelled')
+  const items = listed.map((one) =>
+    toReservation(one, carried.items, known, recordingIds, rules, now),
   )
-  const drift: EpgDriftTally = {
-    diverged: shaped.filter((one) => one.epg?.diverged).length,
-    missing: shaped.filter((one) => one.epg?.programmeMissing).length,
-  }
-  const wanted = filter.epg
 
   return {
-    items:
-      wanted === undefined
-        ? shaped
-        : shaped.filter((one) => drifted(one, wanted)),
+    items,
     total: carried.total,
-    drift,
     filter,
+    recordings: items.flatMap((one) => {
+      const recording = kept.get(one.id)
+
+      return recording ? [recording] : []
+    }),
   }
-}
-
-function drifted(one: Reservation, kind: EpgDriftKind): boolean {
-  return kind === 'missing'
-    ? one.epg?.programmeMissing === true
-    : one.epg?.diverged === true
-}
-
-const REACHED_ITS_END: ReservationStanding[] = [
-  'complete',
-  'cancelled',
-  'missed',
-  'truncated',
-  'failed',
-]
-
-function isSettled(one: ReservationResponder, now: Date): boolean {
-  if (!REACHED_ITS_END.includes(one.standing)) {
-    return false
-  }
-
-  return new Date(one.window.endAt).getTime() <= now.getTime()
 }
 
 export async function countConflicts(now: Date = new Date()): Promise<number> {

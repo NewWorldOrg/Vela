@@ -88,7 +88,6 @@ mock.module('@/repository/client/carina', {
   },
 })
 
-import { RULE_TAKES_SHOWN } from '@/lib/rules'
 import { formatMoment, formatMomentSpan, formatMomentUntil } from '@/lib/format'
 
 const {
@@ -102,7 +101,6 @@ const {
   ruleNames,
   ruleQueryOf,
   ruleTermsOf,
-  switchRule,
 } = await import('@/repository/rules')
 
 const service = (networkId: number, serviceId: number, name: string) => ({
@@ -493,17 +491,6 @@ test('a rule that is no longer there is refused as gone', async () => {
   )
 })
 
-test('switching a rule off answers with how many reservations it let go', async () => {
-  standing()
-  store.answer = { rule: held({ enabled: false }), withdrawn: 13 }
-
-  const result = await switchRule('r-1', false)
-
-  assert.deepEqual(result, { state: 'ok', data: 13 })
-  assert.equal(asked('/api/rules/{id}/enabled').method, 'PATCH')
-  assert.deepEqual(bodyOf('/api/rules/{id}/enabled'), { enabled: false })
-})
-
 test('retiring a rule answers with what it withdrew and what it swept', async () => {
   standing()
   store.answer = { ruleId: 'r-1', withdrawn: 2, swept: 3 }
@@ -624,10 +611,10 @@ test('a channel the services do not name falls back to the pair that names it', 
   assert.equal(preview?.takes[0].channelName, '4-101')
 })
 
-test('the rows are cut to what a screen shows, and the count is not cut with them', async () => {
+test('every row the rehearsal returns is kept, so each hit on the page can be told its verdict', async () => {
   standing()
 
-  const many = Array.from({ length: RULE_TAKES_SHOWN + 5 }, (_, index) =>
+  const many = Array.from({ length: 25 }, (_, index) =>
     take({
       programme: `4-101-${index}`,
       eventId: index,
@@ -645,8 +632,8 @@ test('the rows are cut to what a screen shows, and the count is not cut with the
   const result = await previewRule(draft())
   const preview = result.state === 'ok' ? result.data : undefined
 
-  assert.equal(preview?.takes.length, RULE_TAKES_SHOWN)
-  assert.equal(preview?.matched, RULE_TAKES_SHOWN + 5)
+  assert.equal(preview?.takes.length, 25)
+  assert.equal(preview?.matched, 25)
   assert.equal(preview?.takes[0].id, '4-101-0')
 })
 

@@ -104,10 +104,6 @@ const shown = (
 ): ReservationsResult => ({
   items,
   total: items.length,
-  drift: {
-    diverged: items.filter((one) => one.epg?.diverged).length,
-    missing: items.filter((one) => one.epg?.programmeMissing).length,
-  },
   filter: {},
   ...over,
 })

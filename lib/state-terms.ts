@@ -1,5 +1,4 @@
 import type { RecordingOutcome } from '@/repository/recordings'
-import type { ReservationOutcomeKind } from '@/repository/reservation-outcomes'
 import type { ReservationStanding } from '@/repository/reservations'
 import {
   NOT_YET_IN_THIS_BUILD,
@@ -59,48 +58,6 @@ export const RECORDING_OUTCOME_TERMS: Record<RecordingOutcome, StateTerm> = {
   complete: { label: '完全', explanation: FILLED_THE_WINDOW },
   truncated: { label: '尻切れ', explanation: CUT_SHORT },
   failed: { label: '失敗', explanation: NOTHING_KEPT },
-}
-
-export const RESERVATION_OUTCOME_KIND_TERMS: Record<
-  ReservationOutcomeKind,
-  StateTerm
-> = {
-  competing: {
-    label: '競合',
-    explanation: '同じ時間帯にチューナーの空きがなく、録画されなかった予約。',
-  },
-  missed: { label: '録り逃し', explanation: NOTHING_STARTED },
-  tuneFailure: {
-    label: '選局失敗',
-    explanation: '選局できず、録画が始まらなかった予約。',
-  },
-  recordingFailure: {
-    label: '録画失敗',
-    explanation: '録画は始まったが、録画から失敗が報告された予約。',
-  },
-  programmeMoved: {
-    label: '番組追従',
-    explanation:
-      '番組表で番組の時刻が動いたため、録画する時間をその番組に合わせた予約。',
-  },
-  programmeGone: {
-    label: '番組消失',
-    explanation: '予約した番組が番組表からなくなったため、取り消された予約。',
-  },
-  programmeReturned: {
-    label: '番組復帰',
-    explanation:
-      '番組表からなくなっていた番組が戻ったため、取り消しから戻された予約。',
-  },
-  retried: {
-    label: '再試行',
-    explanation:
-      '始め直し。録画が始まらなかったあと、録画を始め直した一回ぶんの試み。',
-  },
-  gaveUpRetrying: {
-    label: '再試行断念',
-    explanation: '始め直しを断念。録画を始め直す試みが打ち切られた予約。',
-  },
 }
 
 export const SCRAMBLING_UNRESOLVED = 'スクランブル解除失敗'

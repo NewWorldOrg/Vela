@@ -343,6 +343,14 @@ const madeFor = (id: string, reservationId: string | null) => ({
   },
   thumbnail: { state: 'ready', fault: null, showsAnUnfinishedRecording: false },
   broadcastGroup: { key: null, role: 'standalone' },
+  promisedWindowEnd: '2026-08-08T13:40:00Z',
+  observedAt: '2026-08-08T13:41:00Z',
+  encode: { standing: 'notEncoded', whenRecorded: true },
+  unfinishedDeletion: null,
+  leftScrambled: false,
+  descrambledAt: null,
+  gaps: [],
+  missedMs: 0,
 })
 
 test('a reservation names the recording it came to', async () => {
@@ -541,42 +549,6 @@ test('a field the guide moved that this build cannot name is still said out loud
   ])
 })
 
-test('the screen is told how many of the listed reservations the guide has moved', async () => {
-  standing([
-    reservation({ id: 'a1', epg: DIVERGED }),
-    reservation({ id: 'b2', epg: GONE }),
-    reservation({ id: 'c3' }),
-  ])
-
-  const result = await listReservations({}, BEFORE_THEM_ALL)
-
-  assert.deepEqual(result.drift, { diverged: 1, missing: 1 })
-  assert.equal(result.items.length, 3)
-})
-
-test('asking for only what the guide moved leaves the count of the rest standing', async () => {
-  standing([
-    reservation({ id: 'a1', epg: DIVERGED }),
-    reservation({ id: 'b2', epg: GONE }),
-    reservation({ id: 'c3' }),
-  ])
-
-  const moved = await listReservations({ epg: 'diverged' }, BEFORE_THEM_ALL)
-
-  assert.deepEqual(
-    moved.items.map((one) => one.id),
-    ['a1'],
-  )
-  assert.deepEqual(moved.drift, { diverged: 1, missing: 1 })
-
-  const gone = await listReservations({ epg: 'missing' }, BEFORE_THEM_ALL)
-
-  assert.deepEqual(
-    gone.items.map((one) => one.id),
-    ['b2'],
-  )
-})
-
 test('the priority the API carries reaches the screen', async () => {
   const one = await only({ priority: 25 })
 
@@ -738,22 +710,19 @@ const mixedAt = async (at: string, filter: { show?: 'all' } = {}) => {
 
 const AFTER_THE_FIRST = '2026-08-08T06:00:00Z'
 
-test('a cancellation whose broadcast has ended is left out', async () => {
+test('a cancellation is left out of the line until every one is asked for', async () => {
   const { items } = await mixedAt(AFTER_THE_FIRST)
 
   assert.deepEqual(
     items.map((row) => row.id),
-    ['x2', 'x6', 'x8', 'x9'],
+    ['x3', 'x4', 'x5', 'x6', 'x7', 'x8', 'x9'],
   )
 })
 
-test('a recording that ran to the end takes its reservation out of the list', async () => {
+test('a recording that ran to the end keeps its reservation in the line as its result', async () => {
   const { items } = await mixedAt(AFTER_THE_FIRST)
 
-  assert.equal(
-    items.find((row) => row.id === 'x4'),
-    undefined,
-  )
+  assert.equal(items.find((row) => row.id === 'x4')?.title, '録り終えた番組')
 })
 
 test('the two left out are listed when every one is asked for', async () => {
@@ -772,51 +741,26 @@ test('the two left out are listed when every one is asked for', async () => {
   )
 })
 
-test('a cancellation still ahead of its end is listed either way', async () => {
+test('a cancellation still ahead of its end waits for every one to be asked for', async () => {
   const held = await mixedAt(AFTER_THE_FIRST)
   const every = await mixedAt(AFTER_THE_FIRST, { show: 'all' })
 
-  for (const { items } of [held, every]) {
-    assert.equal(
-      items.find((row) => row.id === 'x2')?.title,
-      '取り消した夜の番組',
-    )
-  }
+  assert.equal(
+    held.items.find((row) => row.id === 'x2'),
+    undefined,
+  )
+  assert.equal(
+    every.items.find((row) => row.id === 'x2')?.title,
+    '取り消した夜の番組',
+  )
 })
 
-test('a missed, failed or cut-short reservation leaves once its broadcast is over', async () => {
+test('a missed, failed or cut-short reservation stays at its broadcast once it is over', async () => {
   const { items } = await mixedAt('2026-08-09T00:00:00Z')
 
   assert.deepEqual(
     items.map((row) => row.id),
-    ['x6', 'x8', 'x9'],
-  )
-})
-
-test('a second before the end still holds the cancellation in the list', async () => {
-  const { items } = await mixedAt('2026-08-08T02:59:59Z')
-
-  assert.deepEqual(
-    items.map((row) => row.id),
-    ['x1', 'x2', 'x6', 'x8', 'x9'],
-  )
-})
-
-test('the end of the broadcast is the moment the cancellation leaves', async () => {
-  const { items } = await mixedAt('2026-08-08T03:00:00Z')
-
-  assert.deepEqual(
-    items.map((row) => row.id),
-    ['x2', 'x6', 'x8', 'x9'],
-  )
-})
-
-test('a second after the end leaves the cancellation out', async () => {
-  const { items } = await mixedAt('2026-08-08T03:00:01Z')
-
-  assert.deepEqual(
-    items.map((row) => row.id),
-    ['x2', 'x6', 'x8', 'x9'],
+    ['x3', 'x4', 'x5', 'x6', 'x7', 'x8', 'x9'],
   )
 })
 
@@ -845,7 +789,7 @@ test('the whole list is counted by the store, not by what is left in it', async 
   assert.equal(result.total, 41)
   assert.deepEqual(
     result.items.map((row) => row.id),
-    ['x2', 'x6', 'x8', 'x9'],
+    ['x3', 'x4', 'x5', 'x6', 'x7', 'x8', 'x9'],
   )
 })
 
@@ -896,18 +840,26 @@ const EVERY_STANDING = [
 
 const AFTER_EVERY_STANDING = new Date('2026-08-08T03:00:00Z')
 
-test('after the broadcast, every reservation that has reached its end leaves', async () => {
+test('after the broadcast, every reservation but the cancelled one stays in the line', async () => {
   standing(EVERY_STANDING)
 
   const { items } = await listReservations({}, AFTER_EVERY_STANDING)
 
   assert.deepEqual(
     items.map((row) => row.standing),
-    ['scheduled', 'conflict', 'recording'],
+    [
+      'scheduled',
+      'conflict',
+      'missed',
+      'recording',
+      'complete',
+      'truncated',
+      'failed',
+    ],
   )
 })
 
-test('asking for every one brings the ended back and nothing else changes', async () => {
+test('asking for every one brings the cancelled back and nothing else changes', async () => {
   standing(EVERY_STANDING)
 
   const { items } = await listReservations(
@@ -930,57 +882,23 @@ test('asking for every one brings the ended back and nothing else changes', asyn
   )
 })
 
-test('before the broadcast has ended, every standing is listed', async () => {
+test('before the broadcast has ended, every standing but the cancelled one is listed', async () => {
   standing(EVERY_STANDING)
 
   const { items } = await listReservations({}, BEFORE_THEM_ALL)
 
-  assert.equal(items.length, EVERY_STANDING.length)
+  assert.equal(items.length, EVERY_STANDING.length - 1)
 })
 
-test('a completed one whose recording was thrown away leaves too', async () => {
+test('a completed one whose recording was thrown away stays, naming no recording', async () => {
   standing(EVERY_STANDING)
   store.recordings = []
 
-  const held = await listReservations({}, AFTER_EVERY_STANDING)
-  const every = await listReservations({ show: 'all' }, AFTER_EVERY_STANDING)
+  const { items, recordings } = await listReservations({}, AFTER_EVERY_STANDING)
 
-  assert.equal(
-    held.items.find((row) => row.id === 's6'),
-    undefined,
-  )
-  assert.equal(
-    every.items.find((row) => row.id === 's6')?.recordingId,
-    undefined,
-  )
-})
-
-test('the clock it reads by default is the one running now', async () => {
-  const at = Date.now()
-
-  standing([
-    onNetwork('y1', 151, '一分前に終わった取消', {
-      standing: 'cancelled',
-      window: window(
-        new Date(at - 3_600_000).toISOString(),
-        new Date(at - 60_000).toISOString(),
-      ),
-    }),
-    onNetwork('y2', 152, '一時間後に終わる取消', {
-      standing: 'cancelled',
-      window: window(
-        new Date(at - 60_000).toISOString(),
-        new Date(at + 3_600_000).toISOString(),
-      ),
-    }),
-  ])
-
-  const { items } = await listReservations()
-
-  assert.deepEqual(
-    items.map((row) => row.id),
-    ['y2'],
-  )
+  assert.equal(items.find((row) => row.id === 's6')?.title, '録り終えた番組')
+  assert.equal(items.find((row) => row.id === 's6')?.recordingId, undefined)
+  assert.deepEqual(recordings, [])
 })
 
 test('creating asks with the start the programme is announced for, and names the reservation it made so it can be taken back', async () => {
@@ -1112,7 +1030,7 @@ test('a relay whose first segment has left the list is still counted and spanned
       's1',
       '2026-08-08T10:00:00Z',
       '2026-08-08T11:00:00Z',
-      'complete',
+      'cancelled',
     ),
     relaySegment(
       's2',
@@ -1183,7 +1101,7 @@ test('a cancellation for the same broadcast is told apart from one by hand', asy
     reservation({ id: 'hand', standing: 'cancelled', cancellation: 'byHand' }),
   ])
 
-  const rows = await listed(later)
+  const rows = (await listReservations({ show: 'all' }, later)).items
 
   assert.equal(rows.find((one) => one.id === 'same')?.sameBroadcast, true)
   assert.equal(rows.find((one) => one.id === 'hand')?.sameBroadcast, undefined)

@@ -18,15 +18,14 @@ import {
   impactOfRule,
   previewRule,
   replaceRule,
-  switchRule,
 } from '@/repository/rules'
 
-const RULES = '/reservations/rules'
+const SEARCH = '/search'
 
 const RESERVATIONS = '/reservations'
 
 function written(): void {
-  revalidatePath(RULES)
+  revalidatePath(SEARCH)
   revalidatePath(RESERVATIONS)
 }
 
@@ -43,17 +42,6 @@ export async function saveRule(
 
 export async function dropRule(id: string): Promise<RuleWrite<RuleRetirement>> {
   const result = await deleteRule(id)
-
-  written()
-
-  return result
-}
-
-export async function turnRule(
-  id: string,
-  enabled: boolean,
-): Promise<RuleWrite<number>> {
-  const result = await switchRule(id, enabled)
 
   written()
 
