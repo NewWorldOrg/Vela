@@ -33,7 +33,6 @@ export interface SearchBesides {
 export interface RuleSaving {
   rule?: Rule
   preview?: RulePreview
-  shadows?: readonly string[]
   actions: RuleKeepingActions
 }
 

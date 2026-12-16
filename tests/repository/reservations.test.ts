@@ -98,6 +98,7 @@ const reservation = (over: Over = {}) => ({
   },
   broadcastGroup: { key: null, role: 'standalone' },
   cancellation: null,
+  endedWithout: null,
   createdAt: '2026-08-08T10:00:00Z',
   ...over,
 })
@@ -351,6 +352,49 @@ const madeFor = (id: string, reservationId: string | null) => ({
   descrambledAt: null,
   gaps: [],
   missedMs: 0,
+})
+
+test('a reservation that ended without its recording says how, with what was recorded instead', async () => {
+  const one = await only({
+    standing: 'missed',
+    endedWithout: {
+      kind: 'competing',
+      tuneFailure: null,
+      gaveUpBecause: null,
+      recordedInstead: { id: 'b2', title: '湾岸の朝' },
+      at: '2026-08-08T12:10:00Z',
+    },
+  })
+
+  assert.deepEqual(one.endedWithout, {
+    kind: 'competing',
+    recordedInstead: { id: 'b2', title: '湾岸の朝' },
+    at: '2026-08-08T12:10:00Z',
+  })
+})
+
+test('a tuner that failed says why, and a recording given up says what made it stop', async () => {
+  const one = await only({
+    standing: 'failed',
+    endedWithout: {
+      kind: 'tuneFailure',
+      tuneFailure: 'noLock',
+      gaveUpBecause: 'broadcastOver',
+      recordedInstead: null,
+      at: '2026-08-08T12:10:05Z',
+    },
+  })
+
+  assert.deepEqual(one.endedWithout, {
+    kind: 'tuneFailure',
+    tuneFailure: 'noLock',
+    gaveUpBecause: 'broadcastOver',
+    at: '2026-08-08T12:10:05Z',
+  })
+})
+
+test('a reservation that has not ended without its recording carries no ending', async () => {
+  assert.equal((await only()).endedWithout, undefined)
 })
 
 test('a reservation names the recording it came to', async () => {

@@ -330,7 +330,7 @@ export function endingLineOf(reservation: Reservation): string | undefined {
 
   const why = whyOf(ending)
 
-  return `${ENDING_HEAD[ending.kind]}${why ? `・${why}` : ''}`
+  return `${wordFor(ENDING_HEAD, ending.kind)}${why ? `・${why}` : ''}`
 }
 
 export function runsByDay(

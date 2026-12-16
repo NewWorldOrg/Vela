@@ -75,7 +75,7 @@ export interface RelaySegment {
 }
 
 export type ReservationEndingKind =
-  'competing' | 'missed' | 'tuneFailure' | 'recordingFailure'
+  components['schemas']['ReservationEndingKind']
 
 export type ReservationTuneFailure = NonNullable<
   components['schemas']['TuneFailureKind']
@@ -590,6 +590,7 @@ export function toReservation(
     endAtConfirmed,
     receptionUnavailable: r.reception.unavailable,
     epg: toEpgDrift(r.epg),
+    endedWithout: toEnding(r.endedWithout),
     priority: toInt(r.priority),
     marginBeforeSeconds: toInt(r.window.marginBeforeSeconds),
     marginAfterSeconds: toInt(r.window.marginAfterSeconds),
@@ -736,6 +737,27 @@ const DIVERGED_FIELD: Record<DivergedField, string> = {
 }
 
 const MOVES_A_CLOCK: DivergedField[] = ['startAt', 'endAt']
+
+function toEnding(
+  ending: ReservationResponder['endedWithout'],
+): ReservationEnding | undefined {
+  if (!ending) {
+    return undefined
+  }
+
+  return {
+    kind: ending.kind,
+    ...(ending.tuneFailure && { tuneFailure: ending.tuneFailure }),
+    ...(ending.gaveUpBecause && { gaveUpBecause: ending.gaveUpBecause }),
+    ...(ending.recordedInstead && {
+      recordedInstead: {
+        id: ending.recordedInstead.id,
+        title: ending.recordedInstead.title,
+      },
+    }),
+    at: ending.at,
+  }
+}
 
 function toEpgDrift(epg: DivergenceResponder): EpgDrift | undefined {
   if (!epg.diverged && !epg.programmeMissing) {

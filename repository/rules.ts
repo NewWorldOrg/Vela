@@ -74,6 +74,7 @@ export interface RuleTake {
   title: string
   alreadyReserved: boolean
   verdict?: AllocationVerdict
+  excludedAsShadow: boolean
 }
 
 export interface RuleExclusion {
@@ -625,6 +626,7 @@ function toTake(
     title: take.name,
     alreadyReserved: take.alreadyReserved,
     verdict: take.verdict ?? undefined,
+    excludedAsShadow: take.excludedAsShadow,
   }
 }
 

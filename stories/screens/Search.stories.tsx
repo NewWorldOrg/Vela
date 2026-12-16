@@ -1916,6 +1916,7 @@ function takeOf(
   hit: SearchHit,
   alreadyReserved: boolean,
   verdict?: 'secured' | 'contended',
+  excludedAsShadow = false,
 ): RulePreview['takes'][number] {
   return {
     id: hit.id,
@@ -1925,6 +1926,7 @@ function takeOf(
     title: hit.title,
     alreadyReserved,
     verdict,
+    excludedAsShadow,
   }
 }
 
@@ -1933,6 +1935,7 @@ const RULE_PREVIEW: RulePreview = {
     takeOf(SEARCH_HIT_FIXTURES[0], true),
     takeOf(SEARCH_HIT_FIXTURES[1], false, 'secured'),
     takeOf(SEARCH_HIT_FIXTURES[2], false, 'contended'),
+    takeOf(SEARCH_HIT_FIXTURES[3], false, undefined, true),
     takeOf(SEARCH_HIT_FIXTURES[4], false, 'secured'),
   ],
   matched: 12,
@@ -1941,8 +1944,6 @@ const RULE_PREVIEW: RulePreview = {
   contended: 1,
   excluded: { shadows: 1, moved: 0 },
 }
-
-const RULE_SHADOWS = [SEARCH_HIT_FIXTURES[3].id]
 
 const VERDICT_SAID: [string, string | undefined][] = [
   [SEARCH_HIT_FIXTURES[0].id, undefined],
@@ -1997,7 +1998,7 @@ async function saysTheVerdicts(canvasElement: HTMLElement): Promise<void> {
 export const 新しく作る: Story = {
   args: {
     result: SEARCHED,
-    saving: { actions: KEEPING, preview: RULE_PREVIEW, shadows: RULE_SHADOWS },
+    saving: { actions: KEEPING, preview: RULE_PREVIEW },
   },
   parameters: { screen: WIDE },
   render: ({ result, saving, onReserve, onCancel, onRestore }) => (
@@ -2097,7 +2098,6 @@ export const ルールを直す: Story = {
       actions: KEEPING,
       rule: EDITED,
       preview: RULE_PREVIEW,
-      shadows: RULE_SHADOWS,
     },
   },
   parameters: { screen: WIDE },
@@ -2189,7 +2189,7 @@ export const 保存できない条件: Story = {
 export const 狭い幅: Story = {
   args: {
     result: SEARCHED,
-    saving: { actions: KEEPING, preview: RULE_PREVIEW, shadows: RULE_SHADOWS },
+    saving: { actions: KEEPING, preview: RULE_PREVIEW },
   },
   parameters: { screen: { width: 768, height: 1024 } },
   play: async ({ canvasElement }) => {
@@ -2403,7 +2403,7 @@ export const 節に分けた結果: Story = {
         rangeTo: 20,
       }),
     },
-    saving: { actions: KEEPING, preview: RULE_PREVIEW, shadows: RULE_SHADOWS },
+    saving: { actions: KEEPING, preview: RULE_PREVIEW },
   },
   parameters: { screen: WIDE },
   render: ({ result, saving, onReserve, onCancel, onRestore }) => (

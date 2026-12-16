@@ -308,8 +308,7 @@ export function SearchScreen({
   const href: string = hrefOf(asking)
   const narrowing: boolean = ruleNarrowsAnything(termsOfEntry(entry))
   const matched = saving?.preview?.matched ?? found?.total ?? 0
-  const verdicts =
-    saving?.preview && verdictsOfTakes(saving.preview.takes, saving.shadows)
+  const verdicts = saving?.preview && verdictsOfTakes(saving.preview.takes)
   const words = (found ? condition.q : undefined)?.split(/\s+/) ?? []
   const chosen =
     found?.hits.find((hit) => hit.id === chosenId) ?? found?.hits[0]

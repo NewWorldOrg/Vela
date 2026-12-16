@@ -323,20 +323,19 @@ export const HIT_VERDICT_WORDS: Record<SaidVerdict, string> = {
 
 export function verdictsOfTakes(
   takes: readonly RuleTake[],
-  shadows: readonly string[] = [],
 ): Record<string, HitVerdict> {
-  return Object.fromEntries([
-    ...shadows.map((id): [string, HitVerdict] => [id, 'shadow']),
-    ...takes.map((take): [string, HitVerdict] => [
-      take.id,
-      verdictOfTake(take),
-    ]),
-  ])
+  return Object.fromEntries(
+    takes.map((take): [string, HitVerdict] => [take.id, verdictOfTake(take)]),
+  )
 }
 
 function verdictOfTake(take: RuleTake): HitVerdict {
   if (take.alreadyReserved) {
     return 'reserved'
+  }
+
+  if (take.excludedAsShadow) {
+    return 'shadow'
   }
 
   return take.verdict === 'contended' ? 'contended' : 'take'

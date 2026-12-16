@@ -511,6 +511,7 @@ const take = (over: Record<string, unknown> = {}) => ({
   name: '星のさまよいびと 第1話',
   alreadyReserved: false,
   verdict: 'secured',
+  excludedAsShadow: false,
   ...over,
 })
 
@@ -585,6 +586,34 @@ test('a preview counts what was left out as copies apart from what was left out 
     shadows: 2,
     moved: 1,
   })
+})
+
+test('each preview row says whether the rule leaves it out as a copy of the same broadcast', async () => {
+  standing()
+  store.answer = rehearsal(
+    [
+      take(),
+      take({
+        programme: '4-102-1',
+        serviceId: 102,
+        verdict: null,
+        excludedAsShadow: true,
+      }),
+    ],
+    { excludedAsShadows: 1 },
+  )
+
+  const result = await previewRule(draft())
+  const preview = result.state === 'ok' ? result.data : undefined
+
+  assert.deepEqual(
+    preview?.takes.map((one) => [one.id, one.excludedAsShadow]),
+    [
+      ['4-101-1', false],
+      ['4-102-1', true],
+    ],
+  )
+  assert.equal(preview?.excluded.shadows, 1)
 })
 
 test('a programme with no end announced says so rather than inventing one', async () => {
