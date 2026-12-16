@@ -2252,13 +2252,68 @@ export const 左の列は主の操作を下に貼り付け選んだものを緑�
       'rgba(0, 0, 0, 0)',
     )
 
-    for (const aside of [
+    const everyDay = column.getByRole('button', { name: '曜日を全選択' })
+
+    for (const operation of [
       column.getByRole('combobox', { name: 'ジャンルを追加' }),
-      column.getByRole('button', { name: '曜日を全選択' }),
+      everyDay,
+      column.getByRole('button', { name: '1 増やす' }),
     ]) {
-      await expect(paintOf(aside, 'backgroundColor')).not.toBe(
-        paintOfToken('--accent-tint'),
+      await expect(
+        paintOf(operation, 'color'),
+        '追加・全選択・増やす減らすは操作の緑の字',
+      ).toBe(paintOfToken('--acc-text'))
+      await expect(paintOf(operation, 'backgroundColor')).toBe(
+        'rgba(0, 0, 0, 0)',
       )
+    }
+
+    const daysLabel = column.getByText('曜日', { selector: 'label, span, p' })
+
+    await expect(
+      Math.abs(middleOf(everyDay) - middleOf(daysLabel)),
+      '全選択は曜日の見出しの行に置く',
+    ).toBeLessThan(2)
+
+    const keeping = scroller.querySelector<HTMLElement>(
+      '[data-slot="rule-keeping-fields"]',
+    )!
+
+    await expect(
+      within(keeping).queryByText('必須'),
+      '値の入っている数字の欄に必須の札を付けない',
+    ).toBeNull()
+
+    const rows = [
+      '優先度',
+      '前マージン(秒)',
+      '後マージン(秒)',
+      '自動エンコード',
+      '有効',
+    ].map((name) => within(keeping).getByText(name).getBoundingClientRect())
+    const controls = [
+      within(keeping).getByRole('textbox', { name: '優先度' }),
+      within(keeping).getByRole('textbox', { name: '前マージン(秒)' }),
+      within(keeping).getByRole('textbox', { name: '後マージン(秒)' }),
+      within(keeping).getByRole('switch', { name: '自動エンコード' }),
+      within(keeping).getByRole('switch', { name: '有効' }),
+    ].map((one) => one.getBoundingClientRect())
+
+    for (const [at, label] of rows.entries()) {
+      await expect(label.left, '名前は左の端に揃える').toBeCloseTo(
+        rows[0].left,
+        0,
+      )
+      await expect(label.right, '名前の右に操作を置く').toBeLessThan(
+        controls[at].left,
+      )
+    }
+    for (const [at, row] of rows.entries()) {
+      if (at > 0) {
+        await expect(row.top, '1 行に 1 つ').toBeGreaterThan(
+          rows[at - 1].bottom,
+        )
+      }
     }
   },
 }
@@ -2529,6 +2584,12 @@ function paintOf(
   property: 'backgroundColor' | 'color' | 'borderTopColor',
 ) {
   return getComputedStyle(element)[property]
+}
+
+function middleOf(element: Element): number {
+  const { top, bottom } = element.getBoundingClientRect()
+
+  return (top + bottom) / 2
 }
 
 function paintOfToken(token: string): string {

@@ -30,7 +30,6 @@ import {
   searchDaysInOrder,
   subgenreLabelOf,
 } from '@/lib/search-condition'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -254,7 +253,29 @@ export function RuleTermsFields({
         </Field>
 
         <Field>
-          <RuleLabel id={`${id}-days-label`}>曜日</RuleLabel>
+          <div className="-mt-2 -mb-0.5 flex min-h-11 items-center justify-between gap-3">
+            <RuleLabel id={`${id}-days-label`}>曜日</RuleLabel>
+            <span className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-label="曜日を全選択"
+                disabled={everyDay}
+                onClick={() => amend({ days: EVERY_DAY })}
+                className={DAYS_AT_ONCE}
+              >
+                全選択
+              </button>
+              <button
+                type="button"
+                aria-label="曜日の選択を解除"
+                disabled={entry.days.length === 0}
+                onClick={() => amend({ days: [] })}
+                className={DAYS_AT_ONCE}
+              >
+                解除
+              </button>
+            </span>
+          </div>
           <div
             role="group"
             aria-labelledby={`${id}-days-label`}
@@ -288,26 +309,6 @@ export function RuleTermsFields({
                 </button>
               )
             })}
-            <span className="ml-1 flex items-center gap-1.5">
-              <Button
-                variant="tone"
-                size="sm"
-                aria-label="曜日を全選択"
-                disabled={everyDay}
-                onClick={() => amend({ days: EVERY_DAY })}
-              >
-                全選択
-              </Button>
-              <Button
-                variant="tone"
-                size="sm"
-                aria-label="曜日の選択を解除"
-                disabled={entry.days.length === 0}
-                onClick={() => amend({ days: [] })}
-              >
-                解除
-              </Button>
-            </span>
           </div>
         </Field>
       </div>
@@ -403,6 +404,9 @@ const DOT_OF: Partial<Record<SearchGenre, Genre>> = {
   documentary: 'doc',
 }
 
+const DAYS_AT_ONCE =
+  'h-11 min-w-11 cursor-pointer rounded-sm px-2 text-sub font-semibold text-acc-text outline-none hover:bg-accent-tint focus-visible:shadow-ring disabled:cursor-not-allowed disabled:text-ink-3 disabled:hover:bg-transparent'
+
 function Tags({ children }: { children: ReactNode }) {
   return (
     <span className="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-4 rounded-md bg-bg px-1.5 py-1.5">
@@ -452,9 +456,9 @@ function AddPick({
       <SelectTrigger
         size="sm"
         aria-label={label}
-        className="h-7 w-fit gap-1 rounded-full bg-surface-2 px-2.5 text-ui font-medium text-ink enabled:hover:bg-surface-3 [&>svg:last-child]:hidden"
+        className="h-7 w-fit gap-1 rounded-full bg-transparent px-2 text-ui font-semibold text-acc-text enabled:hover:bg-accent-tint data-[placeholder]:text-acc-text [&>svg:last-child]:hidden"
       >
-        <PlusIcon className="size-3.5" />
+        <PlusIcon className="size-3.5 text-current" />
         {label}
       </SelectTrigger>
       <SelectContent>{children}</SelectContent>

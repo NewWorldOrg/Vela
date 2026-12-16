@@ -9,13 +9,7 @@ import { cn } from '@/lib/utils'
 import type { Rule } from '@/repository/rules'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Switch } from '@/components/ui/switch'
-import {
-  Field,
-  FieldError,
-  FieldLabel,
-  RequiredMark,
-} from '@/components/vela/field'
+import { Field, FieldError, RequiredMark } from '@/components/vela/field'
 import { TrashIcon } from '@/components/vela/icons'
 import { InlineAlert } from '@/components/vela/inline-alert'
 import { RuleLabel } from '@/components/reservations/rules/rule-label'
@@ -78,16 +72,6 @@ export function SearchRuleSave({
         problem={problem}
         onSheet={onSheet}
       />
-      <span className="flex items-center gap-2.5">
-        <Switch
-          id={`${id}-enabled`}
-          checked={keep.enabled}
-          onCheckedChange={(next) => amend({ enabled: next })}
-        />
-        <FieldLabel htmlFor={`${id}-enabled`} className="text-ui font-semibold">
-          有効
-        </FieldLabel>
-      </span>
       {!actionsApart && (
         <RuleSaveActions
           rule={rule}

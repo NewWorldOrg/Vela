@@ -10,14 +10,11 @@ import type {
 } from '@/lib/rule-entry'
 import { cn } from '@/lib/utils'
 import { Switch } from '@/components/ui/switch'
-import {
-  Field,
-  FieldError,
-  FieldLabel,
-  RequiredMark,
-} from '@/components/vela/field'
+import { FieldError, FieldLabel } from '@/components/vela/field'
 import { Stepper } from '@/components/reservations/stepper'
-import { RuleLabel } from '@/components/reservations/rules/rule-label'
+
+const ROW =
+  'flex min-h-12 items-center justify-between gap-3 border-t border-hair py-1.5'
 
 export function RuleKeepingFields({
   entry,
@@ -35,12 +32,7 @@ export function RuleKeepingFields({
   const id = useId()
 
   return (
-    <div
-      className={cn(
-        'flex flex-wrap items-start gap-x-[calc(22rem/16)] gap-y-4',
-        className,
-      )}
-    >
+    <div data-slot="rule-keeping-fields" className={cn('grid', className)}>
       <RuleNumber
         field="priority"
         id={`${id}-priority`}
@@ -74,15 +66,25 @@ export function RuleKeepingFields({
         problem={problem}
         onSheet={onSheet}
       />
-      <div className="flex h-9 items-center gap-2.5 self-end">
+      <div className={ROW}>
+        <FieldLabel htmlFor={`${id}-encode`} className="text-ui font-semibold">
+          自動エンコード
+        </FieldLabel>
         <Switch
           id={`${id}-encode`}
           checked={entry.encodeWhenRecorded}
           onCheckedChange={(next) => amend({ encodeWhenRecorded: next })}
         />
-        <FieldLabel htmlFor={`${id}-encode`} className="text-ui font-semibold">
-          自動エンコード
+      </div>
+      <div className={ROW}>
+        <FieldLabel htmlFor={`${id}-enabled`} className="text-ui font-semibold">
+          有効
         </FieldLabel>
+        <Switch
+          id={`${id}-enabled`}
+          checked={entry.enabled}
+          onCheckedChange={(next) => amend({ enabled: next })}
+        />
       </div>
     </div>
   )
@@ -112,24 +114,25 @@ function RuleNumber({
   const wrong = problem?.field === field
 
   return (
-    <Field className="gap-2">
-      <RuleLabel htmlFor={id}>
-        {label}
-        <RequiredMark />
-      </RuleLabel>
-      <Stepper
-        id={id}
-        value={value}
-        onChange={onChange}
-        range={range}
-        step={step}
-        invalid={wrong}
-        describedBy={wrong ? `${id}-error` : undefined}
-        className={onSheet ? undefined : 'bg-bg'}
-      />
-      <span aria-live="polite" className="-mt-2 has-[*]:mt-0">
+    <div className="border-t border-hair first:border-t-0">
+      <div className={cn(ROW, 'border-t-0')}>
+        <FieldLabel htmlFor={id} className="text-ui font-semibold">
+          {label}
+        </FieldLabel>
+        <Stepper
+          id={id}
+          value={value}
+          onChange={onChange}
+          range={range}
+          step={step}
+          invalid={wrong}
+          describedBy={wrong ? `${id}-error` : undefined}
+          className={onSheet ? undefined : 'bg-bg'}
+        />
+      </div>
+      <span aria-live="polite" className="block has-[*]:pb-2">
         {wrong && <FieldError id={`${id}-error`}>{problem.text}</FieldError>}
       </span>
-    </Field>
+    </div>
   )
 }

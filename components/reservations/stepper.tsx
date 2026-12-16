@@ -46,7 +46,7 @@ export function Stepper({
         tabIndex={-1}
         disabled={read !== undefined && read <= range.least}
         onClick={() => by(-step)}
-        className="tap-target grid size-7 cursor-pointer place-items-center rounded-full text-ink-2 transition-colors duration-[140ms] ease-toy enabled:hover:bg-raised enabled:hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:size-3.5"
+        className="tap-target grid size-7 cursor-pointer place-items-center rounded-full text-acc-text transition-colors duration-[140ms] ease-toy enabled:hover:bg-accent-tint disabled:cursor-not-allowed disabled:text-ink-3 disabled:opacity-60 [&_svg]:size-3.5"
       >
         <MinusIcon />
       </button>
@@ -65,7 +65,7 @@ export function Stepper({
         tabIndex={-1}
         disabled={read !== undefined && read >= range.most}
         onClick={() => by(step)}
-        className="tap-target grid size-7 cursor-pointer place-items-center rounded-full text-ink-2 transition-colors duration-[140ms] ease-toy enabled:hover:bg-raised enabled:hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:size-3.5"
+        className="tap-target grid size-7 cursor-pointer place-items-center rounded-full text-acc-text transition-colors duration-[140ms] ease-toy enabled:hover:bg-accent-tint disabled:cursor-not-allowed disabled:text-ink-3 disabled:opacity-60 [&_svg]:size-3.5"
       >
         <PlusIcon />
       </button>
