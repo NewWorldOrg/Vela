@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type { Route } from 'next'
 
-import { genreOfLabel } from '@/repository/programs'
+import { genreOfLabel } from '@/lib/genres'
 import { cn } from '@/lib/utils'
 import { GenrePill } from '@/components/vela/genre-pill'
 import { formatLength } from '@/lib/format'
