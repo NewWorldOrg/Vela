@@ -375,7 +375,7 @@ test('a reservation that ended without its recording says how, with what was rec
 
 test('a tuner that failed says why, and a recording given up says what made it stop', async () => {
   const one = await only({
-    standing: 'failed',
+    standing: 'missed',
     endedWithout: {
       kind: 'tuneFailure',
       tuneFailure: 'noLock',
@@ -765,6 +765,11 @@ const MIXED = [
 
 const mixedAt = async (at: string, filter: { show?: 'all' } = {}) => {
   standing(MIXED)
+  store.recordings = [
+    madeFor('rec-x4', 'x4'),
+    madeFor('rec-x5', 'x5'),
+    madeFor('rec-x7', 'x7'),
+  ]
 
   return listReservations(filter, new Date(at))
 }
@@ -844,6 +849,11 @@ test('the margin the recording would have run on does not hold it in', async () 
 test('the whole list is counted by the store, not by what is left in it', async () => {
   standing(MIXED)
   store.pages = [page(MIXED, { total: 41 })]
+  store.recordings = [
+    madeFor('rec-x4', 'x4'),
+    madeFor('rec-x5', 'x5'),
+    madeFor('rec-x7', 'x7'),
+  ]
 
   const result = await listReservations({}, new Date(AFTER_THE_FIRST))
 
@@ -903,6 +913,11 @@ const AFTER_EVERY_STANDING = new Date('2026-08-08T03:00:00Z')
 
 test('after the broadcast, every reservation but the cancelled one stays in the line', async () => {
   standing(EVERY_STANDING)
+  store.recordings = [
+    madeFor('rec-s6', 's6'),
+    madeFor('rec-s7', 's7'),
+    madeFor('rec-s8', 's8'),
+  ]
 
   const { items } = await listReservations({}, AFTER_EVERY_STANDING)
 
@@ -945,21 +960,40 @@ test('asking for every one brings the cancelled back and nothing else changes', 
 
 test('before the broadcast has ended, every standing but the cancelled one is listed', async () => {
   standing(EVERY_STANDING)
+  store.recordings = [
+    madeFor('rec-s6', 's6'),
+    madeFor('rec-s7', 's7'),
+    madeFor('rec-s8', 's8'),
+  ]
 
   const { items } = await listReservations({}, BEFORE_THEM_ALL)
 
   assert.equal(items.length, EVERY_STANDING.length - 1)
 })
 
-test('a completed one whose recording was thrown away stays, naming no recording', async () => {
+test('a reservation whose recording was thrown away is left out of the line until every one is asked for', async () => {
   standing(EVERY_STANDING)
-  store.recordings = []
+  store.recordings = [madeFor('rec-s7', 's7')]
 
-  const { items, recordings } = await listReservations({}, AFTER_EVERY_STANDING)
+  const held = await listReservations({}, AFTER_EVERY_STANDING)
+  const every = await listReservations({ show: 'all' }, AFTER_EVERY_STANDING)
 
-  assert.equal(items.find((row) => row.id === 's6')?.title, '録り終えた番組')
-  assert.equal(items.find((row) => row.id === 's6')?.recordingId, undefined)
-  assert.deepEqual(recordings, [])
+  assert.deepEqual(
+    held.items.map((row) => row.id),
+    ['s1', 's2', 's4', 's5', 's7'],
+  )
+  assert.equal(
+    every.items.find((row) => row.id === 's6')?.title,
+    '録り終えた番組',
+  )
+  assert.equal(
+    every.items.find((row) => row.id === 's6')?.recordingId,
+    undefined,
+  )
+  assert.equal(
+    every.items.find((row) => row.id === 's8')?.recordingId,
+    undefined,
+  )
 })
 
 test('creating asks with the start the programme is announced for, and names the reservation it made so it can be taken back', async () => {

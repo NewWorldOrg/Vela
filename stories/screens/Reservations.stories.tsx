@@ -14,6 +14,7 @@ import type {
   ReservationWrite,
 } from '@/repository/reservations'
 import { TUNERS } from '@/repository/tuners.fixtures'
+import { waitsForEveryOne } from '@/lib/reservations'
 import {
   CONTENDED_RELAY_FIXTURES as CONTENDED_RELAY_AS_WRITTEN,
   EPG_DRIFT_FIXTURES as EPG_DRIFT_AS_WRITTEN,
@@ -741,10 +742,22 @@ export const 予約の削除を断られたとき: Story = {
   },
 }
 
-const LEFT_OUT_ONCE_THE_BROADCAST_ENDS = ['complete', 'cancelled']
+const WITH_A_RECORDING_REMOVED: Reservation[] = [
+  ...EVERY_STANDING_FIXTURES,
+  {
+    ...EVERY_STANDING_FIXTURES.find((one) => one.standing === 'complete')!,
+    id: 'e-409',
+    title: '録画を消した回',
+    recordingId: undefined,
+  },
+]
 
-const STILL_LISTED = EVERY_STANDING_FIXTURES.filter(
-  (one) => !LEFT_OUT_ONCE_THE_BROADCAST_ENDS.includes(one.standing),
+const STILL_LISTED = WITH_A_RECORDING_REMOVED.filter(
+  (one) =>
+    !waitsForEveryOne({
+      standing: one.standing,
+      recorded: one.recordingId !== undefined,
+    }),
 )
 
 const STANDING_WORDS = {
@@ -770,7 +783,7 @@ const ENDED_SAYING = [/^録り逃し・/, /^録画失敗/]
 export const 未完了だけを出している: Story = {
   args: {
     result: shown(STILL_LISTED, {
-      total: EVERY_STANDING_FIXTURES.length,
+      total: WITH_A_RECORDING_REMOVED.length,
     }),
   },
   play: async ({ canvasElement }) => {
@@ -790,7 +803,12 @@ export const 未完了だけを出している: Story = {
 
     const list = within(listOf(canvasElement))
 
-    for (const standing of ['conflict', 'recording', 'truncated'] as const) {
+    for (const standing of [
+      'conflict',
+      'recording',
+      'complete',
+      'truncated',
+    ] as const) {
       await expect(list.getByText(STANDING_WORDS[standing])).toBeVisible()
     }
 
@@ -798,9 +816,15 @@ export const 未完了だけを出している: Story = {
       await expect(list.getAllByText(said)[0]).toBeVisible()
     }
 
-    for (const standing of ['scheduled', 'complete', 'cancelled'] as const) {
+    for (const standing of ['scheduled', 'cancelled'] as const) {
       await expect(list.queryByText(STANDING_WORDS[standing])).toBeNull()
     }
+
+    await expect(
+      list.queryByText('録画を消した回'),
+      '録画を消した予約が未完了に出ている',
+    ).toBeNull()
+    await expect(list.queryByText('削除済み')).toBeNull()
   },
 }
 
@@ -839,7 +863,7 @@ export const 予約が一件も無い: Story = {
 
 export const すべての予約を出している: Story = {
   args: {
-    result: shown(EVERY_STANDING_FIXTURES, { filter: { show: 'all' } }),
+    result: shown(WITH_A_RECORDING_REMOVED, { filter: { show: 'all' } }),
   },
   play: async ({ canvasElement }) => {
     await afterTheArrival(canvasElement)
@@ -847,6 +871,9 @@ export const すべての予約を出している: Story = {
     const canvas = within(canvasElement)
     const strip = within(canvas.getByRole('group', { name: '表示' }))
 
+    await expect(
+      within(rowOf(canvas, '録画を消した回')).getByText('削除済み'),
+    ).toBeInTheDocument()
     await expect(strip.getByRole('button', { name: 'すべて' })).toHaveAttribute(
       'aria-pressed',
       'true',

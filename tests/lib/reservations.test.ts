@@ -15,6 +15,7 @@ import {
   isDiscardable,
   isRestorable,
   recordingWasRemoved,
+  waitsForEveryOne,
   reservationAnchor,
   reservationHref,
   wholeNumber,
@@ -359,4 +360,37 @@ test('取消だけの塊は、同じ放送による取消を人の取消より�
 
 test('区切りの状態が全部同じなら、最初の区切りが塊を言う', () => {
   assert.equal(leadingSegmentOf([plain('first'), plain('second')]).id, 'first')
+})
+
+test('未完了では、取り消した予約と録画を消した予約を出さず、すべてのときだけ出す', () => {
+  assert.equal(
+    waitsForEveryOne({ standing: 'cancelled', recorded: false }),
+    true,
+  )
+
+  for (const standing of ['complete', 'truncated', 'failed'] as const) {
+    assert.equal(
+      waitsForEveryOne({ standing, recorded: false }),
+      true,
+      standing,
+    )
+    assert.equal(
+      waitsForEveryOne({ standing, recorded: true }),
+      false,
+      standing,
+    )
+  }
+
+  for (const standing of [
+    'scheduled',
+    'conflict',
+    'recording',
+    'missed',
+  ] as const) {
+    assert.equal(
+      waitsForEveryOne({ standing, recorded: false }),
+      false,
+      standing,
+    )
+  }
 })
