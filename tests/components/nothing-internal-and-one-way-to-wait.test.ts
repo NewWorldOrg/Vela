@@ -277,7 +277,7 @@ test('a list that is being swapped dims and stops in the one shape', async () =>
   const spelled = (await everySource())
     .filter(({ file }) => file !== THE_WAITING)
     .filter(({ source }) =>
-      /waiting && 'opacity-60'|inert=\{waiting/.test(source),
+      /waiting && 'opacity-\d+'|inert=\{waiting/.test(source),
     )
     .map(({ file }) => file)
 

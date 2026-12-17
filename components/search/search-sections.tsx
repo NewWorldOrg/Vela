@@ -16,6 +16,7 @@ import { BookingPill } from '@/components/search/booking-pill'
 import { CONTINUED } from '@/components/search/search-hits'
 import { Unfold } from '@/components/vela/unfold'
 import { Spinner } from '@/components/vela/spinner'
+import { waitsWhile } from '@/components/vela/waiting-rows'
 import { recordingHrefAlong } from '@/lib/way-back'
 import { useWayBack } from '@/components/vela/way-back'
 
@@ -60,7 +61,7 @@ export function SearchSection({
   count,
   above,
   aside,
-  busy = false,
+  waiting = false,
   children,
   className,
 }: {
@@ -69,7 +70,7 @@ export function SearchSection({
   count: number
   above?: ReactNode
   aside?: ReactNode
-  busy?: boolean
+  waiting?: boolean
   children: (all: boolean) => ReactNode
   className?: string
 }) {
@@ -96,7 +97,7 @@ export function SearchSection({
           role="status"
           className="mr-auto flex items-center gap-1.5 text-sub font-semibold text-acc-text"
         >
-          {busy && (
+          {waiting && (
             <>
               <Spinner size="control" />
               検索中
@@ -108,11 +109,8 @@ export function SearchSection({
       {above}
       <div
         data-slot="search-section-body"
-        inert={busy || undefined}
-        className={cn(
-          'mt-2 transition-opacity duration-150',
-          busy && 'opacity-35',
-        )}
+        {...waitsWhile(waiting)}
+        className={cn('mt-2', waitsWhile(waiting).className)}
       >
         {children(all)}
       </div>

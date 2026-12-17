@@ -2207,7 +2207,7 @@ export const 検索中は見出しの横に印を出し結果を薄くする: St
   args: { result: { ...SEARCHED, channels } },
   parameters: { screen: WIDE },
   render: () => (
-    <SearchSection name="broadcasts" title="これからの放送" count={3} busy>
+    <SearchSection name="broadcasts" title="これからの放送" count={3} waiting>
       {() => <p>結果の行</p>}
     </SearchSection>
   ),

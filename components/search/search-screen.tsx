@@ -48,7 +48,11 @@ import {
   SelectTrigger,
 } from '@/components/ui/select'
 import { EmptyState } from '@/components/vela/empty-state'
-import { WAITING_LABEL, WaitingRows } from '@/components/vela/waiting-rows'
+import {
+  WAITING_LABEL,
+  WaitingRows,
+  waitsWhile,
+} from '@/components/vela/waiting-rows'
 import { IconButton } from '@/components/vela/icon-button'
 import { Pager } from '@/components/vela/pager'
 import {
@@ -759,16 +763,16 @@ export function SearchScreen({
                       title="これからの放送"
                       count={found.total}
                       aside={sortControls}
-                      busy={waiting}
+                      waiting={waiting}
                     >
                       {hitsOf}
                     </SearchSection>
                     {besides && (
                       <div
-                        inert={waiting || undefined}
+                        {...waitsWhile(waiting)}
                         className={cn(
-                          'flex flex-col gap-10 transition-opacity duration-150 phone:gap-8',
-                          waiting && 'opacity-35',
+                          'flex flex-col gap-10 phone:gap-8',
+                          waitsWhile(waiting).className,
                         )}
                       >
                         {besidesOf(besides)}
