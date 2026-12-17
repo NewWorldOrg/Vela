@@ -191,6 +191,27 @@ const HOLDS_A_SEAT: ReservationStanding[] = ['scheduled', 'recording']
 
 export const CONFLICT_HEADLINE = '録画が重なっています'
 
+const STILL_AHEAD: ReservationStanding[] = [
+  'scheduled',
+  'conflict',
+  'recording',
+]
+
+export async function countAheadByRule(): Promise<Map<string, number>> {
+  const carried = await fetchEveryReservation()
+  const counted = new Map<string, number>()
+
+  for (const one of carried.items) {
+    if (!one.ruleId || !STILL_AHEAD.includes(one.standing)) {
+      continue
+    }
+
+    counted.set(one.ruleId, (counted.get(one.ruleId) ?? 0) + 1)
+  }
+
+  return counted
+}
+
 export async function listReservations(
   filter: ReservationsFilter = {},
   now: Date = new Date(),

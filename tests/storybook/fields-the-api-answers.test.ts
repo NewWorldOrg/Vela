@@ -247,6 +247,7 @@ const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
       'ReservationResponder.recordingOutcome',
       'ReservationSettlementResponder.instead',
       'ReservationSettlementResponder.seatsLeftOut',
+      'RuleSwitchedResponder.rule',
     ],
   },
   {

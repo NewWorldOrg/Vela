@@ -1812,7 +1812,7 @@ export const 電話_検索から開いた録画は同じ検索へ戻る: Story =
   },
 }
 
-export const 録画の画面から開いた録画は消すと同じ一覧へ戻る: Story = {
+export const 予約の画面から開いた録画は消すと同じ一覧へ戻る: Story = {
   args: {
     detail: detail('1274'),
     way: wayBackFrom('reservations', new URLSearchParams('show=all')),

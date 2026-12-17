@@ -270,15 +270,20 @@ export const 通常: Story = {
 
     await expect(canvas.queryByRole('link', { name: '予約を追加' })).toBeNull()
     await expect(
-      canvas.getByRole('heading', { level: 1, name: '録画' }),
+      canvas.getByRole('heading', { level: 1, name: '予約' }),
     ).toBeVisible()
     await expect(
       within(
         canvasElement.querySelector<HTMLElement>(
           '[data-slot="reservations-head"]',
         )!,
-      ).queryAllByRole('link'),
-    ).toEqual([])
+      )
+        .getAllByRole('link')
+        .map((one) => [one.textContent, one.getAttribute('href')]),
+    ).toEqual([
+      ['予約', '/reservations'],
+      ['ルール', '/reservations/rules'],
+    ])
 
     await afterTheArrival(canvasElement)
 
@@ -1634,8 +1639,8 @@ export const 横向きの電話は予約の一覧と競合を左右に置き押�
       )!
 
       await expect(
-        within(bar).queryByRole('link', { name: 'ルール' }),
-      ).toBeNull()
+        within(bar).getByRole('link', { name: 'ルール' }),
+      ).toHaveAttribute('href', '/reservations/rules')
       await expect(
         within(bar).queryByRole('link', { name: '予約を追加' }),
       ).toBeNull()
@@ -1973,12 +1978,8 @@ export const 予約と録画: Story = {
     const canvas = within(canvasElement)
 
     await expect(
-      canvas.getByRole('heading', { level: 1, name: '録画' }),
+      canvas.getByRole('heading', { level: 1, name: '予約' }),
     ).toBeVisible()
-    await expect(
-      canvasElement.querySelector('[data-slot="reservations-head"] a'),
-    ).toBeNull()
-
     await afterTheArrival(canvasElement)
 
     const list = listOf(canvasElement)

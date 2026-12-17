@@ -1,5 +1,36 @@
+import type { GuideChannel } from '@/repository/programs'
 import type { Rule } from '@/repository/rules'
 import { writtenFromNow } from '@/stories/fixtures/reservations-from-now'
+
+export const RULE_CHANNEL_FIXTURES: GuideChannel[] = [
+  {
+    id: '131-1310',
+    no: '011',
+    name: '中央テレビ1',
+    kind: 'terrestrial',
+    networkId: 131,
+    serviceId: 1310,
+    sortKey: [0, 11, 1310],
+  },
+  {
+    id: '132-1320',
+    no: '041',
+    name: '湾岸放送1',
+    kind: 'terrestrial',
+    networkId: 132,
+    serviceId: 1320,
+    sortKey: [0, 41, 1320],
+  },
+  {
+    id: '4-101',
+    no: '101',
+    name: '衛星第一',
+    kind: 'bs',
+    networkId: 4,
+    serviceId: 101,
+    sortKey: [1, 101, 101],
+  },
+]
 
 export const RULE_FIXTURES: Rule[] = writtenFromNow<Rule[]>([
   {

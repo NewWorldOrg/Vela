@@ -58,7 +58,7 @@ test('a detail opened from the search goes back to the same search', () => {
 test('a recording opened from the recordings goes back to the same list', () => {
   assert.deepEqual(phoneBarOf('/reservations/recordings/1291', 'show=all'), {
     title: '録画詳細',
-    back: { href: '/reservations?show=all', label: '録画' },
+    back: { href: '/reservations?show=all', label: '予約' },
   })
 })
 

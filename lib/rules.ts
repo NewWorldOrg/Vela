@@ -67,6 +67,8 @@ export const NEW_RULE = 'new'
 
 export const RULE_DEFAULT_PRIORITY = 10
 
+export const RULE_TAKES_SHOWN = 20
+
 export const RULE_MARK_OPTIONS: { value: RuleMark; label: string }[] = [
   { value: 'New', label: '新番組' },
   { value: 'Premiere', label: '初放送' },

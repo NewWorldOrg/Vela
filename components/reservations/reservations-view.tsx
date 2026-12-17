@@ -30,6 +30,7 @@ import { iconButtonVariants } from '@/components/vela/icon-button'
 import { SegmentedControl } from '@/components/vela/segmented-control'
 import { waitsWhile } from '@/components/vela/waiting-rows'
 import type { ReservationActions } from '@/components/reservations/reservation-row'
+import { ReservationTabs } from '@/components/reservations/reservation-tabs'
 import { ReservationRow } from '@/components/reservations/reservation-row'
 import { RelayRow } from '@/components/reservations/relay-row'
 import { NotifyOnlyRow } from '@/components/notifications/notify-only-row'
@@ -453,17 +454,7 @@ export function ReservationsView({
             {countSaying}
           </span>
         </PhoneBarTools>
-        <div
-          data-slot="reservations-head"
-          className="flex flex-wrap items-center gap-x-4 gap-y-3 phone:pb-1.5"
-        >
-          <h1 className="text-display font-bold tracking-[-0.03em] text-ink phone:sr-only">
-            録画
-          </h1>
-          <span className="mt-2.5 mr-1.5 text-sub whitespace-nowrap text-ink-2 phone:hidden">
-            {countSaying}
-          </span>
-        </div>
+        <ReservationTabs current="reservations" count={countSaying} />
 
         <div className="hidden phone:block">{filters}</div>
 

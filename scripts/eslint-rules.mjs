@@ -1,4 +1,3 @@
-
 const DIRECTIVES = [
   /^\s*eslint-(?:disable|enable|env)\b/,
   /^\s*(?:global|globals|exported)\s/,

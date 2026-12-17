@@ -33,7 +33,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const SERVICE_NAV = ['番組表', 'ライブ', 'ライブラリ', '録画']
+const SERVICE_NAV = ['番組表', 'ライブ', 'ライブラリ', '予約']
 
 function ServiceTopBar({ settingsActive }: { settingsActive?: boolean }) {
   return (

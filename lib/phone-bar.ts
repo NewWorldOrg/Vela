@@ -51,7 +51,7 @@ const HEADS: readonly { root: string; title: string }[] = [
   { root: '/guide', title: '番組表' },
   { root: '/live', title: 'ライブ' },
   { root: '/library', title: 'ライブラリ' },
-  { root: '/reservations', title: '録画' },
+  { root: '/reservations', title: '予約' },
 ]
 
 function settingsBarOf(pathname: string): PhoneBar {
