@@ -30,6 +30,9 @@ app/                        App Router. globals.css is where the design tokens l
 app/(app)/                  Routes inside the shell. (app)/_shell/ is the top bar and
                             (app)/settings/_shell/ the admin side nav, both Client
 app/(app)/**/actions.ts     Server actions, beside the route that takes them
+app/(app)/guide/day/        The one route handler: a day of the guide, read by the
+                            browser while the page stays. Server actions run one at
+                            a time, so a read there would hold a reservation back
 app/_components/            Parts used only under app/, too specific for components/
 components/ui/*             shadcn primitives, dressed in Vela's look
 components/vela/*           Vela's own components and hand-drawn SVG icons

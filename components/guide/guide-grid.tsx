@@ -427,10 +427,10 @@ export function GuideGrid({
           </div>
 
           <div
-            className="relative sideways:h-(--guide-one-day) sideways:overflow-clip"
+            className="relative h-(--guide-whole) sideways:h-(--guide-one-day) sideways:overflow-clip"
             style={
               {
-                height: remOfMinutes(span),
+                '--guide-whole': remOfMinutes(span),
                 '--guide-one-day': remOfMinutes(windowHours * 60),
                 '--guide-put-away': leadOf(continuous ? openingDay : 0),
               } as CSSProperties

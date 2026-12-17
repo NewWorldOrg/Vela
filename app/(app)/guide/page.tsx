@@ -61,10 +61,9 @@ export default async function Page({
       : undefined
 
   return (
-    <>
-      <RefreshOnSignal
-        events={[PROGRAMS_EVENT, EPG_COLLECTION_EVENT, RESERVATIONS_EVENT]}
-      />
+    <RefreshOnSignal
+      events={[PROGRAMS_EVENT, EPG_COLLECTION_EVENT, RESERVATIONS_EVENT]}
+    >
       <PackedGuideView
         guide={{
           ...guide,
@@ -91,6 +90,6 @@ export default async function Page({
           FOLD_SPELLING,
         )}
       />
-    </>
+    </RefreshOnSignal>
   )
 }

@@ -120,6 +120,7 @@ export function RecordingRow({
       data-pressable-row
       data-recording={r.id}
       data-state={selected ? 'selected' : undefined}
+      data-picks
       data-resting={(startable && resting) || undefined}
       onClick={picking ? (event) => onSelect(event.shiftKey) : onOpen}
       style={delayOf(rowDelayMs(nth))}

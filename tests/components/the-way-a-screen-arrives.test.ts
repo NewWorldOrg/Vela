@@ -686,7 +686,7 @@ test('the guide shows its frame first and fills its columns under the cover', as
   assert.match(hook, /startTransition\(\(\) => setFilled\(true\)\)/)
 })
 
-test('a guide opened directly is scrolled to now before its first paint, by its HTML alone', async () => {
+test('a guide opened directly is scrolled to where it opens before its first paint, by its HTML alone', async () => {
   const grid = await readFile(
     path.join(ROOT, 'components/guide/guide-grid.tsx'),
     'utf8',
@@ -694,7 +694,7 @@ test('a guide opened directly is scrolled to now before its first paint, by its 
 
   assert.match(
     grid,
-    /\{cameWithTheHtml && nowMin !== undefined && \(\s*<script\s*dangerouslySetInnerHTML=\{\{\s*__html: openingScrollScriptOf\(nowMin, HOUR_REM\)/,
+    /\{cameWithTheHtml && \(continuous \|\| nowMin !== undefined\) && \(\s*<script\s*dangerouslySetInnerHTML=\{\{\s*__html: openingScrollScriptOf\(\s*opensAt\.minute,\s*HOUR_REM,\s*opensAt\.centred,?\s*\)/,
   )
 })
 

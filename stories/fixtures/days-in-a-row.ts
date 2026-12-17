@@ -93,7 +93,11 @@ export function programsOn(date: string): Program[] {
       }))
       .flatMap((program) =>
         program.channelId === OVERNIGHT.channelId
-          ? cutTo(program, OVERNIGHT.endsMin, OVERNIGHT.startsMin)
+          ? cutTo(program, OVERNIGHT.endsMin, OVERNIGHT.startsMin).map((cut) =>
+              cut.startMin === OVERNIGHT.endsMin
+                ? { ...cut, startLabel: LATE.endLabel }
+                : cut,
+            )
           : [program],
       ),
     {

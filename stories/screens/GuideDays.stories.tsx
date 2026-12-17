@@ -237,6 +237,31 @@ export const 日付と住所は真ん中の日に合わせる: Story = {
   },
 }
 
+const stayHere = (event: Event): void => event.preventDefault()
+
+export const 移る先を押したあとは住所を書き換えない: Story = {
+  beforeEach: () => {
+    window.addEventListener('click', stayHere, { capture: true })
+
+    return () =>
+      window.removeEventListener('click', stayHere, { capture: true })
+  },
+  play: async ({ canvasElement }) => {
+    await gridIsDrawn(canvasElement)
+    await userEvent.click(
+      within(canvasElement).getByRole('link', { name: 'ライブ' }),
+    )
+
+    scrollerOf(canvasElement).scrollTop += dayPx()
+
+    await expect(
+      await toolsOf(canvasElement).findByText(TOMORROW.label),
+    ).toBeVisible()
+    await rested()
+    await expect(dateInTheAddress()).toBeNull()
+  },
+}
+
 export const 前の日と次の日は同じ時刻へ移る: Story = {
   play: async ({ canvasElement }) => {
     await gridIsDrawn(canvasElement)

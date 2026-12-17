@@ -6,7 +6,6 @@ import {
   useEffect,
   useEffectEvent,
   useMemo,
-  useRef,
   useState,
 } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -16,7 +15,6 @@ import {
   DAY_MIN,
   type GuideDaysBeside,
   type GuideMover,
-  addressOfDay,
   dayAt,
   dayNamed,
   dayNumberOf,
@@ -25,11 +23,11 @@ import {
   standingOf,
 } from '@/lib/guide-days'
 import type { ReadGuideDay } from '@/lib/guide-day-read'
+import { useDayInTheAddress } from '@/hooks/useDayInTheAddress'
 import { useGuideDays } from '@/hooks/useGuideDays'
 import { useOnAPhone } from '@/hooks/usePhone'
+import { useRefreshing } from '@/components/vela/refresh-on-signal'
 import type { GuideDay, GuideResult, Program } from '@/repository/programs'
-
-const NAMED_AFTER_MS = 150
 
 export interface LaidGuide {
   continuous: boolean
@@ -76,11 +74,11 @@ export function useLaidGuide({
   const router = useRouter()
   const named = useSearchParams().get('date')
   const continuous = !useOnAPhone()
+  const refreshing = useRefreshing()
   const { held, readDays, readAgain } = useGuideDays(guide, partial, onReadDay)
   const [seenDate, setSeenDate] = useState(
     () => (dayNamed(guide.days, named) ?? guide.day).date,
   )
-  const writtenDate = useRef(named)
   const { days } = guide
 
   if (!continuous && seenDate !== guide.day.date) {
@@ -91,41 +89,18 @@ export function useLaidGuide({
     ? (days.find((one) => one.date === seenDate) ?? guide.day)
     : guide.day
 
-  const nameTheDay = useEffectEvent(() => {
-    const { pathname, search } = window.location
-    const address = addressOfDay(window.location.href, day)
+  useDayInTheAddress({
+    day,
+    named,
+    naming: continuous && !waiting && !refreshing,
+    onNamedElsewhere: () => {
+      const asked = dayNamed(days, named)
 
-    writtenDate.current = day.isToday ? null : day.date
-
-    if (address !== `${pathname}${search}`) {
-      window.history.replaceState(null, '', address)
-    }
+      if (continuous && asked !== undefined && asked.date !== day.date) {
+        moverRef.current?.toDay(asked.date)
+      }
+    },
   })
-
-  useEffect(() => {
-    if (!continuous || waiting) {
-      return
-    }
-
-    const naming = setTimeout(nameTheDay, NAMED_AFTER_MS)
-
-    return () => clearTimeout(naming)
-  }, [continuous, waiting, day.date, day.isToday])
-
-  const goToTheDayNamed = useEffectEvent(() => {
-    const asked = dayNamed(days, named)
-
-    if (continuous && asked !== undefined && asked.date !== day.date) {
-      moverRef.current?.toDay(asked.date)
-    }
-  })
-
-  useEffect(() => {
-    if (writtenDate.current !== named) {
-      writtenDate.current = named
-      goToTheDayNamed()
-    }
-  }, [named])
 
   const readTheDayNamed = useEffectEvent(() => {
     lookedAtRef.current = null

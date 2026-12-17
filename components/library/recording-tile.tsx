@@ -104,6 +104,7 @@ export function RecordingTile({
   return (
     <div
       {...(startable ? following : {})}
+      data-picks
       data-resting={(startable && resting) || undefined}
       className="group group/pick relative min-w-0"
     >

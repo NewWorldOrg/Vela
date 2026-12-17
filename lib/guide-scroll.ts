@@ -16,7 +16,7 @@ export function seenMinutesOf(
 
 const DRAWN_AROUND_MIN = 8 * 60
 
-const DRAWN_STEP_MIN = 2 * 60
+const DRAWN_STEP_MIN = 60
 
 export function drawnMinutesOf(
   seen: MinuteRange,
@@ -24,8 +24,9 @@ export function drawnMinutesOf(
 ): MinuteRange {
   const from =
     Math.floor((seen.from - DRAWN_AROUND_MIN) / DRAWN_STEP_MIN) * DRAWN_STEP_MIN
-  const to =
-    Math.ceil((seen.to + DRAWN_AROUND_MIN) / DRAWN_STEP_MIN) * DRAWN_STEP_MIN
+  const steps =
+    Math.ceil((seen.to - seen.from + 2 * DRAWN_AROUND_MIN) / DRAWN_STEP_MIN) + 1
+  const to = from + steps * DRAWN_STEP_MIN
 
   return { from: Math.max(0, from), to: Math.min(windowMin, to) }
 }
