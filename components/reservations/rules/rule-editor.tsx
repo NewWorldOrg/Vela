@@ -3,7 +3,6 @@
 import {
   useEffect,
   useEffectEvent,
-  useId,
   useRef,
   useState,
   useTransition,
@@ -37,9 +36,7 @@ import {
 } from '@/repository/search-options'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { EmptyState } from '@/components/vela/empty-state'
-import { Field, FieldError, RequiredMark } from '@/components/vela/field'
 import { TrashIcon } from '@/components/vela/icons'
 import { InlineAlert } from '@/components/vela/inline-alert'
 import type { RuleActions } from '@/components/reservations/rules-view'
@@ -47,11 +44,8 @@ import { Count } from '@/components/reservations/rules/count'
 import { Excluded } from '@/components/reservations/rules/excluded'
 import { RuleKeepingDialogs } from '@/components/reservations/rules/rule-keeping-dialogs'
 import { RuleKeepingFields } from '@/components/reservations/rules/rule-keeping-fields'
-import { RuleLabel } from '@/components/reservations/rules/rule-label'
-import {
-  ON_THE_PANEL,
-  RuleTermsFields,
-} from '@/components/reservations/rules/rule-terms-fields'
+import { RuleNameField } from '@/components/reservations/rules/rule-name-field'
+import { RuleTermsFields } from '@/components/reservations/rules/rule-terms-fields'
 
 const MATCHES_SETTLE_MS = 500
 
@@ -70,7 +64,6 @@ export function RuleEditor({
   onOpen: (id: string) => void
   onClose: () => void
 }) {
-  const id = useId()
   const [entry, setEntry] = useState<RuleEntry>(() => entryOf(rule, terms))
   const [problem, setProblem] = useState<RuleEntryProblem>()
   const [preview, setPreview] = useState<RulePreview>()
@@ -86,7 +79,6 @@ export function RuleEditor({
   const conditions = JSON.stringify(asked)
   const stale = preview !== undefined && shownFor !== conditions
   const takes = preview?.takes.filter((take) => !take.excludedAsShadow) ?? []
-  const wrongName = problem?.field === 'name'
   const written = searchQueryOf({
     ...asked,
     sort: SEARCH_DEFAULT_SORT,
@@ -191,25 +183,12 @@ export function RuleEditor({
       )}
 
       <div className="mt-5 flex flex-col gap-[calc(18rem/16)]">
-        <Field>
-          <RuleLabel htmlFor={`${id}-name`}>
-            ルール名
-            <RequiredMark />
-          </RuleLabel>
-          <Input
-            id={`${id}-name`}
-            value={entry.name}
-            aria-invalid={wrongName || undefined}
-            aria-describedby={wrongName ? `${id}-name-error` : undefined}
-            onChange={(event) => amend({ name: event.target.value })}
-            className={ON_THE_PANEL}
-          />
-          <span aria-live="polite">
-            {wrongName && (
-              <FieldError id={`${id}-name-error`}>{problem.text}</FieldError>
-            )}
-          </span>
-        </Field>
+        <RuleNameField
+          name={entry.name}
+          keyword={entry.q}
+          onName={(name) => amend({ name })}
+          problem={problem}
+        />
 
         <RuleTermsFields
           entry={entry}

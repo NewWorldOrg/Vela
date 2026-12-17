@@ -130,9 +130,17 @@ function numberWithin(
   return number !== undefined && within(number) ? number : orElse
 }
 
+export function suggestedRuleName(keyword: string): string {
+  return keyword.trim().slice(0, RULE_NAME_LONGEST).trim()
+}
+
+function ruleNameOf(entry: RuleEntry): string {
+  return entry.name.trim() || suggestedRuleName(entry.q)
+}
+
 export function roughDraftOf(entry: RuleEntry): RuleDraft {
   return {
-    name: entry.name.trim(),
+    name: ruleNameOf(entry),
     terms: termsOfEntry(entry),
     priority: numberWithin(
       entry.priority,
@@ -153,7 +161,7 @@ export type DraftReading =
 const MARGINS: ('before' | 'after')[] = ['before', 'after']
 
 export function draftedOf(entry: RuleEntry): DraftReading {
-  if (!withinRuleName(entry.name)) {
+  if (!withinRuleName(ruleNameOf(entry))) {
     return {
       state: 'wrong',
       problem: {

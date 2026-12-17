@@ -25,6 +25,8 @@ import { TrashIcon, WarningIcon } from '@/components/vela/icons'
 import { Count } from '@/components/reservations/rules/count'
 import { Excluded } from '@/components/reservations/rules/excluded'
 
+const NAMED = 'text-title font-semibold wrap-anywhere text-ink'
+
 export function RuleKeepingDialogs({
   rule,
   keeping,
@@ -39,7 +41,9 @@ export function RuleKeepingDialogs({
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>このルールを削除します</AlertDialogTitle>
-              <AlertDialogDescription>{rule.name}</AlertDialogDescription>
+              <AlertDialogDescription className={NAMED}>
+                {rule.name}
+              </AlertDialogDescription>
             </AlertDialogHeader>
             <div className="flex flex-col gap-1.5 text-ui text-ink-2">
               {keeping.leaving ? (
@@ -73,18 +77,15 @@ export function RuleKeepingDialogs({
       )}
 
       <Dialog open={keeping.confirming} onOpenChange={keeping.setConfirming}>
-        <DialogContent
-          aria-describedby={undefined}
-          onInteractOutside={(event) => event.preventDefault()}
-        >
+        <DialogContent onInteractOutside={(event) => event.preventDefault()}>
           <DialogHeader>
             <DialogTitle>このルールを保存します</DialogTitle>
-            {!keeping.impact && (
-              <DialogDescription>件数を数えています。</DialogDescription>
-            )}
+            <DialogDescription className={NAMED}>
+              {keeping.naming}
+            </DialogDescription>
           </DialogHeader>
 
-          {keeping.impact && (
+          {keeping.impact ? (
             <div className="flex flex-col gap-1.5 text-ui text-ink-2">
               <span>
                 新しく作られる予約 <Count value={keeping.impact.making} /> 件
@@ -98,6 +99,8 @@ export function RuleKeepingDialogs({
               </span>
               <Excluded excluded={keeping.impact.excluded} as="span" />
             </div>
+          ) : (
+            <span className="text-ui text-ink-2">件数を数えています。</span>
           )}
 
           <DialogFooter>

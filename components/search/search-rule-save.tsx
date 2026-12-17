@@ -8,13 +8,10 @@ import type { RuleEntryProblem, RuleKeepingEntry } from '@/lib/rule-entry'
 import { cn } from '@/lib/utils'
 import type { Rule } from '@/repository/rules'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Field, FieldError, RequiredMark } from '@/components/vela/field'
 import { TrashIcon } from '@/components/vela/icons'
 import { InlineAlert } from '@/components/vela/inline-alert'
-import { RuleLabel } from '@/components/reservations/rules/rule-label'
+import { RuleNameField } from '@/components/reservations/rules/rule-name-field'
 import { RuleKeepingFields } from '@/components/reservations/rules/rule-keeping-fields'
-import { ON_THE_PANEL } from '@/components/reservations/rules/rule-terms-fields'
 
 const PINNED_TO_THE_FOOT =
   'sticky bottom-0 z-[1] -mx-5 -mb-5 mt-5 rounded-b-xl border-t border-hair bg-surface px-5 pt-4 pb-5'
@@ -22,6 +19,7 @@ const PINNED_TO_THE_FOOT =
 export function SearchRuleSave({
   rule,
   keep,
+  keyword,
   amend,
   problem,
   narrowing,
@@ -33,6 +31,7 @@ export function SearchRuleSave({
 }: {
   rule?: Rule
   keep: RuleKeepingEntry
+  keyword: string
   amend: (part: Partial<RuleKeepingEntry>) => void
   problem?: RuleEntryProblem
   narrowing: boolean
@@ -42,30 +41,15 @@ export function SearchRuleSave({
   actionsApart?: boolean
   className?: string
 }) {
-  const id = useId()
-  const wrongName = problem?.field === 'name'
-
   return (
     <div data-slot="search-rule-save" className={cn('grid gap-4', className)}>
-      <Field>
-        <RuleLabel htmlFor={`${id}-name`}>
-          ルール名
-          <RequiredMark />
-        </RuleLabel>
-        <Input
-          id={`${id}-name`}
-          value={keep.name}
-          aria-invalid={wrongName || undefined}
-          aria-describedby={wrongName ? `${id}-name-error` : undefined}
-          onChange={(event) => amend({ name: event.target.value })}
-          className={onSheet ? undefined : ON_THE_PANEL}
-        />
-        <span aria-live="polite">
-          {wrongName && (
-            <FieldError id={`${id}-name-error`}>{problem.text}</FieldError>
-          )}
-        </span>
-      </Field>
+      <RuleNameField
+        name={keep.name}
+        keyword={keyword}
+        onName={(name) => amend({ name })}
+        problem={problem}
+        onSheet={onSheet}
+      />
       <RuleKeepingFields
         entry={keep}
         amend={amend}

@@ -729,6 +729,11 @@ export const 検索から作る: Story = {
     await expect(canvas.getByLabelText('キーワード')).toHaveValue('特別警報')
     await expect(canvas.getByText('湾岸放送1')).toBeVisible()
 
+    const name = canvas.getByLabelText(/ルール名/)
+    const keyword = canvas.getByLabelText('キーワード')
+
+    await userEvent.clear(keyword)
+    await expect(name).not.toHaveAttribute('placeholder')
     await userEvent.click(canvas.getByRole('button', { name: '保存' }))
     await expect(
       await canvas.findByText('ルール名は 1 〜 128 文字です。'),
@@ -736,10 +741,22 @@ export const 検索から作る: Story = {
     await expect(screen.queryByRole('dialog')).toBeNull()
     await expect(draftSaved).toEqual([])
 
-    await userEvent.type(canvas.getByLabelText(/ルール名/), '気象・災害特番')
+    await userEvent.type(keyword, '特別警報')
+    await expect(name).toHaveAttribute('placeholder', '特別警報')
+
+    await userEvent.click(name)
+    await userEvent.tab()
+    await expect(name).toHaveValue('特別警報')
+    await expect(name).toHaveFocus()
+    await userEvent.tab()
+    await expect(name).not.toHaveFocus()
+
     await userEvent.click(canvas.getByRole('button', { name: '保存' }))
 
-    const dialog = within(await screen.findByRole('dialog'))
+    const asking = await screen.findByRole('dialog')
+    const dialog = within(asking)
+
+    await expect(asking).toHaveAccessibleDescription('特別警報')
 
     await afterTheArrival(canvasElement)
     await userEvent.click(await pressable(dialog, '保存する'))
@@ -749,7 +766,7 @@ export const 検索から作る: Story = {
         {
           id: undefined,
           draft: {
-            name: '気象・災害特番',
+            name: '特別警報',
             terms: {
               q: '特別警報',
               exclude: undefined,
@@ -778,6 +795,35 @@ export const 検索から作る: Story = {
 }
 
 const emptySaved: Saved[] = []
+
+const unnamedSaved: Saved[] = []
+
+export const 名前を空のまま保存するとキーワードが名前になる: Story = {
+  args: {
+    editing: {
+      state: 'new',
+      terms: { ...RULE_FIXTURES[0].terms, q: '特別警報' },
+    },
+    actions: recording(unnamedSaved, []),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    unnamedSaved.length = 0
+
+    await expect(canvas.getByLabelText(/ルール名/)).toHaveValue('')
+    await userEvent.click(canvas.getByRole('button', { name: '保存' }))
+
+    const asking = await screen.findByRole('dialog')
+
+    await expect(asking).toHaveAccessibleDescription('特別警報')
+    await afterTheArrival(canvasElement)
+    await userEvent.click(await pressable(within(asking), '保存する'))
+
+    await waitFor(() => expect(unnamedSaved).toHaveLength(1))
+    await expect(unnamedSaved[0].draft.name).toBe('特別警報')
+  },
+}
 
 export const 条件のないルール: Story = {
   args: {

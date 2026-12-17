@@ -8,6 +8,7 @@ import {
   draftedOf,
   entryOf,
   searchDraftOfEntry,
+  suggestedRuleName,
   termsEntryOfAsked,
   termsEntryOfSearch,
   termsOfEntry,
@@ -46,6 +47,23 @@ test('名前と条件が揃えば、既定の優先度とマージンで下書�
     marginAfterSeconds: 0,
     encodeWhenRecorded: true,
   })
+})
+
+test('名前が空なら、キーワードがルール名になる', () => {
+  const read = draftedOf(entryOf(undefined, SOME))
+
+  assert.equal(read.state === 'drafted' && read.draft.name, SOME.q)
+})
+
+test('名前もキーワードも空なら、名前の誤りになる', () => {
+  const read = draftedOf(entryOf(undefined, { ...SOME, q: undefined }))
+
+  assert.equal(read.state === 'wrong' && read.problem.field, 'name')
+})
+
+test('ルール名の候補は前後の空白を除き、128 文字までにする', () => {
+  assert.equal(suggestedRuleName('  星 の夜 '), '星 の夜')
+  assert.equal(suggestedRuleName('星'.repeat(200)).length, 128)
 })
 
 test('何も絞らない条件は、名前があっても下書きにならない', () => {
