@@ -321,7 +321,7 @@ export const 予約のタブは競合を数える: Story = {
     const reservations = bar.getByRole('link', { name: /予約/ })
     const badge = reservations.querySelector('[data-slot="tab-badge"]')
 
-    await expect(reservations).toHaveAccessibleName('録画 競合 2 件')
+    await expect(reservations).toHaveAccessibleName('予約 競合 2 件')
     await expect(badge).toBeVisible()
 
     const icon = reservations.querySelector('svg')!.getBoundingClientRect()

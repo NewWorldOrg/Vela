@@ -257,7 +257,12 @@ export function RuleTermsFields({
         </Field>
 
         <Field>
-          <div className="-mt-2 -mb-0.5 flex min-h-11 items-center justify-between gap-3">
+          <div
+            className={cn(
+              '-mt-2 -mb-0.5 flex min-h-11 items-center justify-between gap-3',
+              !stacked && 'min-[800px]:-my-3',
+            )}
+          >
             <RuleLabel id={`${id}-days-label`}>曜日</RuleLabel>
             <span className="flex items-center gap-1">
               <button
@@ -283,7 +288,10 @@ export function RuleTermsFields({
           <div
             role="group"
             aria-labelledby={`${id}-days-label`}
-            className="flex flex-wrap items-center gap-2"
+            className={cn(
+              'flex flex-wrap items-center gap-2',
+              !stacked && 'min-[800px]:min-h-11',
+            )}
           >
             {SEARCH_DAY_OPTIONS.map((day) => {
               const on = entry.days.includes(day.value)

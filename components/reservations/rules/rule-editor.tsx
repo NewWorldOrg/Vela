@@ -219,12 +219,14 @@ export function RuleEditor({
         />
       </div>
 
-      <RuleKeepingFields
-        entry={entry}
-        amend={amend}
-        problem={problem}
-        className="mt-6 border-t border-hair pt-3"
-      />
+      <div className="mt-6 border-t border-hair pt-3">
+        <RuleKeepingFields
+          entry={entry}
+          amend={amend}
+          problem={problem}
+          className="min-[800px]:max-w-[calc(420rem/16)]"
+        />
+      </div>
 
       <section
         aria-labelledby="rule-matches"
