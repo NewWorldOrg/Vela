@@ -338,7 +338,7 @@ export function SearchScreen({
   const chosen =
     found?.hits.find((hit) => hit.id === chosenId) ?? found?.hits[0]
 
-  const hitsOf = (all: boolean): ReactElement | null => {
+  const hitsOf = (all: boolean | undefined): ReactElement | null => {
     if (!found) {
       return null
     }
@@ -362,7 +362,7 @@ export function SearchScreen({
       )
     }
 
-    const shownHits = [...firstFew(found.hits, all)]
+    const shownHits = [...firstFew(found.hits, all !== false)]
 
     return (
       <>
@@ -445,6 +445,10 @@ export function SearchScreen({
     const recordings = recordingsHolding(around.recordings, asked)
     const rules = rulesHolding(around.rules, asked)
 
+    if (reservations.length + recordings.length + rules.length === 0) {
+      return null
+    }
+
     return (
       <>
         {reservations.length > 0 && (
@@ -470,9 +474,12 @@ export function SearchScreen({
     )
   }
 
+  const others = besides ? besidesOf(besides) : null
+
   const everyRule =
     besides && outcome.state === 'idle' && !waiting ? (
       <RulesSection
+        alone
         rules={besides.rules}
         words={[]}
         channels={channels}
@@ -756,6 +763,7 @@ export function SearchScreen({
                       aside={sortControls}
                       waiting={waiting}
                       startsOpen={found.page > 1}
+                      alone={!others}
                       below={
                         found.lastPage > 1 && (
                           <Pager
@@ -770,7 +778,7 @@ export function SearchScreen({
                     >
                       {hitsOf}
                     </SearchSection>
-                    {besides && (
+                    {others && (
                       <div
                         {...waitsWhile(waiting)}
                         className={cn(
@@ -778,7 +786,7 @@ export function SearchScreen({
                           waitsWhile(waiting).className,
                         )}
                       >
-                        {besidesOf(besides)}
+                        {others}
                       </div>
                     )}
                   </div>

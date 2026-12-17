@@ -38,9 +38,13 @@ export function Listed<T>({
   row,
 }: {
   items: readonly T[]
-  all: boolean
+  all: boolean | undefined
   row: (item: T) => ReactNode
 }) {
+  if (all === undefined) {
+    return <ul>{items.map(row)}</ul>
+  }
+
   const rest = items.slice(FIRST_FEW)
 
   return (
@@ -65,6 +69,7 @@ export function SearchSection({
   below,
   waiting = false,
   startsOpen = false,
+  alone = false,
   children,
   className,
 }: {
@@ -77,13 +82,14 @@ export function SearchSection({
   below?: ReactNode
   waiting?: boolean
   startsOpen?: boolean
-  children: (all: boolean) => ReactNode
+  alone?: boolean
+  children: (all: boolean | undefined) => ReactNode
   className?: string
 }) {
   const heading = useId()
   const [all, setAll] = useState(startsOpen)
   const turn = useRef<HTMLButtonElement>(null)
-  const folds = listed > FIRST_FEW
+  const folds = !alone && listed > FIRST_FEW
 
   const turnOver = (): void => {
     setAll(!all)
@@ -130,7 +136,7 @@ export function SearchSection({
         {...waitsWhile(waiting)}
         className={cn('mt-2', waitsWhile(waiting).className)}
       >
-        {children(all)}
+        {children(folds ? all : undefined)}
         {folds && (
           <button
             ref={turn}
@@ -139,7 +145,7 @@ export function SearchSection({
             onClick={turnOver}
             className={cn(
               DIVIDED,
-              'flex min-h-11 w-full cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-left text-sub font-semibold text-acc-text transition-[background-color] duration-[140ms] ease-toy outline-none hover:bg-surface focus-visible:shadow-ring',
+              'flex min-h-11 w-full cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-left text-sub font-semibold text-acc-text transition-[background-color] duration-[140ms] ease-toy outline-none hover:bg-surface focus-visible:shadow-ring phone:mx-3.5 phone:w-auto phone:px-4 phone:before:hidden',
             )}
           >
             {all ? (

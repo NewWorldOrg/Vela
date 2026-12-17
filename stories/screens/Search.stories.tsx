@@ -2560,9 +2560,37 @@ const OBSERVED_RULES = [
   ...RULE_FIXTURES,
 ]
 
+export const 放送のほかに当たりが無いときは全部並べる: Story = {
+  args: { result: SEARCHED_FROM_NOW },
+  parameters: { screen: WIDE },
+  play: async ({ canvasElement }) => {
+    const broadcasts = sectionOf(canvasElement, 'broadcasts')
+
+    await expect(
+      broadcasts.querySelectorAll(
+        '[data-slot="search-hits"] li[data-programme]',
+      ),
+    ).toHaveLength(HITS_FROM_NOW.length)
+    await expect(
+      within(broadcasts).queryByRole('button', { name: /件を表示$/ }),
+    ).toBeNull()
+    await expect(
+      within(broadcasts).getByRole('button', { name: '次のページ' }),
+    ).toBeVisible()
+  },
+}
+
 export const 続きは滑らかに広がりたためる: Story = {
   args: { result: SEARCHED_FROM_NOW },
   parameters: { screen: { width: 768, height: 1024 } },
+  render: ({ result, saving, onReserve, onCancel, onRestore }) => (
+    <Live
+      result={result}
+      saving={saving}
+      besides={BESIDES}
+      reserving={{ onReserve, onCancel, onRestore }}
+    />
+  ),
   play: async ({ canvasElement }) => {
     const broadcasts = sectionOf(canvasElement, 'broadcasts')
     const rows = () =>
@@ -2873,10 +2901,6 @@ export const 言葉も条件も無いときはルールの一覧: Story = {
 
     await expect(rules.querySelector('h2')).toHaveTextContent(
       `ルール${OBSERVED_RULES.length} 件`,
-    )
-    await expect(rules.querySelectorAll('li[data-rule]')).toHaveLength(5)
-    await userEvent.click(
-      within(rules).getByRole('button', { name: /件を表示$/ }),
     )
     await expect(rules.querySelectorAll('li[data-rule]')).toHaveLength(
       OBSERVED_RULES.length,

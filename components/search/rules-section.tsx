@@ -30,11 +30,13 @@ export function RulesSection({
   words,
   channels,
   onApply,
+  alone,
 }: {
   rules: readonly Rule[]
   words: readonly string[]
   channels: readonly GuideChannel[]
   onApply?: (id: string) => Promise<RuleWrite<RuleApplication>>
+  alone?: boolean
 }) {
   const [applied, setApplied] = useState<RuleWrite<RuleApplication>>()
   const [applying, startApplying] = useTransition()
@@ -59,6 +61,7 @@ export function RulesSection({
       name="rules"
       title="ルール"
       count={rules.length}
+      alone={alone}
       above={
         onApply && (
           <div className="mx-2.5 mt-3">
