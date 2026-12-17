@@ -16,9 +16,9 @@ docker run -d -p 3000:3000 -e CARINA_API_BASE_URL=http://carina:8080 ghcr.io/new
 
 ## 設定
 
-| 変数                  | 内容                                                                           |
-| --------------------- | ------------------------------------------------------------------------------ |
-| `CARINA_API_BASE_URL` | Carina の API のアドレス。必須                                                 |
+| 変数 | 内容 |
+| --- | --- |
+| `CARINA_API_BASE_URL` | Carina の API のアドレス。必須 |
 | `DEV_ALLOWED_ORIGINS` | 開発サーバーが受け付けるホスト名。カンマ区切りで、既定は `localhost,127.0.0.1` |
 
 ## 開発
@@ -35,10 +35,10 @@ Carina が無くても画面は起動します。
 
 生成したものもコミットしてあります。
 
-| 変えたもの                    | 作り直すコマンド                            |
-| ----------------------------- | ------------------------------------------- |
-| Carina の API                 | `yarn codegen:fetch`(Carina を起こしておく) |
-| `lib/bml/`・`lib/hybridcast/` | `yarn bml-runtime`                          |
+| 変えたもの | 作り直すコマンド |
+| --- | --- |
+| Carina の API | `yarn codegen:fetch`(Carina を起こしておく) |
+| `lib/bml/`・`lib/hybridcast/` | `yarn bml-runtime` |
 
 ## ライセンス
 

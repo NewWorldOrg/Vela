@@ -21,67 +21,67 @@ The license of each package is under
 are in `/usr/share/doc/vela/npm/packages.tsv`. A package that ships no license
 file has one written there from the license its `package.json` states.
 
-| Package                                  | License    |
-| ---------------------------------------- | ---------- |
-| `@floating-ui/core`                      | MIT        |
-| `@floating-ui/dom`                       | MIT        |
-| `@floating-ui/react-dom`                 | MIT        |
-| `@floating-ui/utils`                     | MIT        |
-| `@next/env`                              | MIT        |
-| `@radix-ui/number`                       | MIT        |
-| `@radix-ui/primitive`                    | MIT        |
-| `@radix-ui/react-alert-dialog`           | MIT        |
-| `@radix-ui/react-arrow`                  | MIT        |
-| `@radix-ui/react-checkbox`               | MIT        |
-| `@radix-ui/react-collection`             | MIT        |
-| `@radix-ui/react-compose-refs`           | MIT        |
-| `@radix-ui/react-context`                | MIT        |
-| `@radix-ui/react-dialog`                 | MIT        |
-| `@radix-ui/react-direction`              | MIT        |
-| `@radix-ui/react-dismissable-layer`      | MIT        |
-| `@radix-ui/react-dropdown-menu`          | MIT        |
-| `@radix-ui/react-focus-guards`           | MIT        |
-| `@radix-ui/react-focus-scope`            | MIT        |
-| `@radix-ui/react-id`                     | MIT        |
-| `@radix-ui/react-label`                  | MIT        |
-| `@radix-ui/react-menu`                   | MIT        |
-| `@radix-ui/react-popover`                | MIT        |
-| `@radix-ui/react-popper`                 | MIT        |
-| `@radix-ui/react-portal`                 | MIT        |
-| `@radix-ui/react-presence`               | MIT        |
-| `@radix-ui/react-primitive`              | MIT        |
-| `@radix-ui/react-roving-focus`           | MIT        |
-| `@radix-ui/react-select`                 | MIT        |
-| `@radix-ui/react-slot`                   | MIT        |
-| `@radix-ui/react-switch`                 | MIT        |
-| `@radix-ui/react-tooltip`                | MIT        |
-| `@radix-ui/react-use-callback-ref`       | MIT        |
-| `@radix-ui/react-use-controllable-state` | MIT        |
-| `@radix-ui/react-use-effect-event`       | MIT        |
-| `@radix-ui/react-use-is-hydrated`        | MIT        |
-| `@radix-ui/react-use-layout-effect`      | MIT        |
-| `@radix-ui/react-use-size`               | MIT        |
-| `@radix-ui/react-visually-hidden`        | MIT        |
-| `@swc/helpers`                           | Apache-2.0 |
-| `acorn`                                  | MIT        |
-| `aria-hidden`                            | MIT        |
-| `class-variance-authority`               | Apache-2.0 |
-| `client-only`                            | MIT        |
-| `clsx`                                   | MIT        |
-| `get-nonce`                              | MIT        |
-| `next`                                   | MIT        |
-| `openapi-fetch`                          | MIT        |
-| `react`                                  | MIT        |
-| `react-dom`                              | MIT        |
-| `react-remove-scroll`                    | MIT        |
-| `react-remove-scroll-bar`                | MIT        |
-| `react-style-singleton`                  | MIT        |
-| `styled-jsx`                             | MIT        |
-| `tailwind-merge`                         | MIT        |
-| `tailwindcss`                            | MIT        |
-| `tslib`                                  | 0BSD       |
-| `use-callback-ref`                       | MIT        |
-| `use-sidecar`                            | MIT        |
+| Package | License |
+| --- | --- |
+| `@floating-ui/core` | MIT |
+| `@floating-ui/dom` | MIT |
+| `@floating-ui/react-dom` | MIT |
+| `@floating-ui/utils` | MIT |
+| `@next/env` | MIT |
+| `@radix-ui/number` | MIT |
+| `@radix-ui/primitive` | MIT |
+| `@radix-ui/react-alert-dialog` | MIT |
+| `@radix-ui/react-arrow` | MIT |
+| `@radix-ui/react-checkbox` | MIT |
+| `@radix-ui/react-collection` | MIT |
+| `@radix-ui/react-compose-refs` | MIT |
+| `@radix-ui/react-context` | MIT |
+| `@radix-ui/react-dialog` | MIT |
+| `@radix-ui/react-direction` | MIT |
+| `@radix-ui/react-dismissable-layer` | MIT |
+| `@radix-ui/react-dropdown-menu` | MIT |
+| `@radix-ui/react-focus-guards` | MIT |
+| `@radix-ui/react-focus-scope` | MIT |
+| `@radix-ui/react-id` | MIT |
+| `@radix-ui/react-label` | MIT |
+| `@radix-ui/react-menu` | MIT |
+| `@radix-ui/react-popover` | MIT |
+| `@radix-ui/react-popper` | MIT |
+| `@radix-ui/react-portal` | MIT |
+| `@radix-ui/react-presence` | MIT |
+| `@radix-ui/react-primitive` | MIT |
+| `@radix-ui/react-roving-focus` | MIT |
+| `@radix-ui/react-select` | MIT |
+| `@radix-ui/react-slot` | MIT |
+| `@radix-ui/react-switch` | MIT |
+| `@radix-ui/react-tooltip` | MIT |
+| `@radix-ui/react-use-callback-ref` | MIT |
+| `@radix-ui/react-use-controllable-state` | MIT |
+| `@radix-ui/react-use-effect-event` | MIT |
+| `@radix-ui/react-use-is-hydrated` | MIT |
+| `@radix-ui/react-use-layout-effect` | MIT |
+| `@radix-ui/react-use-size` | MIT |
+| `@radix-ui/react-visually-hidden` | MIT |
+| `@swc/helpers` | Apache-2.0 |
+| `acorn` | MIT |
+| `aria-hidden` | MIT |
+| `class-variance-authority` | Apache-2.0 |
+| `client-only` | MIT |
+| `clsx` | MIT |
+| `get-nonce` | MIT |
+| `next` | MIT |
+| `openapi-fetch` | MIT |
+| `react` | MIT |
+| `react-dom` | MIT |
+| `react-remove-scroll` | MIT |
+| `react-remove-scroll-bar` | MIT |
+| `react-style-singleton` | MIT |
+| `styled-jsx` | MIT |
+| `tailwind-merge` | MIT |
+| `tailwindcss` | MIT |
+| `tslib` | 0BSD |
+| `use-callback-ref` | MIT |
+| `use-sidecar` | MIT |
 
 Next.js builds other packages into its own `dist/compiled`. The ones the image
 carries, and the license files Next.js ships with them, are under
@@ -89,10 +89,10 @@ carries, and the license files Next.js ships with them, are under
 
 ## Fonts
 
-| File                             | Font                                                                                                                                                                                    | License |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `public/fonts/denpa-font.woff2`  | Denpa Font 3.2, a monospaced round gothic for broadcast captions, data broadcasting and programme guides. Copyright 2022 The BIZ UDGothic Project Authors, Copyright (c) 2026 danything | OFL-1.1 |
-| `public/fonts/denpa-marks.woff2` | The broadcast marks of Denpa Font 3.2, cut from `denpa-font.woff2` when the image is built. Copyright 2022 The BIZ UDGothic Project Authors, Copyright (c) 2026 danything               | OFL-1.1 |
+| File | Font | License |
+| --- | --- | --- |
+| `public/fonts/denpa-font.woff2` | Denpa Font 3.2, a monospaced round gothic for broadcast captions, data broadcasting and programme guides. Copyright 2022 The BIZ UDGothic Project Authors, Copyright (c) 2026 danything | OFL-1.1 |
+| `public/fonts/denpa-marks.woff2` | The broadcast marks of Denpa Font 3.2, cut from `denpa-font.woff2` when the image is built. Copyright 2022 The BIZ UDGothic Project Authors, Copyright (c) 2026 danything | OFL-1.1 |
 
 Each license is at `/usr/share/doc/vela/fonts/<file>.txt`.
 
