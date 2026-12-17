@@ -712,6 +712,34 @@ export const 予約のあと隣の日の印も新しくなる: Story = {
   },
 }
 
+export const 朝4時すぎは日付と現在時刻が重ならない: Story = {
+  args: {
+    guide: { ...guideOpenedOn(TODAY), nowMin: 16, nowLabel: '04:16' },
+  },
+  play: async ({ canvasElement }) => {
+    await gridIsDrawn(canvasElement)
+
+    await expect(
+      within(partOf(canvasElement, '[data-now-line]')).getByText('04:16'),
+    ).toBeVisible()
+    await expect(
+      canvasElement.querySelector(
+        `[data-guide-day-starts][datetime="${FIFTEEN_DAYS[TODAY].date}"]`,
+      ),
+    ).toBeNull()
+
+    scrollerOf(canvasElement).scrollTop += dayPx()
+
+    await waitFor(() =>
+      expect(
+        canvasElement.querySelector(
+          `[data-guide-day-starts][datetime="${TOMORROW.date}"]`,
+        ),
+      ).not.toBeNull(),
+    )
+  },
+}
+
 export const 種別を替えても日と時刻はそのまま: Story = {
   render: function TurnsOver(args) {
     const [guide, setGuide] = useState(args.guide)
@@ -740,6 +768,7 @@ export const 種別を替えても日と時刻はそのまま: Story = {
 
     const tools = toolsOf(canvasElement)
 
+    await userEvent.click(tools.getByRole('button', { name: '現在時刻' }))
     await userEvent.click(tools.getByRole('button', { name: '次の日' }))
     await expect(await tools.findByText(TOMORROW.label)).toBeVisible()
     await rested()

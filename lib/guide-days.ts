@@ -67,6 +67,20 @@ export function dayAt(minute: number, days: number): number {
   return Math.min(Math.max(0, Math.floor(minute / DAY_MIN)), days - 1)
 }
 
+const NOW_COVERS_THE_DATE = { from: 5, to: 30 }
+
+export function dayUnderNow(nowMin: number | undefined): number | undefined {
+  if (nowMin === undefined) {
+    return undefined
+  }
+
+  const into = nowMin % DAY_MIN
+
+  return into >= NOW_COVERS_THE_DATE.from && into < NOW_COVERS_THE_DATE.to
+    ? Math.floor(nowMin / DAY_MIN)
+    : undefined
+}
+
 export function daysOver(range: MinuteRange, days: number): number[] {
   const first = dayAt(range.from, days)
   const last = dayAt(Math.max(range.from, Math.ceil(range.to) - 1), days)

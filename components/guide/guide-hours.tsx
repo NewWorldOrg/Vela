@@ -16,11 +16,13 @@ export const GuideHours = memo(function GuideHours({
   to,
   startHour,
   days,
+  undated,
 }: {
   from: number
   to: number
   startHour: number
   days?: readonly GuideDay[]
+  undated?: number
 }) {
   const first = Math.floor(from / 60)
   const hours = Array.from(
@@ -29,7 +31,8 @@ export const GuideHours = memo(function GuideHours({
   )
 
   return hours.map((hour) => {
-    const starts = hour % HOURS_A_DAY === 0 ? days?.[hour / HOURS_A_DAY] : null
+    const day = hour / HOURS_A_DAY
+    const starts = day === undated ? undefined : days?.[day]
 
     return (
       <div

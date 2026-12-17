@@ -8,6 +8,7 @@ import {
   dayNamed,
   dayNumberOf,
   daysOver,
+  dayUnderNow,
   heldDaysOf,
   joinedDaysOf,
   standingOf,
@@ -95,6 +96,14 @@ test('the address names the day being looked at, and leaves today unnamed', () =
     addressOfDay('http://vela.test/guide?date=2030-01-03', DAYS[1]),
     '/guide',
   )
+})
+
+test('the date at four gives way while the time of now is drawn over it', () => {
+  assert.equal(dayUnderNow(undefined), undefined)
+  assert.equal(dayUnderNow(7 * DAY_MIN + 4), undefined)
+  assert.equal(dayUnderNow(7 * DAY_MIN + 5), 7)
+  assert.equal(dayUnderNow(7 * DAY_MIN + 29), 7)
+  assert.equal(dayUnderNow(7 * DAY_MIN + 30), undefined)
 })
 
 test('each day is laid where it falls in the whole span', () => {

@@ -37,6 +37,7 @@ import {
   dayAt,
   dayNumberOf,
   daysOver,
+  dayUnderNow,
 } from '@/lib/guide-days'
 import { keptLeftOf, seenMinutesOf } from '@/lib/guide-scroll'
 import { cn } from '@/lib/utils'
@@ -324,8 +325,11 @@ export function GuideGrid({
     })
   }, [continuous, lineUp])
 
+  const nowAnswered = useRef(nowAsked)
+
   useEffect(() => {
-    if (nowAsked > 0) {
+    if (nowAnswered.current !== nowAsked) {
+      nowAnswered.current = nowAsked
       backToNow()
     }
   }, [nowAsked])
@@ -462,6 +466,7 @@ export function GuideGrid({
                   to={drawn.minutes.to}
                   startHour={windowStartHour}
                   days={continuous ? days : undefined}
+                  undated={dayUnderNow(nowMin)}
                 />
               </div>
 
