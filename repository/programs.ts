@@ -92,6 +92,7 @@ export interface GuideResult {
   windowHours: number
   nowMin?: number
   nowLabel?: string
+  nowToday?: { min: number; label: string }
   channels: Channel[]
   programs: Program[]
   health?: EpgHealth
@@ -161,6 +162,29 @@ function guideDayOf(rawKind: string | undefined, rawDate: string | undefined) {
   const nowMin = nowMinOf(now, windowStart)
 
   return { kind, days, day, windowStart, now, nowMin }
+}
+
+function nowTodayOf(now: Date): GuideResult['nowToday'] {
+  const min = nowMinOf(now, windowStartOf(broadcastDateOf(now)))
+
+  return min === undefined ? undefined : { min, label: clockLabel(now) }
+}
+
+export async function programsOfDay(
+  kind: ChannelKind,
+  date: string,
+  bookings: Marks<ProgramBooking>,
+  watches: Marks<ProgrammeWatch>,
+): Promise<Program[]> {
+  const { programs } = await programsOver(
+    kind,
+    windowStartOf(date),
+    { from: 0, to: WINDOW_HOURS * 60 },
+    bookings,
+    watches,
+  )
+
+  return programs
 }
 
 async function programsOver(
@@ -236,6 +260,7 @@ export async function getGuide(
     windowHours: WINDOW_HOURS,
     nowMin,
     nowLabel: nowMin === undefined ? undefined : clockLabel(now),
+    nowToday: nowTodayOf(now),
     channels,
     programs,
   }
@@ -289,6 +314,7 @@ export async function getGuideInTwo(
       windowHours: WINDOW_HOURS,
       nowMin,
       nowLabel: nowMin === undefined ? undefined : clockLabel(now),
+      nowToday: nowTodayOf(now),
       channels,
       programs,
     },

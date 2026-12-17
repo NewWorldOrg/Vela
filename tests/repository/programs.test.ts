@@ -764,6 +764,23 @@ test('the guide comes in two, the hours it opens on and then the rest of the day
   assert.deepEqual({ ...guide, programs: [...guide.programs, ...later] }, whole)
 })
 
+test('the guide says how far into today it is, whichever day it was opened on', async () => {
+  standing()
+
+  const today = await getGuide('terrestrial', undefined)
+  const { guide: tomorrow } = await getGuideInTwo(
+    'terrestrial',
+    today.days[8].date,
+  )
+
+  assert.equal(today.nowToday?.min, today.nowMin)
+  assert.equal(today.nowToday?.label, today.nowLabel)
+  assert.equal(tomorrow.nowMin, undefined)
+  assert.ok(
+    Math.abs((tomorrow.nowToday?.min ?? -1) - (today.nowMin ?? 0)) <= 1,
+  )
+})
+
 test('the guide is asked for without waiting for the bookings it marks', async () => {
   standing()
   store.asked = []

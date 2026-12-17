@@ -56,6 +56,21 @@ export function openingScrollTopOf(
   return Math.max(0, (nowMin / 60) * hourPx - viewPx / 2)
 }
 
+export interface GuideOpensAt {
+  minute: number
+  centred: boolean
+}
+
+export function scrollTopFor(
+  at: GuideOpensAt,
+  hourPx: number,
+  viewPx: number,
+): number {
+  return at.centred
+    ? openingScrollTopOf(at.minute, hourPx, viewPx)
+    : (at.minute / 60) * hourPx
+}
+
 export const NOW_LINE_THICKNESS_PX = 2
 
 export function nowLineTopOf(
@@ -66,10 +81,15 @@ export function nowLineTopOf(
   return `min(${(nowMin / 60) * hourRem}rem, calc(${windowHours * hourRem}rem - ${NOW_LINE_THICKNESS_PX}px))`
 }
 
-export function openingScrollScriptOf(nowMin: number, hourRem: number): string {
+export function openingScrollScriptOf(
+  nowMin: number,
+  hourRem: number,
+  centred = true,
+): string {
   const nowRem = (nowMin / 60) * hourRem
+  const above = centred ? '(s.clientHeight-h)/2' : '0'
 
-  return `(function(s){var r=16;try{r=parseFloat(getComputedStyle(document.documentElement).fontSize)||16}catch(e){}var h=s.querySelector('[data-guide-heading]');h=h&&h.parentElement?h.parentElement.offsetHeight:0;s.scrollTop=Math.max(0,${nowRem}*r-(s.clientHeight-h)/2)})(document.currentScript.closest('[data-guide-scroll]'))`
+  return `(function(s){var r=16;try{r=parseFloat(getComputedStyle(document.documentElement).fontSize)||16}catch(e){}var h=s.querySelector('[data-guide-heading]');h=h&&h.parentElement?h.parentElement.offsetHeight:0;var d=s.querySelector('[data-guide-days]');d=d&&d.offsetTop||0;s.scrollTop=Math.max(0,${nowRem}*r+d-${above})})(document.currentScript.closest('[data-guide-scroll]'))`
 }
 
 export interface GuideService {
@@ -287,11 +307,61 @@ function nameOf(cell: FoldableCell): string {
   return cell.title.normalize('NFKC')
 }
 
+class SpansInOrder<S extends GuideSpan> {
+  private readonly spans: readonly S[]
+
+  private readonly endsBy: number[] = []
+
+  constructor(spans: readonly S[]) {
+    this.spans = [...spans].sort((one, other) => one.startMin - other.startMin)
+
+    let reached = -Infinity
+
+    for (const span of this.spans) {
+      reached = Math.max(reached, endOf(span))
+      this.endsBy.push(reached)
+    }
+  }
+
+  around(span: GuideSpan): S[] {
+    const found: S[] = []
+
+    for (
+      let nth = this.firstEndingFrom(span.startMin);
+      nth < this.spans.length && this.spans[nth].startMin <= endOf(span);
+      nth++
+    ) {
+      if (endOf(this.spans[nth]) >= span.startMin) {
+        found.push(this.spans[nth])
+      }
+    }
+
+    return found
+  }
+
+  private firstEndingFrom(minute: number): number {
+    let low = 0
+    let high = this.endsBy.length
+
+    while (low < high) {
+      const middle = (low + high) >> 1
+
+      if (this.endsBy[middle] < minute) {
+        low = middle + 1
+      } else {
+        high = middle
+      }
+    }
+
+    return low
+  }
+}
+
 function isSplit<P extends GuideCell>(
   program: P,
-  station: readonly P[],
+  station: SpansInOrder<P>,
 ): boolean {
-  return !station.some(
+  return !station.around(program).some(
     (mine) =>
       overlaps(mine, program) &&
       (mine.id === program.id || nameOf(mine) === nameOf(program)),
@@ -410,8 +480,15 @@ function piecesOf<P extends GuideSpan>(
   own: readonly P[],
   lanes: readonly (readonly P[])[],
 ): GuidePiece<P>[] {
+  const inOrder = lanes.map((lane) => new SpansInOrder(lane))
+
   return [
-    ...own.flatMap((program) => piecesCutFrom(program, lanes)),
+    ...own.flatMap((program) =>
+      piecesCutFrom(
+        program,
+        inOrder.map((lane) => lane.around(program)),
+      ),
+    ),
     ...lanes.flatMap((lane, nth) =>
       lane.map((split) => ({
         program: split,
@@ -427,10 +504,13 @@ function piecesOf<P extends GuideSpan>(
   )
 }
 
+const NONE_SHOWN_BEFORE: ReadonlySet<string> = new Set()
+
 export function guideLayoutOf<C extends FoldableColumn, P extends GuideCell>(
   channels: readonly C[],
   programs: readonly P[],
   folded: boolean,
+  shownBefore: ReadonlySet<string> = NONE_SHOWN_BEFORE,
 ): GuideLayout<C, P> {
   const listed = new Set(channels.map((channel) => channel.id))
   const stationOf = (channel: C): string | undefined =>
@@ -442,13 +522,24 @@ export function guideLayoutOf<C extends FoldableColumn, P extends GuideCell>(
       : undefined
   const carried = carriedOn(programs)
   const splits = new Map<string, P[]>()
+  const stations = new Map<string, SpansInOrder<P>>()
+  const inOrderOn = (station: string): SpansInOrder<P> => {
+    const known =
+      stations.get(station) ?? new SpansInOrder(carried.get(station) ?? [])
+
+    stations.set(station, known)
+
+    return known
+  }
 
   for (const channel of channels) {
     const station = stationOf(channel)
-    const own = (station !== undefined && carried.get(channel.id)) || []
-    const split = own.filter((program) =>
-      isSplit(program, (station !== undefined && carried.get(station)) || []),
-    )
+    const split =
+      station === undefined
+        ? []
+        : (carried.get(channel.id) ?? []).filter((program) =>
+            isSplit(program, inOrderOn(station)),
+          )
 
     if (split.length > 0) {
       splits.set(channel.id, split)
@@ -467,7 +558,8 @@ export function guideLayoutOf<C extends FoldableColumn, P extends GuideCell>(
       ? []
       : channels.filter(
           (channel) =>
-            stationOf(channel) === station.id && splits.has(channel.id),
+            stationOf(channel) === station.id &&
+            (splits.has(channel.id) || shownBefore.has(channel.id)),
         )
 
     groups.push({
@@ -484,7 +576,12 @@ export function guideLayoutOf<C extends FoldableColumn, P extends GuideCell>(
   return {
     channels: groups.flatMap((group) => group.columns),
     groups,
-    foldable: splits.size > 0,
+    foldable:
+      splits.size > 0 ||
+      channels.some(
+        (channel) =>
+          stationOf(channel) !== undefined && shownBefore.has(channel.id),
+      ),
   }
 }
 

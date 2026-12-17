@@ -25,6 +25,7 @@ import {
   nowMinOf,
   openingScrollScriptOf,
   openingScrollTopOf,
+  scrollTopFor,
   primaryKeyOfShadow,
   relationDestinationOf,
   sharesWith,
@@ -856,6 +857,49 @@ test('a station programme reaches a sub past a split one as a piece of its own',
   ])
 })
 
+test('a sub given a column before keeps it when nothing on it is a split any more', () => {
+  const programs = [on('a-1', '本編', 0, 60), on('a-2', '本編', 0, 60)]
+  const shownBefore = new Set(['a-2'])
+
+  assert.deepEqual(columnsOfLayout(guideLayoutOf(STATIONS, programs, false)), [
+    ['a-1'],
+    ['b-1'],
+    ['c-2'],
+  ])
+  assert.deepEqual(
+    columnsOfLayout(guideLayoutOf(STATIONS, programs, false, shownBefore)),
+    [['a-1', 'a-2'], ['b-1'], ['c-2']],
+  )
+  assert.deepEqual(
+    columnsOfLayout(guideLayoutOf(STATIONS, programs, true, shownBefore)),
+    [['a-1'], ['b-1'], ['c-2']],
+  )
+  assert.equal(
+    guideLayoutOf(STATIONS, programs, true, shownBefore).foldable,
+    true,
+  )
+})
+
+test('a split is found beside a station programme that began long before it', () => {
+  const programs = [
+    on('a-1', '長い中継', 0, 600),
+    on('a-1', '短い番組', 600, 5),
+    on('a-2', '別の番組', 300, 30),
+    on('a-2', '長い中継', 330, 270),
+  ]
+
+  assert.deepEqual(
+    piecesOf(guideLayoutOf(STATIONS, programs, false), 'a-1'),
+    [
+      '長い中継 0+2 0-300 head',
+      '長い中継 0+1 300-330',
+      '長い中継 0+2 330-600',
+      '短い番組 0+2 600-605 head',
+      '別の番組 1+1 300-330 head',
+    ],
+  )
+})
+
 test('every piece holds the programme it was cut from', () => {
   const film = on('a-1', '映画', 0, 120)
   const layout = guideLayoutOf(
@@ -1007,6 +1051,45 @@ test('the script in the first HTML does not scroll above the start of the day', 
   run({ currentScript: { closest: () => guide } })
 
   assert.equal(guide.scrollTop, 0)
+})
+
+test('the script in the first HTML opens another day at its four in the morning', () => {
+  const guide = {
+    clientHeight: 740,
+    scrollTop: 0,
+    querySelector: () => ({ parentElement: { offsetHeight: 40 } }),
+  }
+  const run = new Function(
+    'document',
+    openingScrollScriptOf(2880, HOUR_REM, false),
+  )
+
+  run({ currentScript: { closest: () => guide } })
+
+  assert.equal(
+    guide.scrollTop,
+    scrollTopFor({ minute: 2880, centred: false }, HOUR_REM * 16, 700),
+  )
+})
+
+test('the script in the first HTML counts from the one day drawn where the others are put away', () => {
+  const lead = 2 * 24 * HOUR_REM * 16
+  const guide = {
+    clientHeight: 740,
+    scrollTop: 0,
+    querySelector: (asked: string) =>
+      asked === '[data-guide-days]'
+        ? { offsetTop: -lead }
+        : { parentElement: { offsetHeight: 40 } },
+  }
+  const run = new Function(
+    'document',
+    openingScrollScriptOf(2 * 24 * 60 + 960, HOUR_REM),
+  )
+
+  run({ currentScript: { closest: () => guide } })
+
+  assert.equal(guide.scrollTop, openingScrollTopOf(960, HOUR_REM * 16, 700))
 })
 
 test('the cover opens along the line for now, where the screen shows it', () => {
