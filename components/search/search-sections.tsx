@@ -1,20 +1,20 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { useId, useState, useTransition } from 'react'
+import { useId, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
 import { FIRST_FEW, firstFew, reservationMarkOf } from '@/lib/search-sections'
 import type { Recording } from '@/repository/recordings'
 import type { Reservation, ReservationWrite } from '@/repository/reservations'
-import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/vela/toasts'
 import { GenreDot } from '@/components/reservations/genre-dot'
 import { marked } from '@/components/search/hit-parts'
 import { BookingPill } from '@/components/search/booking-pill'
 import { CONTINUED } from '@/components/search/search-hits'
 import { Unfold } from '@/components/vela/unfold'
+import { ChevronDownIcon } from '@/components/vela/icons'
 import { Spinner } from '@/components/vela/spinner'
 import { waitsWhile } from '@/components/vela/waiting-rows'
 import { recordingHrefAlong } from '@/lib/way-back'
@@ -59,23 +59,41 @@ export function SearchSection({
   name,
   title,
   count,
+  listed = count,
   above,
   aside,
+  below,
   waiting = false,
+  startsOpen = false,
   children,
   className,
 }: {
   name: string
   title: string
   count: number
+  listed?: number
   above?: ReactNode
   aside?: ReactNode
+  below?: ReactNode
   waiting?: boolean
+  startsOpen?: boolean
   children: (all: boolean) => ReactNode
   className?: string
 }) {
   const heading = useId()
-  const [all, setAll] = useState(false)
+  const [all, setAll] = useState(startsOpen)
+  const turn = useRef<HTMLButtonElement>(null)
+  const folds = listed > FIRST_FEW
+
+  const turnOver = (): void => {
+    setAll(!all)
+
+    if (all) {
+      requestAnimationFrame(() =>
+        turn.current?.scrollIntoView({ block: 'nearest' }),
+      )
+    }
+  }
 
   return (
     <section
@@ -113,18 +131,33 @@ export function SearchSection({
         className={cn('mt-2', waitsWhile(waiting).className)}
       >
         {children(all)}
+        {folds && (
+          <button
+            ref={turn}
+            type="button"
+            data-slot="search-section-turn"
+            onClick={turnOver}
+            className={cn(
+              DIVIDED,
+              'flex min-h-11 w-full cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-left text-sub font-semibold text-acc-text transition-[background-color] duration-[140ms] ease-toy outline-none hover:bg-surface focus-visible:shadow-ring',
+            )}
+          >
+            {all ? (
+              'たたむ'
+            ) : (
+              <span>
+                あと <span className="font-code">{listed - FIRST_FEW}</span>{' '}
+                件を表示
+              </span>
+            )}
+            <ChevronDownIcon
+              aria-hidden
+              className={cn('size-4', all && 'rotate-180')}
+            />
+          </button>
+        )}
+        {(all || !folds) && below}
       </div>
-      {count > FIRST_FEW && !all && (
-        <Button
-          variant="tone"
-          size="sm"
-          aria-expanded={false}
-          className="mt-1 ml-1"
-          onClick={() => setAll(true)}
-        >
-          もっと見る
-        </Button>
-      )}
     </section>
   )
 }

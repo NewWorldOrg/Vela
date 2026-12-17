@@ -429,16 +429,6 @@ export function SearchScreen({
             verdicts={verdicts}
           />
         </div>
-        <Pager
-          total={found.total}
-          page={found.page}
-          lastPage={found.lastPage}
-          onPage={(page) => show({ page }, true)}
-          className={cn(
-            'mt-6 max-w-[calc(1180rem/16)] upright:mt-4 sideways:hidden',
-            (found.lastPage <= 1 || !all) && 'hidden',
-          )}
-        />
       </>
     )
   }
@@ -762,8 +752,21 @@ export function SearchScreen({
                       name="broadcasts"
                       title="これからの放送"
                       count={found.total}
+                      listed={found.hits.length}
                       aside={sortControls}
                       waiting={waiting}
+                      startsOpen={found.page > 1}
+                      below={
+                        found.lastPage > 1 && (
+                          <Pager
+                            total={found.total}
+                            page={found.page}
+                            lastPage={found.lastPage}
+                            onPage={(page) => show({ page }, true)}
+                            className="mt-6 max-w-[calc(1180rem/16)] upright:mt-4 sideways:hidden"
+                          />
+                        )
+                      }
                     >
                       {hitsOf}
                     </SearchSection>

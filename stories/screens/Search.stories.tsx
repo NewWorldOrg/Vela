@@ -398,7 +398,7 @@ async function showEveryHit(canvasElement: HTMLElement): Promise<void> {
   )
   const more =
     broadcasts &&
-    within(broadcasts).queryByRole('button', { name: 'もっと見る' })
+    within(broadcasts).queryByRole('button', { name: /件を表示$/ })
 
   if (more) {
     await userEvent.click(more)
@@ -2560,7 +2560,7 @@ const OBSERVED_RULES = [
   ...RULE_FIXTURES,
 ]
 
-export const もっと見るは続きを滑らかに広げる: Story = {
+export const 続きは滑らかに広がりたためる: Story = {
   args: { result: SEARCHED_FROM_NOW },
   parameters: { screen: { width: 768, height: 1024 } },
   play: async ({ canvasElement }) => {
@@ -2572,7 +2572,7 @@ export const もっと見るは続きを滑らかに広げる: Story = {
 
     await expect(rows()).toHaveLength(5)
     await userEvent.click(
-      within(broadcasts).getByRole('button', { name: 'もっと見る' }),
+      within(broadcasts).getByRole('button', { name: /件を表示$/ }),
     )
 
     const opening = broadcasts.querySelector<HTMLElement>(
@@ -2592,6 +2592,20 @@ export const もっと見るは続きを滑らかに広げる: Story = {
       broadcasts.querySelectorAll('section[aria-label]').length,
       '日の見出しが続きで繰り返されない',
     ).toBe(new Set(HITS_FROM_NOW.map((hit) => hit.dayLabel)).size)
+
+    const pager = () =>
+      within(broadcasts).queryByRole('button', { name: '次のページ' })
+    const fold = within(broadcasts).getByRole('button', { name: 'たたむ' })
+
+    await expect(pager()).not.toBeNull()
+    await userEvent.click(fold)
+    await expect(rows()).toHaveLength(5)
+    await expect(pager()).toBeNull()
+    await expect(
+      within(broadcasts).getByRole('button', {
+        name: `あと ${HITS_FROM_NOW.length - 5} 件を表示`,
+      }),
+    ).toHaveFocus()
   },
 }
 
@@ -2720,7 +2734,7 @@ export const 節に分けた結果: Story = {
       broadcasts.querySelectorAll('li[data-programme]'),
     ).toHaveLength(5)
     await expect(
-      within(broadcasts).queryByRole('navigation', { name: /ページ/ }),
+      within(broadcasts).queryByRole('button', { name: '次のページ' }),
     ).toBeNull()
 
     const verdict = broadcasts
@@ -2757,13 +2771,13 @@ export const 節に分けた結果: Story = {
     )
 
     await userEvent.click(
-      within(broadcasts).getByRole('button', { name: 'もっと見る' }),
+      within(broadcasts).getByRole('button', { name: /件を表示$/ }),
     )
     await expect(
       broadcasts.querySelectorAll('li[data-programme]'),
     ).toHaveLength(BOOKED_HITS.length)
     await expect(
-      within(broadcasts).queryByRole('button', { name: 'もっと見る' }),
+      within(broadcasts).queryByRole('button', { name: /件を表示$/ }),
     ).toBeNull()
 
     const reservations = sectionOf(canvasElement, 'reservations')
@@ -2862,7 +2876,7 @@ export const 言葉も条件も無いときはルールの一覧: Story = {
     )
     await expect(rules.querySelectorAll('li[data-rule]')).toHaveLength(5)
     await userEvent.click(
-      within(rules).getByRole('button', { name: 'もっと見る' }),
+      within(rules).getByRole('button', { name: /件を表示$/ }),
     )
     await expect(rules.querySelectorAll('li[data-rule]')).toHaveLength(
       OBSERVED_RULES.length,
