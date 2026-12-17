@@ -1,4 +1,5 @@
 import { type MinuteRange, WINDOW_HOURS } from '@/lib/guide'
+import type { SeenMinutes } from '@/lib/guide-scroll'
 import { addressWith } from '@/lib/path'
 
 export const DAY_MIN = WINDOW_HOURS * 60
@@ -45,6 +46,22 @@ export interface DayAsked {
 }
 
 export type DayStanding = 'waiting' | 'failed' | 'empty' | 'held'
+
+export interface GuideMover {
+  toDay: (date: string) => void
+}
+
+export interface GuideDaysBeside {
+  turn: number
+  standingOf: (date: string) => { standing: DayStanding; failed?: string }
+  onSeen: (seen: SeenMinutes) => void
+  onNear: (near: MinuteRange) => void
+  onReadAgain: (date: string) => void
+}
+
+export function dayNumberOf(date: string): number {
+  return Date.parse(`${date}T00:00:00Z`) / (DAY_MIN * 60_000)
+}
 
 export function dayAt(minute: number, days: number): number {
   return Math.min(Math.max(0, Math.floor(minute / DAY_MIN)), days - 1)
@@ -149,10 +166,7 @@ function joinedAcross<P extends DayCell>(
 }
 
 export function joinedDaysOf<P extends DayCell>(
-  days: readonly (
-    | { programs?: readonly P[]; turn: number }
-    | undefined
-  )[],
+  days: readonly ({ programs?: readonly P[]; turn: number } | undefined)[],
 ): P[] {
   const joined: Laid<P> = { turn: 0, programs: [] }
   let reached = -1
@@ -179,9 +193,7 @@ export function joinedDaysOf<P extends DayCell>(
   return joined.programs
 }
 
-export function standingOf(
-  day: HeldDay<unknown> | undefined,
-): DayStanding {
+export function standingOf(day: HeldDay<unknown> | undefined): DayStanding {
   if (day?.programs !== undefined) {
     return day.programs.length === 0 ? 'empty' : 'held'
   }
@@ -244,8 +256,7 @@ export function withGuideRead<P>(
 
 function isOutdated<P>(held: HeldDays<P>, asked: DayAsked): boolean {
   return (
-    held.kind !== asked.kind ||
-    (held.days[asked.date]?.turn ?? 0) > asked.turn
+    held.kind !== asked.kind || (held.days[asked.date]?.turn ?? 0) > asked.turn
   )
 }
 

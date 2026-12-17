@@ -6,6 +6,7 @@ import {
   addressOfDay,
   dayAt,
   dayNamed,
+  dayNumberOf,
   daysOver,
   heldDaysOf,
   joinedDaysOf,
@@ -49,11 +50,17 @@ test('a minute past either end belongs to the day at that end', () => {
   assert.equal(dayAt(DAY_MIN * 15 + 30, 15), 14)
 })
 
+test('days are numbered one after another, over the end of a month as well', () => {
+  assert.equal(dayNumberOf('2030-03-01') - dayNumberOf('2030-02-28'), 1)
+  assert.equal(dayNumberOf('2030-01-02') - dayNumberOf('2030-01-09'), -7)
+})
+
 test('the days a range reaches are named once each, and none past the ends', () => {
   assert.deepEqual(daysOver({ from: 600, to: 900 }, 15), [0])
-  assert.deepEqual(daysOver({ from: DAY_MIN - 60, to: DAY_MIN + 60 }, 15), [
-    0, 1,
-  ])
+  assert.deepEqual(
+    daysOver({ from: DAY_MIN - 60, to: DAY_MIN + 60 }, 15),
+    [0, 1],
+  )
   assert.deepEqual(daysOver({ from: DAY_MIN, to: DAY_MIN * 2 }, 15), [1])
   assert.deepEqual(daysOver({ from: -300, to: 100 }, 15), [0])
   assert.deepEqual(
@@ -306,11 +313,7 @@ test('a day already held whole is not cut back to the hours the server sends fir
     whole,
   )
   const days = nextAnswer()
-  const held = withGuideRead(
-    was,
-    guideOf('2030-01-03', OPENED, { days }),
-    true,
-  )
+  const held = withGuideRead(was, guideOf('2030-01-03', OPENED, { days }), true)
 
   assert.equal(held.days['2030-01-03'].programs, whole)
   assert.deepEqual(unreadDaysOf(held, ['2030-01-03']), [])

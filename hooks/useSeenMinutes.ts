@@ -91,12 +91,10 @@ export function useSeenMinutes(
     const resizing = new ResizeObserver(rest)
 
     node.addEventListener('scroll', moved, { passive: true })
-    node.addEventListener('scrollend', rest)
     resizing.observe(node)
 
     return () => {
       node.removeEventListener('scroll', moved)
-      node.removeEventListener('scrollend', rest)
       resizing.disconnect()
       clearTimeout(resting)
 

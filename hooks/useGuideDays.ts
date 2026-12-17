@@ -24,9 +24,7 @@ export function useGuideDays(
   readDays: (dates: readonly string[]) => void
   readAgain: (date: string) => void
 } {
-  const [kept, setKept] = useState(() =>
-    heldDaysOf<Program>(guide, partial),
-  )
+  const [kept, setKept] = useState(() => heldDaysOf<Program>(guide, partial))
   const held = withGuideRead(kept, guide, partial)
   const asking = useRef(
     new Map<string, { turn: number; abort: AbortController }>(),

@@ -3,6 +3,7 @@
 import { useMemo, type ComponentProps } from 'react'
 
 import { wholeDayOf } from '@/lib/guide'
+import { readGuideDayFromHere } from '@/lib/guide-day-read'
 import { rowsOf, type PackedRows } from '@/lib/packed-rows'
 import type { GridProgram, GuideResult } from '@/repository/programs'
 import { useSettledKept } from '@/hooks/useSettled'
@@ -16,7 +17,7 @@ export function PackedGuideView({
   guide,
   rest,
   ...props
-}: Omit<ComponentProps<typeof GuideView>, 'guide'> & {
+}: Omit<ComponentProps<typeof GuideView>, 'guide' | 'partial' | 'onReadDay'> & {
   guide: PackedGuide
   rest?: Promise<PackedRows<GridProgram>>
 }) {
@@ -31,5 +32,12 @@ export function PackedGuideView({
     [guide, later],
   )
 
-  return <GuideView guide={unpacked} {...props} />
+  return (
+    <GuideView
+      guide={unpacked}
+      partial={rest !== undefined && later === undefined}
+      onReadDay={readGuideDayFromHere}
+      {...props}
+    />
+  )
 }

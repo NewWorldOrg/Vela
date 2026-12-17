@@ -13,7 +13,15 @@ import type { Route } from 'next'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 
 import { addressWith } from '@/lib/path'
-import { guideLayoutOf, isOnAir } from '@/lib/guide'
+import {
+  guideLayoutOf,
+  isOnAir,
+  NONE_SHOWN_BEFORE,
+  type ShownColumns,
+  withColumnsShown,
+} from '@/lib/guide'
+import type { GuideMover } from '@/lib/guide-days'
+import type { ReadGuideDay } from '@/lib/guide-day-read'
 import { yetToStart, type Noticing } from '@/lib/notifications'
 import { cn } from '@/lib/utils'
 import { useSubChannelsFolded } from '@/hooks/useSubChannelsFolded'
@@ -57,12 +65,13 @@ import {
 } from '@/components/vela/icons'
 import { CollectionDrawer } from '@/components/guide/collection-drawer'
 import { GuideGrid } from '@/components/guide/guide-grid'
-import { glyphLoadsOf } from '@/lib/arrival'
+import { guideGlyphLoadsOf } from '@/lib/guide-glyphs'
 import { ProgramPanel } from '@/components/guide/program-panel'
 import { ProgramBooking } from '@/components/guide/program-booking'
 import { ProgramDetailBody } from '@/components/guide/program-detail-body'
 import { ChannelStrip } from '@/components/guide/channel-strip'
 import { ChannelDayList } from '@/components/guide/channel-day-list'
+import { useLaidGuide } from '@/hooks/useLaidGuide'
 import { usePhoneUpright } from '@/hooks/usePhone'
 import { ScreenMain } from '@/components/vela/screen-main'
 import {
@@ -80,6 +89,8 @@ export function GuideView({
   onRestore,
   onRevise,
   onReadExtras,
+  onReadDay,
+  partial = false,
   noticing,
   subChannelsFolded = false,
 }: {
@@ -100,38 +111,58 @@ export function GuideView({
     id: string,
     channelId: string,
   ) => Promise<ProgramExtras | undefined>
+  onReadDay: ReadGuideDay
+  partial?: boolean
   noticing?: Noticing
   subChannelsFolded?: boolean
 }) {
   const router = useRouter()
-  const [, startWaiting] = useTransition()
+  const [waiting, startWaiting] = useTransition()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const [selected, setSelected] = useState<Program | null>(null)
   const [folded, fold] = useSubChannelsFolded(subChannelsFolded)
+  const mover = useRef<GuideMover | null>(null)
+  const lookedAt = useRef<number | null>(null)
+  const laid = useLaidGuide({
+    guide,
+    partial,
+    waiting,
+    onReadDay,
+    moverRef: mover,
+    lookedAtRef: lookedAt,
+  })
+  const { continuous, day, dayOf, programs } = laid
+  const [shownBefore, showBefore] = useState<ShownColumns>({
+    kind: guide.kind,
+    ids: NONE_SHOWN_BEFORE,
+  })
   const layout = useMemo(
-    () => guideLayoutOf(guide.channels, guide.programs, folded),
-    [guide.channels, guide.programs, folded],
+    () =>
+      guideLayoutOf(
+        guide.channels,
+        programs,
+        folded,
+        continuous && shownBefore.kind === guide.kind
+          ? shownBefore.ids
+          : undefined,
+      ),
+    [guide.channels, guide.kind, programs, folded, continuous, shownBefore],
   )
+  const shownNow = withColumnsShown(shownBefore, guide.kind, layout.channels)
+
+  if (continuous && shownNow !== shownBefore) {
+    showBefore(shownNow)
+  }
+
   const foldable = layout.foldable
   const glyphLoads = useMemo(
-    () =>
-      glyphLoadsOf(
-        [
-          ...guide.channels.map((c) => c.name),
-          ...guide.programs.flatMap((p) => [
-            p.title,
-            p.genreLabel,
-            p.description ?? '',
-          ]),
-        ],
-        guide.programs.map((p) => p.title),
-      ),
-    [guide.channels, guide.programs],
+    () => guideGlyphLoadsOf(guide.channels, laid.dayPrograms),
+    [guide.channels, laid.dayPrograms],
   )
 
   const shown = selected
-    ? (guide.programs.find(
+    ? (programs.find(
         (one) => one.id === selected.id && one.channelId === selected.channelId,
       ) ?? selected)
     : null
@@ -163,9 +194,8 @@ export function GuideView({
   >({})
   const asked = useRef(new Set<string>())
   const extrasKeyOf = useCallback(
-    (program: Program) =>
-      [guide.kind, guide.day.date, program.channelId, program.id].join('|'),
-    [guide.kind, guide.day.date],
+    (program: Program) => [guide.kind, program.channelId, program.id].join('|'),
+    [guide.kind],
   )
 
   const select = useCallback(
@@ -190,7 +220,12 @@ export function GuideView({
 
         return rest
       })
-      onReadExtras(guide.kind, guide.day.date, program.id, program.channelId)
+      onReadExtras(
+        guide.kind,
+        dayOf(program).date,
+        program.id,
+        program.channelId,
+      )
         .then((found) => {
           if (found === undefined) {
             failed()
@@ -202,7 +237,7 @@ export function GuideView({
         })
         .catch(failed)
     },
-    [extrasKeyOf, onReadExtras, guide.kind, guide.day.date],
+    [extrasKeyOf, onReadExtras, guide.kind, dayOf],
   )
 
   const patch = useCallback(
@@ -217,11 +252,21 @@ export function GuideView({
     [router, pathname, searchParams],
   )
 
-  const dayIndex = guide.days.findIndex((day) => day.date === guide.day.date)
+  const dayIndex = guide.days.findIndex((one) => one.date === day.date)
   const prev = dayIndex > 0 ? guide.days[dayIndex - 1] : undefined
   const next = dayIndex >= 0 ? guide.days[dayIndex + 1] : undefined
-  const toDay = (day: GuideDay) =>
-    patch({ date: day.isToday ? null : day.date })
+  const toDay = (to: GuideDay) => {
+    if (continuous) {
+      mover.current?.toDay(to.date)
+    } else {
+      patch({ date: to.isToday ? null : to.date })
+    }
+  }
+  const toKind = (kind: string) =>
+    patch({
+      kind: kind === 'terrestrial' ? null : kind,
+      ...(continuous && { date: day.isToday ? null : day.date }),
+    })
 
   const loaded = shown ? extras[extrasKeyOf(shown)] : undefined
   const detailed =
@@ -247,9 +292,9 @@ export function GuideView({
       onRestore={onRestore}
     />
   )
-  const today = guide.days.find((day) => day.isToday)?.date
+  const today = guide.days.find((one) => one.isToday)
   const aheadOf = (program: Program) =>
-    yetToStart(program, guide.nowMin, guide.day.date, today)
+    yetToStart(program, laid.nowMin, dayOf(program).date, today?.date)
   const detailOf = (program: Program) => {
     const read = detailed && detailed.id === program.id ? detailed : program
 
@@ -294,18 +339,16 @@ export function GuideView({
           aria-label="放送の種別"
           options={CHANNEL_KINDS}
           value={guide.kind}
-          onValueChange={(next) =>
-            patch({ kind: next === 'terrestrial' ? null : next })
-          }
+          onValueChange={toKind}
           className="shrink-0 max-[840px]:hidden"
         />
         <DatePager
-          label={guide.day.label}
+          label={day.label}
           onPrev={prev && (() => toDay(prev))}
           onNext={next && (() => toDay(next))}
-          onToday={guide.day.isToday ? undefined : () => patch({ date: null })}
+          onToday={today && !day.isToday ? () => toDay(today) : undefined}
         />
-        {guide.day.isToday && (
+        {day.isToday && (
           <button
             type="button"
             onClick={askNow}
@@ -462,9 +505,7 @@ export function GuideView({
             className="-order-1 max-[600px]:order-none sideways:order-none"
             options={CHANNEL_KINDS}
             value={guide.kind}
-            onValueChange={(next) =>
-              patch({ kind: next === 'terrestrial' ? null : next })
-            }
+            onValueChange={toKind}
           />
 
           {foldable && (
@@ -529,53 +570,69 @@ export function GuideView({
             </Button>
           }
         />
-      ) : guide.programs.length === 0 ? (
-        <EmptyState titleLevel={2} title="この日の番組情報がありません" />
       ) : (
         <>
-          {listed && (
-            <div
-              data-guide-phone
-              className="hidden min-h-0 flex-1 flex-col upright:flex"
-            >
-              <ChannelStrip
-                channels={layout.channels}
-                shown={new Set([listed.id])}
-                onPick={(c) => {
-                  setListedId(c.id)
-                  setPanelOpen(false)
-                }}
-                className="mb-2.5"
-              />
-              <ChannelDayList
-                channelId={listed.id}
-                dayKey={guide.day.date}
-                programs={listedPrograms}
-                nowMin={guide.nowMin}
-                nowLabel={guide.nowLabel}
-                nowAsked={nowAsked}
-                openId={phone && panelOpen ? selected?.id : undefined}
-                circleOf={circleOf}
-                onToggle={(program) =>
-                  panelOpen && selected?.id === program.id
-                    ? setPanelOpen(false)
-                    : select(program)
-                }
-                detailOf={detailOf}
-              />
-            </div>
+          {guide.programs.length === 0 ? (
+            <EmptyState
+              titleLevel={2}
+              title="この日の番組情報がありません"
+              className={cn(continuous && 'hidden phone:flex')}
+            />
+          ) : (
+            listed && (
+              <div
+                data-guide-phone
+                className="hidden min-h-0 flex-1 flex-col upright:flex"
+              >
+                <ChannelStrip
+                  channels={layout.channels}
+                  shown={new Set([listed.id])}
+                  onPick={(c) => {
+                    setListedId(c.id)
+                    setPanelOpen(false)
+                  }}
+                  className="mb-2.5"
+                />
+                <ChannelDayList
+                  channelId={listed.id}
+                  dayKey={guide.day.date}
+                  programs={listedPrograms}
+                  nowMin={guide.nowMin}
+                  nowLabel={guide.nowLabel}
+                  nowAsked={nowAsked}
+                  openId={phone && panelOpen ? selected?.id : undefined}
+                  circleOf={circleOf}
+                  onToggle={(program) =>
+                    panelOpen && selected?.id === program.id
+                      ? setPanelOpen(false)
+                      : select(program)
+                  }
+                  detailOf={detailOf}
+                />
+              </div>
+            )
           )}
-          {!phone && (
-            <div className="flex min-h-0 flex-1 flex-col upright:hidden">
+          {!phone && (continuous || guide.programs.length > 0) && (
+            <div
+              className={cn(
+                'flex min-h-0 flex-1 flex-col upright:hidden',
+                guide.programs.length === 0 && 'sideways:hidden',
+              )}
+            >
               <GuideGrid
                 key={guide.kind}
+                ref={mover}
                 channels={layout.channels}
                 groups={layout.groups}
-                dayKey={guide.day.date}
+                days={laid.days}
+                opensOn={guide.day.date}
+                opensAt={laid.opensAt}
+                lookedAt={lookedAt}
+                beside={laid.beside}
                 windowStartHour={guide.windowStartHour}
                 windowHours={guide.windowHours}
-                nowMin={guide.nowMin}
-                nowLabel={guide.nowLabel}
+                nowMin={laid.nowMin}
+                nowLabel={laid.nowLabel}
                 nowAsked={nowAsked}
                 selectedId={panelOpen ? selected?.id : undefined}
                 onSelect={select}
@@ -589,8 +646,8 @@ export function GuideView({
               program={detailed ?? shown}
               extras={extrasState}
               channel={guide.channels.find((c) => c.id === shown.channelId)}
-              dayLabel={guide.day.label}
-              onAir={isOnAir(shown, guide.nowMin)}
+              dayLabel={dayOf(shown).label}
+              onAir={isOnAir(shown, laid.nowMin)}
               ahead={aheadOf(shown)}
               noticing={noticing}
               open={panelOpen}

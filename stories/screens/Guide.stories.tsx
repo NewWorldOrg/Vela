@@ -9,7 +9,6 @@ import {
   bookingMarkOf,
   guideLayoutOf,
   isOnAir,
-  NOW_LINE_THICKNESS_PX,
 } from '@/lib/guide'
 import { genreWordOf, halfWidthOf } from '@/lib/guide-cell'
 import type {
@@ -50,6 +49,7 @@ import {
 } from '@/stories/fixtures/a-full-day'
 import { ARRIVAL_SPAN_MS, GUIDE_FACES } from '@/lib/arrival'
 import { HOUR_REM, hourPxIn } from '@/lib/guide-metrics'
+import { addressWith } from '@/lib/path'
 import { GuideView } from '@/components/guide/guide-view'
 import { NOTIFY_START, STOP_NOTIFYING } from '@/lib/notifications-wording'
 import { inTheApp } from '@/stories/frames'
@@ -65,6 +65,12 @@ const COLLECTION_FIXTURES = writtenFromNow(COLLECTION_AS_WRITTEN)
 
 const EVENING_MIN = (19 - 4) * 60
 
+const inTheEvening = (programs: Program[]): Program[] =>
+  programs.map((program) => ({
+    ...program,
+    startMin: program.startMin + EVENING_MIN,
+  }))
+
 const base = {
   kind: 'terrestrial' as const,
   day: GUIDE_DAYS[1],
@@ -74,11 +80,16 @@ const base = {
   nowMin: EVENING_MIN + NOW_MIN,
   nowLabel: NOW_LABEL,
   channels: CHANNEL_FIXTURES,
-  programs: PROGRAM_FIXTURES.map((program) => ({
-    ...program,
-    startMin: program.startMin + EVENING_MIN,
-  })),
+  programs: inTheEvening(PROGRAM_FIXTURES),
 }
+
+const minutesToTheDay = (nth: number): number => nth * base.windowHours * 60
+
+const TODAY_STARTS_MIN = minutesToTheDay(GUIDE_DAYS.indexOf(base.day))
+
+const openedOn = (date: string) => ({
+  nextjs: { navigation: { query: { date } } },
+})
 
 const meta = {
   title: 'Screens/番組表/番組表',
@@ -104,9 +115,17 @@ const meta = {
       id: string,
     ): Promise<ProgramExtras | undefined> =>
       PROGRAM_FIXTURES.find((program) => program.id === id),
+    onReadDay: async () => ({ state: 'ok' as const, programs: [] }),
   },
   decorators: [inTheApp],
   beforeEach: () => {
+    window.history.replaceState(
+      null,
+      '',
+      addressWith(window.location.pathname, window.location.search, {
+        date: null,
+      }),
+    )
     document.cookie = forgettingCookie(GUIDE_SUB_CHANNELS_FOLDED)
   },
 } satisfies Meta<typeof GuideView>
@@ -370,7 +389,7 @@ const withBookings = PROGRAM_FIXTURES.map((program) => {
 })
 
 export const 予約の印: Story = {
-  args: { guide: { ...base, programs: withBookings } },
+  args: { guide: { ...base, programs: inTheEvening(withBookings) } },
   play: async ({ canvasElement }) => {
     await columnsFilled(canvasElement)
 
@@ -533,7 +552,7 @@ export const 現在時刻で今の位置へ戻る: Story = {
 
     await expect(opened).toBeGreaterThan(0)
 
-    scroller.scrollTop = 0
+    scroller.scrollTop = (TODAY_STARTS_MIN / 60) * hourPx()
     await userEvent.click(
       toolsOf(canvasElement).getByRole('button', { name: '現在時刻' }),
     )
@@ -603,14 +622,11 @@ export const 深夜3時59分は線が表の高さに収まる: Story = {
     const label = partOf(canvasElement, '[data-now-line] span')
 
     await expect(line.offsetTop).toBeCloseTo(
-      Math.min(
-        (THE_LAST_MINUTE_OF_THE_DAY.nowMin / 60) * hourPx(),
-        24 * hourPx() - NOW_LINE_THICKNESS_PX,
-      ),
+      ((TODAY_STARTS_MIN + THE_LAST_MINUTE_OF_THE_DAY.nowMin) / 60) * hourPx(),
       0,
     )
     await expect(line.offsetTop + line.offsetHeight).toBeLessThanOrEqual(
-      24 * hourPx(),
+      partOf(canvasElement, '[data-guide-days]').offsetHeight,
     )
     await expect(label).toHaveTextContent(THE_LAST_MINUTE_OF_THE_DAY.nowLabel!)
   },
@@ -887,19 +903,23 @@ export const 副チャンネルは別番組の時間だけ列を分ける: Story
     await coversColumns(upper, station, sub)
     await coversColumns(lower, station, station)
     await expect(upper.offsetTop).toBeCloseTo(
-      ((EVENING_MIN + cut.startMin) / 60) * hourPx() + HALF_GAP_PX,
+      ((TODAY_STARTS_MIN + EVENING_MIN + cut.startMin) / 60) * hourPx() +
+        HALF_GAP_PX,
       0,
     )
     await expect(upper.offsetTop + upper.offsetHeight).toBeCloseTo(
-      ((EVENING_MIN + inside.startMin) / 60) * hourPx() - HALF_GAP_PX,
+      ((TODAY_STARTS_MIN + EVENING_MIN + inside.startMin) / 60) * hourPx() -
+        HALF_GAP_PX,
       0,
     )
     await expect(lower.offsetTop).toBeCloseTo(
-      ((EVENING_MIN + inside.startMin) / 60) * hourPx() + HALF_GAP_PX,
+      ((TODAY_STARTS_MIN + EVENING_MIN + inside.startMin) / 60) * hourPx() +
+        HALF_GAP_PX,
       0,
     )
     await expect(lower.offsetTop + lower.offsetHeight).toBeCloseTo(
-      ((EVENING_MIN + cut.startMin + cut.durationMin) / 60) * hourPx() -
+      ((TODAY_STARTS_MIN + EVENING_MIN + cut.startMin + cut.durationMin) / 60) *
+        hourPx() -
         HALF_GAP_PX,
       0,
     )
@@ -1354,6 +1374,19 @@ export const バナーの無い番組表: Story = {
   },
 }
 
+const hoursToTheDay = (nth: number): number =>
+  (minutesToTheDay(nth) / 60) * hourPx()
+
+async function sits(scroller: HTMLElement, top: number): Promise<void> {
+  await waitFor(() =>
+    expect(Math.abs(scroller.scrollTop - top)).toBeLessThanOrEqual(1),
+  )
+}
+
+function dateInTheAddress(): string | null {
+  return new URLSearchParams(window.location.search).get('date')
+}
+
 export const 別の日: Story = {
   args: {
     guide: {
@@ -1363,7 +1396,7 @@ export const 別の日: Story = {
       nowLabel: undefined,
     },
   },
-  parameters: { screen: A_LAPTOP },
+  parameters: { screen: A_LAPTOP, ...openedOn(GUIDE_DAYS[2].date) },
   play: async ({ canvasElement }) => {
     await columnsFilled(canvasElement)
 
@@ -1372,22 +1405,22 @@ export const 別の日: Story = {
     const router = getRouter()
 
     await expect(canvasElement.querySelector('[data-now-line]')).toBeNull()
-    await expect(scroller.scrollTop).toBe(0)
+    await sits(scroller, hoursToTheDay(2))
     await expect(tools.getByText(GUIDE_DAYS[2].label)).toBeVisible()
     await expect(tools.getByRole('button', { name: '次の日' })).toBeDisabled()
     await expect(tools.queryByRole('button', { name: '現在時刻' })).toBeNull()
 
     await userEvent.click(tools.getByRole('button', { name: '前の日' }))
 
-    await expect(router.replace).toHaveBeenLastCalledWith('/guide', {
-      scroll: false,
-    })
+    await sits(scroller, hoursToTheDay(1))
+    await expect(await tools.findByText(GUIDE_DAYS[1].label)).toBeVisible()
 
-    await userEvent.click(tools.getByRole('button', { name: '今日' }))
+    await userEvent.click(tools.getByRole('button', { name: '次の日' }))
+    await sits(scroller, hoursToTheDay(2))
 
-    await expect(router.replace).toHaveBeenLastCalledWith('/guide', {
-      scroll: false,
-    })
+    await userEvent.click(await tools.findByRole('button', { name: '今日' }))
+    await sits(scroller, hoursToTheDay(1))
+    await expect(router.replace).not.toHaveBeenCalled()
   },
 }
 
@@ -1400,12 +1433,12 @@ export const 最初の日では前の日を押せない: Story = {
       nowLabel: undefined,
     },
   },
-  parameters: { screen: A_LAPTOP },
+  parameters: { screen: A_LAPTOP, ...openedOn(GUIDE_DAYS[0].date) },
   play: async ({ canvasElement }) => {
     await columnsFilled(canvasElement)
 
     const tools = toolsOf(canvasElement)
-    const router = getRouter()
+    const scroller = partOf(canvasElement, '[data-guide-scroll]')
 
     await expect(tools.getByText(GUIDE_DAYS[0].label)).toBeVisible()
     await expect(tools.getByRole('button', { name: '前の日' })).toBeDisabled()
@@ -1413,9 +1446,10 @@ export const 最初の日では前の日を押せない: Story = {
 
     await userEvent.click(tools.getByRole('button', { name: '次の日' }))
 
-    await expect(router.replace).toHaveBeenLastCalledWith('/guide', {
-      scroll: false,
-    })
+    await sits(scroller, hoursToTheDay(1))
+    await waitFor(() =>
+      expect(tools.getByRole('button', { name: '前の日' })).toBeEnabled(),
+    )
   },
 }
 
@@ -1424,11 +1458,12 @@ const A_DAY_NOT_TODAY = {
   day: GUIDE_DAYS[2],
   nowMin: undefined,
   nowLabel: undefined,
+  programs: PROGRAM_FIXTURES,
 }
 
 export const 起き上がったあとも描いた枠は消さない: Story = {
   args: { guide: A_DAY_NOT_TODAY },
-  parameters: { screen: A_LAPTOP },
+  parameters: { screen: A_LAPTOP, ...openedOn(GUIDE_DAYS[2].date) },
   play: async ({ canvasElement }) => {
     await columnsFilled(canvasElement)
 
@@ -1443,12 +1478,13 @@ export const 起き上がったあとも描いた枠は消さない: Story = {
     await expect(drawnCells()).toHaveLength(IN_GRID_ORDER.length)
 
     await afterTheArrival(canvasElement)
-    await expect(scroller.scrollTop).toBe(0)
+    await sits(scroller, hoursToTheDay(2))
     await new Promise((settled) => setTimeout(settled, ARRIVAL_SPAN_MS + 300))
     await expect(drawnCells()).toHaveLength(IN_GRID_ORDER.length)
 
-    scroller.scrollTop = (EVENING_MIN / 60) * hourPx()
+    scroller.scrollTop += 3 * hourPx()
 
+    await new Promise((settled) => setTimeout(settled, 300))
     await expect(drawnCells()).toHaveLength(IN_GRID_ORDER.length)
 
     const cells = drawnCells()
@@ -1458,7 +1494,7 @@ export const 起き上がったあとも描いた枠は消さない: Story = {
     ).entries()) {
       await expect(cells[index]).toHaveTextContent(piece.program.title)
       await expect(cells[index].offsetTop).toBeCloseTo(
-        ((piece.startMin + EVENING_MIN) / 60) * hourPx() + HALF_GAP_PX,
+        hoursToTheDay(2) + (piece.startMin / 60) * hourPx() + HALF_GAP_PX,
         0,
       )
     }
@@ -1769,7 +1805,8 @@ export const 日を送る: Story = {
     await columnsFilled(canvasElement)
 
     const tools = toolsOf(canvasElement)
-    const router = getRouter()
+    const scroller = partOf(canvasElement, '[data-guide-scroll]')
+    const opened = scroller.scrollTop
 
     await expect(tools.getByText(GUIDE_DAYS[1].label)).toBeVisible()
     await expect(tools.queryByRole('button', { name: '今日' })).toBeNull()
@@ -1779,17 +1816,19 @@ export const 日を送る: Story = {
 
     await userEvent.click(tools.getByRole('button', { name: '次の日' }))
 
-    await expect(router.replace).toHaveBeenLastCalledWith(
-      `/guide?date=${GUIDE_DAYS[2].date}`,
-      { scroll: false },
-    )
+    await sits(scroller, opened + hoursToTheDay(1))
+    await waitFor(() => expect(dateInTheAddress()).toBe(GUIDE_DAYS[2].date))
 
     await userEvent.click(tools.getByRole('button', { name: '前の日' }))
 
-    await expect(router.replace).toHaveBeenLastCalledWith(
-      `/guide?date=${GUIDE_DAYS[0].date}`,
-      { scroll: false },
-    )
+    await sits(scroller, opened)
+    await waitFor(() => expect(dateInTheAddress()).toBeNull())
+
+    await userEvent.click(tools.getByRole('button', { name: '前の日' }))
+
+    await sits(scroller, opened - hoursToTheDay(1))
+    await waitFor(() => expect(dateInTheAddress()).toBe(GUIDE_DAYS[0].date))
+    await expect(getRouter().replace).not.toHaveBeenCalled()
   },
 }
 
@@ -1853,7 +1892,7 @@ const A_STATION_AS_IT_GOES_OUT = [
 const SPLIT_LINE_UP_GUIDE = {
   ...base,
   channels: A_STATION_AND_ITS_SPLITS,
-  programs: A_STATION_AS_IT_GOES_OUT,
+  programs: inTheEvening(A_STATION_AS_IT_GOES_OUT),
 }
 
 function columnsOf(canvasElement: HTMLElement): string[] {
@@ -2190,7 +2229,10 @@ const TWO_WEEKS = Array.from({ length: 14 }, (_, nth) => {
 
 export const 今日でない日も帯は一段に収まる: Story = {
   args: { guide: { ...base, days: TWO_WEEKS, day: TWO_WEEKS[12] } },
-  parameters: { screen: { width: 1180, height: 820 } },
+  parameters: {
+    screen: { width: 1180, height: 820 },
+    ...openedOn(TWO_WEEKS[12].date),
+  },
   play: async ({ canvasElement }) => {
     await afterTheArrival(canvasElement)
     const tools = partOf(canvasElement, '[data-slot="guide-tools"]')

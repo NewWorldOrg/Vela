@@ -776,9 +776,7 @@ test('the guide says how far into today it is, whichever day it was opened on', 
   assert.equal(today.nowToday?.min, today.nowMin)
   assert.equal(today.nowToday?.label, today.nowLabel)
   assert.equal(tomorrow.nowMin, undefined)
-  assert.ok(
-    Math.abs((tomorrow.nowToday?.min ?? -1) - (today.nowMin ?? 0)) <= 1,
-  )
+  assert.ok(Math.abs((tomorrow.nowToday?.min ?? -1) - (today.nowMin ?? 0)) <= 1)
 })
 
 test('the guide is asked for without waiting for the bookings it marks', async () => {

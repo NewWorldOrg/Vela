@@ -888,16 +888,13 @@ test('a split is found beside a station programme that began long before it', ()
     on('a-2', '長い中継', 330, 270),
   ]
 
-  assert.deepEqual(
-    piecesOf(guideLayoutOf(STATIONS, programs, false), 'a-1'),
-    [
-      '長い中継 0+2 0-300 head',
-      '長い中継 0+1 300-330',
-      '長い中継 0+2 330-600',
-      '短い番組 0+2 600-605 head',
-      '別の番組 1+1 300-330 head',
-    ],
-  )
+  assert.deepEqual(piecesOf(guideLayoutOf(STATIONS, programs, false), 'a-1'), [
+    '長い中継 0+2 0-300 head',
+    '長い中継 0+1 300-330',
+    '長い中継 0+2 330-600',
+    '短い番組 0+2 600-605 head',
+    '別の番組 1+1 300-330 head',
+  ])
 })
 
 test('every piece holds the programme it was cut from', () => {

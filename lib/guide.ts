@@ -361,11 +361,13 @@ function isSplit<P extends GuideCell>(
   program: P,
   station: SpansInOrder<P>,
 ): boolean {
-  return !station.around(program).some(
-    (mine) =>
-      overlaps(mine, program) &&
-      (mine.id === program.id || nameOf(mine) === nameOf(program)),
-  )
+  return !station
+    .around(program)
+    .some(
+      (mine) =>
+        overlaps(mine, program) &&
+        (mine.id === program.id || nameOf(mine) === nameOf(program)),
+    )
 }
 
 function carriedOn<P extends FoldableCell>(
@@ -504,7 +506,7 @@ function piecesOf<P extends GuideSpan>(
   )
 }
 
-const NONE_SHOWN_BEFORE: ReadonlySet<string> = new Set()
+export const NONE_SHOWN_BEFORE: ReadonlySet<string> = new Set()
 
 export function guideLayoutOf<C extends FoldableColumn, P extends GuideCell>(
   channels: readonly C[],
@@ -583,6 +585,24 @@ export function guideLayoutOf<C extends FoldableColumn, P extends GuideCell>(
           stationOf(channel) !== undefined && shownBefore.has(channel.id),
       ),
   }
+}
+
+export interface ShownColumns {
+  kind: string
+  ids: ReadonlySet<string>
+}
+
+export function withColumnsShown(
+  before: ShownColumns,
+  kind: string,
+  columns: readonly FoldableColumn[],
+): ShownColumns {
+  const known = before.kind === kind ? before.ids : NONE_SHOWN_BEFORE
+  const subs = columns.filter((column) => column.sub && !known.has(column.id))
+
+  return before.kind === kind && subs.length === 0
+    ? before
+    : { kind, ids: new Set([...known, ...subs.map((column) => column.id)]) }
 }
 
 export type BookingMark = 'booked' | 'recording' | 'conflict'
