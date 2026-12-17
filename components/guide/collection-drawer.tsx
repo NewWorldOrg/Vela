@@ -332,7 +332,7 @@ export function CollectionDrawer({
                   aria-label="対象"
                   className="min-w-0 max-w-full"
                 >
-                  <SelectValue placeholder="対象を選ぶ" />
+                  <SelectValue placeholder="対象を選択" />
                 </SelectTrigger>
                 <SelectContent>
                   {targets.map((option) => (

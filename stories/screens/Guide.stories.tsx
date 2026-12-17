@@ -3272,7 +3272,7 @@ export const 電話では上の帯に日付と番組を検索と絞り込みを�
       '/search',
     )
 
-    const day = bar.getByRole('button', { name: /日を選ぶ/ })
+    const day = bar.getByRole('button', { name: /日を選択/ })
 
     await userEvent.click(day)
 

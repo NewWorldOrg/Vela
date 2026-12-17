@@ -30,7 +30,7 @@ export const 押されたものは色で分かる: Story = {
   render: () => <BothStates />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const [resting, pressed] = canvas.getAllByRole('button', { name: '選ぶ' })
+    const [resting, pressed] = canvas.getAllByRole('button', { name: '選択' })
 
     await expect(resting).toHaveAttribute('aria-pressed', 'false')
     await expect(pressed).toHaveAttribute('aria-pressed', 'true')

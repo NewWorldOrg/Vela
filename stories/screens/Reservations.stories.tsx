@@ -225,7 +225,7 @@ async function afterTheFold(canvasElement: HTMLElement): Promise<void> {
 }
 
 async function startPicking(canvas: ReturnType<typeof within>) {
-  await userEvent.click(canvas.getByRole('button', { name: '選ぶ' }))
+  await userEvent.click(canvas.getByRole('button', { name: '選択' }))
 }
 
 const MARKED_REQUIRED = ['優先度', '前マージン(秒)', '後マージン(秒)']
@@ -868,7 +868,7 @@ export const 予約が一件も無い: Story = {
       canvas.queryByRole('button', { name: '条件を解除' }),
     ).toBeNull()
     await expect(canvas.queryByRole('link', { name: '予約を追加' })).toBeNull()
-    await expect(canvas.queryByRole('button', { name: '選ぶ' })).toBeNull()
+    await expect(canvas.queryByRole('button', { name: '選択' })).toBeNull()
   },
 }
 
@@ -915,15 +915,15 @@ export const 選ぶと行の前に印が出る: Story = {
 
     await expect(canvas.queryAllByRole('checkbox')).toHaveLength(0)
     await startPicking(canvas)
-    await expect(canvas.getByRole('button', { name: '選ぶ' })).toHaveAttribute(
+    await expect(canvas.getByRole('button', { name: '選択' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
     await expect(
-      canvas.getByRole('checkbox', { name: '表示中の予約をすべて選ぶ' }),
+      canvas.getByRole('checkbox', { name: '表示中の予約をすべて選択' }),
     ).toBeVisible()
     await expect(
-      canvas.getByRole('checkbox', { name: '週末キッチンの手帖 を選ぶ' }),
+      canvas.getByRole('checkbox', { name: '週末キッチンの手帖 を選択' }),
     ).toBeVisible()
     await startPicking(canvas)
     await expect(canvas.queryAllByRole('checkbox')).toHaveLength(0)
@@ -942,10 +942,10 @@ export const 一括で選んで削除する: Story = {
 
     await startPicking(canvas)
     await userEvent.click(
-      canvas.getByRole('checkbox', { name: '朝のニュース を選ぶ' }),
+      canvas.getByRole('checkbox', { name: '朝のニュース を選択' }),
     )
     await userEvent.click(
-      canvas.getByRole('checkbox', { name: '真昼の博物誌 を選ぶ' }),
+      canvas.getByRole('checkbox', { name: '真昼の博物誌 を選択' }),
     )
 
     const bar = within(chosenBar(canvas))
@@ -979,7 +979,7 @@ export const 一括で選んで取り消す: Story = {
     await startPicking(canvas)
 
     const all = canvas.getByRole('checkbox', {
-      name: '表示中の予約をすべて選ぶ',
+      name: '表示中の予約をすべて選択',
     })
 
     await userEvent.click(all)
@@ -991,10 +991,10 @@ export const 一括で選んで取り消す: Story = {
 
     await userEvent.click(all)
     await userEvent.click(
-      canvas.getByRole('checkbox', { name: '週末キッチンの手帖 を選ぶ' }),
+      canvas.getByRole('checkbox', { name: '週末キッチンの手帖 を選択' }),
     )
     await userEvent.click(
-      canvas.getByRole('checkbox', { name: 'ナイター中継 延長あり を選ぶ' }),
+      canvas.getByRole('checkbox', { name: 'ナイター中継 延長あり を選択' }),
     )
 
     const some = within(chosenBar(canvas))
@@ -1316,7 +1316,7 @@ export const 中継で分かれた放送: Story = {
     await startPicking(canvas)
     await userEvent.click(
       within(relay).getByRole('checkbox', {
-        name: '湾岸杯 野球 決勝 の区切りをすべて選ぶ',
+        name: '湾岸杯 野球 決勝 の区切りをすべて選択',
       }),
     )
     await expect(within(chosenBar(canvas)).getByText('3')).toBeVisible()
@@ -1355,7 +1355,7 @@ export const 区切りの一部だけを表示している中継: Story = {
     await startPicking(canvas)
     await userEvent.click(
       within(relay).getByRole('checkbox', {
-        name: '湾岸杯 野球 決勝 の表示中の区切り 2 つを選ぶ',
+        name: '湾岸杯 野球 決勝 の表示中の区切り 2 つを選択',
       }),
     )
     await expect(within(chosenBar(canvas)).getByText('2')).toBeVisible()
@@ -1624,7 +1624,7 @@ export const 幅600pxからは広い画面の一覧: Story = {
     await expect(side.getBoundingClientRect().bottom).toBeLessThanOrEqual(
       listOf(canvasElement).getBoundingClientRect().top,
     )
-    await expect(within(canvasElement).queryByText('すべて選ぶ')).toBeNull()
+    await expect(within(canvasElement).queryByText('すべて選択')).toBeNull()
   },
 }
 
@@ -1846,7 +1846,7 @@ export const 録画予約が無くても視聴予約は並ぶ: Story = {
     await expect(
       listOf(canvasElement).querySelectorAll('li[data-watch]'),
     ).toHaveLength(2)
-    await expect(canvas.queryByRole('button', { name: '選ぶ' })).toBeNull()
+    await expect(canvas.queryByRole('button', { name: '選択' })).toBeNull()
   },
 }
 

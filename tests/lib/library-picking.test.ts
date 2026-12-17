@@ -60,7 +60,7 @@ test('every shown recording is picked only when there is one and none is left ou
 })
 
 test('the choosing row says how many are taken, or that recordings are to be chosen', () => {
-  assert.equal(pickedSaying(0), '録画を選ぶ')
+  assert.equal(pickedSaying(0), '録画を選択')
   assert.equal(pickedSaying(3), '3 件を選択')
 })
 
@@ -71,6 +71,6 @@ test('choosing stops once the picked recordings are gone, but waits at none righ
 })
 
 test('the choosing row names what it chooses among while none is picked', () => {
-  assert.equal(pickedSaying(0, 'ジョブ'), 'ジョブを選ぶ')
+  assert.equal(pickedSaying(0, 'ジョブ'), 'ジョブを選択')
   assert.equal(pickedSaying(2, 'ジョブ'), '2 件を選択')
 })

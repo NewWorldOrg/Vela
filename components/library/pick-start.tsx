@@ -20,7 +20,7 @@ export function PickStart({
       type="button"
       role="checkbox"
       aria-checked={false}
-      aria-label={`${title} を選ぶ`}
+      aria-label={`${title} を選択`}
       data-slot="pick-start"
       onClick={(event) => {
         event.preventDefault()

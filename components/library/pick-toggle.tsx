@@ -30,7 +30,7 @@ export function PickToggle({
         className,
       )}
     >
-      選ぶ
+      選択
     </button>
   )
 }

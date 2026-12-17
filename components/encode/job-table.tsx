@@ -255,7 +255,7 @@ function JobPick({ job, picking }: { job: EncodeJob; picking: JobPicking }) {
       type="button"
       role="checkbox"
       aria-checked={taken}
-      aria-label={`${job.title ?? RECORDING_REMOVED_LABEL} を選ぶ`}
+      aria-label={`${job.title ?? RECORDING_REMOVED_LABEL} を選択`}
       onClick={(event) => {
         event.stopPropagation()
         picking.onPick(job.id)

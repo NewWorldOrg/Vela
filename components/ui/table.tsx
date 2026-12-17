@@ -152,7 +152,7 @@ function SelectEvery({ children }: { children: React.ReactNode }) {
     <label className="flex items-center gap-4">
       {children}
       <span className="text-sub font-medium tracking-normal text-ink-2 min-[600px]:hidden">
-        すべて選ぶ
+        すべて選択
       </span>
     </label>
   )

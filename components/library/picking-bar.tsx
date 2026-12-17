@@ -114,7 +114,7 @@ export function PickingBar({
         className="ml-5 dark:bg-surface-3"
         onClick={onEvery}
       >
-        {said.everyPicked ? 'すべて外す' : 'すべて選ぶ'}
+        {said.everyPicked ? 'すべて外す' : 'すべて選択'}
       </Button>
       {actions.map((action, at) => (
         <Button

@@ -317,7 +317,7 @@ export function ReservationsView({
             picking && 'bg-accent-tint text-acc-text hover:bg-accent-tint',
           )}
         >
-          選ぶ
+          選択
         </button>
       )}
     </div>
@@ -559,10 +559,10 @@ export function ReservationsView({
                         : new Set(),
                     )
                   }
-                  aria-label="表示中の予約をすべて選ぶ"
+                  aria-label="表示中の予約をすべて選択"
                 />
                 <span aria-hidden="true" className="text-sub text-ink-2">
-                  すべて選ぶ
+                  すべて選択
                 </span>
               </div>
             )}

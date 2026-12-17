@@ -84,8 +84,8 @@ export function RelayRow({
             onCheckedChange={(next) => onSelect(next === true)}
             aria-label={
               partial
-                ? `${first.title} の表示中の区切り ${summary.shown} つを選ぶ`
-                : `${first.title} の区切りをすべて選ぶ`
+                ? `${first.title} の表示中の区切り ${summary.shown} つを選択`
+                : `${first.title} の区切りをすべて選択`
             }
             className="relative z-[2]"
           />

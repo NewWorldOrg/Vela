@@ -208,7 +208,7 @@ export function ReservationRow({
           <Checkbox
             checked={selected}
             onCheckedChange={(next) => onSelect(next === true)}
-            aria-label={`${reservation.title} を選ぶ`}
+            aria-label={`${reservation.title} を選択`}
             className="relative z-[2]"
           />
         )}
