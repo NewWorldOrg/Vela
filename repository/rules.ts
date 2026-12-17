@@ -424,6 +424,23 @@ export async function replaceRule(
   )
 }
 
+export async function switchRule(
+  id: string,
+  enabled: boolean,
+): Promise<RuleWrite<number>> {
+  const { data, response } = await carinaClient().PATCH(
+    '/api/rules/{id}/enabled',
+    { params: { path: { id } }, body: { enabled } },
+  )
+
+  return toWrite(
+    response,
+    () => toInt(data!.data!.withdrawn),
+    { 404: `${GONE}切り替えられませんでした。` },
+    'ルールを切り替えられませんでした。',
+  )
+}
+
 export async function deleteRule(
   id: string,
 ): Promise<RuleWrite<RuleRetirement>> {

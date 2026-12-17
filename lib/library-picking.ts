@@ -49,7 +49,7 @@ export function pickedSaying(
   subject: PickedSubject = '録画',
 ): string {
   return count === 0
-    ? `${subject}を選ぶ`
+    ? `${subject}を選択`
     : `${count}${PICKED_UNIT}${PICKED_TAIL}`
 }
 

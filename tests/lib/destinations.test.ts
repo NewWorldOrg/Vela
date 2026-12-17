@@ -10,7 +10,7 @@ test('the five destinations are the guide, live, the library, the recordings and
       ['/guide', '番組表'],
       ['/live', 'ライブ'],
       ['/library', 'ライブラリ'],
-      ['/reservations', '録画'],
+      ['/reservations', '予約'],
       ['/settings', '設定'],
     ],
   )

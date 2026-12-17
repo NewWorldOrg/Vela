@@ -477,8 +477,8 @@ test('the mark words are said as the rules whose words became marks', async () =
   assert.ok(result)
   assert.deepEqual(result.losses[0], {
     id: 'markWords',
-    subject: 'ルールの印の語',
-    fact: '運んだ 2 件のルールで、印の語を番組の印の条件に置き換えた',
+    subject: 'ルールの番組マーク',
+    fact: '運んだ 2 件のルールで、新番組・再放送などの語を番組マークの条件に置き換えた',
   })
 })
 

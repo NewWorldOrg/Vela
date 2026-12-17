@@ -105,7 +105,7 @@ export const 電話: Story = {
       '番組表',
       'ライブ',
       'ライブラリ',
-      '録画',
+      '予約',
       '設定',
     ])
     await expect(
@@ -174,7 +174,7 @@ export const 横向きの電話: Story = {
       '番組表',
       'ライブ',
       'ライブラリ',
-      '録画',
+      '予約',
       '設定',
     ])
 
@@ -313,15 +313,15 @@ export const 開いているタブをもう一度押すと上へ戻る: Story = 
   },
 }
 
-export const 録画のタブは競合を数える: Story = {
+export const 予約のタブは競合を数える: Story = {
   render: () => <Shell conflicts={2} />,
   parameters: { screen: PHONE },
   play: async ({ canvasElement }) => {
     const bar = within(tabBarOf(canvasElement))
-    const reservations = bar.getByRole('link', { name: /録画/ })
+    const reservations = bar.getByRole('link', { name: /予約/ })
     const badge = reservations.querySelector('[data-slot="tab-badge"]')
 
-    await expect(reservations).toHaveAccessibleName('録画 競合 2 件')
+    await expect(reservations).toHaveAccessibleName('予約 競合 2 件')
     await expect(badge).toBeVisible()
 
     const icon = reservations.querySelector('svg')!.getBoundingClientRect()

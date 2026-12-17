@@ -67,7 +67,7 @@ function TilePress({
         type="button"
         role="checkbox"
         aria-checked={taken}
-        aria-label={`${recording.title} を選ぶ`}
+        aria-label={`${recording.title} を選択`}
         onClick={(event) => picking.onPick(recording.id, event.shiftKey)}
         className={cn(press, 'w-full cursor-pointer text-left select-none')}
       >

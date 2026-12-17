@@ -130,7 +130,7 @@ function drawnOf<T extends HTMLElement>(found: T[]): T {
 
 async function startChoosing(canvasElement: HTMLElement) {
   await userEvent.click(
-    drawnOf(within(canvasElement).getAllByRole('button', { name: '選ぶ' })),
+    drawnOf(within(canvasElement).getAllByRole('button', { name: '選択' })),
   )
 }
 
@@ -165,7 +165,7 @@ function pickOf(canvasElement: HTMLElement, recording: Recording) {
   ])
 
   return within(holder).getByRole('checkbox', {
-    name: `${recording.title} を選ぶ`,
+    name: `${recording.title} を選択`,
   })
 }
 
@@ -1023,7 +1023,7 @@ async function stopsChoosing(canvasElement: HTMLElement): Promise<void> {
 
   await waitFor(() => expect(canvas.queryByRole('toolbar')).toBeNull())
   await expect(canvas.queryAllByRole('checkbox', { checked: true })).toEqual([])
-  for (const toggle of canvas.queryAllByRole('button', { name: '選ぶ' })) {
+  for (const toggle of canvas.queryAllByRole('button', { name: '選択' })) {
     await expect(toggle).toHaveAttribute('aria-pressed', 'false')
   }
 }
@@ -1071,9 +1071,9 @@ export const 選ぶを押すと窓の下に選ぶ帯が浮かぶ: Story = {
     const row = within(bar)
 
     await floatsAtTheFoot(bar)
-    await expect(row.getByText('録画を選ぶ')).toBeVisible()
+    await expect(row.getByText('録画を選択')).toBeVisible()
     await expect(row.getByRole('button', { name: '閉じる' })).toBeVisible()
-    await expect(row.getByRole('button', { name: 'すべて選ぶ' })).toBeVisible()
+    await expect(row.getByRole('button', { name: 'すべて選択' })).toBeVisible()
     await expect(row.getByRole('button', { name: '削除' })).toBeDisabled()
 
     await expect(
@@ -1083,7 +1083,7 @@ export const 選ぶを押すと窓の下に選ぶ帯が浮かぶ: Story = {
     await expect(topOf(genres)).toBe(filtersAt)
     await expect(topOf(shelves)).toBe(shelvesAt)
 
-    const pick = drawnOf(canvas.getAllByRole('button', { name: '選ぶ' }))
+    const pick = drawnOf(canvas.getAllByRole('button', { name: '選択' }))
 
     await expect(pick).toHaveAttribute('aria-pressed', 'true')
     await expect(pick.className).toMatch(/\bbg-accent-tint\b/)
@@ -1114,7 +1114,7 @@ export const 選ぶをもう一度押すか閉じるで帯が消える: Story = 
     await startChoosing(canvasElement)
     await userEvent.click(pickOf(canvasElement, LIBRARY_SHELF[0]))
 
-    const pick = drawnOf(canvas.getAllByRole('button', { name: '選ぶ' }))
+    const pick = drawnOf(canvas.getAllByRole('button', { name: '選択' }))
 
     await userEvent.click(pick)
     await waitFor(() => expect(canvas.queryByRole('toolbar')).toBeNull())
@@ -1198,7 +1198,7 @@ export const すべて選ぶとすべて外す: Story = {
 
     const row = within(pickingRow(canvasElement))
 
-    await userEvent.click(row.getByRole('button', { name: 'すべて選ぶ' }))
+    await userEvent.click(row.getByRole('button', { name: 'すべて選択' }))
     await expect(pickingRow(canvasElement)).toHaveTextContent(
       `${LIBRARY_SHELF.length} 件を選択`,
     )
@@ -1231,7 +1231,7 @@ export const すべて選ぶは絞り込みに従う: Story = {
 
     const row = within(pickingRow(canvasElement))
 
-    await userEvent.click(row.getByRole('button', { name: 'すべて選ぶ' }))
+    await userEvent.click(row.getByRole('button', { name: 'すべて選択' }))
     await expect(pickingRow(canvasElement)).toHaveTextContent(
       `${CARTOONS.length} 件を選択`,
     )
@@ -1402,7 +1402,7 @@ export const マウスの画面では上に選ぶが無く絵に乗せるとチ�
     const [first, second] = LIBRARY_SHELF
 
     await afterTheArrival(canvasElement)
-    await expect(canvas.queryAllByRole('button', { name: '選ぶ' })).toEqual([])
+    await expect(canvas.queryAllByRole('button', { name: '選択' })).toEqual([])
     await expect(shownOf(pickOf(canvasElement, first))).toBe(false)
 
     await hoverOn(canvasElement, first)
@@ -1473,7 +1473,7 @@ export const 表ではマウスを乗せた行の絵にチェックが出る: St
     const [first, second] = LIBRARY_SHELF
 
     await afterTheArrival(canvasElement)
-    await expect(canvas.queryAllByRole('button', { name: '選ぶ' })).toEqual([])
+    await expect(canvas.queryAllByRole('button', { name: '選択' })).toEqual([])
     await expect(shownOf(pickOf(canvasElement, first))).toBe(false)
 
     await hoverOn(canvasElement, first)
@@ -1643,7 +1643,7 @@ export const 録画中を含むと削除できない: Story = {
 
     const row = within(pickingRow(canvasElement))
 
-    await userEvent.click(row.getByRole('button', { name: 'すべて選ぶ' }))
+    await userEvent.click(row.getByRole('button', { name: 'すべて選択' }))
     await expect(pickingRow(canvasElement)).toHaveTextContent(
       `${result.items.length} 件を選択`,
     )
@@ -1695,8 +1695,8 @@ async function waitsAtNoneThenLeaves(canvasElement: HTMLElement) {
 
   const row = within(pickingRow(canvasElement))
 
-  await expect(row.getByText('録画を選ぶ')).toBeVisible()
-  await expect(row.getByRole('button', { name: 'すべて選ぶ' })).toBeVisible()
+  await expect(row.getByText('録画を選択')).toBeVisible()
+  await expect(row.getByRole('button', { name: 'すべて選択' })).toBeVisible()
 
   await userEvent.click(pickOf(canvasElement, first))
   await expect(pickingRow(canvasElement)).toHaveTextContent('1 件を選択')
@@ -1733,13 +1733,13 @@ export const iPadでは上に選ぶがありチェックは出ない: Story = {
 
     await afterTheArrival(canvasElement)
     await expect(
-      drawnOf(canvas.getAllByRole('button', { name: '選ぶ' })),
+      drawnOf(canvas.getAllByRole('button', { name: '選択' })),
     ).toBeVisible()
     await hoverOn(canvasElement, first)
     await expect(canvas.queryAllByRole('checkbox')).toEqual([])
 
     await startChoosing(canvasElement)
-    await expect(pickingRow(canvasElement)).toHaveTextContent('録画を選ぶ')
+    await expect(pickingRow(canvasElement)).toHaveTextContent('録画を選択')
     await expect(canvas.getAllByRole('checkbox')).toHaveLength(
       LIBRARY_SHELF.length,
     )
@@ -1859,14 +1859,14 @@ export const 電話の幅で選んで削除する: Story = {
 
     thrownAway.length = 0
 
-    const toggle = canvas.getByRole('button', { name: '選ぶ' })
+    const toggle = canvas.getByRole('button', { name: '選択' })
 
     await userEvent.click(toggle)
     await expect(toggle).toHaveAttribute('aria-pressed', 'true')
 
     const band = within(pickingRow(canvasElement))
 
-    await expect(band.getByText('録画を選ぶ')).toBeVisible()
+    await expect(band.getByText('録画を選択')).toBeVisible()
     await expect(band.getByRole('button', { name: '削除' })).toBeDisabled()
 
     const done = LONG_AND_SHORT.filter((one) => one.outcome !== 'recording')
@@ -1905,12 +1905,12 @@ export const 電話の帯ですべて選ぶ: Story = {
       row.querySelector('[data-thumbnail]')!.getBoundingClientRect().left
     const before = picture()
 
-    await userEvent.click(canvas.getByRole('button', { name: '選ぶ' }))
+    await userEvent.click(canvas.getByRole('button', { name: '選択' }))
 
     const band = within(pickingRow(canvasElement))
 
     await expect(picture()).toBe(before)
-    await userEvent.click(band.getByRole('button', { name: 'すべて選ぶ' }))
+    await userEvent.click(band.getByRole('button', { name: 'すべて選択' }))
     await expect(pickingRow(canvasElement)).toHaveTextContent(
       `${LIBRARY_SHELF.length} 件を選択`,
     )
@@ -2021,7 +2021,7 @@ export const 横向きの電話は検索の欄を上の帯に置く: Story = {
       within(bar).getByRole('button', { name: /絞り込み/ }),
     ).toBeVisible()
     await expect(
-      within(bar).getByRole('button', { name: '選ぶ' }),
+      within(bar).getByRole('button', { name: '選択' }),
     ).toBeVisible()
     await expect(
       within(canvasElement).getAllByPlaceholderText(

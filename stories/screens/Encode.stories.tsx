@@ -1494,14 +1494,14 @@ function rowOf(canvasElement: HTMLElement, job: EncodeJob): HTMLElement {
 
 function pickOf(canvasElement: HTMLElement, job: EncodeJob): HTMLElement {
   return within(rowOf(canvasElement, job)).getByRole('checkbox', {
-    name: `${job.title} を選ぶ`,
+    name: `${job.title} を選択`,
   })
 }
 
 async function startChoosing(canvasElement: HTMLElement) {
   await afterTheArrival(canvasElement)
   await userEvent.click(
-    within(canvasElement).getByRole('button', { name: '選ぶ' }),
+    within(canvasElement).getByRole('button', { name: '選択' }),
   )
 }
 
@@ -1510,7 +1510,7 @@ async function stopsChoosing(canvasElement: HTMLElement) {
 
   await waitFor(() => expect(canvas.queryByRole('toolbar')).toBeNull())
   await expect(canvas.queryAllByRole('checkbox')).toEqual([])
-  for (const toggle of canvas.queryAllByRole('button', { name: '選ぶ' })) {
+  for (const toggle of canvas.queryAllByRole('button', { name: '選択' })) {
     await expect(toggle).toHaveAttribute('aria-pressed', 'false')
   }
 }
@@ -1521,7 +1521,7 @@ export const 失敗の一覧に選ぶがある: Story = {
     await afterTheArrival(canvasElement)
     const canvas = within(canvasElement)
 
-    await expect(canvas.getByRole('button', { name: '選ぶ' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: '選択' })).toBeVisible()
     await expect(canvas.queryByRole('toolbar')).toBeNull()
     await expect(canvas.queryAllByRole('checkbox')).toEqual([])
   },
@@ -1583,7 +1583,7 @@ export const すべてのジョブの一覧には選ぶが無い: Story = {
     await afterTheArrival(canvasElement)
     const canvas = within(canvasElement)
 
-    await expect(canvas.queryByRole('button', { name: '選ぶ' })).toBeNull()
+    await expect(canvas.queryByRole('button', { name: '選択' })).toBeNull()
   },
 }
 
@@ -1597,16 +1597,16 @@ export const 選ぶを押すと窓の下に帯が浮かぶ: Story = {
     const row = within(bar)
 
     await expect(getComputedStyle(bar).position).toBe('fixed')
-    await expect(row.getByText('ジョブを選ぶ')).toBeVisible()
+    await expect(row.getByText('ジョブを選択')).toBeVisible()
     await expect(row.getByRole('button', { name: '閉じる' })).toBeVisible()
-    await expect(row.getByRole('button', { name: 'すべて選ぶ' })).toBeVisible()
+    await expect(row.getByRole('button', { name: 'すべて選択' })).toBeVisible()
     await expect(
       row.getByRole('button', { name: 'まとめて再実行' }),
     ).toBeDisabled()
     await expect(canvas.getAllByRole('checkbox')).toHaveLength(
       FAILED_JOBS.length,
     )
-    await expect(canvas.getByRole('button', { name: '選ぶ' })).toHaveAttribute(
+    await expect(canvas.getByRole('button', { name: '選択' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
@@ -1640,7 +1640,7 @@ export const 失敗したジョブを選ぶ: Story = {
     ).toBeEnabled()
     await expect(window.location.pathname).not.toMatch(/\/recordings\//)
 
-    await userEvent.click(bar.getByRole('button', { name: 'すべて選ぶ' }))
+    await userEvent.click(bar.getByRole('button', { name: 'すべて選択' }))
     await expect(pickingRow(canvasElement)).toHaveTextContent(
       `${FAILED_JOBS.length} 件を選択`,
     )
@@ -1759,7 +1759,7 @@ export const 選んだ失敗がすべて再実行できた: Story = {
     await expect(
       within(rowOf(canvasElement, FAILED_FOR_ROOM_JOB)).queryByRole('status'),
     ).toBeNull()
-    await expect(canvas.getByRole('button', { name: '選ぶ' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: '選択' })).toBeVisible()
   },
 }
 
@@ -1863,7 +1863,7 @@ export const 電話の幅では下のタブの上の帯で選ぶ: Story = {
     const band = pickingRow(canvasElement)
 
     await expect(band).toHaveAttribute('data-slot', 'picking-band')
-    await expect(within(band).getByText('ジョブを選ぶ')).toBeVisible()
+    await expect(within(band).getByText('ジョブを選択')).toBeVisible()
 
     await userEvent.click(pickOf(canvasElement, FAILED_JOB))
     await expect(pickingRow(canvasElement)).toHaveTextContent('1 件を選択')

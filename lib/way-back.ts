@@ -43,7 +43,7 @@ const PLACES: Readonly<Record<Origin, Place>> = {
   },
   reservations: {
     home: '/reservations',
-    label: '録画',
+    label: '予約',
     programmes: '/guide/programs',
     recordings: '/reservations/recordings',
     keeps: ['show'],

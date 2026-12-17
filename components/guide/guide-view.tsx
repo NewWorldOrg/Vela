@@ -358,7 +358,7 @@ export function GuideView({
             </span>
           )}
           <span className="truncate">{guide.day.label}</span>
-          <span className="sr-only">日を選ぶ</span>
+          <span className="sr-only">日を選択</span>
           <ChevronDownIcon
             className={cn(
               'size-[calc(18rem/16)] shrink-0 text-ink-2 transition-transform',

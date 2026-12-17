@@ -62,7 +62,7 @@ test('a recording opened from the recordings goes back to the same list', () => 
   )
   assert.deepEqual(backOf(way), {
     href: '/reservations?show=all',
-    label: '録画',
+    label: '予約',
   })
 })
 

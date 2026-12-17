@@ -682,6 +682,7 @@ export function SearchScreen({
                   <SearchRuleSave
                     rule={rule}
                     keep={keep}
+                    keyword={entry.q}
                     amend={amendKeep}
                     problem={problem}
                     narrowing={narrowing}
@@ -806,6 +807,7 @@ export function SearchScreen({
                 <SearchRuleSave
                   rule={rule}
                   keep={keep}
+                  keyword={entry.q}
                   amend={amendKeep}
                   problem={problem}
                   narrowing={narrowing}

@@ -12,7 +12,7 @@ export const DESTINATIONS: readonly Destination[] = [
   { href: '/guide', label: '番組表', alsoUnder: [] },
   { href: '/live', label: 'ライブ', alsoUnder: [] },
   { href: '/library', label: 'ライブラリ', alsoUnder: ['/recordings'] },
-  { href: '/reservations', label: '録画', alsoUnder: [] },
+  { href: '/reservations', label: '予約', alsoUnder: [] },
   { href: '/settings', label: '設定', alsoUnder: [] },
 ]
 

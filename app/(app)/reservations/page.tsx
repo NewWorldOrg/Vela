@@ -17,7 +17,7 @@ import {
 } from '@/app/(app)/reservations/actions'
 import { unwatchProgramme } from '@/app/(app)/guide/actions'
 
-export const metadata: Metadata = { title: '録画' }
+export const metadata: Metadata = { title: '予約' }
 
 export default async function Page({
   searchParams,

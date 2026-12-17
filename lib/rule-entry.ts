@@ -20,7 +20,7 @@ import type { SearchTerms } from '@/repository/search-options'
 import type { RuleDraft } from '@/repository/rules'
 
 export const NOTHING_NARROWS =
-  'キーワード・除外キーワード・ジャンル・サブジャンル・種別・チャンネル・曜日・期間・印・除外する印のうち、1 つ以上を指定してください。'
+  'キーワード・除外キーワード・ジャンル・サブジャンル・種別・チャンネル・曜日・期間・番組マーク・除外する番組マークのうち、1 つ以上を指定してください。'
 
 const PERIOD_OUT_OF_RANGE = `期間は開始日から終了日へ向かう最長 ${RULE_PERIOD_LONGEST_DAYS} 日の範囲で指定できます。`
 
@@ -130,9 +130,17 @@ function numberWithin(
   return number !== undefined && within(number) ? number : orElse
 }
 
+export function suggestedRuleName(keyword: string): string {
+  return keyword.trim().slice(0, RULE_NAME_LONGEST).trim()
+}
+
+function ruleNameOf(entry: RuleEntry): string {
+  return entry.name.trim() || suggestedRuleName(entry.q)
+}
+
 export function roughDraftOf(entry: RuleEntry): RuleDraft {
   return {
-    name: entry.name.trim(),
+    name: ruleNameOf(entry),
     terms: termsOfEntry(entry),
     priority: numberWithin(
       entry.priority,
@@ -153,7 +161,7 @@ export type DraftReading =
 const MARGINS: ('before' | 'after')[] = ['before', 'after']
 
 export function draftedOf(entry: RuleEntry): DraftReading {
-  if (!withinRuleName(entry.name)) {
+  if (!withinRuleName(ruleNameOf(entry))) {
     return {
       state: 'wrong',
       problem: {

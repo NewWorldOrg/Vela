@@ -244,6 +244,7 @@ mock.module('@/repository/client/carina', {
 const {
   cancelReservation,
   cancelReservations,
+  countAheadByRule,
   countConflicts,
   createReservation,
   discardReservation,
@@ -1454,6 +1455,30 @@ test('a reservation nobody asked for by rule is named by no rule', async () => {
   const rows = await listed()
 
   assert.equal(rows[0].ruleName, undefined)
+})
+
+test('a rule counts only its own reservations that are still ahead', async () => {
+  const made = (id: string, standingNow: string, ruleId: string | null) =>
+    reservation({ id, standing: standingNow, ruleId })
+
+  standing([
+    made('a1', 'scheduled', RULE.id),
+    made('a2', 'conflict', RULE.id),
+    made('a3', 'recording', RULE.id),
+    made('a4', 'complete', RULE.id),
+    made('a5', 'cancelled', RULE.id),
+    made('a6', 'missed', RULE.id),
+    made('b1', 'scheduled', 'r-other'),
+    made('c1', 'scheduled', null),
+  ])
+
+  assert.deepEqual(
+    [...(await countAheadByRule())],
+    [
+      [RULE.id, 3],
+      ['r-other', 1],
+    ],
+  )
 })
 
 test('a rule the API no longer holds leaves the row without a name', async () => {

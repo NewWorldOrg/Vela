@@ -98,6 +98,7 @@ const {
   listRules,
   previewRule,
   replaceRule,
+  switchRule,
   ruleNames,
   ruleQueryOf,
   ruleTermsOf,
@@ -489,6 +490,17 @@ test('a rule that is no longer there is refused as gone', async () => {
     result.state === 'rejected' ? result.message : '',
     /^このルールは残っていないため、保存できませんでした。$/,
   )
+})
+
+test('switching a rule off answers with how many reservations it let go', async () => {
+  standing()
+  store.answer = { rule: held({ enabled: false }), withdrawn: 13 }
+
+  const result = await switchRule('r-1', false)
+
+  assert.deepEqual(result, { state: 'ok', data: 13 })
+  assert.equal(asked('/api/rules/{id}/enabled').method, 'PATCH')
+  assert.deepEqual(bodyOf('/api/rules/{id}/enabled'), { enabled: false })
 })
 
 test('retiring a rule answers with what it withdrew and what it swept', async () => {

@@ -37,7 +37,7 @@ export function PickingBand({
       />
       <span className="ml-auto flex flex-wrap justify-end gap-2">
         <Button variant="tone" className={BAND_PRESS} onClick={onEvery}>
-          {everyPicked ? 'すべて外す' : 'すべて選ぶ'}
+          {everyPicked ? 'すべて外す' : 'すべて選択'}
         </Button>
         {actions.map((action) => (
           <Button

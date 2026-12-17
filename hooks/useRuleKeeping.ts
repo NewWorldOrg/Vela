@@ -21,6 +21,7 @@ export interface RuleKeeping {
   pending: boolean
   refusal?: string
   refuse: (result: RuleWrite<unknown>) => void
+  naming?: string
   impact?: RuleImpact
   leaving?: RuleImpact
   confirming: boolean
@@ -67,6 +68,7 @@ export function useRuleKeeping({
   onDeleted: () => void
 }): RuleKeeping {
   const [refusal, setRefusal] = useState<string>()
+  const [naming, setNaming] = useState<string>()
   const [impact, setImpact] = useState<RuleImpact>()
   const [leaving, setLeaving] = useState<RuleImpact>()
   const [confirming, setConfirming] = useState(false)
@@ -83,6 +85,7 @@ export function useRuleKeeping({
       return
     }
 
+    setNaming(draft.name)
     setImpact(undefined)
     setConfirming(true)
 
@@ -169,6 +172,7 @@ export function useRuleKeeping({
     pending,
     refusal,
     refuse,
+    naming,
     impact,
     leaving,
     confirming,

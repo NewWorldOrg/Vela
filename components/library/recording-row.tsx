@@ -148,7 +148,7 @@ export function RecordingRow({
                   type="button"
                   role="checkbox"
                   aria-checked={selected}
-                  aria-label={`${r.title} を選ぶ`}
+                  aria-label={`${r.title} を選択`}
                   className="absolute inset-0 z-[3] cursor-pointer rounded-sm outline-none focus-visible:shadow-ring"
                 >
                   <PickMark taken={selected} />

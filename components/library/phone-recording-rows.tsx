@@ -213,7 +213,7 @@ function PickedRow({
       type="button"
       role="checkbox"
       aria-checked={taken}
-      aria-label={`${recording.title} を選ぶ`}
+      aria-label={`${recording.title} を選択`}
       onClick={(event) => picking.onPick(recording.id, event.shiftKey)}
       className={cn(
         'flex min-w-0 cursor-pointer items-start gap-3 rounded-xl py-3 pr-[calc(44rem/16)] text-left text-ink outline-none select-none focus-visible:shadow-ring',
