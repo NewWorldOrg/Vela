@@ -52,12 +52,14 @@ const EVERY_DAY = SEARCH_DAY_OPTIONS.map((day) => day.value)
 export function RuleTermsFields({
   entry,
   amend,
+  onLeave,
   channels,
   problem,
   stacked = false,
 }: {
   entry: RuleTermsEntry
   amend: (part: Partial<RuleTermsEntry>) => void
+  onLeave?: () => void
   channels: GuideChannel[]
   problem?: RuleEntryProblem
   stacked?: boolean
@@ -90,6 +92,7 @@ export function RuleTermsFields({
             id={`${id}-keyword`}
             value={entry.q}
             onChange={(event) => amend({ q: event.target.value })}
+            onBlur={onLeave}
             className={ON_THE_PANEL}
           />
         </Field>
@@ -100,6 +103,7 @@ export function RuleTermsFields({
             id={`${id}-exclude`}
             value={entry.exclude}
             onChange={(event) => amend({ exclude: event.target.value })}
+            onBlur={onLeave}
             className={ON_THE_PANEL}
           />
         </Field>

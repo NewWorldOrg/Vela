@@ -37,6 +37,7 @@ import {
   SEARCH_HIT_FIXTURES as HITS_AS_WRITTEN,
 } from '@/repository/search.fixtures'
 import { SearchView } from '@/components/search/search-view'
+import { SearchSection } from '@/components/search/search-sections'
 import type {
   Reserving,
   RuleSaving,
@@ -2170,6 +2171,72 @@ function standsInside(inner: Element, outer: Element): boolean {
   const frame = outer.getBoundingClientRect()
 
   return box.top >= frame.top - 0.5 && box.bottom <= frame.bottom + 0.5
+}
+
+export const 左の列の欄を離れると待たずに検索する: Story = {
+  args: {
+    result: { ...SEARCHED, channels },
+    saving: { actions: KEEPING, preview: RULE_PREVIEW },
+  },
+  parameters: { screen: WIDE },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const column = within(columnOf(canvasElement))
+    const router = getRouter()
+    const keyword = column.getByLabelText('キーワード')
+
+    await userEvent.clear(keyword)
+    await userEvent.type(keyword, 'ドラマ')
+    await expect(router.replace).not.toHaveBeenCalled()
+
+    await userEvent.tab()
+
+    await expect(
+      router.replace,
+      '欄を離れたら打ち終わりを待たずに頼む',
+    ).toHaveBeenCalledTimes(1)
+    await expect(router.replace).toHaveBeenLastCalledWith(
+      expect.stringContaining('q=%E3%83%89%E3%83%A9%E3%83%9E'),
+      { scroll: false },
+    )
+  },
+}
+
+export const 検索中は見出しの横に印を出し結果を薄くする: Story = {
+  args: { result: { ...SEARCHED, channels } },
+  parameters: { screen: WIDE },
+  render: () => (
+    <SearchSection name="broadcasts" title="これからの放送" count={3} busy>
+      {() => <p>結果の行</p>}
+    </SearchSection>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const status = canvas.getByRole('status')
+
+    await expect(status).toHaveTextContent('検索中')
+    await expect(
+      status.querySelector('[data-slot="spinner"]'),
+      '回る印を添える',
+    ).not.toBeNull()
+    await expect(paintOf(status, 'color')).toBe(paintOfToken('--acc-text'))
+
+    const heading = canvas.getByRole('heading', { name: /これからの放送/ })
+
+    await expect(
+      Math.abs(middleOf(status) - middleOf(heading)),
+      '見出しと同じ行',
+    ).toBeLessThan(6)
+    await expect(
+      Number(
+        getComputedStyle(
+          canvasElement.querySelector('[data-slot="search-section-body"]')!,
+        ).opacity,
+      ),
+      '待つあいだの結果ははっきり薄い',
+    ).toBeLessThanOrEqual(0.4)
+  },
 }
 
 export const 左の列は主の操作を下に貼り付け選んだものを緑で示す: Story = {

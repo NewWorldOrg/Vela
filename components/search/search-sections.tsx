@@ -15,6 +15,7 @@ import { marked } from '@/components/search/hit-parts'
 import { BookingPill } from '@/components/search/booking-pill'
 import { CONTINUED } from '@/components/search/search-hits'
 import { Unfold } from '@/components/vela/unfold'
+import { Spinner } from '@/components/vela/spinner'
 import { recordingHrefAlong } from '@/lib/way-back'
 import { useWayBack } from '@/components/vela/way-back'
 
@@ -59,6 +60,7 @@ export function SearchSection({
   count,
   above,
   aside,
+  busy = false,
   children,
   className,
 }: {
@@ -67,6 +69,7 @@ export function SearchSection({
   count: number
   above?: ReactNode
   aside?: ReactNode
+  busy?: boolean
   children: (all: boolean) => ReactNode
   className?: string
 }) {
@@ -89,10 +92,30 @@ export function SearchSection({
             <span className="font-code">{count}</span> 件
           </span>
         </h2>
+        <span
+          role="status"
+          className="mr-auto flex items-center gap-1.5 text-sub font-semibold text-acc-text"
+        >
+          {busy && (
+            <>
+              <Spinner size="control" />
+              検索中
+            </>
+          )}
+        </span>
         {aside}
       </div>
       {above}
-      <div className="mt-2">{children(all)}</div>
+      <div
+        data-slot="search-section-body"
+        inert={busy || undefined}
+        className={cn(
+          'mt-2 transition-opacity duration-150',
+          busy && 'opacity-35',
+        )}
+      >
+        {children(all)}
+      </div>
       {count > FIRST_FEW && !all && (
         <Button
           variant="tone"

@@ -48,11 +48,7 @@ import {
   SelectTrigger,
 } from '@/components/ui/select'
 import { EmptyState } from '@/components/vela/empty-state'
-import {
-  WAITING_LABEL,
-  WaitingRows,
-  waitsWhile,
-} from '@/components/vela/waiting-rows'
+import { WAITING_LABEL, WaitingRows } from '@/components/vela/waiting-rows'
 import { IconButton } from '@/components/vela/icon-button'
 import { Pager } from '@/components/vela/pager'
 import {
@@ -273,7 +269,20 @@ export function SearchScreen({
 
     setEntry(next)
     clearTimeout(settling.current)
-    settling.current = setTimeout(() => ask(next), SETTLES_AFTER_MS)
+    settling.current = setTimeout(() => {
+      settling.current = undefined
+      ask(next)
+    }, SETTLES_AFTER_MS)
+  }
+
+  const askNow = (): void => {
+    if (settling.current === undefined) {
+      return
+    }
+
+    clearTimeout(settling.current)
+    settling.current = undefined
+    ask(entry)
   }
 
   const amendKeep = (part: Partial<RuleKeepingEntry>): void =>
@@ -649,6 +658,7 @@ export function SearchScreen({
                 <RuleTermsFields
                   entry={entry}
                   amend={amendInTheColumn}
+                  onLeave={askNow}
                   channels={channels}
                   problem={problem}
                   stacked
@@ -742,23 +752,28 @@ export function SearchScreen({
             {everyRule ??
               instead ??
               (found && (
-                <div
-                  {...waitsWhile(waiting)}
-                  className={cn(
-                    waitsWhile(waiting).className,
-                    'mt-[calc(22rem/16)] phone:mt-0 sideways:flex sideways:min-h-0 sideways:flex-1 sideways:flex-col',
-                  )}
-                >
+                <div className="mt-[calc(22rem/16)] phone:mt-0 sideways:flex sideways:min-h-0 sideways:flex-1 sideways:flex-col">
                   <div className="flex flex-col gap-10 phone:gap-8">
                     <SearchSection
                       name="broadcasts"
                       title="これからの放送"
                       count={found.total}
                       aside={sortControls}
+                      busy={waiting}
                     >
                       {hitsOf}
                     </SearchSection>
-                    {besides && besidesOf(besides)}
+                    {besides && (
+                      <div
+                        inert={waiting || undefined}
+                        className={cn(
+                          'flex flex-col gap-10 transition-opacity duration-150 phone:gap-8',
+                          waiting && 'opacity-35',
+                        )}
+                      >
+                        {besidesOf(besides)}
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}
