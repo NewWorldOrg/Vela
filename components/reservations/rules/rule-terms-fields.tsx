@@ -324,14 +324,15 @@ export function RuleTermsFields({
 
       <div className={twoUp}>
         <MarkField
-          label="印"
+          label="番組マーク"
+          example="新番組・再放送など"
           marks={entry.marks}
           offered={unnamedMarks}
           onChange={(marks) => amend({ marks })}
         />
 
         <MarkField
-          label="除外する印"
+          label="除外する番組マーク"
           marks={entry.excludedMarks}
           offered={unnamedMarks}
           onChange={(excludedMarks) => amend({ excludedMarks })}
@@ -477,18 +478,20 @@ function AddPick({
 
 function MarkField({
   label,
+  example,
   marks,
   offered,
   onChange,
 }: {
   label: string
+  example?: string
   marks: RuleMark[]
   offered: { value: RuleMark; label: string }[]
   onChange: (marks: RuleMark[]) => void
 }) {
   return (
     <Field>
-      <RuleLabel>{label}</RuleLabel>
+      <RuleLabel>{example ? `${label}(${example})` : label}</RuleLabel>
       <Tags>
         {marks.map((mark) => (
           <RuleTag

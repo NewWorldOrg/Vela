@@ -166,9 +166,9 @@ const LOSS_SHAPES: Record<LossSubject, LossShape> = {
       `運んだ ${affected} 件のルールで、深夜 0 時から 4 時の番組の曜日が 1 日ずれる`,
   },
   markWords: {
-    subject: 'ルールの印の語',
+    subject: 'ルールの番組マーク',
     fact: (affected) =>
-      `運んだ ${affected} 件のルールで、印の語を番組の印の条件に置き換えた`,
+      `運んだ ${affected} 件のルールで、新番組・再放送などの語を番組マークの条件に置き換えた`,
   },
 }
 

@@ -255,7 +255,7 @@ export const 通常: Story = {
     await expect(
       canvas.getByRole('button', { name: /^新番組のアニメ/ }),
     ).toHaveTextContent(
-      /ジャンル: 国内アニメ\(アニメ\/特撮\) · 地上波 · 印: 新番組 · 除外する印: 再放送 · すべてのチャンネル/,
+      /ジャンル: 国内アニメ\(アニメ\/特撮\) · 地上波 · 番組マーク: 新番組 · 除外する番組マーク: 再放送 · すべてのチャンネル/,
     )
 
     await userEvent.click(
@@ -530,7 +530,7 @@ export const 曜日とサブジャンルと期間を足す: Story = {
 
 const markedSaved: Saved[] = []
 
-export const 印と除外する印を足す: Story = {
+export const 番組マークと除外する番組マークを足す: Story = {
   args: {
     editing: { state: 'rule', rule: RULE_FIXTURES[1] },
     actions: recording(markedSaved, []),
@@ -540,28 +540,30 @@ export const 印と除外する印を足す: Story = {
 
     markedSaved.length = 0
 
-    await choose('印を追加', '初放送')
-    await choose('印を追加', '新番組')
-    await expect(picked(canvasElement, '印')).toEqual([
-      '印 新番組 を外す',
-      '印 初放送 を外す',
+    await choose('番組マークを追加', '初放送')
+    await choose('番組マークを追加', '新番組')
+    await expect(picked(canvasElement, '番組マーク')).toEqual([
+      '番組マーク 新番組 を外す',
+      '番組マーク 初放送 を外す',
     ])
 
     await userEvent.click(
-      canvas.getByRole('combobox', { name: '除外する印を追加' }),
+      canvas.getByRole('combobox', { name: '除外する番組マークを追加' }),
     )
     const rerun = await screen.findByRole('option', { name: '再放送' })
     await expect(screen.queryByRole('option', { name: '新番組' })).toBeNull()
     await userEvent.click(rerun)
     await afterTheArrival(document.body)
-    await expect(picked(canvasElement, '除外する印')).toEqual([
-      '除外する印 再放送 を外す',
+    await expect(picked(canvasElement, '除外する番組マーク')).toEqual([
+      '除外する番組マーク 再放送 を外す',
     ])
 
     await userEvent.click(
-      canvas.getByRole('button', { name: '印 初放送 を外す' }),
+      canvas.getByRole('button', { name: '番組マーク 初放送 を外す' }),
     )
-    await expect(picked(canvasElement, '印')).toEqual(['印 新番組 を外す'])
+    await expect(picked(canvasElement, '番組マーク')).toEqual([
+      '番組マーク 新番組 を外す',
+    ])
 
     await userEvent.click(canvas.getByRole('button', { name: '保存' }))
 
@@ -582,7 +584,7 @@ export const 印と除外する印を足す: Story = {
   },
 }
 
-export const 印だけのルールは保存できる: Story = {
+export const 番組マークだけのルールは保存できる: Story = {
   args: {
     editing: {
       state: 'new',
@@ -607,7 +609,7 @@ export const 印だけのルールは保存できる: Story = {
     weighed.length = 0
 
     await userEvent.type(canvas.getByLabelText(/ルール名/), '新番組')
-    await choose('印を追加', '新番組')
+    await choose('番組マークを追加', '新番組')
     await userEvent.click(canvas.getByRole('button', { name: '保存' }))
 
     await waitFor(() => expect(weighed).toHaveLength(1))
@@ -677,7 +679,7 @@ export const 曜日だけのルールは保存できる: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const refusal =
-      'キーワード・除外キーワード・ジャンル・サブジャンル・種別・チャンネル・曜日・期間・印・除外する印のうち、1 つ以上を指定してください。'
+      'キーワード・除外キーワード・ジャンル・サブジャンル・種別・チャンネル・曜日・期間・番組マーク・除外する番組マークのうち、1 つ以上を指定してください。'
 
     weighed.length = 0
 
@@ -854,7 +856,7 @@ export const 条件のないルール: Story = {
 
     await expect(
       await canvas.findByText(
-        'キーワード・除外キーワード・ジャンル・サブジャンル・種別・チャンネル・曜日・期間・印・除外する印のうち、1 つ以上を指定してください。',
+        'キーワード・除外キーワード・ジャンル・サブジャンル・種別・チャンネル・曜日・期間・番組マーク・除外する番組マークのうち、1 つ以上を指定してください。',
       ),
     ).toBeVisible()
     await expect(screen.queryByRole('dialog')).toBeNull()
@@ -991,7 +993,7 @@ export const 条件を全部外すと読まずに断る: Story = {
 
     await expect(
       await canvas.findByText(
-        'キーワード・除外キーワード・ジャンル・サブジャンル・種別・チャンネル・曜日・期間・印・除外する印のうち、1 つ以上を指定してください。',
+        'キーワード・除外キーワード・ジャンル・サブジャンル・種別・チャンネル・曜日・期間・番組マーク・除外する番組マークのうち、1 つ以上を指定してください。',
         undefined,
         { timeout: 3000 },
       ),

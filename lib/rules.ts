@@ -243,11 +243,11 @@ export function ruleConditionParts(
   }
 
   if (terms.marks.length > 0) {
-    parts.push(`印: ${markLabelsOf(terms.marks)}`)
+    parts.push(`番組マーク: ${markLabelsOf(terms.marks)}`)
   }
 
   if (terms.excludedMarks.length > 0) {
-    parts.push(`除外する印: ${markLabelsOf(terms.excludedMarks)}`)
+    parts.push(`除外する番組マーク: ${markLabelsOf(terms.excludedMarks)}`)
   }
 
   if (terms.from || terms.to) {

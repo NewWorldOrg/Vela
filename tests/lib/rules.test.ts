@@ -138,8 +138,8 @@ test('the conditions read back in the order the form asks for them', () => {
       'ジャンル: アニメ/特撮・映画・海外ドラマ(ドラマ)・その他(ドキュメンタリー/教養)',
       'BS',
       '曜日: 月・土',
-      '印: 新番組・初放送',
-      '除外する印: 再放送',
+      '番組マーク: 新番組・初放送',
+      '除外する番組マーク: 再放送',
       '期間: 08/08(土) 〜 08/31(月)',
       '衛星第一',
     ],
@@ -171,7 +171,7 @@ test('every mark the guide reads has one place among the choices', () => {
 test('a rule that leaves out a mark without asking for one is summed up by that alone', () => {
   assert.deepEqual(
     ruleConditionParts({ ...NOTHING, excludedMarks: ['Rerun'] }, named),
-    ['除外する印: 再放送', 'すべてのチャンネル'],
+    ['除外する番組マーク: 再放送', 'すべてのチャンネル'],
   )
 })
 

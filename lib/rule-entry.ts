@@ -20,7 +20,7 @@ import type { SearchTerms } from '@/repository/search-options'
 import type { RuleDraft } from '@/repository/rules'
 
 export const NOTHING_NARROWS =
-  'キーワード・除外キーワード・ジャンル・サブジャンル・種別・チャンネル・曜日・期間・印・除外する印のうち、1 つ以上を指定してください。'
+  'キーワード・除外キーワード・ジャンル・サブジャンル・種別・チャンネル・曜日・期間・番組マーク・除外する番組マークのうち、1 つ以上を指定してください。'
 
 const PERIOD_OUT_OF_RANGE = `期間は開始日から終了日へ向かう最長 ${RULE_PERIOD_LONGEST_DAYS} 日の範囲で指定できます。`
 
