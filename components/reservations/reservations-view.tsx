@@ -26,7 +26,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { EmptyState } from '@/components/vela/empty-state'
-import { iconButtonVariants } from '@/components/vela/icon-button'
+import { PickToggle } from '@/components/library/pick-toggle'
 import { SegmentedControl } from '@/components/vela/segmented-control'
 import { waitsWhile } from '@/components/vela/waiting-rows'
 import type { ReservationActions } from '@/components/reservations/reservation-row'
@@ -304,21 +304,14 @@ export function ReservationsView({
       />
       <ProblemChips tally={tally} value={problem} onChange={onProblemPick} />
       {picks.length > 0 && (
-        <button
-          type="button"
-          aria-pressed={picking}
-          onClick={() => {
+        <PickToggle
+          pressed={picking}
+          onPress={() => {
             setPicking(!picking)
             setPicked(new Set())
           }}
-          className={cn(
-            iconButtonVariants(),
-            'ml-auto h-8 w-auto px-4 text-ui font-semibold text-ink phone:hidden',
-            picking && 'bg-accent-tint text-acc-text hover:bg-accent-tint',
-          )}
-        >
-          選択
-        </button>
+          className="ml-auto h-8 phone:hidden"
+        />
       )}
     </div>
   )
