@@ -145,8 +145,8 @@ export function SearchSection({
             onClick={turnOver}
             className={cn(
               DIVIDED,
-              'flex min-h-11 w-full cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-left text-sub font-semibold text-acc-text transition-[background-color] duration-[140ms] ease-toy outline-none hover:bg-surface focus-visible:shadow-ring',
-              name === 'broadcasts' && 'phone:px-4 phone:before:hidden',
+              'flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 text-sub font-semibold text-acc-text transition-[background-color] duration-[140ms] ease-toy outline-none hover:bg-surface focus-visible:shadow-ring',
+              name === 'broadcasts' && 'phone:before:hidden',
             )}
           >
             {all ? (
