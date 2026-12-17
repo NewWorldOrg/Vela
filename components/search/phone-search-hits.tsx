@@ -1,65 +1,107 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import type { Route } from 'next'
 import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
+import { CONTINUED } from '@/components/search/search-hits'
+import { Unfold } from '@/components/vela/unfold'
 import { GENRE_MARK_CLASS } from '@/lib/guide-metrics'
 import type { SearchHit } from '@/repository/search'
 import type { ReservationWrite } from '@/repository/reservations'
 import { ChannelMark } from '@/components/vela/channel-mark'
-import { ReserveCircle } from '@/components/guide/reserve-circle'
+import { useOneTapReserve } from '@/components/guide/reserve-circle'
+import { BookingPill } from '@/components/search/booking-pill'
 import { pressable } from '@/lib/tactile'
-import { hitsByDay, marked } from '@/components/search/hit-parts'
+import { foldedDays, marked, type HitDay } from '@/components/search/hit-parts'
+import type { HitVerdict } from '@/lib/rules'
+import { HitVerdictMark } from '@/components/search/hit-verdict-mark'
+import { programmeHrefAlong } from '@/lib/way-back'
+import { useWayBack } from '@/components/vela/way-back'
+
+function PhoneReservePill({
+  hit,
+  onReserve,
+  onCancel,
+  onRestore,
+}: {
+  hit: SearchHit
+  onReserve: (programmeId: string) => Promise<ReservationWrite>
+  onCancel: (id: string) => Promise<ReservationWrite>
+  onRestore?: (id: string) => Promise<ReservationWrite>
+}) {
+  const { mark, press } = useOneTapReserve({
+    programmeId: hit.id,
+    title: hit.title,
+    booking: hit.booking,
+    onReserve,
+    onCancel,
+    onRestore,
+  })
+
+  return (
+    <span className="flex shrink-0 items-center pr-2">
+      <BookingPill
+        mark={mark}
+        onPress={press}
+        stays
+        className={mark === 'none' ? 'bg-surface-2' : undefined}
+      />
+    </span>
+  )
+}
 
 export function PhoneSearchHits({
   hits,
-  total,
   words,
-  ruleHref,
+  saving,
+  verdicts,
   onReserve,
   onCancel,
   onRestore,
   chosenId,
   onChoose,
   className,
+  unfolded,
 }: {
+  unfolded?: boolean
   chosenId?: string
   onChoose?: (hit: SearchHit) => void
   className?: string
   hits: SearchHit[]
-  total: number
   words: readonly string[]
-  ruleHref?: Route
+  saving?: ReactNode
+  verdicts?: Readonly<Record<string, HitVerdict>>
   onReserve?: (programmeId: string) => Promise<ReservationWrite>
   onCancel?: (id: string) => Promise<ReservationWrite>
   onRestore?: (id: string) => Promise<ReservationWrite>
 }) {
-  const days = hitsByDay(hits)
+  const { first, rest } = foldedDays(hits, unfolded)
 
-  return (
-    <div data-slot="phone-search-hits" className={cn('-mx-3.5', className)}>
-      <div className="flex items-center gap-2 px-4 pt-1 pb-2">
-        <span className="text-ui text-ink-2 tabular-nums">{total} 件</span>
-        {ruleHref && (
-          <Button variant="tone" size="sm" asChild className="ml-auto">
-            <Link href={ruleHref}>この条件でルールを作成</Link>
-          </Button>
-        )}
-      </div>
-      {days.map(({ day, near, hits: onTheDay }) => (
-        <section key={day} aria-label={near ? `${near} ${day}` : day}>
-          <h3 className="flex gap-1.5 px-4 pt-3.5 pb-1.5 text-[calc(13rem/16)] font-semibold text-ink">
-            {near}
-            <span
-              className={cn('tabular-nums', near && 'font-medium text-ink-2')}
-            >
-              {day}
-            </span>
-          </h3>
-          <ol className="mx-3.5 overflow-hidden rounded-lg bg-surface">
+  const daysOf = (part: readonly HitDay[], joinsBelow: boolean) =>
+    part.map(({ day, near, hits: onTheDay, continued }, at) => {
+      return (
+        <section
+          key={day}
+          aria-label={continued ? undefined : near ? `${near} ${day}` : day}
+        >
+          {!continued && (
+            <h3 className="flex gap-1.5 px-4 pt-3.5 pb-1.5 text-[calc(13rem/16)] font-semibold text-ink">
+              {near}
+              <span
+                className={cn('tabular-nums', near && 'font-medium text-ink-2')}
+              >
+                {day}
+              </span>
+            </h3>
+          )}
+          <ol
+            className={cn(
+              'mx-3.5 overflow-hidden rounded-lg bg-surface',
+              continued && cn('rounded-t-none', CONTINUED),
+              joinsBelow && at === part.length - 1 && 'rounded-b-none',
+            )}
+          >
             {onTheDay.map((hit) => (
               <li
                 key={hit.id}
@@ -93,6 +135,12 @@ export function PhoneSearchHits({
                       />
                       <span className="truncate">{hit.channelName}</span>
                     </span>
+                    {verdicts?.[hit.id] && (
+                      <HitVerdictMark
+                        verdict={verdicts[hit.id]}
+                        className="mt-1 block text-note"
+                      />
+                    )}
                     {hit.description && (
                       <span className="mt-0.5 line-clamp-2 text-note text-ink-2">
                         <span
@@ -107,21 +155,38 @@ export function PhoneSearchHits({
                     )}
                   </span>
                 </RowPress>
-                {onReserve && onCancel && (
-                  <ReserveCircle
-                    programmeId={hit.id}
-                    title={hit.title}
-                    booking={hit.booking}
+                {onReserve && onCancel && !(hit.booked && !hit.booking) ? (
+                  <PhoneReservePill
+                    hit={hit}
                     onReserve={onReserve}
                     onCancel={onCancel}
                     onRestore={onRestore}
                   />
+                ) : (
+                  hit.booked && (
+                    <span className="flex shrink-0 items-center pr-2">
+                      <BookingPill mark="booked" />
+                    </span>
+                  )
                 )}
               </li>
             ))}
           </ol>
         </section>
-      ))}
+      )
+    })
+
+  return (
+    <div data-slot="phone-search-hits" className={cn('-mx-3.5', className)}>
+      {saving && (
+        <div className="flex items-center gap-2 px-4 pt-1 pb-2">{saving}</div>
+      )}
+      {daysOf(first, rest.length > 0)}
+      {rest.length > 0 && (
+        <Unfold open className="-my-1" bodyClassName="py-1">
+          {daysOf(rest, false)}
+        </Unfold>
+      )}
     </div>
   )
 }
@@ -138,6 +203,8 @@ function RowPress({
   onChoose?: (hit: SearchHit) => void
   children: ReactNode
 }) {
+  const way = useWayBack()
+
   if (onChoose) {
     return (
       <button
@@ -151,7 +218,7 @@ function RowPress({
   }
 
   return (
-    <Link href={`/guide/programs/${hit.id}` as Route} className={ROW_PRESS}>
+    <Link href={programmeHrefAlong(way, hit.id)} className={ROW_PRESS}>
       {children}
     </Link>
   )

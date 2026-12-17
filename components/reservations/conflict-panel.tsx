@@ -177,11 +177,11 @@ export function ConflictPanel({
           : 'rounded-xl px-[calc(18rem/16)] pt-[calc(18rem/16)] pb-2.5',
       )}
     >
-      <div className="flex items-start gap-2.5">
+      <div className="flex flex-wrap items-start gap-x-2.5 gap-y-2">
         <div className="min-w-0">
           <h2
             className={cn(
-              'font-bold tracking-[-0.01em] text-ink',
+              'font-bold tracking-[-0.01em] whitespace-nowrap text-ink',
               phone ? 'text-title' : 'text-heading',
             )}
           >
@@ -290,7 +290,7 @@ export function ConflictPanel({
             )}
           </span>
           <Button
-            variant="tone"
+            variant="play"
             size="sm"
             disabled={pending}
             onClick={takeIt}

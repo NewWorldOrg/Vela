@@ -8,26 +8,32 @@ import type { ReservationWrite } from '@/repository/reservations'
 import { useToast } from '@/components/vela/toasts'
 import { pressable } from '@/lib/tactile'
 
-export type CircleMark = 'none' | 'booked' | 'recording'
+export type CircleMark = 'none' | 'booked' | 'recording' | 'conflict'
 
 function markOf(booking: ProgramBooking | undefined): CircleMark {
   if (!booking) {
     return 'none'
   }
 
-  return booking.standing === 'recording' ? 'recording' : 'booked'
+  if (booking.standing === 'recording' || booking.standing === 'conflict') {
+    return booking.standing
+  }
+
+  return 'booked'
 }
 
 const RING: Record<CircleMark, string> = {
   none: 'bg-black/6 dark:bg-white/10',
   booked: 'bg-black/6 dark:bg-white/10',
   recording: 'bg-black/6 dark:bg-white/10',
+  conflict: 'bg-black/6 dark:bg-white/10',
 }
 
 const DOT: Record<CircleMark, string> = {
   none: 'border-[1.5px] border-ink-2',
-  booked: 'border-[1.5px] border-warn bg-warn bg-clip-content p-[2px]',
+  booked: 'border-[1.5px] border-accent bg-accent bg-clip-content p-[2px]',
   recording: 'border-[1.5px] border-rec bg-rec bg-clip-content p-[2px]',
+  conflict: 'border-[1.5px] border-warn bg-warn bg-clip-content p-[2px]',
 }
 
 function said(written: ReservationWrite): string {

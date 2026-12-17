@@ -9,8 +9,6 @@ import {
   END_UNDECIDED_TERM,
   NOT_YET_IN_THIS_BUILD_TERM,
   RECORDING_OUTCOME_TERMS,
-  RESERVATION_EPG_MISSING_TERM,
-  RESERVATION_OUTCOME_KIND_TERMS,
   RESERVATION_RECEPTION_TERM,
   RESERVATION_STANDING_TERMS,
   type StateTerm,
@@ -52,13 +50,6 @@ test('録画の結果は API の enum に「録画中」を足したもの', asy
   )
 })
 
-test('予約結果の分類は API の enum を漏れなく説明している', async () => {
-  assert.deepEqual(
-    Object.keys(RESERVATION_OUTCOME_KIND_TERMS).sort(),
-    await enumOf('ReservationOutcomeKind'),
-  )
-})
-
 const FROM_THE_REQUIREMENTS = {
   standing: {
     scheduled: '確保済み',
@@ -73,12 +64,6 @@ const FROM_THE_REQUIREMENTS = {
     complete: '完全',
     truncated: '尻切れ',
     failed: '失敗',
-  },
-  outcomeKind: {
-    competing: '競合',
-    missed: '録り逃し',
-    tuneFailure: '選局失敗',
-    recordingFailure: '録画失敗',
   },
 } as const
 
@@ -102,18 +87,6 @@ test('要件文書の語がそのまま画面の語になっている', () => {
     )
   }
 
-  for (const [kind, word] of Object.entries(
-    FROM_THE_REQUIREMENTS.outcomeKind,
-  )) {
-    assert.equal(
-      RESERVATION_OUTCOME_KIND_TERMS[
-        kind as keyof typeof RESERVATION_OUTCOME_KIND_TERMS
-      ].label,
-      word,
-      `予約結果の ${kind} は要件文書の「${word}」で呼ぶ`,
-    )
-  }
-
   assert.equal(END_UNDECIDED_TERM.label, '終了未定')
   assert.equal(RESERVATION_RECEPTION_TERM.label, '受信不可')
 })
@@ -124,15 +97,6 @@ test('同じ語の二つの意味は、別々に説明されている', () => {
     CANDIDATE_UNLOCKED_TERM.explanation,
     RESERVATION_RECEPTION_TERM.explanation,
   )
-
-  assert.equal(
-    RESERVATION_EPG_MISSING_TERM.label,
-    RESERVATION_OUTCOME_KIND_TERMS.programmeGone.label,
-  )
-  assert.notEqual(
-    RESERVATION_EPG_MISSING_TERM.explanation,
-    RESERVATION_OUTCOME_KIND_TERMS.programmeGone.explanation,
-  )
 })
 
 const EVERY_TERM: [string, StateTerm][] = [
@@ -141,9 +105,6 @@ const EVERY_TERM: [string, StateTerm][] = [
   ),
   ...Object.entries(RECORDING_OUTCOME_TERMS).map(
     ([state, term]): [string, StateTerm] => [`録画 ${state}`, term],
-  ),
-  ...Object.entries(RESERVATION_OUTCOME_KIND_TERMS).map(
-    ([kind, term]): [string, StateTerm] => [`予約結果 ${kind}`, term],
   ),
   ['終了未定の印', END_UNDECIDED_TERM],
   ['予約の受信不可の印', RESERVATION_RECEPTION_TERM],
@@ -171,7 +132,6 @@ test('説明は状態と条件を述べ、話し言葉の癖を持たない', as
     (await enumOf('ReservationStanding')).length +
       (await enumOf('RecordingOutcome')).length +
       1 +
-      (await enumOf('ReservationOutcomeKind')).length +
       MARKS,
     '説明を集めそこねている(この数が合わないと、以下の検査は素通りする)',
   )
@@ -212,14 +172,6 @@ test('この版が知らない状態が届いても、語と説明の代わり�
     shapeFor(
       RECORDING_OUTCOME_TERMS,
       later as keyof typeof RECORDING_OUTCOME_TERMS,
-      NOT_YET_IN_THIS_BUILD_TERM,
-    ),
-    NOT_YET_IN_THIS_BUILD_TERM,
-  )
-  assert.deepEqual(
-    shapeFor(
-      RESERVATION_OUTCOME_KIND_TERMS,
-      later as keyof typeof RESERVATION_OUTCOME_KIND_TERMS,
       NOT_YET_IN_THIS_BUILD_TERM,
     ),
     NOT_YET_IN_THIS_BUILD_TERM,

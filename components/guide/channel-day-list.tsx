@@ -12,15 +12,15 @@ import { MOVED_BY_HAND } from '@/lib/arrival'
 
 import { bookingMarkOf, isOnAir } from '@/lib/guide'
 import { genreWordOf, halfWidthOf } from '@/lib/guide-cell'
-import {
-  RECORDING_IN_PROGRESS_TERM,
-  RESERVATION_STANDING_TERMS,
-} from '@/lib/state-terms'
 import { cn } from '@/lib/utils'
 import type { Program } from '@/repository/programs'
 import { GENRE_MARK_CLASS, cellTimeOf, groundOf } from '@/lib/guide-metrics'
 import { ChevronDownIcon, ChevronUpIcon } from '@/components/vela/icons'
 import { WATCHED_SAYS } from '@/components/guide/program-cell'
+import {
+  BOOKING_MARK_SAYS,
+  BookingMarkOf,
+} from '@/components/guide/booking-mark-of'
 import { NotifyBell } from '@/components/notifications/notify-bell'
 import { pressable } from '@/lib/tactile'
 import { scrollBehaviorNow } from '@/lib/motion'
@@ -274,7 +274,17 @@ export function ChannelDayList({
                           past && 'opacity-45',
                         )}
                       />
-                      {mark && <BookingGlyph mark={mark} />}
+                      {mark && (
+                        <>
+                          <BookingMarkOf
+                            mark={mark}
+                            className="mr-1.5 align-[1px] text-sub"
+                          />
+                          <span className="sr-only">
+                            {BOOKING_MARK_SAYS[mark]}
+                          </span>
+                        </>
+                      )}
                       {p.watch && (
                         <NotifyBell
                           label={WATCHED_SAYS}
@@ -364,27 +374,4 @@ function rightEndOf(
   }
 
   return circleOf(program)
-}
-
-function BookingGlyph({ mark }: { mark: 'booked' | 'recording' }) {
-  return (
-    <span
-      data-booking-mark={mark}
-      className={cn('mr-1.5 inline-flex items-center align-[1px]')}
-    >
-      {mark === 'recording' ? (
-        <span aria-hidden="true" className="size-2 rounded-full bg-rec" />
-      ) : (
-        <span
-          aria-hidden="true"
-          className="size-2.5 rounded-full border-[1.5px] border-warn"
-        />
-      )}
-      <span className="sr-only">
-        {mark === 'recording'
-          ? RECORDING_IN_PROGRESS_TERM.label
-          : RESERVATION_STANDING_TERMS.scheduled.label}
-      </span>
-    </span>
-  )
 }

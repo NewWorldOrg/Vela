@@ -3,12 +3,21 @@ import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import type { CollectNowResult, RebuildResult } from '@/repository/collection'
 import {
-  COLLECTION_ALL_COMPLETE,
-  COLLECTION_FIXTURES,
-  COLLECTION_TROUBLED,
+  COLLECTION_ALL_COMPLETE as COLLECTION_ALL_COMPLETE_AS_WRITTEN,
+  COLLECTION_FIXTURES as COLLECTION_AS_WRITTEN,
+  COLLECTION_TROUBLED as COLLECTION_TROUBLED_AS_WRITTEN,
 } from '@/repository/collection.fixtures'
+import { writtenFromNow } from '@/stories/fixtures/reservations-from-now'
 import { CollectionDrawer } from '@/components/guide/collection-drawer'
 import { RebuildEpgDialog } from '@/components/guide/rebuild-epg-dialog'
+
+const COLLECTION_FIXTURES = writtenFromNow(COLLECTION_AS_WRITTEN)
+
+const COLLECTION_ALL_COMPLETE = writtenFromNow(
+  COLLECTION_ALL_COMPLETE_AS_WRITTEN,
+)
+
+const COLLECTION_TROUBLED = writtenFromNow(COLLECTION_TROUBLED_AS_WRITTEN)
 
 const answering = (result: CollectNowResult) => async () => result
 

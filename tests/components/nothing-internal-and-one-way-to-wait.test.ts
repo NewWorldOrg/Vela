@@ -258,7 +258,6 @@ test('the kinds of broadcast are spelt from the one table', async () => {
 const THE_LISTS_THAT_SWAP = [
   'components/library/library-view.tsx',
   'components/reservations/reservations-view.tsx',
-  'components/reservations/outcome-ledger-view.tsx',
   'components/search/search-screen.tsx',
   'components/encode/jobs-list.tsx',
 ]
@@ -278,7 +277,7 @@ test('a list that is being swapped dims and stops in the one shape', async () =>
   const spelled = (await everySource())
     .filter(({ file }) => file !== THE_WAITING)
     .filter(({ source }) =>
-      /waiting && 'opacity-60'|inert=\{waiting/.test(source),
+      /waiting && 'opacity-\d+'|inert=\{waiting/.test(source),
     )
     .map(({ file }) => file)
 

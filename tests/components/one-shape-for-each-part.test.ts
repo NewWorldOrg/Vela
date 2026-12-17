@@ -645,7 +645,6 @@ const NOTHING_IS_WRONG = [
   'components/integrity/integrity-view.tsx',
   'components/quality/anomaly-list.tsx',
   'components/quality/quality-view.tsx',
-  'components/reservations/outcome-ledger-view.tsx',
 ]
 
 const NOTHING_TO_SHOW = ['app/(app)/error.tsx', 'app/not-found.tsx']

@@ -23,15 +23,12 @@ const THE_SHEET = 'app/globals.css'
 const THE_VOLUME = 'components/recordings/player-volume.tsx'
 
 const THE_RULES = [
-  'components/reservations/rules-view.tsx',
-  'components/reservations/rules/rules-screen.tsx',
-  'components/reservations/rules/rule-row.tsx',
-  'components/reservations/rules/rule-editor.tsx',
+  'components/search/search-screen.tsx',
+  'components/search/search-rule-save.tsx',
+  'components/search/search-sections.tsx',
   'components/reservations/rules/excluded.tsx',
   'components/reservations/rules/count.tsx',
 ]
-
-const THE_RULE_EDITOR = 'components/reservations/rules/rule-editor.tsx'
 
 const THE_RULES_REFUSALS = 'repository/rules.ts'
 
@@ -180,8 +177,6 @@ test('a rehearsal is the migration word; a rule looks at its matches', async () 
         'is the word the migration run owns',
     )
   }
-
-  assert.match(await read(THE_RULE_EDITOR), /この条件に一致する今後の番組/)
 })
 
 async function sourcesUnder(dir: string): Promise<string[]> {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState, useTransition, type ReactNode } from 'react'
 
 import {
   MARGIN_RANGE,
@@ -59,8 +59,10 @@ export function EditReservationDialog({
   onOpenChange,
   onRevise,
   layout = 'dialog',
+  aside,
 }: {
   layout?: 'dialog' | 'row' | 'stack'
+  aside?: ReactNode
   booking: Booking
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -313,6 +315,7 @@ export function EditReservationDialog({
             layout === 'row' && 'ml-auto self-end',
           )}
         >
+          {aside && <span className="mr-auto flex">{aside}</span>}
           {choices}
         </div>
       </div>

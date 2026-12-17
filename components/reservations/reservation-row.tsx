@@ -11,30 +11,27 @@ import type {
   ReservationRevision,
   ReservationWrite,
 } from '@/repository/reservations'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { InlineAlert } from '@/components/vela/inline-alert'
 import { IconButton } from '@/components/vela/icon-button'
-import { CloseIcon, TrashIcon, WarningIcon } from '@/components/vela/icons'
+import { ChevronRightIcon, CloseIcon } from '@/components/vela/icons'
 import { useToast } from '@/components/vela/toasts'
 import { delayOf, rowArrivesIn, rowDelayMs } from '@/lib/arrival'
 import { EditReservationDialog } from '@/components/reservations/edit-reservation-dialog'
 import { DisplacedNotice } from '@/components/reservations/displaced-notice'
 import { GenreDot } from '@/components/reservations/genre-dot'
 import { ReservationAttention } from '@/components/reservations/reservation-attention'
-import { WHEN_LABELS } from '@/lib/when-terms'
+import {
+  ReservationSettled,
+  settlesHere,
+} from '@/components/reservations/reservation-settled'
 import { cn } from '@/lib/utils'
 import { RowTimes } from '@/components/reservations/row-times'
+import { Unfold } from '@/components/vela/unfold'
+import { ReservationSaid } from '@/components/reservations/reservation-said'
+import { recordingHrefAlong } from '@/lib/way-back'
+import { useWayBack } from '@/components/vela/way-back'
 
 export interface ReservationActions {
   onCancel: (id: string) => Promise<ReservationWrite>
@@ -49,6 +46,21 @@ export interface ReservationActions {
 
 const SIGNED_OUT = signedOut('操作')
 
+export const SHOWN_ON_THE_ROW =
+  'opacity-0 transition-opacity duration-[140ms] group-hover/row:opacity-100 group-focus-within/row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100'
+
+export const COVERS_THE_ROW =
+  'absolute inset-0 z-[1] cursor-pointer rounded-md outline-none focus-visible:shadow-ring'
+
+export function RowGoes() {
+  return (
+    <ChevronRightIcon
+      aria-hidden="true"
+      className="size-4 shrink-0 text-ink-3"
+    />
+  )
+}
+
 export const ROW_GRID =
   'grid min-h-[calc(62rem/16)] grid-cols-[calc(76rem/16)_minmax(0,1fr)_auto] items-center gap-x-5 px-2.5 py-2'
 
@@ -56,7 +68,10 @@ export const PICKING_GRID =
   'grid-cols-[calc(24rem/16)_calc(76rem/16)_minmax(0,1fr)_auto]'
 
 export const ROW_LINE =
-  "relative before:absolute before:top-0 before:right-2.5 before:left-[calc(116rem/16)] before:border-t before:border-hair before:content-[''] before:transition-opacity before:duration-[140ms] first:before:hidden has-[>div:first-child:hover]:before:opacity-0 data-open:before:opacity-0 [&:has(>div:first-child:hover)+li]:before:opacity-0 [&[data-open]+li]:before:opacity-0 data-[picking]:before:left-[calc(160rem/16)]"
+  "relative before:absolute before:top-0 before:right-2.5 before:left-[calc(106rem/16)] before:border-t before:border-hair before:content-[''] before:transition-opacity before:duration-[140ms] first:before:hidden has-[>div:first-child:hover]:before:opacity-0 data-open:before:opacity-0 [&:has(>div:first-child:hover)+li]:before:opacity-0 [&[data-open]+li]:before:opacity-0 data-[picking]:before:left-[calc(150rem/16)]"
+
+export const TAKES_AWAY =
+  'not-disabled:hover:bg-rec-soft not-disabled:hover:text-rec-text'
 
 export const ROW_GROUND =
   'rounded-md transition-[background-color] duration-[140ms] ease-toy hover:bg-surface'
@@ -71,6 +86,7 @@ export function ReservationRow({
   reservation,
   nth,
   open,
+  shown = open,
   onToggle,
   picking,
   selected,
@@ -78,27 +94,36 @@ export function ReservationRow({
   actions,
   segment,
   loses,
+  said,
+  instead,
 }: {
   reservation: Reservation
   segment?: { nth: number; of: number }
   nth: number
   open: boolean
+  shown?: boolean
   onToggle: () => void
   picking: boolean
   selected: boolean
   onSelect: (chosen: boolean) => void
   actions: ReservationActions
   loses?: string
+  said?: string
+  instead?: string
 }) {
+  const way = useWayBack()
   const cancellable =
     reservation.standing === 'conflict' || reservation.standing === 'scheduled'
   const changeable = cancellable
+  const recorded = reservation.recordingId
+  const openable =
+    !recorded && (changeable || settlesHere(reservation, instead))
   const [pending, startTransition] = useTransition()
   const [refusal, setRefusal] = useState<string>()
   const [displaced, setDisplaced] = useState<ConflictEntry[]>()
-  const [removing, setRemoving] = useState(false)
   const say = useToast()
   const panel = useId()
+  const named = useId()
 
   const settle = (result: ReservationWrite) => {
     setRefusal(
@@ -171,7 +196,7 @@ export function ReservationRow({
     >
       <div
         className={cn(
-          'relative',
+          'group/row relative',
           ROW_GRID,
           ROW_GROUND,
           picking && PICKING_GRID,
@@ -189,106 +214,129 @@ export function ReservationRow({
         )}
         <RowTimes span={reservation.span} whenLabel={reservation.whenLabel} />
         <span className="min-w-0">
-          {changeable ? (
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-controls={open ? panel : undefined}
-              onClick={onToggle}
-              className="flex w-full min-w-0 cursor-pointer items-center gap-2 text-left text-title font-semibold tracking-[-0.008em] text-ink outline-none after:absolute after:inset-0 after:z-[1] after:rounded-md after:content-[''] focus-visible:after:shadow-ring"
-            >
-              {title}
-            </button>
+          {recorded ? (
+            <Link
+              href={recordingHrefAlong(way, recorded)}
+              aria-labelledby={named}
+              className={COVERS_THE_ROW}
+            />
           ) : (
-            <span className="flex min-w-0 items-center gap-2 text-title font-semibold tracking-[-0.008em] text-ink">
-              {title}
-            </span>
+            openable && (
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={open ? panel : undefined}
+                aria-labelledby={named}
+                onClick={onToggle}
+                className={COVERS_THE_ROW}
+              />
+            )
           )}
+          <span
+            id={named}
+            className="flex min-w-0 items-center gap-2 text-title font-semibold tracking-[-0.008em] text-ink"
+          >
+            {title}
+          </span>
           <span className="mt-0.5 block truncate text-sub text-ink-2">
             {reservation.channelName}
             {segment && ` · 区切り ${segment.nth} / ${segment.of}`}
             {` · ${whereFrom(reservation)}`}
           </span>
+          <ReservationSaid said={said} />
         </span>
-        <span className="relative z-[2] flex min-w-0 items-center justify-end gap-2">
+        <span
+          className={cn(
+            'relative z-[2] flex min-w-0 items-center justify-end gap-2',
+            recorded &&
+              'pointer-events-none [&_[data-slot=row-chips]]:pointer-events-auto',
+          )}
+        >
           <span
             data-slot="row-chips"
             className="flex flex-wrap items-center justify-end gap-1.5"
           >
-            <ReservationAttention reservation={reservation} loses={loses} />
+            {!said && (
+              <ReservationAttention reservation={reservation} loses={loses} />
+            )}
           </span>
-          {reservation.recordingId && (
-            <Button variant="tone" size="sm" asChild>
-              <Link href={`/recordings/${reservation.recordingId}`}>
-                この予約の録画へ
-              </Link>
-            </Button>
-          )}
-          {reservation.restorable && (
-            <Button
-              variant="tone"
-              size="sm"
-              disabled={pending}
-              onClick={() => run(() => actions.onRestore(reservation.id))}
-            >
-              復元
-            </Button>
-          )}
-          {reservation.discardable && (
-            <IconButton
-              variant="quiet"
-              aria-label="削除"
-              disabled={pending}
-              onClick={() => setRemoving(true)}
-            >
-              <TrashIcon />
-            </IconButton>
-          )}
           {cancellable ? (
             <IconButton
               variant="quiet"
               aria-label="取り消し"
+              className={cn(TAKES_AWAY, SHOWN_ON_THE_ROW)}
               disabled={pending}
               onClick={takeBack}
             >
               <CloseIcon />
             </IconButton>
+          ) : recorded ? (
+            <span className="pointer-events-none flex w-[calc(34rem/16)] justify-center">
+              <RowGoes />
+            </span>
           ) : (
-            !reservation.discardable && (
-              <span aria-hidden="true" className="w-[calc(34rem/16)]" />
-            )
+            <span aria-hidden="true" className="w-[calc(34rem/16)]" />
           )}
         </span>
       </div>
-      {open && changeable && (
-        <div
+      {shown && openable && (
+        <Unfold
+          open={open}
           id={panel}
-          className="rounded-b-md bg-surface pt-1.5 pr-4 pb-4 pl-[calc(116rem/16)]"
+          className="rounded-b-md bg-surface"
+          bodyClassName="pt-1.5 pr-4 pb-4 pl-[calc(106rem/16)]"
         >
-          {reservation.note && (
+          {!changeable && (
+            <ReservationSettled
+              reservation={reservation}
+              instead={instead}
+              actions={actions}
+            />
+          )}
+          {changeable && reservation.note && (
             <p className="mb-3.5 text-sub text-ink-2">{reservation.note}</p>
           )}
-          <EditReservationDialog
-            key={reservation.id}
-            layout="row"
-            open
-            onOpenChange={(next) => !next && onToggle()}
-            onRevise={revise}
-            booking={{
-              id: reservation.id,
-              title: reservation.title,
-              priority: reservation.priority,
-              marginBeforeSeconds: reservation.marginBeforeSeconds,
-              marginAfterSeconds: reservation.marginAfterSeconds,
-              encodeWhenRecorded: reservation.encodeWhenRecorded,
-            }}
-          />
-        </div>
+          {reservation.standing === 'conflict' && (
+            <Button
+              variant="play"
+              size="sm"
+              disabled={pending}
+              className="mb-3.5"
+              onClick={() =>
+                run(() =>
+                  actions.onRaise(
+                    reservation.id,
+                    reservation.conflict?.raiseTo ?? reservation.priority + 1,
+                  ),
+                )
+              }
+            >
+              この予約を優先
+            </Button>
+          )}
+          {changeable && (
+            <EditReservationDialog
+              key={reservation.id}
+              layout="row"
+              open
+              onOpenChange={(next) => !next && onToggle()}
+              onRevise={revise}
+              booking={{
+                id: reservation.id,
+                title: reservation.title,
+                priority: reservation.priority,
+                marginBeforeSeconds: reservation.marginBeforeSeconds,
+                marginAfterSeconds: reservation.marginAfterSeconds,
+                encodeWhenRecorded: reservation.encodeWhenRecorded,
+              }}
+            />
+          )}
+        </Unfold>
       )}
       {(refusal || displaced) && (
         <div
           aria-live="polite"
-          className="pt-1.5 pr-2.5 pb-3 pl-[calc(116rem/16)]"
+          className="pt-1.5 pr-2.5 pb-3 pl-[calc(106rem/16)]"
         >
           {refusal ? (
             <InlineAlert tone="warn">{refusal}</InlineAlert>
@@ -297,48 +345,6 @@ export function ReservationRow({
           )}
         </div>
       )}
-      <AlertDialog open={removing} onOpenChange={setRemoving}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>この予約を削除します</AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-left text-ui">
-                <dt className="text-ink-2">番組</dt>
-                <dd className="font-bold text-ink">{reservation.title}</dd>
-                <dt className="text-ink-2">チャンネル</dt>
-                <dd className="text-ink-2">{reservation.channelName}</dd>
-                <dt className="text-ink-2">{WHEN_LABELS.broadcast}</dt>
-                <dd className="font-code text-ink-2">
-                  {reservation.whenLabel}
-                </dd>
-              </dl>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <p className="flex items-start gap-2 rounded-md bg-rec-soft px-3.5 py-2.5 text-ui font-medium text-rec-text">
-            <WarningIcon className="mt-0.5 size-4 shrink-0" />
-            <span>
-              予約の記録が消えます。元に戻せません。
-              {reservation.standing === 'cancelled' &&
-                '取り消した記録もなくなるため、この番組はふたたびルールの対象になります。'}
-            </span>
-          </p>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>キャンセル</AlertDialogCancel>
-            <AlertDialogAction
-              variant="danger"
-              disabled={pending}
-              onClick={(event) => {
-                event.preventDefault()
-                setRemoving(false)
-                run(() => actions.onDiscard(reservation.id))
-              }}
-            >
-              <TrashIcon />
-              削除する
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </li>
   )
 }

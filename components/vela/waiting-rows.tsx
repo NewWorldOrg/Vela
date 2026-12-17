@@ -9,7 +9,7 @@ export function waitsWhile(waiting: boolean): {
 } {
   return {
     inert: waiting || undefined,
-    className: cn('transition-opacity duration-150', waiting && 'opacity-60'),
+    className: cn('transition-opacity duration-150', waiting && 'opacity-35'),
   }
 }
 

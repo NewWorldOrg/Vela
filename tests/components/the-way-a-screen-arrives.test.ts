@@ -25,7 +25,6 @@ const THE_ARRIVAL_HOOK = 'hooks/useArrived.ts'
 const THE_LONG_LISTS = [
   'components/library/recording-row.tsx',
   'components/reservations/reservation-row.tsx',
-  'components/reservations/outcome-row.tsx',
   'components/live/channel-grid.tsx',
 ]
 

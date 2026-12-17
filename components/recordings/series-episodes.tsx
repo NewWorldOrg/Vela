@@ -1,6 +1,5 @@
 'use client'
 
-import type { Route } from 'next'
 import Link from 'next/link'
 import { useId, useRef } from 'react'
 
@@ -14,6 +13,8 @@ import { useSeriesFolded } from '@/hooks/useSeriesFolded'
 import { Picture } from '@/components/library/picture'
 import { FoldButton } from '@/components/live/fold-button'
 import { useFoldingChannels, useSettled } from '@/hooks/useFoldingChannels'
+import { FROM_THE_LIBRARY, recordingHrefAlong } from '@/lib/way-back'
+import type { WayBack } from '@/lib/way-back'
 
 const SERIES_FOLD = '同じシリーズの回'
 
@@ -27,7 +28,9 @@ export function SeriesEpisodes({
   episodes,
   folded: stored = false,
   className,
+  way = FROM_THE_LIBRARY,
 }: {
+  way?: WayBack
   name: string
   current: Recording
   episodes: readonly Recording[]
@@ -112,7 +115,7 @@ export function SeriesEpisodes({
                   className={foldBand(motion)}
                 >
                   <Link
-                    href={`/recordings/${episode.id}` as Route}
+                    href={recordingHrefAlong(way, episode.id)}
                     className="group grid grid-cols-[calc(128rem/16)_minmax(0,1fr)] items-center gap-3.5 rounded-md p-[calc(7rem/16)] text-ink no-underline outline-none transition-[background-color] duration-(--dur) ease-(--ease) hover:bg-surface focus-visible:shadow-ring"
                   >
                     <Picture

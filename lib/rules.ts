@@ -4,6 +4,7 @@ import { formatCalendarDate } from '@/lib/format'
 import type { Moment } from '@/lib/format'
 import { mainTitleOf } from '@/lib/program-title'
 import type { SearchTerms } from '@/lib/search-condition'
+import type { RuleTake } from '@/repository/rules'
 import {
   SEARCH_DAY_OPTIONS,
   SEARCH_DEFAULT_FIELDS,
@@ -66,8 +67,6 @@ export const NEW_RULE = 'new'
 
 export const RULE_DEFAULT_PRIORITY = 10
 
-export const RULE_TAKES_SHOWN = 20
-
 export const RULE_MARK_OPTIONS: { value: RuleMark; label: string }[] = [
   { value: 'New', label: '新番組' },
   { value: 'Premiere', label: '初放送' },
@@ -110,35 +109,18 @@ const A_DAY_MS = 24 * 60 * 60 * 1000
 
 const PERIOD_TILDE = '〜'
 
-const RULES_PATH = '/reservations/rules'
-
-export function newRuleHref(terms: SearchTerms): Route {
-  const opening = `${RULES_PATH}?${RULE_PARAM}=${NEW_RULE}`
-  const query = searchTermsQueryOf(terms)
-
-  return (query ? `${opening}&${query}` : opening) as Route
+export function ruleSearchHref(id: string): Route {
+  return `/search?${RULE_PARAM}=${encodeURIComponent(id)}` as Route
 }
 
-export function seriesTermsOf(
-  title: string,
-  channelId: string,
-): SearchTerms | undefined {
+export function seriesSearchHref(title: string): Route | undefined {
   const main = mainTitleOf(title)
 
   if (!main) {
     return undefined
   }
 
-  return {
-    q: main,
-    exclude: undefined,
-    fields: 'title',
-    genres: [],
-    subgenres: [],
-    kind: undefined,
-    channels: [channelId],
-    days: [],
-  }
+  return `/search?${new URLSearchParams({ q: main })}` as Route
 }
 
 export function ruleTermsOfSearch(terms: SearchTerms): RuleTerms {
@@ -327,4 +309,57 @@ export function ruleApplicationFellShort(
   applied: RuleApplicationCounts,
 ): boolean {
   return applied.refused + applied.turnedOff + applied.faulted > 0
+}
+
+export type HitVerdict = 'take' | 'contended' | 'reserved' | 'shadow'
+
+export type SaidVerdict = Exclude<HitVerdict, 'reserved'>
+
+export const HIT_VERDICT_WORDS: Record<SaidVerdict, string> = {
+  take: '録る',
+  contended: '録る・競合',
+  shadow: '録らない(同じ放送の別の局)',
+}
+
+export function verdictsOfTakes(
+  takes: readonly RuleTake[],
+): Record<string, HitVerdict> {
+  return Object.fromEntries(
+    takes.map((take): [string, HitVerdict] => [take.id, verdictOfTake(take)]),
+  )
+}
+
+function verdictOfTake(take: RuleTake): HitVerdict {
+  if (take.alreadyReserved) {
+    return 'reserved'
+  }
+
+  if (take.excludedAsShadow) {
+    return 'shadow'
+  }
+
+  return take.verdict === 'contended' ? 'contended' : 'take'
+}
+
+export type AskedRule<R> =
+  { state: 'new' } | { state: 'editing'; rule: R } | { state: 'unread' }
+
+export const RULE_UNREAD =
+  'ルールを読めなかったため、このルールは保存できません。開き直してください。'
+
+export function ruleOfAsked<R extends { id: string }>(
+  asked: string | undefined,
+  read: readonly R[] | undefined,
+): AskedRule<R> {
+  if (asked === undefined) {
+    return { state: 'new' }
+  }
+
+  if (read === undefined) {
+    return { state: 'unread' }
+  }
+
+  const rule = read.find((one) => one.id === asked)
+
+  return rule ? { state: 'editing', rule } : { state: 'new' }
 }

@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import type { ComponentProps, ReactNode } from 'react'
-import type { Route } from 'next'
 
 import type { BrowserDecoding } from '@/lib/browser-decodes'
 import type { FormatChoice } from '@/lib/playback-format'
@@ -68,6 +67,8 @@ import { ScreenMain } from '@/components/vela/screen-main'
 import { SeriesEpisodes } from '@/components/recordings/series-episodes'
 import type { CaptionStyle } from '@/lib/caption-style'
 import { RecordingInfo } from '@/components/recordings/recording-info'
+import { FROM_THE_LIBRARY, backOf, recordingHrefAlong } from '@/lib/way-back'
+import type { WayBack } from '@/lib/way-back'
 
 const GUTTER = 'px-10 max-[1365px]:px-6 max-[700px]:px-3.5'
 
@@ -172,7 +173,15 @@ const PROGRAMME_FACE = '番組'
 
 const OUTSIDE_FACE = '外部'
 
-function PicksUpOnTheBar({ at, id }: { at: number; id: string }) {
+function PicksUpOnTheBar({
+  at,
+  id,
+  way,
+}: {
+  at: number
+  id: string
+  way: WayBack
+}) {
   return (
     <span
       data-slot="picks-up-on-the-bar"
@@ -182,7 +191,7 @@ function PicksUpOnTheBar({ at, id }: { at: number; id: string }) {
         <span className="font-code">{formatPlayerTime(at)}</span> まで観ました
       </span>
       <Link
-        href={`/recordings/${id}?at=0` as Route}
+        href={recordingHrefAlong(way, id, { at: '0' })}
         replace
         className={cn(
           PLAYER_BUTTON,
@@ -225,8 +234,10 @@ export function RecordingDetailView({
   episodes = [],
   seriesFolded = false,
   withLogs = false,
+  way = FROM_THE_LIBRARY,
   ...standIns
 }: PlayerStandIns & {
+  way?: WayBack
   detail: RecordingDetail
   episodes?: readonly Recording[]
   seriesFolded?: boolean
@@ -261,6 +272,7 @@ export function RecordingDetailView({
   onNoteSeek: NoteSeek
   onSeekWhileLeaving?: SendSeekWhileLeaving
 }) {
+  const back = backOf(way)
   const plays =
     !d.fileMissing &&
     playback.state === 'planned' &&
@@ -316,11 +328,11 @@ export function RecordingDetailView({
               )}
             >
               <Link
-                href="/library"
+                href={back.href}
                 className="tap-target inline-flex items-center gap-[calc(7rem/16)] rounded-full border border-edge py-[calc(5rem/16)] pr-[calc(13rem/16)] pl-2.5 text-ui font-medium text-ink-2 no-underline transition-[translate,background-color,color] duration-150 ease-toy hover:bg-surface hover:text-ink"
               >
                 <ChevronLeftIcon className="size-[calc(15rem/16)]" />
-                ライブラリへ
+                {back.label}へ
               </Link>
             </div>
 
@@ -403,8 +415,8 @@ export function RecordingDetailView({
                 lead={
                   <>
                     <Link
-                      href="/library"
-                      aria-label="ライブラリへ"
+                      href={back.href}
+                      aria-label={`${back.label}へ`}
                       className={PLAYER_GLYPH_BUTTON}
                     >
                       <ChevronLeftIcon />
@@ -417,7 +429,7 @@ export function RecordingDetailView({
                 besideTheTime={
                   opens.at !== undefined &&
                   startAt === undefined && (
-                    <PicksUpOnTheBar at={opens.at} id={d.id} />
+                    <PicksUpOnTheBar at={opens.at} id={d.id} way={way} />
                   )
                 }
                 side={{
@@ -439,6 +451,7 @@ export function RecordingDetailView({
                         <RecordingInfo
                           detail={d}
                           playback={playback}
+                          way={way}
                           laid="face"
                           onDelete={onDelete}
                           onRemakeThumbnail={onRemakeThumbnail}
@@ -488,7 +501,10 @@ export function RecordingDetailView({
                     asChild
                     className="bg-raised"
                   >
-                    <Link href={`/recordings/${d.id}?at=0` as Route} replace>
+                    <Link
+                      href={recordingHrefAlong(way, d.id, { at: '0' })}
+                      replace
+                    >
                       <RebuildIcon />
                       最初から
                     </Link>
@@ -508,6 +524,7 @@ export function RecordingDetailView({
             <RecordingInfo
               detail={d}
               playback={playback}
+              way={way}
               laid="page"
               onDelete={onDelete}
               onRemakeThumbnail={onRemakeThumbnail}
@@ -525,6 +542,7 @@ export function RecordingDetailView({
             name={seriesNameOf(d.title)}
             current={d}
             episodes={episodes}
+            way={way}
             folded={seriesFolded}
             className="phone:hidden"
           />

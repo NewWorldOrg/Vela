@@ -41,6 +41,27 @@ test('a screen pressed into from a tab goes back to the head of that tab', () =>
   })
 })
 
+test('a detail opened from the search goes back to the same search', () => {
+  assert.deepEqual(
+    phoneBarOf('/search/programs/32736-1024-100', 'q=x&page=2'),
+    {
+      title: '番組詳細',
+      back: { href: '/search?q=x&page=2', label: '検索' },
+    },
+  )
+  assert.deepEqual(phoneBarOf('/search/recordings/1301', 'q=x&at=12'), {
+    title: '録画詳細',
+    back: { href: '/search?q=x', label: '検索' },
+  })
+})
+
+test('a recording opened from the recordings goes back to the same list', () => {
+  assert.deepEqual(phoneBarOf('/reservations/recordings/1291', 'show=all'), {
+    title: '録画詳細',
+    back: { href: '/reservations?show=all', label: '録画' },
+  })
+})
+
 test('the search gives its bar to the field, without the theme', () => {
   assert.equal(phoneBarOf('/search').withoutTheme, true)
   assert.equal(phoneBarOf('/guide').withoutTheme, undefined)

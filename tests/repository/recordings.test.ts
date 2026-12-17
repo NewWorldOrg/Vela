@@ -285,7 +285,8 @@ const {
   discardRecordings,
   getRecording,
   listRecordings,
-  listRecordingsByReservation,
+  byReservationOf,
+  readEveryRecording,
   remakeThumbnail,
   remakeThumbnails,
   spanLabel,
@@ -333,10 +334,10 @@ test('the reservations each recording came from are keyed by reservation', async
     recording({ id: 'rec-2', reservationId: 'res-2' }),
   ])
 
-  const found = await listRecordingsByReservation()
+  const found = byReservationOf(await readEveryRecording())
 
   assert.deepEqual(
-    [...found.entries()],
+    [...found.entries()].map(([reservation, one]) => [reservation, one.id]),
     [
       ['res-1', 'rec-1'],
       ['res-2', 'rec-2'],
@@ -350,9 +351,12 @@ test('a recording no reservation asked for is left out of the keying', async () 
     recording({ id: 'rec-2', reservationId: 'res-2' }),
   ])
 
-  const found = await listRecordingsByReservation()
+  const found = byReservationOf(await readEveryRecording())
 
-  assert.deepEqual([...found.entries()], [['res-2', 'rec-2']])
+  assert.deepEqual(
+    [...found.entries()].map(([reservation, one]) => [reservation, one.id]),
+    [['res-2', 'rec-2']],
+  )
 })
 
 test('a recording is named by the channel the services call it', async () => {
@@ -379,6 +383,18 @@ test('a recording still being written has no outcome yet, and reads as one', asy
   assert.equal(one.lengthSec, undefined)
   assert.equal(one.recordedAtNote, 'いま')
   assert.match(one.recordedRange, /進行中$/)
+})
+
+test('a recording still being written carries when it is expected to end, and one that ended does not', async () => {
+  const going = await only([
+    recording({ standing: 'inFlight', outcome: null, stoppedAt: null }),
+  ])
+
+  assert.equal(going.expectedEndAt, '2026-08-09T14:30:00Z')
+
+  const ended = await only()
+
+  assert.equal(ended.expectedEndAt, undefined)
 })
 
 test('a recording that ended carries what was written as its length', async () => {

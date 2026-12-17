@@ -18,22 +18,22 @@ test('the line runs on half hours from the first start to the last end, and mark
   assert.deepEqual(line.overlap, { left: 1 / 3, width: 1 / 3 })
 })
 
-test('the programme that loses the tuner says which part of it goes', () => {
-  assert.equal(whatIsLost([NEWS], DRAMA), '頭 30 分が欠ける')
-  assert.equal(whatIsLost([DRAMA], NEWS), '終わり 30 分が欠ける')
+test('the programme that loses the tuner says from when to when it cannot be recorded', () => {
+  assert.equal(whatIsLost([NEWS], DRAMA), '21:30〜22:00 は録れません')
+  assert.equal(whatIsLost([DRAMA], NEWS), '21:30〜22:00 は録れません')
   assert.equal(
     whatIsLost([NEWS], {
       startAt: '2026-10-30T12:10:00Z',
       endAt: '2026-10-30T12:40:00Z',
     }),
-    '全部が欠ける',
+    '録れません',
   )
   assert.equal(
     whatIsLost(
       [{ startAt: '2026-10-30T12:20:00Z', endAt: '2026-10-30T12:40:00Z' }],
       NEWS,
     ),
-    '途中 20 分が欠ける',
+    '21:20〜21:40 は録れません',
   )
   assert.equal(
     whatIsLost([NEWS], {

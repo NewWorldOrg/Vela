@@ -1,6 +1,5 @@
 'use client'
 
-import type { Route } from 'next'
 import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
@@ -9,8 +8,13 @@ import type { SearchHit } from '@/repository/search'
 import type { ReservationWrite } from '@/repository/reservations'
 import { GENRE_MARK_CLASS } from '@/lib/guide-metrics'
 import { useOneTapReserve } from '@/components/guide/reserve-circle'
-import { hitsByDay, marked } from '@/components/search/hit-parts'
-import { pressable } from '@/lib/tactile'
+import { BookingPill } from '@/components/search/booking-pill'
+import { foldedDays, marked, type HitDay } from '@/components/search/hit-parts'
+import type { HitVerdict } from '@/lib/rules'
+import { HitVerdictMark } from '@/components/search/hit-verdict-mark'
+import { Unfold } from '@/components/vela/unfold'
+import { programmeHrefAlong } from '@/lib/way-back'
+import { useWayBack } from '@/components/vela/way-back'
 
 interface Reserving {
   onReserve?: (programmeId: string) => Promise<ReservationWrite>
@@ -33,41 +37,11 @@ function ReservePill({
     onCancel,
     onRestore,
   })
-  const held = mark !== 'none'
 
-  return (
-    <button
-      type="button"
-      data-slot="reserve-pill"
-      data-mark={mark}
-      aria-pressed={held}
-      onClick={press}
-      className={cn(
-        'tap-target relative z-[1] inline-flex h-[calc(34rem/16)] shrink-0 cursor-pointer items-center gap-[calc(7rem/16)] rounded-full px-[calc(13rem/16)] text-sub font-semibold whitespace-nowrap outline-none focus-visible:shadow-ring',
-        'transition-[background-color,color] duration-[140ms] ease-toy',
-        pressable,
-        held
-          ? mark === 'recording'
-            ? 'bg-rec-soft text-rec-text hover:bg-rec/20'
-            : 'bg-warn-soft text-warn-text hover:bg-warn/20'
-          : 'bg-surface-2 text-ink group-hover/hit:bg-accent-fill group-hover/hit:text-on-accent hover:bg-accent-fill-hover! hover:text-on-accent',
-      )}
-    >
-      <i
-        aria-hidden="true"
-        className={cn(
-          'size-3 rounded-full border-[1.75px]',
-          held
-            ? mark === 'recording'
-              ? 'border-rec bg-rec shadow-[inset_0_0_0_2px_var(--bg)]'
-              : 'border-warn bg-warn shadow-[inset_0_0_0_2px_var(--bg)]'
-            : 'border-warn group-hover/hit:border-on-accent',
-        )}
-      />
-      {mark === 'recording' ? '録画中' : held ? '予約済み' : '予約'}
-    </button>
-  )
+  return <BookingPill mark={mark} onPress={press} />
 }
+
+export const CONTINUED = '[&>li:first-child]:before:block'
 
 const ROW =
   'group/hit relative grid min-h-[calc(66rem/16)] grid-cols-[calc(96rem/16)_calc(150rem/16)_minmax(0,1fr)_auto] items-center gap-x-5 rounded-md px-2.5 py-2 transition-[background-color] duration-[140ms] ease-toy hover:bg-surface max-[1000px]:grid-cols-[calc(76rem/16)_minmax(0,1fr)_auto]'
@@ -78,24 +52,36 @@ export function SearchHits({
   onReserve,
   onCancel,
   onRestore,
-}: Reserving & { hits: SearchHit[]; words: readonly string[] }) {
-  return (
-    <div data-slot="search-hits" className="max-w-[calc(1180rem/16)]">
-      {hitsByDay(hits).map(({ day, near, hits: onTheDay }) => (
+  verdicts,
+  unfolded,
+}: Reserving & {
+  hits: SearchHit[]
+  words: readonly string[]
+  verdicts?: Readonly<Record<string, HitVerdict>>
+  unfolded?: boolean
+}) {
+  const { first, rest } = foldedDays(hits, unfolded)
+  const way = useWayBack()
+
+  const daysOf = (part: readonly HitDay[], inRest: boolean) =>
+    part.map(({ day, near, hits: onTheDay, continued }) => {
+      return (
         <section
           key={day}
-          aria-label={near ? `${near} ${day}` : day}
-          className="mt-4 first:mt-0"
+          aria-label={continued ? undefined : near ? `${near} ${day}` : day}
+          className={cn('mt-4', !inRest && 'first:mt-0', continued && 'mt-0')}
         >
-          <h3 className="mx-2.5 mt-2 mb-1.5 flex gap-1.5 text-[calc(13rem/16)] font-semibold text-ink">
-            {near}
-            <span
-              className={cn('tabular-nums', near && 'font-medium text-ink-2')}
-            >
-              {day}
-            </span>
-          </h3>
-          <ol>
+          {!continued && (
+            <h3 className="mx-2.5 mt-2 mb-1.5 flex gap-1.5 text-[calc(13rem/16)] font-semibold text-ink">
+              {near}
+              <span
+                className={cn('tabular-nums', near && 'font-medium text-ink-2')}
+              >
+                {day}
+              </span>
+            </h3>
+          )}
+          <ol className={cn(continued && CONTINUED)}>
             {onTheDay.map((hit) => (
               <li
                 key={hit.id}
@@ -119,7 +105,7 @@ export function SearchHits({
                 </span>
                 <span className="min-w-0">
                   <Link
-                    href={`/guide/programs/${hit.id}` as Route}
+                    href={programmeHrefAlong(way, hit.id)}
                     className="block text-[calc(14.5rem/16)] leading-5 font-semibold tracking-[-0.008em] text-ink no-underline outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:shadow-ring"
                   >
                     <i
@@ -141,7 +127,10 @@ export function SearchHits({
                     {hit.description && marked(hit.description, words)}
                   </span>
                 </span>
-                <span className="flex justify-end">
+                <span className="flex items-center justify-end gap-3">
+                  {verdicts?.[hit.id] && (
+                    <HitVerdictMark verdict={verdicts[hit.id]} />
+                  )}
                   {onReserve && onCancel && !(hit.booked && !hit.booking) ? (
                     <ReservePill
                       hit={hit}
@@ -150,18 +139,24 @@ export function SearchHits({
                       onRestore={onRestore}
                     />
                   ) : (
-                    hit.booked && (
-                      <span className="px-[calc(13rem/16)] text-sub font-semibold text-warn-text">
-                        予約済み
-                      </span>
-                    )
+                    hit.booked && <BookingPill mark="booked" />
                   )}
                 </span>
               </li>
             ))}
           </ol>
         </section>
-      ))}
+      )
+    })
+
+  return (
+    <div data-slot="search-hits" className="max-w-[calc(1180rem/16)]">
+      {daysOf(first, false)}
+      {rest.length > 0 && (
+        <Unfold open className="-my-1" bodyClassName="py-1">
+          {daysOf(rest, true)}
+        </Unfold>
+      )}
     </div>
   )
 }

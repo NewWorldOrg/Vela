@@ -99,6 +99,7 @@ export interface Recording {
   recordedRange: string
   lengthSec?: number
   expectedLengthSec?: number
+  expectedEndAt?: string
   sizeBytes?: number
   sizeObservedAt?: string
   filePath: string
@@ -214,19 +215,30 @@ export async function listRecordings(
   )
   return { items, total: carried.total, channels, years, genres, filter }
 }
-export async function listRecordingsByReservation(): Promise<
-  Map<string, string>
-> {
-  const carried = await fetchEveryRecording()
-  const byReservation = new Map<string, string>()
+export async function readEveryRecording(
+  now: Date = new Date(),
+): Promise<Recording[]> {
+  const [carried, known] = await Promise.all([
+    fetchEveryRecording(),
+    fetchServiceChannels(),
+  ])
+  const grouped = broadcastGroupSizes(carried.items)
 
-  for (const one of carried.items) {
-    if (one.reservationId) {
-      byReservation.set(one.reservationId, one.id)
-    }
-  }
+  return inProgressFirst(
+    carried.items.map((one) =>
+      toRecording(one, known, now, segmentsOf(one, grouped)),
+    ),
+  )
+}
 
-  return byReservation
+export function byReservationOf(
+  recordings: readonly Recording[],
+): Map<string, Recording> {
+  return new Map(
+    recordings.flatMap((one): [string, Recording][] =>
+      one.reservationId ? [[one.reservationId, one]] : [],
+    ),
+  )
 }
 
 export interface RecordingName {
@@ -595,6 +607,7 @@ export function toRecording(
       outcome === 'truncated'
         ? Math.round(toInt(r.expectedWindow.durationMs) / 1000)
         : undefined,
+    expectedEndAt: outcome === 'recording' ? r.expectedWindow.end : undefined,
     sizeBytes,
     sizeObservedAt: observedLabelOf(r.observedAt),
     filePath: `${r.outputRoot.replace(/\/+$/, '')}/${r.fileName}`,

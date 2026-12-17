@@ -1,9 +1,19 @@
 'use client'
 
+import { useState } from 'react'
+
+import type { RuleKeepingActions } from '@/hooks/useRuleKeeping'
 import type { Noticing } from '@/lib/notifications'
+import type {
+  Rule,
+  RuleApplication,
+  RulePreview,
+  RuleWrite,
+} from '@/repository/rules'
+import type { Recording } from '@/repository/recordings'
 import type { SearchResult } from '@/repository/search'
 import { searchTermsQueryOf } from '@/repository/search-options'
-import type { ReservationWrite } from '@/repository/reservations'
+import type { Reservation, ReservationWrite } from '@/repository/reservations'
 import { SearchScreen } from '@/components/search/search-screen'
 
 export interface Reserving {
@@ -13,14 +23,63 @@ export interface Reserving {
   noticing?: Noticing
 }
 
+export interface SearchBesides {
+  reservations: Reservation[]
+  recordings: Recording[]
+  rules: Rule[]
+  onApply?: (id: string) => Promise<RuleWrite<RuleApplication>>
+}
+
+export interface RuleSaving {
+  rule?: Rule
+  preview?: RulePreview
+  actions: RuleKeepingActions
+}
+
+interface Shown {
+  key: string
+  turn: number
+  asked: readonly string[]
+}
+
 export function SearchView({
   result,
+  saving,
+  refusal,
+  besides,
   ...reserving
-}: Reserving & { result: SearchResult }) {
+}: Reserving & {
+  result: SearchResult
+  saving?: RuleSaving
+  refusal?: string
+  besides?: SearchBesides
+}) {
+  const key = searchTermsQueryOf(result.condition)
+  const [shown, setShown] = useState<Shown>({ key, turn: 0, asked: [] })
+
+  if (shown.key !== key) {
+    const ours = shown.asked.includes(key)
+
+    setShown({
+      key,
+      turn: ours ? shown.turn : shown.turn + 1,
+      asked: ours ? shown.asked : [],
+    })
+  }
+
   return (
     <SearchScreen
-      key={searchTermsQueryOf(result.condition)}
+      key={`${shown.turn}:${saving?.rule?.id ?? ''}`}
       result={result}
+      saving={saving}
+      refusal={refusal}
+      besides={besides}
+      onAsk={(asked) =>
+        setShown((previous) => ({
+          ...previous,
+          asked: [...previous.asked, asked],
+        }))
+      }
       {...reserving}
     />
   )

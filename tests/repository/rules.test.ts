@@ -88,7 +88,6 @@ mock.module('@/repository/client/carina', {
   },
 })
 
-import { RULE_TAKES_SHOWN } from '@/lib/rules'
 import { formatMoment, formatMomentSpan, formatMomentUntil } from '@/lib/format'
 
 const {
@@ -102,7 +101,6 @@ const {
   ruleNames,
   ruleQueryOf,
   ruleTermsOf,
-  switchRule,
 } = await import('@/repository/rules')
 
 const service = (networkId: number, serviceId: number, name: string) => ({
@@ -493,17 +491,6 @@ test('a rule that is no longer there is refused as gone', async () => {
   )
 })
 
-test('switching a rule off answers with how many reservations it let go', async () => {
-  standing()
-  store.answer = { rule: held({ enabled: false }), withdrawn: 13 }
-
-  const result = await switchRule('r-1', false)
-
-  assert.deepEqual(result, { state: 'ok', data: 13 })
-  assert.equal(asked('/api/rules/{id}/enabled').method, 'PATCH')
-  assert.deepEqual(bodyOf('/api/rules/{id}/enabled'), { enabled: false })
-})
-
 test('retiring a rule answers with what it withdrew and what it swept', async () => {
   standing()
   store.answer = { ruleId: 'r-1', withdrawn: 2, swept: 3 }
@@ -524,6 +511,7 @@ const take = (over: Record<string, unknown> = {}) => ({
   name: '星のさまよいびと 第1話',
   alreadyReserved: false,
   verdict: 'secured',
+  excludedAsShadow: false,
   ...over,
 })
 
@@ -600,6 +588,34 @@ test('a preview counts what was left out as copies apart from what was left out 
   })
 })
 
+test('each preview row says whether the rule leaves it out as a copy of the same broadcast', async () => {
+  standing()
+  store.answer = rehearsal(
+    [
+      take(),
+      take({
+        programme: '4-102-1',
+        serviceId: 102,
+        verdict: null,
+        excludedAsShadow: true,
+      }),
+    ],
+    { excludedAsShadows: 1 },
+  )
+
+  const result = await previewRule(draft())
+  const preview = result.state === 'ok' ? result.data : undefined
+
+  assert.deepEqual(
+    preview?.takes.map((one) => [one.id, one.excludedAsShadow]),
+    [
+      ['4-101-1', false],
+      ['4-102-1', true],
+    ],
+  )
+  assert.equal(preview?.excluded.shadows, 1)
+})
+
 test('a programme with no end announced says so rather than inventing one', async () => {
   standing()
   store.answer = rehearsal([take({ endsAt: null })])
@@ -624,10 +640,10 @@ test('a channel the services do not name falls back to the pair that names it', 
   assert.equal(preview?.takes[0].channelName, '4-101')
 })
 
-test('the rows are cut to what a screen shows, and the count is not cut with them', async () => {
+test('every row the rehearsal returns is kept, so each hit on the page can be told its verdict', async () => {
   standing()
 
-  const many = Array.from({ length: RULE_TAKES_SHOWN + 5 }, (_, index) =>
+  const many = Array.from({ length: 25 }, (_, index) =>
     take({
       programme: `4-101-${index}`,
       eventId: index,
@@ -645,8 +661,8 @@ test('the rows are cut to what a screen shows, and the count is not cut with the
   const result = await previewRule(draft())
   const preview = result.state === 'ok' ? result.data : undefined
 
-  assert.equal(preview?.takes.length, RULE_TAKES_SHOWN)
-  assert.equal(preview?.matched, RULE_TAKES_SHOWN + 5)
+  assert.equal(preview?.takes.length, 25)
+  assert.equal(preview?.matched, 25)
   assert.equal(preview?.takes[0].id, '4-101-0')
 })
 

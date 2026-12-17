@@ -105,7 +105,7 @@ export const 電話: Story = {
       '番組表',
       'ライブ',
       'ライブラリ',
-      '予約',
+      '録画',
       '設定',
     ])
     await expect(
@@ -174,7 +174,7 @@ export const 横向きの電話: Story = {
       '番組表',
       'ライブ',
       'ライブラリ',
-      '予約',
+      '録画',
       '設定',
     ])
 
@@ -223,6 +223,26 @@ export const 広い窓: Story = {
     await expect(
       within(canvasElement).getByRole('link', { current: 'page' }),
     ).toHaveTextContent('ライブラリ')
+
+    const search = within(canvasElement).getByRole('search', {
+      name: '番組を検索',
+    })
+    const glass = search.querySelector('svg')!
+    const { left, top, width, height } = glass.getBoundingClientRect()
+
+    glass.style.pointerEvents = 'auto'
+
+    const topmost = document.elementFromPoint(
+      left + width / 2,
+      top + height / 2,
+    )
+
+    glass.style.pointerEvents = ''
+
+    await expect(
+      glass.contains(topmost),
+      '検索欄の虫眼鏡が欄の地の下に隠れずに描かれている',
+    ).toBe(true)
   },
 }
 
@@ -293,15 +313,15 @@ export const 開いているタブをもう一度押すと上へ戻る: Story = 
   },
 }
 
-export const 予約のタブは競合を数える: Story = {
+export const 録画のタブは競合を数える: Story = {
   render: () => <Shell conflicts={2} />,
   parameters: { screen: PHONE },
   play: async ({ canvasElement }) => {
     const bar = within(tabBarOf(canvasElement))
-    const reservations = bar.getByRole('link', { name: /予約/ })
+    const reservations = bar.getByRole('link', { name: /録画/ })
     const badge = reservations.querySelector('[data-slot="tab-badge"]')
 
-    await expect(reservations).toHaveAccessibleName('予約 競合 2 件')
+    await expect(reservations).toHaveAccessibleName('録画 競合 2 件')
     await expect(badge).toBeVisible()
 
     const icon = reservations.querySelector('svg')!.getBoundingClientRect()

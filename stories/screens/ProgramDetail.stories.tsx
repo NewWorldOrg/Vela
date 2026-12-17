@@ -9,13 +9,15 @@ import type {
   WatchWrite,
 } from '@/lib/notifications'
 import { searchConditionOfQuery, searchTermsOf } from '@/lib/search-condition'
+import { wayBackFrom } from '@/lib/way-back'
 import type { ProgramDetail } from '@/repository/programs'
 import {
   NOW_MIN,
-  PROGRAM_DETAIL_FIXTURES,
+  PROGRAM_DETAIL_FIXTURES as PROGRAM_DETAIL_AS_WRITTEN,
   PROGRAM_FIXTURES,
 } from '@/repository/programs.fixtures'
 import type { ReservationWrite } from '@/repository/reservations'
+import { writtenFromNow } from '@/stories/fixtures/reservations-from-now'
 import { ProgramDetailView } from '@/components/guide/program-detail-view'
 import { NOTIFY_START, STOP_NOTIFYING } from '@/lib/notifications-wording'
 import { inTheApp } from '@/stories/frames'
@@ -42,6 +44,8 @@ const meta = {
 
 export default meta
 type Story = StoryObj<typeof meta>
+
+const PROGRAM_DETAIL_FIXTURES = writtenFromNow(PROGRAM_DETAIL_AS_WRITTEN)
 
 const standard = PROGRAM_DETAIL_FIXTURES.standard
 
@@ -126,6 +130,57 @@ export const 通常: Story = {
     await expect(
       canvas.getByRole('link', { name: '番組表へ' }),
     ).toHaveAttribute('href', '/guide')
+  },
+}
+
+const ASKED_IN_THE_SEARCH = 'q=%E8%A6%B3%E6%B8%AC%E6%89%80&genre=news&page=2'
+
+export const 検索から開いた詳細は同じ検索へ戻る: Story = {
+  args: {
+    detail: PROGRAM_DETAIL_FIXTURES.relayed,
+    way: wayBackFrom('search', new URLSearchParams(ASKED_IN_THE_SEARCH)),
+  },
+  parameters: {
+    nextjs: {
+      navigation: {
+        pathname: '/search/programs/p001',
+        query: { q: '観測所', genre: 'news', page: '2' },
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await expect(canvas.getByRole('link', { name: '検索へ' })).toHaveAttribute(
+      'href',
+      `/search?${ASKED_IN_THE_SEARCH}`,
+    )
+    await expect(canvas.queryByRole('link', { name: '番組表へ' })).toBeNull()
+
+    const related = (PROGRAM_DETAIL_FIXTURES.relayed.program.related ?? [])
+      .map((other) =>
+        relationDestinationOf(
+          other,
+          isOnAir(
+            PROGRAM_DETAIL_FIXTURES.relayed.program,
+            PROGRAM_DETAIL_FIXTURES.relayed.nowMin,
+          ),
+        ),
+      )
+      .flatMap((destination) =>
+        destination.to === 'programme' ? [destination.key] : [],
+      )
+
+    await expect(related.length).toBeGreaterThan(0)
+
+    for (const key of related) {
+      await expect(
+        canvasElement.querySelector(
+          `a[href="/search/programs/${key}?${ASKED_IN_THE_SEARCH}"]`,
+        ),
+        '検索から開いた詳細の先の番組が番組表の道へ出てしまう',
+      ).not.toBeNull()
+    }
   },
 }
 
@@ -428,7 +483,7 @@ export const 放送中に予約済みならライブ視聴の下に予約の面:
   },
 }
 
-export const シリーズはルールの下書きへ渡す: Story = {
+export const シリーズは番組検索へ渡す: Story = {
   args: { detail: standard },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -442,10 +497,9 @@ export const シリーズはルールの下書きへ渡す: Story = {
       searchConditionOfQuery(asked.searchParams.toString()),
     )
 
-    await expect(asked.pathname).toBe('/reservations/rules')
-    await expect(asked.searchParams.get('rule')).toBe('new')
-    await expect(readBack.fields).toBe('title')
-    await expect(readBack.channels).toEqual([standard.program.channelId])
+    await expect(asked.pathname).toBe('/search')
+    await expect(asked.searchParams.get('rule')).toBeNull()
+    await expect([...asked.searchParams.keys()]).toEqual(['q'])
     await expect(readBack.q).toBeTruthy()
     await expect(standard.program.title).toContain(readBack.q)
 
@@ -570,8 +624,9 @@ export const 取り消しを断られたとき: Story = {
   },
 }
 
-const MOVED =
-  'この番組の放送枠は 中央テレビ1 の 08/08(金) 21:00 からに移動しているため、予約できませんでした。移動先の番組を予約してください。'
+const MOVED = writtenFromNow(
+  'この番組の放送枠は 中央テレビ1 の 08/08(金) 21:00 からに移動しているため、予約できませんでした。移動先の番組を予約してください。',
+)
 
 export const 移動した放送の元の枠を予約しようとしたとき: Story = {
   args: {

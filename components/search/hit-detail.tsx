@@ -1,10 +1,9 @@
 'use client'
 
-import type { Route } from 'next'
 import Link from 'next/link'
 
 import { SPAN_DASH } from '@/lib/format'
-import { newRuleHref, seriesTermsOf } from '@/lib/rules'
+import { seriesSearchHref } from '@/lib/rules'
 import type { Noticing } from '@/lib/notifications'
 import type { SearchHit } from '@/repository/search'
 import type { ReservationWrite } from '@/repository/reservations'
@@ -18,6 +17,8 @@ import { ProgramDescription } from '@/components/guide/program-description'
 import { NotifyLeadChip } from '@/components/notifications/notify-lead-chip'
 import { NotifyStartButton } from '@/components/notifications/notify-start-button'
 import { marked } from '@/components/search/hit-parts'
+import { programmeHrefAlong } from '@/lib/way-back'
+import { useWayBack } from '@/components/vela/way-back'
 
 export function HitDetail({
   hit,
@@ -30,9 +31,8 @@ export function HitDetail({
   onReserve?: (programmeId: string) => Promise<ReservationWrite>
   noticing?: Noticing
 }) {
-  const series = hit.channelId
-    ? seriesTermsOf(hit.title, hit.channelId)
-    : undefined
+  const series = seriesSearchHref(hit.title)
+  const way = useWayBack()
 
   return (
     <div data-slot="hit-detail">
@@ -70,7 +70,7 @@ export function HitDetail({
         {onReserve && !hit.booked && (
           <ReservationArea
             programmeId={hit.id}
-            seriesHref={series ? newRuleHref(series) : undefined}
+            seriesHref={series}
             onReserve={onReserve}
             notice={
               hit.ahead &&
@@ -85,7 +85,7 @@ export function HitDetail({
           />
         )}
         <Button variant="tone" size="sm" className="mt-3" asChild>
-          <Link href={`/guide/programs/${hit.id}` as Route}>
+          <Link href={programmeHrefAlong(way, hit.id)}>
             番組の詳細へ
             <ChevronRightIcon />
           </Link>

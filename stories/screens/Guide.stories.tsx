@@ -22,7 +22,7 @@ import {
   AERIAL_CHANNEL_FIXTURES,
   CHANNEL_FIXTURES,
 } from '@/repository/channels.fixtures'
-import { COLLECTION_FIXTURES } from '@/repository/collection.fixtures'
+import { COLLECTION_FIXTURES as COLLECTION_AS_WRITTEN } from '@/repository/collection.fixtures'
 import type {
   BookingStanding,
   Program,
@@ -32,7 +32,7 @@ import { forTheGrid } from '@/repository/programs'
 import type { ReservationWrite } from '@/repository/reservations'
 import {
   AERIAL_PROGRAM_FIXTURES,
-  GUIDE_DAYS,
+  GUIDE_DAYS as GUIDE_DAYS_AS_WRITTEN,
   NOW_LABEL,
   NOW_MIN,
   PROGRAM_FIXTURES,
@@ -53,7 +53,15 @@ import { HOUR_REM, hourPxIn } from '@/lib/guide-metrics'
 import { GuideView } from '@/components/guide/guide-view'
 import { NOTIFY_START, STOP_NOTIFYING } from '@/lib/notifications-wording'
 import { inTheApp } from '@/stories/frames'
+import {
+  daysFromNow,
+  writtenFromNow,
+} from '@/stories/fixtures/reservations-from-now'
 import { FROM_600, NARROW_PHONE, PHONE } from '@/stories/rows-as-cards'
+
+const GUIDE_DAYS = writtenFromNow(GUIDE_DAYS_AS_WRITTEN)
+
+const COLLECTION_FIXTURES = writtenFromNow(COLLECTION_AS_WRITTEN)
 
 const EVENING_MIN = (19 - 4) * 60
 
@@ -303,6 +311,45 @@ const BOOKED_CELLS: { program: Program; standing: BookingStanding }[] = [
   },
 ]
 
+const held = (program: Program) =>
+  BOOKED_CELLS.some((one) => one.program.id === program.id)
+
+BOOKED_CELLS.push(
+  {
+    program: firstCell(
+      'upcoming md that is not yet held',
+      (p) => p.startMin > NOW_MIN && cellSizeOf(p) === 'md' && !held(p),
+    ),
+    standing: 'conflict',
+  },
+  {
+    program: firstCell(
+      'one line',
+      (p) => (p.durationMin / 60) * HOUR_REM < 2.5 && !held(p),
+    ),
+    standing: 'conflict',
+  },
+)
+
+const BOOKING_TONE: Record<string, string> = {
+  booked: 'text-acc-text',
+  recording: 'text-rec-text',
+  conflict: 'text-warn-text',
+}
+
+function colourOf(className: string, beside: HTMLElement): string {
+  const probe = document.createElement('span')
+
+  probe.className = className
+  beside.append(probe)
+
+  const colour = getComputedStyle(probe).color
+
+  probe.remove()
+
+  return colour
+}
+
 const withBookings = PROGRAM_FIXTURES.map((program) => {
   const booked = BOOKED_CELLS.find((one) => one.program.id === program.id)
 
@@ -337,6 +384,7 @@ export const 予約の印: Story = {
     await expect(cells).toHaveLength(inOrder.length)
 
     const kinds = new Set<string>()
+    let glyphsOnly = 0
 
     for (const [index, program] of inOrder.entries()) {
       const cell = cells[index]
@@ -350,27 +398,62 @@ export const 予約の印: Story = {
         continue
       }
 
-      const shownMarks = marks.filter(
-        (mark) => mark.getBoundingClientRect().width > 0,
-      )
+      await expect(marks).toHaveLength(1)
 
-      await expect(shownMarks).toHaveLength(1)
-      await expect(shownMarks[0].dataset.bookingMark).toBe(expected)
+      const [mark] = marks
 
-      const drawn = shownMarks[0].getBoundingClientRect()
+      await expect(mark.dataset.bookingMark).toBe(expected)
+
+      const title = partOfCell(cell, '.guide-cell-title')
+      const drawn = mark.getBoundingClientRect()
+      const line = title.getBoundingClientRect()
+      const pitch = parseFloat(getComputedStyle(title).lineHeight)
       const room = cell.getBoundingClientRect()
 
+      await expect(mark.parentElement).toBe(title)
+      await expect(drawn.width).toBeGreaterThan(0)
+      await expect(drawn.top).toBeGreaterThanOrEqual(line.top - 0.5)
+      await expect(drawn.bottom).toBeLessThanOrEqual(line.top + pitch + 0.5)
       await expect(drawn.top).toBeGreaterThanOrEqual(room.top)
       await expect(drawn.bottom).toBeLessThanOrEqual(room.bottom + 0.5)
       await expect(drawn.left).toBeGreaterThanOrEqual(room.left)
-      await expect(getComputedStyle(shownMarks[0]).color).toBe(
-        getComputedStyle(cell.querySelector('.guide-cell-marks') ?? cell).color,
+      await expect(drawn.right).toBeLessThanOrEqual(room.right)
+
+      const start = cell.querySelector<HTMLElement>('.guide-cell-start')
+
+      if (start && start.getBoundingClientRect().width > 0) {
+        await expect(drawn.left).toBeGreaterThanOrEqual(
+          start.getBoundingClientRect().right - 0.5,
+        )
+        await expect(
+          start.compareDocumentPosition(mark) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy()
+      }
+
+      await expect(getComputedStyle(mark).color).toBe(
+        colourOf(BOOKING_TONE[expected], cell),
       )
+      await expect(getComputedStyle(mark).fontWeight).toBe('700')
+
+      const word = mark.querySelector<HTMLElement>('[data-booking-word]')!
+      const short = room.height < 2.5 * 16
+
+      if (short) {
+        await expect(word.getBoundingClientRect().width).toBe(0)
+        glyphsOnly += 1
+      } else {
+        await expect(word.getBoundingClientRect().width).toBeGreaterThan(0)
+        await expect(word).toHaveTextContent(
+          { booked: '予約', recording: '録画中', conflict: '競合' }[expected],
+        )
+      }
 
       kinds.add(expected)
     }
 
-    await expect([...kinds].sort()).toEqual(['booked', 'recording'])
+    await expect([...kinds].sort()).toEqual(['booked', 'conflict', 'recording'])
+    await expect(glyphsOnly).toBeGreaterThan(0)
   },
 }
 
@@ -2095,7 +2178,7 @@ export const PCではこれからの番組の右上の丸で1回で予約し知�
   }
 
 const TWO_WEEKS = Array.from({ length: 14 }, (_, nth) => {
-  const at = new Date(Date.UTC(2026, 7, 1 + nth))
+  const at = new Date(Date.UTC(2026, 7, 1 + nth, 3) + daysFromNow(0))
   const weekday = '日月火水木金土'[at.getUTCDay()]
 
   return {
@@ -2793,6 +2876,19 @@ export const 電話の予約の印: Story = {
         await expect(mark).not.toBeNull()
         await expect(mark!.dataset.bookingMark).toBe(expected)
         await expect(mark!.getBoundingClientRect().width).toBeGreaterThan(0)
+        await expect(
+          mark!
+            .querySelector<HTMLElement>('[data-booking-word]')!
+            .getBoundingClientRect().width,
+        ).toBeGreaterThan(0)
+        await expect(getComputedStyle(mark!).color).toBe(
+          colourOf(BOOKING_TONE[expected], rows[index]),
+        )
+        const said = mark!.parentElement!.textContent ?? ''
+
+        await expect(said.indexOf(mark!.textContent ?? '')).toBeLessThan(
+          said.indexOf(halfWidthOf(program.title).slice(0, 4)),
+        )
         seen.add(expected)
 
         if (expected === 'booked' && cancelOnAPhone.mock.calls.length === 0) {
@@ -2829,7 +2925,7 @@ export const 電話の予約の印: Story = {
       }
     }
 
-    await expect(seen).toEqual(new Set(['booked', 'recording']))
+    await expect(seen).toEqual(new Set(['booked', 'recording', 'conflict']))
   },
 }
 

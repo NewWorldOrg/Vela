@@ -2,11 +2,7 @@ import { TRY_AGAIN_LATER, couldNot } from '@/lib/try-again'
 import { formatMoment, formatMomentSpan, formatMomentUntil } from '@/lib/format'
 import { broadcastDateOf, windowStartOf } from '@/lib/guide'
 import type { RuleConditionBeyond, RuleMark, RuleTerms } from '@/lib/rules'
-import {
-  RULE_MARK_OPTIONS,
-  RULE_TAKES_SHOWN,
-  ruleMarksInOrder,
-} from '@/lib/rules'
+import { RULE_MARK_OPTIONS, ruleMarksInOrder } from '@/lib/rules'
 import {
   SEARCH_DAY_OPTIONS,
   SEARCH_DEFAULT_FIELDS,
@@ -78,6 +74,7 @@ export interface RuleTake {
   title: string
   alreadyReserved: boolean
   verdict?: AllocationVerdict
+  excludedAsShadow: boolean
 }
 
 export interface RuleExclusion {
@@ -427,23 +424,6 @@ export async function replaceRule(
   )
 }
 
-export async function switchRule(
-  id: string,
-  enabled: boolean,
-): Promise<RuleWrite<number>> {
-  const { data, response } = await carinaClient().PATCH(
-    '/api/rules/{id}/enabled',
-    { params: { path: { id } }, body: { enabled } },
-  )
-
-  return toWrite(
-    response,
-    () => toInt(data!.data!.withdrawn),
-    { 404: `${GONE}切り替えられませんでした。` },
-    'ルールを切り替えられませんでした。',
-  )
-}
-
 export async function deleteRule(
   id: string,
 ): Promise<RuleWrite<RuleRetirement>> {
@@ -617,7 +597,7 @@ function toPreview(
   )
 
   return {
-    takes: takes.slice(0, RULE_TAKES_SHOWN).map((take) => toTake(take, known)),
+    takes: takes.map((take) => toTake(take, known)),
     matched: toInt(preview.matched),
     making: toInt(preview.making),
     alreadyReserved: toInt(preview.alreadyReserved),
@@ -646,6 +626,7 @@ function toTake(
     title: take.name,
     alreadyReserved: take.alreadyReserved,
     verdict: take.verdict ?? undefined,
+    excludedAsShadow: take.excludedAsShadow,
   }
 }
 

@@ -1,19 +1,10 @@
 import type { Metadata } from 'next'
-import { notFound, redirect } from 'next/navigation'
 
-import { PROGRAMS_EVENT, RESERVATIONS_EVENT } from '@/repository/events'
-import { getProgram, primaryProgramKeyOf } from '@/repository/programs'
-import { listBookings } from '@/repository/reservations'
-import { readSingleNotices } from '@/repository/notifications'
-import { RefreshOnSignal } from '@/components/vela/refresh-on-signal'
-import { ProgramDetailView } from '@/components/guide/program-detail-view'
+import { FROM_THE_GUIDE } from '@/lib/way-back'
 import {
-  dropProgrammeReservation,
-  reserveProgramme,
-  reviseProgrammeReservation,
-  unwatchProgramme,
-  watchProgramme,
-} from '@/app/(app)/guide/actions'
+  ProgrammePage,
+  programmeMetadata,
+} from '@/app/(app)/_pages/programme-page'
 
 export async function generateMetadata({
   params,
@@ -21,8 +12,8 @@ export async function generateMetadata({
   params: Promise<{ programKey: string }>
 }): Promise<Metadata> {
   const { programKey } = await params
-  const detail = await getProgram(programKey)
-  return { title: detail ? detail.program.title : 'ページが見つかりません' }
+
+  return programmeMetadata(programKey)
 }
 
 export default async function Page({
@@ -31,35 +22,6 @@ export default async function Page({
   params: Promise<{ programKey: string }>
 }) {
   const { programKey } = await params
-  const notices = readSingleNotices()
-  const [detail, offer] = await Promise.all([
-    getProgram(programKey, new Date(), listBookings(), notices.watches),
-    notices.offer,
-  ])
-  if (!detail) {
-    const primary = await primaryProgramKeyOf(programKey)
 
-    if (primary !== undefined) {
-      redirect(`/guide/programs/${primary}`)
-    }
-
-    notFound()
-  }
-
-  return (
-    <>
-      <RefreshOnSignal events={[PROGRAMS_EVENT, RESERVATIONS_EVENT]} />
-      <ProgramDetailView
-        detail={detail}
-        onReserve={reserveProgramme}
-        onCancel={dropProgrammeReservation}
-        onRevise={reviseProgrammeReservation}
-        noticing={{
-          offer,
-          onWatch: watchProgramme,
-          onUnwatch: unwatchProgramme,
-        }}
-      />
-    </>
-  )
+  return <ProgrammePage programKey={programKey} way={FROM_THE_GUIDE} />
 }

@@ -9,12 +9,14 @@ import {
   formatReservationOrigin,
 } from '@/lib/format'
 import { isDiscardable, isRestorable } from '@/lib/reservations'
+import { waitsForEveryOne } from '@/lib/reservation-timeline'
 import { wordFor } from '@/lib/not-yet-in-this-build'
 import { carinaClient } from '@/repository/client/carina'
 import type { components } from '@/repository/client/schema'
 import type { ChannelKind } from '@/repository/channels'
 import { fetchProgramme, toInt } from '@/repository/programmes'
-import { listRecordingsByReservation } from '@/repository/recordings'
+import type { Recording } from '@/repository/recordings'
+import { byReservationOf, readEveryRecording } from '@/repository/recordings'
 import type { Genre, GuideChannel, ProgramBooking } from '@/repository/programs'
 import {
   fetchServiceChannels,
@@ -73,6 +75,25 @@ export interface RelaySegment {
   wholeEndAt: string
 }
 
+export type ReservationEndingKind =
+  components['schemas']['ReservationEndingKind']
+
+export type ReservationTuneFailure = NonNullable<
+  components['schemas']['TuneFailureKind']
+>
+
+export type ReservationGiveUp = NonNullable<
+  components['schemas']['RetryGiveUp']
+>
+
+export interface ReservationEnding {
+  kind: ReservationEndingKind
+  tuneFailure?: ReservationTuneFailure
+  gaveUpBecause?: ReservationGiveUp
+  recordedInstead?: { id: string; title: string }
+  at: string
+}
+
 export interface Reservation {
   id: string
   title: string
@@ -100,6 +121,7 @@ export interface Reservation {
   restorable: boolean
   relay?: RelaySegment
   sameBroadcast?: boolean
+  endedWithout?: ReservationEnding
 }
 
 export interface ReservationRevision {
@@ -140,23 +162,19 @@ const DISCARD_REFUSAL: Partial<Record<ReservationRefusal, string>> = {
 
 const CANNOT_DISCARD = '予約を削除できませんでした'
 
-export type EpgDriftKind = 'diverged' | 'missing'
-
 export interface ReservationsFilter {
   show?: 'all'
-  epg?: EpgDriftKind
-}
-
-export interface EpgDriftTally {
-  diverged: number
-  missing: number
 }
 
 export interface ReservationsResult {
   items: Reservation[]
   total: number
-  drift: EpgDriftTally
   filter: ReservationsFilter
+}
+
+export interface ReservationsListing extends ReservationsResult {
+  recordings: Recording[]
+  everyRecording: Recording[]
 }
 
 const MOST_PER_PAGE = 200
@@ -173,81 +191,42 @@ const HOLDS_A_SEAT: ReservationStanding[] = ['scheduled', 'recording']
 
 export const CONFLICT_HEADLINE = '録画が重なっています'
 
-const STILL_AHEAD: ReservationStanding[] = [
-  'scheduled',
-  'conflict',
-  'recording',
-]
-
-export async function countAheadByRule(): Promise<Map<string, number>> {
-  const carried = await fetchEveryReservation()
-  const counted = new Map<string, number>()
-
-  for (const one of carried.items) {
-    if (!one.ruleId || !STILL_AHEAD.includes(one.standing)) {
-      continue
-    }
-
-    counted.set(one.ruleId, (counted.get(one.ruleId) ?? 0) + 1)
-  }
-
-  return counted
-}
-
 export async function listReservations(
   filter: ReservationsFilter = {},
   now: Date = new Date(),
-): Promise<ReservationsResult> {
-  const [carried, known, recordings, rules] = await Promise.all([
+): Promise<ReservationsListing> {
+  const [carried, known, everyRecording, rules] = await Promise.all([
     fetchEveryReservation(),
     fetchServiceChannels(),
-    listRecordingsByReservation(),
+    readEveryRecording(now),
     ruleNames(),
   ])
-  const kept =
-    filter.show === 'all'
-      ? carried.items
-      : carried.items.filter((one) => !isSettled(one, now))
-  const shaped = kept.map((one) =>
-    toReservation(one, carried.items, known, recordings, rules, now),
+  const kept = byReservationOf(everyRecording)
+  const recordingIds = new Map(
+    [...kept].map(([reservationId, recording]) => [
+      reservationId,
+      recording.id,
+    ]),
   )
-  const drift: EpgDriftTally = {
-    diverged: shaped.filter((one) => one.epg?.diverged).length,
-    missing: shaped.filter((one) => one.epg?.programmeMissing).length,
-  }
-  const wanted = filter.epg
+  const shaped = carried.items.map((one) =>
+    toReservation(one, carried.items, known, recordingIds, rules, now),
+  )
+  const items =
+    filter.show === 'all'
+      ? shaped
+      : shaped.filter((one) => !waitsForEveryOne(one))
 
   return {
-    items:
-      wanted === undefined
-        ? shaped
-        : shaped.filter((one) => drifted(one, wanted)),
+    items,
     total: carried.total,
-    drift,
     filter,
+    recordings: items.flatMap((one) => {
+      const recording = kept.get(one.id)
+
+      return recording ? [recording] : []
+    }),
+    everyRecording,
   }
-}
-
-function drifted(one: Reservation, kind: EpgDriftKind): boolean {
-  return kind === 'missing'
-    ? one.epg?.programmeMissing === true
-    : one.epg?.diverged === true
-}
-
-const REACHED_ITS_END: ReservationStanding[] = [
-  'complete',
-  'cancelled',
-  'missed',
-  'truncated',
-  'failed',
-]
-
-function isSettled(one: ReservationResponder, now: Date): boolean {
-  if (!REACHED_ITS_END.includes(one.standing)) {
-    return false
-  }
-
-  return new Date(one.window.endAt).getTime() <= now.getTime()
 }
 
 export async function countConflicts(now: Date = new Date()): Promise<number> {
@@ -615,6 +594,7 @@ export function toReservation(
     endAtConfirmed,
     receptionUnavailable: r.reception.unavailable,
     epg: toEpgDrift(r.epg),
+    endedWithout: toEnding(r.endedWithout),
     priority: toInt(r.priority),
     marginBeforeSeconds: toInt(r.window.marginBeforeSeconds),
     marginAfterSeconds: toInt(r.window.marginAfterSeconds),
@@ -761,6 +741,27 @@ const DIVERGED_FIELD: Record<DivergedField, string> = {
 }
 
 const MOVES_A_CLOCK: DivergedField[] = ['startAt', 'endAt']
+
+function toEnding(
+  ending: ReservationResponder['endedWithout'],
+): ReservationEnding | undefined {
+  if (!ending) {
+    return undefined
+  }
+
+  return {
+    kind: ending.kind,
+    ...(ending.tuneFailure && { tuneFailure: ending.tuneFailure }),
+    ...(ending.gaveUpBecause && { gaveUpBecause: ending.gaveUpBecause }),
+    ...(ending.recordedInstead && {
+      recordedInstead: {
+        id: ending.recordedInstead.id,
+        title: ending.recordedInstead.title,
+      },
+    }),
+    at: ending.at,
+  }
+}
 
 function toEpgDrift(epg: DivergenceResponder): EpgDrift | undefined {
   if (!epg.diverged && !epg.programmeMissing) {

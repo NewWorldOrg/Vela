@@ -33,7 +33,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const SERVICE_NAV = ['番組表', 'ライブ', 'ライブラリ', '予約']
+const SERVICE_NAV = ['番組表', 'ライブ', 'ライブラリ', '録画']
 
 function ServiceTopBar({ settingsActive }: { settingsActive?: boolean }) {
   return (
@@ -67,7 +67,7 @@ export const サービスの画面: Story = {
         </p>
       </AppShell>
       <p className="mt-[9px] text-note text-ink-2">
-        毎日使うサービス系(番組表・ライブ・ライブラリ・予約)はトップナビ。
+        毎日使うサービス系(番組表・ライブ・ライブラリ・録画)はトップナビ。
       </p>
     </div>
   ),

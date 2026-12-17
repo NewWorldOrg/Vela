@@ -18,12 +18,12 @@ const SHOWN_ENCODE: Partial<Record<Recording['encode'], string>> = {
   failed: 'エンコード失敗',
 }
 
-export function attentionOf(recording: Recording) {
+export function attentionOf(recording: Recording, besideOutcome = false) {
   const r = recording
   const left = unfinishedDeletionShapeOf(r)
 
   return [
-    r.outcome !== 'complete' && (
+    r.outcome !== 'complete' && !besideOutcome && (
       <OutcomeChip key="outcome" recording={r} also={[r.outcomeDetail]} />
     ),
     (r.quality.level === 'warning' ||
@@ -53,12 +53,14 @@ export function attentionOf(recording: Recording) {
 
 export function AttentionChips({
   recording,
+  besideOutcome,
   className,
 }: {
   recording: Recording
+  besideOutcome?: boolean
   className?: string
 }) {
-  const chips = attentionOf(recording)
+  const chips = attentionOf(recording, besideOutcome)
 
   if (chips.length === 0) {
     return null

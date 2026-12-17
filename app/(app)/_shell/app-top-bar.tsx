@@ -1,8 +1,7 @@
 'use client'
 
-import Form from 'next/form'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import type { ReactNode } from 'react'
 
 import { DESTINATIONS, SETTINGS_HREF, destinationOf } from '@/lib/destinations'
@@ -15,7 +14,7 @@ import { SettingsLink } from '@/components/vela/settings-link'
 import { TopBar } from '@/components/vela/top-bar'
 import { PhoneBarLeadSlot } from '@/components/vela/phone-bar-lead'
 import { PhoneBarToolsSlot } from '@/components/vela/phone-bar-tools'
-import { SearchIcon } from '@/components/vela/icons'
+import { BarSearch, BarSearchSlot } from '@/components/vela/bar-search'
 import { BarThemeButton } from '@/components/theme/bar-theme-button'
 import { PhoneThemeButton } from '@/components/theme/phone-theme-button'
 
@@ -23,35 +22,13 @@ const SERVICES = DESTINATIONS.filter(({ href }) => href !== SETTINGS_HREF)
 
 const RESERVATIONS = '/reservations'
 
-const GUIDE = '/guide'
-
 const SEARCH = '/search'
-
-function BarSearch() {
-  return (
-    <Form
-      action="/search"
-      role="search"
-      className="relative w-[min(calc(300*var(--px)),28vw)] max-[1100px]:hidden"
-    >
-      <SearchIcon className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-ink-2" />
-      <label className="tap-area block">
-        <span className="sr-only">番組を検索</span>
-        <input
-          type="search"
-          name="q"
-          placeholder="番組を検索"
-          className="h-10 w-full rounded-full bg-surface pr-4 pl-[calc(42*var(--px))] text-body text-ink outline-none placeholder:text-ink-3 focus-visible:shadow-ring [&::-webkit-search-cancel-button]:hidden"
-        />
-      </label>
-    </Form>
-  )
-}
 
 export function AppTopBar({ conflicts }: { conflicts?: ReactNode }) {
   const pathname = usePathname()
   const current = destinationOf(pathname)
-  const phone = phoneBarOf(pathname)
+  const asked = useSearchParams()
+  const phone = phoneBarOf(pathname, asked.toString())
   const besideTheEntrance = phone.back?.href === '/settings'
 
   return (
@@ -68,7 +45,7 @@ export function AppTopBar({ conflicts }: { conflicts?: ReactNode }) {
         ))}
       </GlobalNav>
       <div className="ml-auto flex items-center gap-1.5 phone:hidden">
-        {current === GUIDE && pathname !== SEARCH && <BarSearch />}
+        {pathname === SEARCH ? <BarSearchSlot /> : <BarSearch />}
         <BarThemeButton />
         <SettingsLink asChild active={current === SETTINGS_HREF}>
           <Link href="/settings/system" />

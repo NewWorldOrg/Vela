@@ -4731,6 +4731,18 @@ export interface components {
       /** Format: date-time */
       acknowledgedAt: null | string
     }
+    ReservationEndedWithoutResponder: {
+      kind: components['schemas']['ReservationEndingKind']
+      tuneFailure: null | components['schemas']['TuneFailureKind']
+      gaveUpBecause: null | components['schemas']['RetryGiveUp']
+      recordedInstead:
+        null | components['schemas']['ReservationRecordedInsteadResponder']
+      /** Format: date-time */
+      at: string
+    }
+    /** @enum {string} */
+    ReservationEndingKind:
+      'competing' | 'missed' | 'tuneFailure' | 'recordingFailure'
     /** @enum {string} */
     ReservationFailure:
       | 'noSuchReservation'
@@ -4860,6 +4872,11 @@ export interface components {
       /** Format: date-time */
       since: null | string
     }
+    ReservationRecordedInsteadResponder: {
+      /** Format: uuid */
+      id: string
+      title: string
+    }
     ReservationRefusedResponder: {
       refusal: components['schemas']['ReservationFailure']
       primary: null | components['schemas']['ReservationPrimaryResponder']
@@ -4885,6 +4902,8 @@ export interface components {
       cancellation: null | components['schemas']['ReservationCancellation']
       /** Format: date-time */
       createdAt: string
+      endedWithout:
+        null | components['schemas']['ReservationEndedWithoutResponder']
     }
     ReservationSettlementResponder: {
       reservation: components['schemas']['ReservationResponder']
@@ -5101,6 +5120,7 @@ export interface components {
       name: string
       alreadyReserved: boolean
       verdict: null | components['schemas']['AllocationVerdict']
+      excludedAsShadow: boolean
     }
     RuleResponder: {
       /** Format: uuid */
