@@ -10,12 +10,19 @@ import {
   grownColumnsOf,
   holdsEveryColumn,
   joinedColumnsOf,
-  minutesBeforeMeasuringOf,
 } from '@/lib/guide'
+import { hourPxIn } from '@/lib/guide-metrics'
+import { drawnMinutesOf, seenMinutesOf } from '@/lib/guide-scroll'
+import { headingPxIn } from '@/hooks/useSeenMinutes'
 
 export interface DrawnRange {
   columns: ColumnRange
   minutes: MinuteRange
+  measured: boolean
+}
+
+interface KeptRange extends DrawnRange {
+  around: boolean
 }
 
 const IDLE_WAIT_MS = 500
@@ -27,6 +34,10 @@ function sameRange(
   other: { from: number; to: number },
 ): boolean {
   return one.from === other.from && one.to === other.to
+}
+
+function movedBy(range: MinuteRange, minutes: number): MinuteRange {
+  return { from: range.from + minutes, to: range.to + minutes }
 }
 
 function whenIdle(run: () => void): () => void {
@@ -46,23 +57,35 @@ export function useDrawnRange(
   {
     columns,
     windowMin,
+    startsAt,
+    around,
+    opening,
     filled,
     settled,
     day,
-    nowMin,
   }: {
     columns: number
     windowMin: number
-    nowMin?: number
+    startsAt: number
+    around: boolean
+    opening: MinuteRange
     filled: boolean
     settled: boolean
     day: string
   },
 ): DrawnRange {
-  const [range, setRange] = useState<DrawnRange>(() => ({
+  const beforeMeasuring = (): KeptRange => ({
     columns: columnsBeforeMeasuringOf(columns),
-    minutes: minutesBeforeMeasuringOf(nowMin, windowMin),
-  }))
+    minutes: movedBy(opening, startsAt),
+    measured: false,
+    around,
+  })
+  const [kept, setRange] = useState<KeptRange>(beforeMeasuring)
+  const range = kept.around === around ? kept : beforeMeasuring()
+
+  if (range !== kept) {
+    setRange(range)
+  }
 
   useEffect(() => {
     const node = scroller.current
@@ -71,7 +94,20 @@ export function useDrawnRange(
       return
     }
 
-    const minutes = { from: 0, to: windowMin }
+    const minutesNow = (): MinuteRange =>
+      around
+        ? drawnMinutesOf(
+            seenMinutesOf(
+              {
+                scrollTop: node.scrollTop,
+                clientHeight: node.clientHeight,
+                headingPx: headingPxIn(node),
+              },
+              hourPxIn(node.ownerDocument),
+            ),
+            windowMin,
+          )
+        : { from: 0, to: windowMin }
     let built: ColumnRange | null = null
     let frame: number | null = null
     let stopGrowing: (() => void) | null = null
@@ -79,11 +115,16 @@ export function useDrawnRange(
     const show = (next: ColumnRange): void => {
       built = next
 
+      const minutes = movedBy(minutesNow(), startsAt)
+
       startTransition(() =>
         setRange((was) =>
-          sameRange(was.columns, next) && sameRange(was.minutes, minutes)
+          was.measured &&
+          was.around === around &&
+          sameRange(was.columns, next) &&
+          sameRange(was.minutes, minutes)
             ? was
-            : { columns: next, minutes },
+            : { columns: next, minutes, measured: true, around },
         ),
       )
     }
@@ -131,7 +172,11 @@ export function useDrawnRange(
         cancelAnimationFrame(frame)
       }
     }
-  }, [scroller, columns, windowMin, filled, settled, day])
+  }, [scroller, columns, windowMin, startsAt, around, filled, settled, day])
 
-  return range
+  return {
+    columns: range.columns,
+    minutes: movedBy(range.minutes, -startsAt),
+    measured: range.measured,
+  }
 }

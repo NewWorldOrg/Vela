@@ -1,12 +1,15 @@
 'use client'
 
 import {
+  type CSSProperties,
   memo,
+  type Ref,
+  type RefObject,
   useCallback,
   useEffect,
   useEffectEvent,
+  useImperativeHandle,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from 'react'
@@ -14,20 +17,33 @@ import {
 import { MOVED_BY_HAND, delayOf } from '@/lib/arrival'
 import { halfWidthOf } from '@/lib/guide-cell'
 import {
+  COLUMN_MIN_REM,
   GUTTER_WIDTH,
   type GuideGroup as GuideGroupOf,
+  type GuideOpensAt,
   gridMinWidthOf,
   groupIsDrawn,
+  minutesBeforeMeasuringOf,
   nowLineTopOf,
   type OpeningSeam,
   openingSeamOf,
   openingScrollScriptOf,
-  openingScrollTopOf,
+  scrollTopFor,
 } from '@/lib/guide'
+import {
+  DAY_MIN,
+  type GuideDaysBeside,
+  type GuideMover,
+  dayAt,
+  dayNumberOf,
+  daysOver,
+  dayUnderNow,
+} from '@/lib/guide-days'
+import { keptLeftOf, seenMinutesOf } from '@/lib/guide-scroll'
 import { cn } from '@/lib/utils'
 import { scrollBehaviorNow } from '@/lib/motion'
 import type { Channel } from '@/repository/channels'
-import type { Program } from '@/repository/programs'
+import type { GuideDay, Program } from '@/repository/programs'
 import type { ReservationWrite } from '@/repository/reservations'
 import { HOUR_REM, hourPxIn, remOfMinutes } from '@/lib/guide-metrics'
 import { ChannelMark } from '@/components/vela/channel-mark'
@@ -39,6 +55,9 @@ import { useGlyphsAhead } from '@/hooks/useGlyphsAhead'
 import { useNewcomers } from '@/hooks/useNewcomers'
 import { useOpensWithAShow } from '@/hooks/useOpensWithAShow'
 import { usePaintedAfter } from '@/hooks/usePaintedAfter'
+import { headingPxIn, useSeenMinutes } from '@/hooks/useSeenMinutes'
+import { GuideDayNote } from '@/components/guide/guide-day-note'
+import { GuideHours } from '@/components/guide/guide-hours'
 import { GuideOpening } from '@/components/guide/guide-opening'
 import { COLUMN_FLEX, GuideGroup } from '@/components/guide/guide-group'
 
@@ -53,6 +72,10 @@ export type GridReserving = {
 }
 
 const NOW_LABEL_BELOW_MIN = 6
+
+function leadOf(day: number): string {
+  return remOfMinutes(day * DAY_MIN)
+}
 
 const GuideHeading = memo(function GuideHeading({
   channel: c,
@@ -91,7 +114,11 @@ const GuideHeading = memo(function GuideHeading({
 export function GuideGrid({
   channels,
   groups,
-  dayKey,
+  days,
+  opensOn,
+  opensAt,
+  lookedAt,
+  beside,
   windowStartHour,
   windowHours,
   nowMin,
@@ -101,10 +128,15 @@ export function GuideGrid({
   onSelect,
   glyphLoads,
   reserving,
+  ref,
 }: {
   channels: Channel[]
   groups: GuideGroupOf<Channel, Program>[]
-  dayKey: string
+  days: readonly GuideDay[]
+  opensOn: string
+  opensAt: GuideOpensAt
+  lookedAt: RefObject<number | null>
+  beside?: GuideDaysBeside
   windowStartHour: number
   windowHours: number
   nowMin?: number
@@ -114,57 +146,88 @@ export function GuideGrid({
   onSelect: (program: Program) => void
   glyphLoads: ReadonlyArray<readonly [string, string]>
   reserving?: GridReserving
+  ref?: Ref<GuideMover>
 }) {
-  const hours = Array.from(
-    { length: windowHours },
-    (_, i) => windowStartHour + i,
-  )
+  const continuous = beside !== undefined
+  const span = days.length * windowHours * 60
+  const firstDay = days[0].date
   const cameWithTheHtml = useCameWithTheHtml()
   const filled = useFilledSoon()
   const shows = useOpensWithAShow()
   const painted = usePaintedAfter(filled)
   const [landed, setLanded] = useState(false)
   const [done, setDone] = useState(!shows)
-  const [seam, setSeam] = useState<(OpeningSeam & { origin: number }) | null>(
+  const [seam, setSeam] = useState<(OpeningSeam & { scrolled: number }) | null>(
     null,
   )
   const opening = shows && painted && seam !== null && (landed || !seam.line)
   const markLanded = useCallback(() => setLanded(true), [])
   const markDone = useCallback(() => setDone(true), [])
-  const newcomers = useNewcomers(channels.map((c) => c.id))
-  const nowAtOpening = useRef(nowMin)
+  const columnIds = channels.map((c) => c.id)
+  const newcomers = useNewcomers(columnIds)
+  const opensAtFirst = useRef({ ...opensAt, firstDay })
   const opened = useRef(false)
   const scroller = useRef<HTMLDivElement | null>(null)
+  const openingDay = dayAt(opensAt.minute, days.length)
+  const openingHours = minutesBeforeMeasuringOf(
+    opensAt.centred ? opensAt.minute - openingDay * DAY_MIN : undefined,
+    windowHours * 60,
+  )
+  const [openedOn] = useState(opensOn)
+  const laidFor = continuous ? openedOn : firstDay
   const drawn = useDrawnRange(scroller, {
     columns: channels.length,
-    windowMin: windowHours * 60,
+    windowMin: span,
+    startsAt: continuous ? dayNumberOf(firstDay) * DAY_MIN : 0,
+    around: continuous,
+    opening: {
+      from: openingDay * DAY_MIN + openingHours.from,
+      to: openingDay * DAY_MIN + openingHours.to,
+    },
     filled,
     settled: done,
-    day: dayKey,
-    nowMin,
+    day: laidFor,
+  })
+
+  useSeenMinutes(scroller, {
+    watching: continuous && filled,
+    turn: beside?.turn ?? 0,
+    origin: firstDay,
+    onSeen: (seen) => beside?.onSeen(seen),
+    onNear: (near) => beside?.onNear(near),
   })
 
   useGlyphsAhead(glyphLoads, filled)
 
-  const openAtNow = useCallback((node: HTMLDivElement | null) => {
-    scroller.current = node
+  const openAtNow = useCallback(
+    (node: HTMLDivElement | null) => {
+      scroller.current = node
 
-    if (!node || opened.current) {
-      return
-    }
+      if (!node || opened.current) {
+        return
+      }
 
-    opened.current = true
+      opened.current = true
 
-    const heading =
-      node.querySelector<HTMLElement>('[data-guide-heading]')?.parentElement
-        ?.offsetHeight ?? 0
+      const putAway =
+        node.querySelector<HTMLElement>('[data-guide-days]')?.offsetTop ?? 0
 
-    node.scrollTop = openingScrollTopOf(
-      nowAtOpening.current,
-      hourPxIn(node.ownerDocument),
-      node.clientHeight - heading,
-    )
-  }, [])
+      const { firstDay: from, ...at } = opensAtFirst.current
+
+      node.scrollTop =
+        scrollTopFor(
+          lookedAt.current === null
+            ? at
+            : {
+                minute: lookedAt.current - dayNumberOf(from) * DAY_MIN,
+                centred: true,
+              },
+          hourPxIn(node.ownerDocument),
+          node.clientHeight - headingPxIn(node),
+        ) + putAway
+    },
+    [lookedAt],
+  )
 
   const backToNow = useEffectEvent(() => {
     const node = scroller.current
@@ -173,22 +236,100 @@ export function GuideGrid({
       return
     }
 
-    const heading =
-      node.querySelector<HTMLElement>('[data-guide-heading]')?.parentElement
-        ?.offsetHeight ?? 0
-
     node.scrollTo({
-      top: openingScrollTopOf(
-        nowMin,
+      top: scrollTopFor(
+        { minute: nowMin ?? 0, centred: true },
         hourPxIn(node.ownerDocument),
-        node.clientHeight - heading,
+        node.clientHeight - headingPxIn(node),
       ),
       behavior: scrollBehaviorNow(),
     })
   })
 
+  useImperativeHandle(
+    ref,
+    () => ({
+      toDay: (date) => {
+        const node = scroller.current
+
+        if (node === null) {
+          return
+        }
+
+        const hourPx = hourPxIn(node.ownerDocument)
+        const middle = seenMinutesOf(
+          {
+            scrollTop: node.scrollTop,
+            clientHeight: node.clientHeight,
+            headingPx: headingPxIn(node),
+          },
+          hourPx,
+        ).middle
+        const wanted = dayNumberOf(date) - dayNumberOf(firstDay)
+
+        node.scrollTop +=
+          (wanted - dayAt(middle, days.length)) * windowHours * hourPx
+      },
+    }),
+    [days.length, firstDay, windowHours],
+  )
+
+  const reopen = useEffectEvent((node: HTMLElement) => {
+    node.scrollTop = scrollTopFor(
+      opensAt,
+      hourPxIn(node.ownerDocument),
+      node.clientHeight - headingPxIn(node),
+    )
+  })
+  const laid = useRef({ continuous, firstDay, cameWithTheHtml })
+
+  useLayoutEffect(() => {
+    const was = laid.current
+    const node = scroller.current
+
+    laid.current = { continuous, firstDay, cameWithTheHtml }
+
+    if (node === null || was.cameWithTheHtml) {
+      return
+    }
+
+    if (was.continuous !== continuous) {
+      reopen(node)
+    } else if (continuous) {
+      node.scrollTop -=
+        (dayNumberOf(firstDay) - dayNumberOf(was.firstDay)) *
+        (DAY_MIN / 60) *
+        hourPxIn(node.ownerDocument)
+    }
+  }, [continuous, firstDay, cameWithTheHtml])
+
+  const lineUp = columnIds.join('\n')
+  const linedUp = useRef(lineUp)
+
+  useLayoutEffect(() => {
+    const before = linedUp.current
+    const node = scroller.current
+
+    linedUp.current = lineUp
+
+    if (node === null || !continuous || before === lineUp) {
+      return
+    }
+
+    node.scrollLeft = keptLeftOf({
+      before: before.split('\n'),
+      after: lineUp.split('\n'),
+      scrollLeft: node.scrollLeft,
+      clientWidth: node.clientWidth,
+      columnMinPx: (hourPxIn(node.ownerDocument) / HOUR_REM) * COLUMN_MIN_REM,
+    })
+  }, [continuous, lineUp])
+
+  const nowAnswered = useRef(nowAsked)
+
   useEffect(() => {
-    if (nowAsked > 0) {
+    if (nowAnswered.current !== nowAsked) {
+      nowAnswered.current = nowAsked
       backToNow()
     }
   }, [nowAsked])
@@ -204,13 +345,11 @@ export function GuideGrid({
       nowMin,
       hourPx: hourPxIn(node.ownerDocument),
       scrollTop: node.scrollTop,
-      headingPx:
-        node.querySelector<HTMLElement>('[data-guide-heading]')?.parentElement
-          ?.offsetHeight ?? 0,
+      headingPx: headingPxIn(node),
       viewPx: node.clientHeight,
     })
 
-    setSeam({ ...opens, origin: node.scrollTop + opens.top })
+    setSeam({ ...opens, scrolled: node.scrollTop })
   }, [shows, nowMin])
 
   useEffect(() => {
@@ -229,8 +368,16 @@ export function GuideGrid({
     }
   }, [done, markDone])
 
+  const settling = {
+    className: cn(!done && 'will-change-transform', opening && 'guide-settles'),
+    originFrom: (above: number) =>
+      seam === null
+        ? undefined
+        : { transformOrigin: `50% ${above + seam.top}px` },
+  }
+
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
+    <div className="relative flex min-h-0 flex-1 flex-col [container-type:inline-size]">
       {!done && seam !== null && (
         <GuideOpening
           seam={seam.top}
@@ -243,25 +390,19 @@ export function GuideGrid({
       <div
         ref={openAtNow}
         data-guide-scroll
-        data-guide-measured={
-          drawn.minutes.from === 0 && drawn.minutes.to === windowHours * 60
-            ? ''
-            : undefined
-        }
-        className="min-h-0 flex-1 overflow-auto"
+        data-guide-measured={drawn.measured ? '' : undefined}
+        className={cn(
+          'min-h-0 flex-1 overflow-auto',
+          continuous && settling.className,
+        )}
+        style={continuous ? settling.originFrom(0) : undefined}
       >
         <div
-          key={dayKey}
-          className={cn(
-            'bg-bg',
-            !done && 'will-change-transform',
-            opening && 'guide-settles',
-          )}
+          key={laidFor}
+          className={cn('bg-bg', !continuous && settling.className)}
           style={{
             minWidth: gridMinWidthOf(channels.length),
-            ...(seam !== null && {
-              transformOrigin: `50% ${seam.origin}px`,
-            }),
+            ...(!continuous && settling.originFrom(seam?.scrolled ?? 0)),
           }}
         >
           <div className="sticky top-0 z-10 flex bg-bg">
@@ -290,107 +431,126 @@ export function GuideGrid({
           </div>
 
           <div
-            className="relative flex"
-            style={{ height: remOfMinutes(windowHours * 60) }}
+            className="relative h-(--guide-whole) sideways:h-(--guide-one-day) sideways:overflow-clip"
+            style={
+              {
+                '--guide-whole': remOfMinutes(span),
+                '--guide-one-day': remOfMinutes(windowHours * 60),
+                '--guide-put-away': leadOf(continuous ? openingDay : 0),
+              } as CSSProperties
+            }
           >
-            {cameWithTheHtml && nowMin !== undefined && (
-              <script
-                dangerouslySetInnerHTML={{
-                  __html: openingScrollScriptOf(nowMin, HOUR_REM),
-                }}
-              />
-            )}
             <div
-              data-guide-gutter
-              style={{ flex: GUTTER_FLEX }}
-              className="sticky left-0 z-[4] bg-bg"
+              data-guide-days
+              className="relative flex sideways:top-[calc(-1*var(--guide-put-away))]"
+              style={{ height: remOfMinutes(span) }}
             >
-              {hours.map((h) => (
-                <div
-                  key={h}
-                  className="flex items-start justify-start pt-1 pl-1 font-code text-title font-bold text-ink-2"
-                  style={{ height: remOfMinutes(60) }}
-                >
-                  {h % 24}
-                  <span className="sr-only">時</span>
-                </div>
-              ))}
-            </div>
-
-            {groups.map((group) => {
-              const pieces =
-                filled &&
-                groupIsDrawn(drawn.columns, group.first, group.columns.length)
-                  ? group.pieces
-                  : undefined
-
-              return (
-                <GuideGroup
-                  key={group.columns[0].id}
-                  columns={group.columns.length}
-                  joined={group.columns.some((c) => newcomers.has(c.id))}
-                  filled={filled}
-                  pieces={pieces}
+              {cameWithTheHtml && (continuous || nowMin !== undefined) && (
+                <script
+                  dangerouslySetInnerHTML={{
+                    __html: openingScrollScriptOf(
+                      opensAt.minute,
+                      HOUR_REM,
+                      opensAt.centred,
+                    ),
+                  }}
+                />
+              )}
+              <div
+                data-guide-gutter
+                style={{ flex: GUTTER_FLEX }}
+                className="sticky left-0 z-[4] bg-bg"
+              >
+                <GuideHours
                   from={drawn.minutes.from}
                   to={drawn.minutes.to}
-                  nowMin={nowMin}
-                  selectedId={
-                    pieces?.some((piece) => piece.program.id === selectedId)
-                      ? selectedId
-                      : undefined
-                  }
-                  onSelect={onSelect}
-                  reserving={reserving}
+                  startHour={windowStartHour}
+                  days={continuous ? days : undefined}
+                  undated={dayUnderNow(nowMin)}
                 />
-              )
-            })}
+              </div>
 
-            {filled &&
-              nowMin !== undefined &&
-              (done || opening) &&
-              (() => {
+              {beside &&
+                daysOver(drawn.minutes, days.length).map((nth) => (
+                  <GuideDayNote
+                    key={days[nth].date}
+                    day={nth}
+                    label={days[nth].label}
+                    {...beside.standingOf(days[nth].date)}
+                    onReadAgain={() => beside.onReadAgain(days[nth].date)}
+                  />
+                ))}
+
+              {groups.map((group) => {
+                const pieces =
+                  filled &&
+                  groupIsDrawn(drawn.columns, group.first, group.columns.length)
+                    ? group.pieces
+                    : undefined
+
                 return (
-                  <div
-                    data-now-line
-                    className="pointer-events-none absolute right-0 left-0 z-[5] h-0.5 text-rec"
-                    style={{
-                      ...delayOf(opening ? NOW_LABEL_AFTER_OPENING_MS : 0),
-                      top: nowLineTopOf(nowMin, HOUR_REM, windowHours),
-                    }}
-                  >
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 100 2"
-                      preserveAspectRatio="none"
-                      className="block h-0.5 w-full"
-                    >
-                      <line
-                        x1="0"
-                        y1="1"
-                        x2="100"
-                        y2="1"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                      />
-                    </svg>
-                    <span
-                      className={cn(
-                        'guide-now-pop absolute left-0 bg-bg py-px pr-0.5 font-code text-micro font-bold text-rec-text',
-                        nowMin < NOW_LABEL_BELOW_MIN
-                          ? 'top-1'
-                          : 'top-1/2 -translate-y-1/2',
-                      )}
-                    >
-                      {nowLabel}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-rec"
-                      style={{ left: GUTTER_WIDTH }}
-                    />
-                  </div>
+                  <GuideGroup
+                    key={group.columns[0].id}
+                    columns={group.columns.length}
+                    joined={group.columns.some((c) => newcomers.has(c.id))}
+                    filled={filled}
+                    pieces={pieces}
+                    from={drawn.minutes.from}
+                    to={drawn.minutes.to}
+                    nowMin={nowMin}
+                    selectedId={
+                      pieces?.some((piece) => piece.program.id === selectedId)
+                        ? selectedId
+                        : undefined
+                    }
+                    onSelect={onSelect}
+                    reserving={reserving}
+                  />
                 )
-              })()}
+              })}
+
+              {filled && nowMin !== undefined && (done || opening) && (
+                <div
+                  data-now-line
+                  className="pointer-events-none absolute right-0 left-0 z-[5] h-0.5 text-rec"
+                  style={{
+                    ...delayOf(opening ? NOW_LABEL_AFTER_OPENING_MS : 0),
+                    top: nowLineTopOf(nowMin, HOUR_REM, span / 60),
+                  }}
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 100 2"
+                    preserveAspectRatio="none"
+                    className="block h-0.5 w-full"
+                  >
+                    <line
+                      x1="0"
+                      y1="1"
+                      x2="100"
+                      y2="1"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    />
+                  </svg>
+                  <span
+                    className={cn(
+                      'guide-now-pop absolute left-0 bg-bg py-px pr-0.5 font-code text-micro font-bold text-rec-text',
+                      nowMin < NOW_LABEL_BELOW_MIN
+                        ? 'top-1'
+                        : 'top-1/2 -translate-y-1/2',
+                    )}
+                  >
+                    {nowLabel}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-rec"
+                    style={{ left: GUTTER_WIDTH }}
+                  />
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
