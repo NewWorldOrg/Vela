@@ -9,6 +9,7 @@ const TOLD_TO_RUN = ['tests/**/*.test.ts']
 const THE_SUITE = [
   'tests/app/(app)/_shell/actions.test.ts',
   'tests/app/(app)/guide/actions.test.ts',
+  'tests/app/(app)/search/preview/route.test.ts',
   'tests/app/(app)/settings/logs/actions.test.ts',
   'tests/app/(app)/settings/notifications/actions.test.ts',
   'tests/app/(app)/settings/segments/actions.test.ts',
@@ -172,6 +173,7 @@ const THE_SUITE = [
   'tests/lib/rule-entry.test.ts',
   'tests/lib/rules.test.ts',
   'tests/lib/search-condition.test.ts',
+  'tests/lib/search-preview.test.ts',
   'tests/lib/search-sections.test.ts',
   'tests/lib/seek-events.test.ts',
   'tests/lib/segment-detection.test.ts',

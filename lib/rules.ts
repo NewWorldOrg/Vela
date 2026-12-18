@@ -323,6 +323,13 @@ export const HIT_VERDICT_WORDS: Record<SaidVerdict, string> = {
   shadow: '録らない(同じ放送の別の局)',
 }
 
+export type HitJudging =
+  | { state: 'waiting' }
+  | { state: 'unread' }
+  | { state: 'ok'; verdicts: Readonly<Record<string, HitVerdict>> }
+
+export const HIT_VERDICT_UNREAD = '判定できません'
+
 export function verdictsOfTakes(
   takes: readonly RuleTake[],
 ): Record<string, HitVerdict> {

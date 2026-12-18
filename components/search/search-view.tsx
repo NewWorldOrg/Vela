@@ -4,12 +4,12 @@ import { useState } from 'react'
 
 import type { RuleKeepingActions } from '@/hooks/useRuleKeeping'
 import type { Noticing } from '@/lib/notifications'
-import type {
-  Rule,
-  RuleApplication,
-  RulePreview,
-  RuleWrite,
-} from '@/repository/rules'
+import {
+  readSearchPreviewFromHere,
+  type ReadSearchPreview,
+  type SearchWeighing,
+} from '@/lib/search-preview'
+import type { Rule, RuleApplication, RuleWrite } from '@/repository/rules'
 import type { Recording } from '@/repository/recordings'
 import type { SearchResult } from '@/repository/search'
 import { searchTermsQueryOf } from '@/repository/search-options'
@@ -32,7 +32,7 @@ export interface SearchBesides {
 
 export interface RuleSaving {
   rule?: Rule
-  preview?: RulePreview
+  weighing?: SearchWeighing
   actions: RuleKeepingActions
 }
 
@@ -47,12 +47,14 @@ export function SearchView({
   saving,
   refusal,
   besides,
+  onReadPreview = readSearchPreviewFromHere,
   ...reserving
 }: Reserving & {
   result: SearchResult
   saving?: RuleSaving
   refusal?: string
   besides?: SearchBesides
+  onReadPreview?: ReadSearchPreview
 }) {
   const key = searchTermsQueryOf(result.condition)
   const [shown, setShown] = useState<Shown>({ key, turn: 0, asked: [] })
@@ -74,6 +76,7 @@ export function SearchView({
       saving={saving}
       refusal={refusal}
       besides={besides}
+      onReadPreview={onReadPreview}
       onAsk={(asked) =>
         setShown((previous) => ({
           ...previous,

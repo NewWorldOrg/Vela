@@ -10,8 +10,8 @@ import { GENRE_MARK_CLASS } from '@/lib/guide-metrics'
 import { useOneTapReserve } from '@/components/guide/reserve-circle'
 import { BookingPill } from '@/components/search/booking-pill'
 import { foldedDays, marked, type HitDay } from '@/components/search/hit-parts'
-import type { HitVerdict } from '@/lib/rules'
-import { HitVerdictMark } from '@/components/search/hit-verdict-mark'
+import type { HitJudging } from '@/lib/rules'
+import { HitVerdictSlot } from '@/components/search/hit-verdict-mark'
 import { Unfold } from '@/components/vela/unfold'
 import { programmeHrefAlong } from '@/lib/way-back'
 import { useWayBack } from '@/components/vela/way-back'
@@ -52,12 +52,12 @@ export function SearchHits({
   onReserve,
   onCancel,
   onRestore,
-  verdicts,
+  judging,
   unfolded,
 }: Reserving & {
   hits: SearchHit[]
   words: readonly string[]
-  verdicts?: Readonly<Record<string, HitVerdict>>
+  judging?: HitJudging
   unfolded?: boolean
 }) {
   const { first, rest } = foldedDays(hits, unfolded)
@@ -128,9 +128,11 @@ export function SearchHits({
                   </span>
                 </span>
                 <span className="flex items-center justify-end gap-3">
-                  {verdicts?.[hit.id] && (
-                    <HitVerdictMark verdict={verdicts[hit.id]} />
-                  )}
+                  <HitVerdictSlot
+                    judging={judging}
+                    hit={hit}
+                    className="inline-block min-w-[5em] text-right"
+                  />
                   {onReserve && onCancel && !(hit.booked && !hit.booking) ? (
                     <ReservePill
                       hit={hit}

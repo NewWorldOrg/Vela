@@ -13,6 +13,7 @@ import {
   searchDaysInOrder,
   searchTermsOf,
 } from '@/lib/search-condition'
+import { SEARCH_PREVIEW_UNREAD } from '@/lib/search-preview'
 import type { SearchDay } from '@/lib/search-condition'
 import { subgenreOfValue } from '@/lib/subgenres'
 import { carinaClient } from '@/repository/client/carina'
@@ -476,7 +477,7 @@ export async function previewRule(
       404: `${GONE}一致を見られませんでした。`,
       503: CANNOT_COUNT_TUNERS,
     },
-    '一致を見られませんでした。',
+    SEARCH_PREVIEW_UNREAD,
   )
 }
 

@@ -6,7 +6,7 @@ import Link from 'next/link'
 import type { Route } from 'next'
 import { usePathname, useRouter } from 'next/navigation'
 
-import { RULE_PARAM, ruleNarrowsAnything, verdictsOfTakes } from '@/lib/rules'
+import { RULE_PARAM, ruleNarrowsAnything } from '@/lib/rules'
 import {
   draftedOf,
   keepingEntryOf,
@@ -22,6 +22,12 @@ import type {
 } from '@/lib/rule-entry'
 import type { RuleDraft } from '@/repository/rules'
 import { useRuleKeeping } from '@/hooks/useRuleKeeping'
+import { useSearchPreview } from '@/hooks/useSearchPreview'
+import {
+  hitJudgingOf,
+  weighingStill,
+  type ReadSearchPreview,
+} from '@/lib/search-preview'
 import { InlineAlert } from '@/components/vela/inline-alert'
 import { cn } from '@/lib/utils'
 import type { SearchOutcome, SearchResult } from '@/repository/search'
@@ -105,6 +111,7 @@ import { RuleKeepingDialogs } from '@/components/reservations/rules/rule-keeping
 import {
   RuleSaveActions,
   SearchRuleSave,
+  type RuleWeighing,
 } from '@/components/search/search-rule-save'
 import { wayBackFrom } from '@/lib/way-back'
 import { AlongTheWay } from '@/components/vela/way-back'
@@ -177,12 +184,14 @@ export function SearchScreen({
   refusal,
   besides,
   onAsk,
+  onReadPreview,
 }: Reserving & {
   result: SearchResult
   saving?: RuleSaving
   refusal?: string
   besides?: SearchBesides
   onAsk?: (key: string) => void
+  onReadPreview: ReadSearchPreview
 }) {
   const sideways = usePhoneOnItsSide()
   const [chosenId, choose] = useState<string>()
@@ -332,8 +341,14 @@ export function SearchScreen({
   const written: string = searchQueryOf(asking)
   const href: string = hrefOf(asking)
   const narrowing: boolean = ruleNarrowsAnything(termsOfEntry(entry))
-  const matched = saving?.preview?.matched ?? found?.total ?? 0
-  const verdicts = saving?.preview && verdictsOfTakes(saving.preview.takes)
+  const weighed = useSearchPreview(saving?.weighing, onReadPreview)
+  const matched =
+    (weighed.state === 'ok' ? weighed.preview.matched : found?.total) ?? 0
+  const judging = hitJudgingOf(weighed)
+  const weighing: RuleWeighing = {
+    still: weighingStill(weighed),
+    unread: weighed.state === 'unread' ? weighed.message : undefined,
+  }
   const words = (found ? condition.q : undefined)?.split(/\s+/) ?? []
   const chosen =
     found?.hits.find((hit) => hit.id === chosenId) ?? found?.hits[0]
@@ -375,7 +390,7 @@ export function SearchScreen({
                   hits={shownHits}
                   words={words}
                   saving={saveButton}
-                  verdicts={verdicts}
+                  judging={judging}
                   onReserve={onReserve}
                   onCancel={onCancel}
                   onRestore={onRestore}
@@ -412,7 +427,7 @@ export function SearchScreen({
             unfolded={all}
             words={words}
             saving={saveButton}
-            verdicts={verdicts}
+            judging={judging}
             onReserve={onReserve}
             onCancel={onCancel}
             onRestore={onRestore}
@@ -426,7 +441,7 @@ export function SearchScreen({
             onReserve={onReserve}
             onCancel={onCancel}
             onRestore={onRestore}
-            verdicts={verdicts}
+            judging={judging}
           />
         </div>
       </>
@@ -687,6 +702,7 @@ export function SearchScreen({
                     problem={problem}
                     narrowing={narrowing}
                     matched={matched}
+                    weighing={weighing}
                     keeping={keeping}
                     actionsApart
                   />
@@ -697,6 +713,7 @@ export function SearchScreen({
                   rule={rule}
                   narrowing={narrowing}
                   matched={matched}
+                  weighing={weighing}
                   keeping={keeping}
                   pinned
                 />
@@ -812,6 +829,7 @@ export function SearchScreen({
                   problem={problem}
                   narrowing={narrowing}
                   matched={matched}
+                  weighing={weighing}
                   keeping={keeping}
                   onSheet
                 />

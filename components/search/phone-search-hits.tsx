@@ -14,8 +14,8 @@ import { useOneTapReserve } from '@/components/guide/reserve-circle'
 import { BookingPill } from '@/components/search/booking-pill'
 import { pressable } from '@/lib/tactile'
 import { foldedDays, marked, type HitDay } from '@/components/search/hit-parts'
-import type { HitVerdict } from '@/lib/rules'
-import { HitVerdictMark } from '@/components/search/hit-verdict-mark'
+import type { HitJudging } from '@/lib/rules'
+import { HitVerdictSlot } from '@/components/search/hit-verdict-mark'
 import { programmeHrefAlong } from '@/lib/way-back'
 import { useWayBack } from '@/components/vela/way-back'
 
@@ -55,7 +55,7 @@ export function PhoneSearchHits({
   hits,
   words,
   saving,
-  verdicts,
+  judging,
   onReserve,
   onCancel,
   onRestore,
@@ -71,7 +71,7 @@ export function PhoneSearchHits({
   hits: SearchHit[]
   words: readonly string[]
   saving?: ReactNode
-  verdicts?: Readonly<Record<string, HitVerdict>>
+  judging?: HitJudging
   onReserve?: (programmeId: string) => Promise<ReservationWrite>
   onCancel?: (id: string) => Promise<ReservationWrite>
   onRestore?: (id: string) => Promise<ReservationWrite>
@@ -135,12 +135,11 @@ export function PhoneSearchHits({
                       />
                       <span className="truncate">{hit.channelName}</span>
                     </span>
-                    {verdicts?.[hit.id] && (
-                      <HitVerdictMark
-                        verdict={verdicts[hit.id]}
-                        className="mt-1 block text-note"
-                      />
-                    )}
+                    <HitVerdictSlot
+                      judging={judging}
+                      hit={hit}
+                      className="mt-1 block text-note"
+                    />
                     {hit.description && (
                       <span className="mt-0.5 line-clamp-2 text-note text-ink-2">
                         <span
