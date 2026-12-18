@@ -148,9 +148,7 @@ export function RuleSaveActions({
           <InlineAlert tone="warn">{keeping.refusal}</InlineAlert>
         )}
         {weighing.unread && !weighing.still && (
-          <InlineAlert tone="warn" data-slot="rule-weighing-unread">
-            {weighing.unread}
-          </InlineAlert>
+          <InlineAlert tone="warn">{weighing.unread}</InlineAlert>
         )}
       </span>
     </div>
