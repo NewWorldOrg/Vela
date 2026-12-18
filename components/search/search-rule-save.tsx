@@ -10,11 +10,17 @@ import type { Rule } from '@/repository/rules'
 import { Button } from '@/components/ui/button'
 import { TrashIcon } from '@/components/vela/icons'
 import { InlineAlert } from '@/components/vela/inline-alert'
+import { WAITING_LABEL, WaitingWord } from '@/components/vela/waiting-rows'
 import { RuleNameField } from '@/components/reservations/rules/rule-name-field'
 import { RuleKeepingFields } from '@/components/reservations/rules/rule-keeping-fields'
 
 const PINNED_TO_THE_FOOT =
   'sticky bottom-0 z-[1] -mx-5 -mb-5 mt-5 rounded-b-xl border-t border-hair bg-surface px-5 pt-4 pb-5'
+
+export interface RuleWeighing {
+  still: boolean
+  unread?: string
+}
 
 export function SearchRuleSave({
   rule,
@@ -24,6 +30,7 @@ export function SearchRuleSave({
   problem,
   narrowing,
   matched,
+  weighing,
   keeping,
   onSheet,
   actionsApart = false,
@@ -36,6 +43,7 @@ export function SearchRuleSave({
   problem?: RuleEntryProblem
   narrowing: boolean
   matched: number
+  weighing: RuleWeighing
   keeping: RuleKeeping
   onSheet?: boolean
   actionsApart?: boolean
@@ -61,6 +69,7 @@ export function SearchRuleSave({
           rule={rule}
           narrowing={narrowing}
           matched={matched}
+          weighing={weighing}
           keeping={keeping}
         />
       )}
@@ -72,12 +81,14 @@ export function RuleSaveActions({
   rule,
   narrowing,
   matched,
+  weighing,
   keeping,
   pinned = false,
 }: {
   rule?: Rule
   narrowing: boolean
   matched: number
+  weighing: RuleWeighing
   keeping: RuleKeeping
   pinned?: boolean
 }) {
@@ -93,7 +104,7 @@ export function RuleSaveActions({
         {rule ? (
           <>
             <Button
-              disabled={keeping.pending || !narrowing}
+              disabled={keeping.pending || !narrowing || weighing.still}
               aria-describedby={narrowing ? undefined : `${id}-why`}
               onClick={keeping.weigh}
             >
@@ -110,11 +121,20 @@ export function RuleSaveActions({
           </>
         ) : (
           <Button
-            disabled={keeping.pending || !narrowing}
+            data-slot="rule-save"
+            disabled={keeping.pending || !narrowing || weighing.still}
             aria-describedby={narrowing ? undefined : `${id}-why`}
             onClick={keeping.weigh}
           >
-            {matched} 件を録るルールを保存
+            {weighing.still ? (
+              <>
+                <WaitingWord className="w-[2ch]" />
+                <span className="sr-only">{WAITING_LABEL}</span>
+              </>
+            ) : (
+              matched
+            )}{' '}
+            件を録るルールを保存
           </Button>
         )}
       </div>
@@ -126,6 +146,9 @@ export function RuleSaveActions({
       <span aria-live="polite" className="empty:hidden">
         {keeping.refusal && (
           <InlineAlert tone="warn">{keeping.refusal}</InlineAlert>
+        )}
+        {weighing.unread && !weighing.still && (
+          <InlineAlert tone="warn">{weighing.unread}</InlineAlert>
         )}
       </span>
     </div>
