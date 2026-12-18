@@ -4,6 +4,7 @@ import type { Route } from 'next'
 import { cn } from '@/lib/utils'
 import { formatLength, formatSpan } from '@/lib/format'
 import { EMPTY_VALUE } from '@/lib/empty-value'
+import { jobMadeSaying, type EncodeJobMade } from '@/lib/encode-settings'
 import { wordFor } from '@/lib/not-yet-in-this-build'
 import type { EncodeJob, EncodeWrite } from '@/repository/encode'
 import {
@@ -113,16 +114,6 @@ function Started({ job }: { job: EncodeJob }) {
   )
 }
 
-function Destination({ job }: { job: EncodeJob }) {
-  const said = job.destinationLabel ?? <Dash />
-
-  return (
-    <InFull says={job.outputRoot} wraps="inline-block">
-      {said}
-    </InFull>
-  )
-}
-
 export interface JobPicking {
   picked: ReadonlySet<string>
   onPick: (id: string) => void
@@ -227,22 +218,10 @@ export function JobTable({
   )
 }
 
-function JobMade({ job }: { job: EncodeJob }) {
+function JobMade({ made }: { made: EncodeJobMade }) {
   return (
-    <span
-      data-slot="job-made"
-      className="flex flex-wrap gap-x-3 text-note text-ink-2"
-    >
-      <span>
-        プロファイル{' '}
-        <span className="text-ink">{job.profileLabel ?? EMPTY_VALUE}</span>
-      </span>
-      <span>
-        保存先{' '}
-        <span className="text-ink">
-          <Destination job={job} />
-        </span>
-      </span>
+    <span data-slot="job-made" className="block text-note text-ink-2">
+      {jobMadeSaying(made)}
     </span>
   )
 }
@@ -298,7 +277,7 @@ function JobTitle({
         {job.title !== undefined && job.recordedAt && (
           <span className={BESIDE}>{job.recordedAt} の録画</span>
         )}
-        <JobMade job={job} />
+        {job.made && <JobMade made={job.made} />}
         {reason && (
           <InlineAlert tone="warn" className="mt-1.5">
             {reason}

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 
+import type { EncodeSettingsDraft } from '@/lib/encode-settings'
 import type {
   EncodeRemoval,
   EncodeRerun,
@@ -108,4 +109,10 @@ export async function settleTheAutoRun(
   revalidatePath(ENCODE)
 
   return result
+}
+
+export async function settleTheSettings(
+  draft: EncodeSettingsDraft,
+): Promise<EncodeWrite> {
+  return settleTheAutoRun(draft.automatically, draft.mostCores)
 }

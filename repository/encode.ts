@@ -10,6 +10,7 @@ import {
   pageIn,
   secondsBetween,
 } from '@/lib/encode'
+import type { EncodeJobMade } from '@/lib/encode-settings'
 import { carinaClient } from '@/repository/client/carina'
 import type { components } from '@/repository/client/schema'
 import type {
@@ -98,6 +99,7 @@ export interface EncodeJob {
   recordedAt?: string
   profileLabel?: string
   destinationLabel?: string
+  made?: EncodeJobMade
   outputRoot: string
   status: EncodeJobStatus
   attempt: number

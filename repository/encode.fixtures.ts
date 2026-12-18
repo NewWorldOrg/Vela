@@ -2,6 +2,7 @@ import type {
   EncodeProfileDefaults,
   EncodeSubject,
 } from '@/repository/encode-terms'
+import type { EncodeSettings } from '@/lib/encode-settings'
 import type {
   EncodeAutoRun,
   EncodeChoices,
@@ -95,6 +96,7 @@ export const MANY_ENCODE_CHOICES: EncodeChoices = {
 const ROW = {
   profileLabel: VIEWING_PROFILE.label,
   destinationLabel: SHELF_DESTINATION.label,
+  made: { codec: 'h264' },
   outputRoot: 'encodes',
   attempt: 1,
   stalled: false,
@@ -131,6 +133,7 @@ export const RUNNING_JOB: EncodeJob = {
   elapsedSeconds: 461,
   headway: { percent: 42, leftSeconds: 623, at: '23:38:41' },
   route: { asked: 'software', ran: 'software' },
+  made: { codec: 'h264', encoder: 'software' },
   cancellable: true,
 }
 
@@ -154,14 +157,16 @@ export const COMPLETED_JOB: EncodeJob = {
   startedAt: '2026/08/08 20:01',
   endedAt: '2026/08/08 20:19',
   headway: { percent: 100, leftSeconds: 0, at: '20:19:44' },
-  route: { asked: 'software', ran: 'software' },
+  route: { asked: 'nvenc', ran: 'nvenc' },
+  made: { codec: 'h265', encoder: 'nvenc' },
   artefactName: '1199.pf-1.mp4',
 }
 
 export const REPLACED_JOB: EncodeJob = {
   ...COMPLETED_JOB,
   id: 'job-o',
-  profileLabel: ARCHIVE_PROFILE.label,
+  route: { asked: 'software', ran: 'software' },
+  made: { codec: 'h264', encoder: 'software' },
   queuedAt: '2026/08/08 19:31',
   startedAt: '2026/08/08 19:31',
   endedAt: '2026/08/08 19:52',
@@ -202,6 +207,7 @@ export const FAILED_JOB: EncodeJob = {
   endedAt: '2026/08/07 23:13',
   headway: { percent: 3, leftSeconds: 6120, at: '23:13:02' },
   route: { asked: 'software', ran: 'software' },
+  made: { codec: 'h264', encoder: 'software' },
   failure: {
     failure: 'ffmpegExitedNonZero',
     noticedAt: '2026/08/07 23:13',
@@ -346,27 +352,6 @@ export const AUTO_RUN_AS_DEPLOYED: EncodeAutoRun = {
   whereArtefactsGo: 'settled',
 }
 
-export const AUTO_RUN_WITH_NO_DESTINATION: EncodeAutoRun = {
-  ...AUTO_RUN_AS_DEPLOYED,
-  whereArtefactsGo: 'nothingIsDefined',
-}
-
-export const AUTO_RUN_WITH_TWO_DESTINATIONS: EncodeAutoRun = {
-  ...AUTO_RUN_AS_DEPLOYED,
-  whereArtefactsGo: 'moreThanOneIsOffered',
-}
-
-export const AUTO_RUN_WITH_A_RETIRED_PROFILE: EncodeAutoRun = {
-  ...AUTO_RUN_AS_DEPLOYED,
-  whereArtefactsGo: 'theProfileIsNotOffered',
-}
-
-export const AUTO_RUN_STANDING_ON_A_LATER_BUILD: EncodeAutoRun = {
-  ...AUTO_RUN_AS_DEPLOYED,
-  whereArtefactsGo:
-    'aStandingThisBuildHasNeverSeen' as unknown as EncodeAutoRun['whereArtefactsGo'],
-}
-
 export const AUTO_RUN_ON_A_LATER_BUILD: EncodeAutoRun = {
   ...AUTO_RUN_AS_DEPLOYED,
   subject: [
@@ -386,6 +371,49 @@ export const AUTO_RUN_SETTLED: EncodeAutoRun = {
   mostCores: 4,
   stored: true,
   updatedAt: '2026/08/10 22:52',
+}
+
+export const ENCODE_SETTINGS: EncodeSettings = {
+  codec: 'h265',
+  encoder: 'auto',
+  encoderInUse: 'nvenc',
+  resolution: 'asSource',
+  deinterlace: 'everyField',
+  outputRoot: 'encodes',
+  offered: {
+    codecs: ['h264', 'h265'],
+    encoders: ['software', 'nvenc'],
+    outputRoots: ['encodes'],
+  },
+  quality: { rateFactor: 20, quantiser: 24, measuredAt: '2026/08/10 03:12' },
+}
+
+export const ENCODE_SETTINGS_WITHOUT_A_CARD: EncodeSettings = {
+  ...ENCODE_SETTINGS,
+  codec: 'h264',
+  encoderInUse: 'software',
+  offered: {
+    codecs: ['h264'],
+    encoders: ['software'],
+    outputRoots: ['encodes'],
+  },
+}
+
+export const ENCODE_SETTINGS_WITH_TWO_ROOTS: EncodeSettings = {
+  ...ENCODE_SETTINGS,
+  offered: { ...ENCODE_SETTINGS.offered, outputRoots: ['encodes', 'archive'] },
+}
+
+export const ENCODE_SETTINGS_NOT_YET_MEASURED: EncodeSettings = {
+  ...ENCODE_SETTINGS,
+  quality: { rateFactor: 20, quantiser: 26 },
+}
+
+export const ENCODE_SETTINGS_WITH_THE_ENCODER_NAMED: EncodeSettings = {
+  ...ENCODE_SETTINGS,
+  encoder: 'software',
+  encoderInUse: 'software',
+  codec: 'h264',
 }
 
 export const ENCODE_SCREEN: EncodeScreen = {
@@ -411,7 +439,7 @@ export const EMPTY_ENCODE_SCREEN: EncodeScreen = {
   waiting: 0,
   failed: 0,
   spells: SPELLS_NONE,
-  autoRun: AUTO_RUN_WITH_NO_DESTINATION,
+  autoRun: AUTO_RUN_AS_DEPLOYED,
 }
 
 export function screenWith(
@@ -426,12 +454,6 @@ export function screenWith(
     failed: job.status === 'failed' ? 1 : 0,
     ...over,
   }
-}
-
-export const RETIRED_DEFINITIONS: EncodeScreen = {
-  ...ENCODE_SCREEN,
-  profiles: [VIEWING_PROFILE, ARCHIVE_PROFILE],
-  destinations: [SHELF_DESTINATION, OLD_SHELF_DESTINATION],
 }
 
 export const FAILED_JOBS_SCREEN: EncodeScreen = {
