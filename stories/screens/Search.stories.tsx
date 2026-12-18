@@ -229,6 +229,7 @@ function Visited({ result }: { result: SearchResult }) {
 async function choose(list: string, option: string): Promise<void> {
   await userEvent.click(screen.getByRole('combobox', { name: list }))
   await userEvent.click(await screen.findByRole('option', { name: option }))
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
 
   await afterTheArrival(document.body)
 }
