@@ -9,7 +9,7 @@
 ## 動かす
 
 ```bash
-docker run -d -p 3000:3000 -e CARINA_API_BASE_URL=http://carina:8080 ghcr.io/newworldorg/vela:v1.11.0
+docker run -d -p 3000:3000 -e CARINA_API_BASE_URL=http://carina:8080 ghcr.io/newworldorg/vela:v1.12.0
 ```
 
 ブラウザには、同じオリジンで `/api/*` を Carina に、それ以外を Vela に送るリバースプロキシを挟みます。
