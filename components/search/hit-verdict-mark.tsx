@@ -46,16 +46,26 @@ export function HitVerdictSlot({
     return null
   }
 
-  if (judging.state === 'ok') {
-    const verdict = judging.verdicts[hit.id]
+  const verdict = judging.state === 'ok' ? judging.verdicts[hit.id] : undefined
 
-    return verdict ? (
-      <HitVerdictMark verdict={verdict} className={className} />
-    ) : null
+  if (verdict && verdict !== 'reserved') {
+    return <HitVerdictMark verdict={verdict} className={className} />
   }
 
   if (hit.booked) {
     return null
+  }
+
+  if (judging.state === 'ok') {
+    return (
+      <span
+        data-slot="hit-verdict-held"
+        aria-hidden="true"
+        className={cn(SLOT, className)}
+      >
+        {'\u00a0'}
+      </span>
+    )
   }
 
   return judging.state === 'waiting' ? (

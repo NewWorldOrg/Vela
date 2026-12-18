@@ -3030,10 +3030,13 @@ export const ルールの節からルールを直す: Story = {
   },
 }
 
-const EVERY_OPEN_HIT_TAKEN: RulePreview = {
+const NOT_WEIGHED = 5
+
+const PREVIEW_OF_WHAT_IS_LISTED: RulePreview = {
   ...RULE_PREVIEW,
-  takes: SEARCH_HIT_FIXTURES.map((hit, at) =>
-    takeOf(hit, hit.booked === true, at % 3 === 2 ? 'contended' : 'secured'),
+  takes: SEARCH_HIT_FIXTURES.filter((_, at) => at !== NOT_WEIGHED).map(
+    (hit, at) =>
+      takeOf(hit, hit.booked === true, at % 3 === 2 ? 'contended' : 'secured'),
   ),
 }
 
@@ -3109,19 +3112,30 @@ async function theRowsStayWhereTheyWere(
   const before = placesOf(hitRowsOf(canvasElement))
 
   await expect(previewsAsked).toHaveLength(1)
-  previewsAsked[0].answer({ state: 'ok', preview: EVERY_OPEN_HIT_TAKEN })
+  previewsAsked[0].answer({ state: 'ok', preview: PREVIEW_OF_WHAT_IS_LISTED })
   await weighed(canvasElement)
 
   const rows = hitRowsOf(canvasElement)
+  const after = placesOf(rows)
+
+  await expect(
+    rows.filter((row) => verdictOf(row) !== undefined).length,
+    '予約していない行のうち、試算に入った行に判定が出る',
+  ).toBe(
+    SEARCH_HIT_FIXTURES.filter((hit, at) => !hit.booked && at !== NOT_WEIGHED)
+      .length,
+  )
+  await expect(
+    verdictOf(rows[NOT_WEIGHED]),
+    '試算に入らなかった行に判定の言葉が出ている',
+  ).toBeUndefined()
 
   for (const [at, hit] of SEARCH_HIT_FIXTURES.entries()) {
     await expect(
-      verdictOf(rows[at]),
-      `${hit.title}: 判定が埋まっていない`,
-    ).toBe(hit.booked ? undefined : at % 3 === 2 ? 'contended' : 'take')
+      after[at],
+      `${at + 1} 行目(${hit.title}): 判定が埋まって行か丸が動いた`,
+    ).toBe(before[at])
   }
-
-  await expect(placesOf(rows), '判定が埋まって行か丸が動いた').toEqual(before)
 }
 
 export const 行は試算を待たずに出る: Story = {
@@ -3199,7 +3213,7 @@ export const 試算が届いても行は動かない: Story = {
 
     await expect(save).toBeEnabled()
     await expect(save).toHaveAccessibleName(
-      `${EVERY_OPEN_HIT_TAKEN.matched} 件を録るルールを保存`,
+      `${RULE_PREVIEW.matched} 件を録るルールを保存`,
     )
   },
 }
@@ -3272,7 +3286,7 @@ export const 語を替えたあとに届いた前の試算は使わない: Story
 
     second.answer({
       state: 'ok',
-      preview: { ...EVERY_OPEN_HIT_TAKEN, matched: 3 },
+      preview: { ...RULE_PREVIEW, matched: 3 },
     })
     await weighed(canvasElement)
 
