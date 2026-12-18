@@ -1685,6 +1685,54 @@ const searchedOnAPhone: SearchResult = {
   }),
 }
 
+export const 電話ではページ送りの番号が一行に並ぶ: Story = {
+  args: {
+    result: {
+      condition: { ...condition, page: 14 },
+      channels,
+      outcome: searched({
+        hits: SEARCH_HIT_FIXTURES,
+        total: 544,
+        page: 14,
+        lastPage: 28,
+        perPage: 20,
+        rangeFrom: 261,
+        rangeTo: 280,
+      }),
+    },
+  },
+  parameters: { screen: UPRIGHT },
+  play: async ({ canvasElement }) => {
+    const pager = canvasElement.querySelector<HTMLElement>(
+      '[data-slot="pager"]',
+    )!
+    const count = pager.querySelector<HTMLElement>('[data-slot="pager-count"]')!
+    const steps = [
+      ...pager.querySelectorAll<HTMLElement>('button, [data-slot="pager-gap"]'),
+    ].filter((step) => step.getClientRects().length > 0)
+    const tops = new Set(
+      steps.map((step) => {
+        const box = step.getBoundingClientRect()
+
+        return Math.round(box.top + box.height / 2)
+      }),
+    )
+
+    await expect(count).toHaveTextContent('全 544 件 / 28 ページ中 14 ページ目')
+    await expect(tops.size, '番号の並びが 1 行にある').toBe(1)
+    await expect(
+      count.getBoundingClientRect().bottom,
+      '件数の文は番号の並びの上の行にある',
+    ).toBeLessThanOrEqual(steps[0].getBoundingClientRect().top)
+    await expect(
+      steps.at(-1)!.getBoundingClientRect().right,
+    ).toBeLessThanOrEqual(pager.getBoundingClientRect().right)
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      window.innerWidth,
+    )
+  },
+}
+
 export const 電話では上の帯が検索の欄で結果を番組表の行で並べる: Story = {
   args: { result: searchedOnAPhone },
   parameters: { screen: UPRIGHT },
