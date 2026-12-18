@@ -2,11 +2,13 @@
 
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs'
+import { expect } from 'storybook/test'
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { SegmentedControl } from '@/components/vela/segmented-control'
 import { DatePager } from '@/components/vela/date-pager'
 import { IconButton } from '@/components/vela/icon-button'
+import { Pager } from '@/components/vela/pager'
 import { SectionHeading } from '@/components/vela/section-heading'
 import { Surface } from '@/components/vela/surface'
 import {
@@ -154,4 +156,155 @@ export const アイコンボタン: Story = {
       </Surface>
     </div>
   ),
+}
+
+const PAGERS = [
+  { name: '1 ページ目', total: 544, page: 1, lastPage: 28 },
+  { name: '途中のページ', total: 544, page: 14, lastPage: 28 },
+  { name: '最後のページ', total: 544, page: 28, lastPage: 28 },
+  { name: '3 桁の 1 ページ目', total: 4990, page: 1, lastPage: 250 },
+  { name: '3 桁の途中のページ', total: 4990, page: 150, lastPage: 250 },
+  { name: '3 桁の最後のページ', total: 4990, page: 250, lastPage: 250 },
+  { name: '頭から 3 ページ目', total: 544, page: 3, lastPage: 28 },
+  { name: '終わりから 3 ページ目', total: 544, page: 26, lastPage: 28 },
+]
+
+function Pagers() {
+  return (
+    <div className="flex flex-col gap-6 p-4">
+      {PAGERS.map(({ name, ...pager }) => (
+        <section key={name} aria-label={name}>
+          <SectionHeading>{name}</SectionHeading>
+          <Pager {...pager} onPage={() => {}} />
+        </section>
+      ))}
+    </div>
+  )
+}
+
+function rowsOf(boxes: DOMRect[]): number {
+  return new Set(boxes.map((box) => Math.round(box.top + box.height / 2))).size
+}
+
+function pagersOf(canvasElement: HTMLElement) {
+  return [
+    ...canvasElement.querySelectorAll<HTMLElement>('[data-slot="pager"]'),
+  ].map((pager) => {
+    const name = pager.closest('section')!.getAttribute('aria-label')!
+    const count = pager.querySelector<HTMLElement>('[data-slot="pager-count"]')!
+    const steps = [
+      ...pager.querySelectorAll<HTMLElement>('button, [data-slot="pager-gap"]'),
+    ].filter((step) => step.getClientRects().length > 0)
+
+    return { name, pager, count, steps }
+  })
+}
+
+export const ページ送り: Story = {
+  render: () => <Pagers />,
+  play: async ({ canvasElement }) => {
+    for (const { name, count, steps } of pagersOf(canvasElement)) {
+      const boxes = steps.map((step) => step.getBoundingClientRect())
+
+      await expect(
+        rowsOf([count.getBoundingClientRect(), ...boxes]),
+        `${name}: 広い幅では件数と番号が同じ 1 行に並ぶ`,
+      ).toBe(1)
+    }
+
+    const shown = (wanted: string) =>
+      pagersOf(canvasElement)
+        .find(({ name }) => name === wanted)!
+        .steps.map((step) => step.textContent?.trim() ?? '')
+
+    await expect(shown('途中のページ')).toEqual([
+      '',
+      '1',
+      '…',
+      '13',
+      '14',
+      '15',
+      '…',
+      '28',
+      '',
+    ])
+    await expect(shown('頭から 3 ページ目')).toEqual([
+      '',
+      '1',
+      '2',
+      '3',
+      '4',
+      '…',
+      '28',
+      '',
+    ])
+  },
+}
+
+export const 電話の幅のページ送り: Story = {
+  render: () => <Pagers />,
+  parameters: { screen: { width: 390, height: 844 } },
+  play: async ({ canvasElement }) => {
+    for (const { name, pager, count, steps } of pagersOf(canvasElement)) {
+      const boxes = steps.map((step) => step.getBoundingClientRect())
+      const within = pager.getBoundingClientRect()
+      const line = parseFloat(getComputedStyle(count).lineHeight)
+
+      await expect(rowsOf(boxes), `${name}: 番号の並びが 1 行にある`).toBe(1)
+      await expect(
+        count.getBoundingClientRect().height,
+        `${name}: 件数の文が 1 行にある`,
+      ).toBeLessThan(line * 1.5)
+      await expect(
+        count.getBoundingClientRect().bottom,
+        `${name}: 件数の文は番号の並びの上の行にある`,
+      ).toBeLessThanOrEqual(Math.min(...boxes.map((box) => box.top)))
+      await expect(
+        Math.min(...boxes.map((box) => box.left)),
+        `${name}: 番号の並びが左にはみ出さない`,
+      ).toBeGreaterThanOrEqual(within.left)
+      await expect(
+        Math.max(...boxes.map((box) => box.right)),
+        `${name}: 番号の並びが右にはみ出さない`,
+      ).toBeLessThanOrEqual(within.right)
+    }
+
+    const shown = (wanted: string) =>
+      pagersOf(canvasElement)
+        .find(({ name }) => name === wanted)!
+        .steps.map((step) => step.textContent?.trim() ?? '')
+
+    await expect(shown('1 ページ目')).toEqual(['', '1', '2', '…', '28', ''])
+    await expect(shown('途中のページ')).toEqual([
+      '',
+      '1',
+      '…',
+      '14',
+      '…',
+      '28',
+      '',
+    ])
+    await expect(shown('最後のページ')).toEqual(['', '1', '…', '27', '28', ''])
+    await expect(shown('頭から 3 ページ目')).toEqual([
+      '',
+      '1',
+      '…',
+      '3',
+      '…',
+      '28',
+      '',
+    ])
+    await expect(shown('終わりから 3 ページ目')).toEqual([
+      '',
+      '1',
+      '…',
+      '26',
+      '…',
+      '28',
+      '',
+    ])
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      window.innerWidth,
+    )
+  },
 }
