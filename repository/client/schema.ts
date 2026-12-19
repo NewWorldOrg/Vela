@@ -3027,6 +3027,16 @@ export interface components {
     }
     /** @enum {string} */
     EncodeJobStatus: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled'
+    /** @enum {null|string} */
+    EncodeQualityReason:
+      | 'programmeVersionUnread'
+      | 'outputRootNotHeld'
+      | 'belowTheBaseline'
+      | 'programmeFailed'
+      | 'nothingMade'
+      | 'noReading'
+      | 'noWorkPlace'
+      | null
     EncodeQualityResponder: {
       state: components['schemas']['EncodeQualityState']
       /** Format: date-time */
@@ -3036,7 +3046,7 @@ export interface components {
       sizeRatio: null | number | string
       /** Format: double */
       secondsPerMinute: null | number | string
-      reason: null | string
+      reason: null | components['schemas']['EncodeQualityReason']
     }
     /** @enum {string} */
     EncodeQualityState:

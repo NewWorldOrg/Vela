@@ -3,6 +3,7 @@ import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import {
   AUTO_RUN_AS_DEPLOYED,
+  autoRunWhoseQualitySays,
   AUTO_RUN_BEING_MEASURED,
   AUTO_RUN_MEASURED,
   AUTO_RUN_NOTHING_HERE_CAN_ENCODE,
@@ -990,7 +991,7 @@ export const 使えるエンコーダが無い: Story = {
     await expect(
       canvasElement.querySelector('[data-slot="encoder-in-use"]'),
     ).toBeNull()
-    await expect(slotIn(canvasElement, 'quality-value')).toHaveTextContent(
+    await expect(slotIn(canvasElement, 'encode-quality')).toHaveTextContent(
       /^—$/,
     )
     await expect(
@@ -1070,6 +1071,140 @@ export const 測定に使う録画が無い: Story = {
   },
 }
 
+const QUALITY_ON_A_PHONE: Story['play'] = async ({ canvasElement }) => {
+  await afterTheArrival(canvasElement)
+
+  const quality = slotIn(canvasElement, 'encode-quality')
+  const name = quality.parentElement?.querySelector('dt')
+
+  await expect(name?.getBoundingClientRect().height).toBeLessThan(30)
+
+  const panel = slotIn(canvasElement, 'encode-settings')
+  const within390 = panel.getBoundingClientRect()
+
+  for (const row of panel.querySelectorAll<HTMLElement>('dl > div')) {
+    await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
+
+    for (const part of row.querySelectorAll<HTMLElement>('dd > *')) {
+      const box = part.getBoundingClientRect()
+
+      await expect(box.left).toBeGreaterThanOrEqual(within390.left)
+      await expect(box.right).toBeLessThanOrEqual(within390.right)
+    }
+  }
+}
+
+function sayingWhy(
+  quality: EncodeAutoRun['quality'],
+  standing: RegExp,
+  why: string,
+  tone: 'warn' | 'danger',
+): Story {
+  return {
+    args: withAutoRun(autoRunWhoseQualitySays(quality)),
+    play: async ({ canvasElement }) => {
+      await expect(slotIn(canvasElement, 'quality-standing')).toHaveTextContent(
+        standing,
+      )
+
+      const reason = slotIn(canvasElement, 'quality-reason')
+
+      await expect(reason).toHaveTextContent(why)
+      await expect(reason).toHaveAttribute('data-tone', tone)
+      await expect(reason.closest('dl')).toBeNull()
+    },
+  }
+}
+
+export const ffmpegの版が読めず測れない: Story = {
+  name: 'ffmpeg の版が読めず測れない',
+  ...sayingWhy(
+    { state: 'waiting', reason: 'programmeVersionUnread' },
+    /^測定できません$/,
+    'ffmpeg のバージョンを読み取れないため、画質を測定できません。',
+    'warn',
+  ),
+}
+
+export const 保存先が無く測れない: Story = sayingWhy(
+  {
+    state: 'waiting',
+    measuredAt: '2026/08/09 03:12',
+    reason: 'outputRootNotHeld',
+  },
+  /^測定できません$/,
+  '保存先がこの機械に無いため、画質を測定できません。',
+  'warn',
+)
+
+export const 基準の画質に届かなかった: Story = sayingWhy(
+  {
+    state: 'measured',
+    measuredAt: '2026/08/09 03:12',
+    reason: 'belowTheBaseline',
+  },
+  /^2026\/08\/09 03:12 測定$/,
+  '最も高画質の値でも、基準の画質に届きませんでした。',
+  'warn',
+)
+
+export const 測定でffmpegが失敗した: Story = {
+  name: '測定で ffmpeg が失敗した',
+  ...sayingWhy(
+    { state: 'failed', reason: 'programmeFailed' },
+    /^失敗$/,
+    'ffmpeg が失敗したため、画質を測定できませんでした。',
+    'danger',
+  ),
+}
+
+export const 測定の出力が空だった: Story = sayingWhy(
+  { state: 'failed', reason: 'nothingMade' },
+  /^失敗$/,
+  'ffmpeg の出力が空だったため、画質を測定できませんでした。',
+  'danger',
+)
+
+export const 測定の結果を読めなかった: Story = sayingWhy(
+  { state: 'failed', reason: 'noReading' },
+  /^失敗$/,
+  '比較の結果を読み取れなかったため、画質を測定できませんでした。',
+  'danger',
+)
+
+export const 測定の作業場所が決まらなかった: Story = sayingWhy(
+  { state: 'failed', reason: 'noWorkPlace' },
+  /^失敗$/,
+  '作業用の場所が決まらなかったため、画質を測定できませんでした。',
+  'danger',
+)
+
+export const この版が知らない測定の理由: Story = sayingWhy(
+  { state: 'failed', reason: 'somethingLater' as never },
+  /^失敗$/,
+  '画質を測定できませんでした。',
+  'danger',
+)
+
+export const 電話の幅の測れない理由: Story = {
+  args: withAutoRun(
+    autoRunWhoseQualitySays({
+      state: 'waiting',
+      reason: 'programmeVersionUnread',
+    }),
+  ),
+  parameters: { screen: PHONE },
+  play: async (context) => {
+    await QUALITY_ON_A_PHONE?.(context)
+
+    const reason = slotIn(context.canvasElement, 'quality-reason')
+
+    await expect(reason.getBoundingClientRect().right).toBeLessThanOrEqual(
+      PHONE.width,
+    )
+  },
+}
+
 const heldMeasure = fn<EncodeActions['onMeasureAgain']>(
   () =>
     new Promise((asked) => {
@@ -1136,29 +1271,6 @@ export const 再測定を断られる: Story = {
       ),
     )
   },
-}
-
-const QUALITY_ON_A_PHONE: Story['play'] = async ({ canvasElement }) => {
-  await afterTheArrival(canvasElement)
-
-  const quality = slotIn(canvasElement, 'encode-quality')
-  const name = quality.parentElement?.querySelector('dt')
-
-  await expect(name?.getBoundingClientRect().height).toBeLessThan(30)
-
-  const panel = slotIn(canvasElement, 'encode-settings')
-  const within390 = panel.getBoundingClientRect()
-
-  for (const row of panel.querySelectorAll<HTMLElement>('dl > div')) {
-    await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
-
-    for (const part of row.querySelectorAll<HTMLElement>('dd > *')) {
-      const box = part.getBoundingClientRect()
-
-      await expect(box.left).toBeGreaterThanOrEqual(within390.left)
-      await expect(box.right).toBeLessThanOrEqual(within390.right)
-    }
-  }
 }
 
 export const 電話の幅の測ってある画質: Story = {

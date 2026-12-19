@@ -9,6 +9,9 @@ export type Deinterlace = components['schemas']['Deinterlace']
 export type EncodeEncoder = NonNullable<components['schemas']['EncodeEncoder']>
 export type EncodeEncoderChoice = components['schemas']['EncodeEncoderChoice']
 export type EncodeQualityState = components['schemas']['EncodeQualityState']
+export type EncodeQualityReason = NonNullable<
+  components['schemas']['EncodeQualityReason']
+>
 export type EncodeSwerve = NonNullable<components['schemas']['EncodeSwerve']>
 export type EncodeRemake = NonNullable<components['schemas']['EncodeRemake']>
 export type EncodeFailure = components['schemas']['EncodeFailure']
@@ -98,6 +101,17 @@ export const FAILURE_LABEL: Record<EncodeFailure, string> = {
   headTooFar: '頭出しが遠すぎる',
   endingNotKept: '結果を記録できず',
   interrupted: '中断',
+}
+
+export const QUALITY_REASON_SAYING: Record<EncodeQualityReason, string> = {
+  programmeVersionUnread:
+    'ffmpeg のバージョンを読み取れないため、画質を測定できません。',
+  outputRootNotHeld: '保存先がこの機械に無いため、画質を測定できません。',
+  belowTheBaseline: '最も高画質の値でも、基準の画質に届きませんでした。',
+  programmeFailed: 'ffmpeg が失敗したため、画質を測定できませんでした。',
+  nothingMade: 'ffmpeg の出力が空だったため、画質を測定できませんでした。',
+  noReading: '比較の結果を読み取れなかったため、画質を測定できませんでした。',
+  noWorkPlace: '作業用の場所が決まらなかったため、画質を測定できませんでした。',
 }
 
 export const STALLED_LABEL = '停滞'

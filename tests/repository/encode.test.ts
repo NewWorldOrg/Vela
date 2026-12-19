@@ -763,7 +763,7 @@ test('how the queue runs when nobody asked comes back with what the machine has'
     quantiser: 26,
     choices: AUTO_RUN.choices,
     resolvedEncoder: 'nvenc',
-    quality: { state: 'notMeasured', measuredAt: undefined },
+    quality: { state: 'notMeasured', measuredAt: undefined, reason: undefined },
   })
 })
 
@@ -785,6 +785,7 @@ test('a quality that was measured says when, and one being measured again keeps 
   assert.deepEqual(measured.autoRun.quality, {
     state: 'measured',
     measuredAt: formatMoment('2026-09-09T02:11:07.552314Z'),
+    reason: undefined,
   })
 
   store.autoRun = {
@@ -801,6 +802,24 @@ test('a quality that was measured says when, and one being measured again keeps 
   assert.deepEqual(waiting.autoRun.quality, {
     state: 'waiting',
     measuredAt: formatMoment('2026-09-09T02:11:07.552314Z'),
+    reason: undefined,
+  })
+
+  store.autoRun = {
+    ...AUTO_RUN,
+    quality: {
+      ...AUTO_RUN.quality,
+      state: 'failed',
+      reason: 'nothingMade',
+    },
+  }
+
+  const failed = await getEncodeScreen({}, NOW)
+
+  assert.deepEqual(failed.autoRun.quality, {
+    state: 'failed',
+    measuredAt: undefined,
+    reason: 'nothingMade',
   })
 })
 

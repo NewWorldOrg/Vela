@@ -15435,6 +15435,22 @@
         ],
         "type": "string"
       },
+      "EncodeQualityReason": {
+        "enum": [
+          "programmeVersionUnread",
+          "outputRootNotHeld",
+          "belowTheBaseline",
+          "programmeFailed",
+          "nothingMade",
+          "noReading",
+          "noWorkPlace",
+          null
+        ],
+        "type": [
+          "null",
+          "string"
+        ]
+      },
       "EncodeQualityResponder": {
         "required": [
           "state",
@@ -15486,9 +15502,13 @@
             "format": "double"
           },
           "reason": {
-            "type": [
-              "null",
-              "string"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EncodeQualityReason"
+              }
             ]
           }
         }

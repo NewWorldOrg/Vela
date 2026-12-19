@@ -279,10 +279,9 @@ const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
   },
   {
     because:
-      'the settings say whether the quality was measured and when; how far it stands from the baseline, how large and how fast it came out, and the sentence a failed measurement left, have no part of a screen drawn for them yet',
+      'the settings say whether the quality was measured and when; how far it stands from the baseline and how large and how fast it came out have no part of a screen drawn for them yet',
     fields: [
       'EncodeQualityResponder.deltas',
-      'EncodeQualityResponder.reason',
       'EncodeQualityResponder.secondsPerMinute',
       'EncodeQualityResponder.sizeRatio',
     ],

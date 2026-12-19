@@ -316,6 +316,12 @@ export const AUTO_RUN_WHOSE_MEASUREMENT_FAILED: EncodeAutoRun = {
   quality: { state: 'failed' },
 }
 
+export function autoRunWhoseQualitySays(
+  quality: EncodeAutoRun['quality'],
+): EncodeAutoRun {
+  return { ...AUTO_RUN_AS_DEPLOYED, quality }
+}
+
 export const AUTO_RUN_WITH_NOTHING_TO_MEASURE_WITH: EncodeAutoRun = {
   ...AUTO_RUN_AS_DEPLOYED,
   quality: { state: 'noSample' },

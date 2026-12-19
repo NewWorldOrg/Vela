@@ -17,6 +17,7 @@ import type {
   EncodeEncoderChoice,
   EncodeFailure,
   EncodeJobStatus,
+  EncodeQualityReason,
   EncodeQualityState,
   EncodeRemake,
   EncodeRerunOutcome,
@@ -120,6 +121,7 @@ export interface EncodeAutoRun {
 export interface EncodeQuality {
   state: EncodeQualityState
   measuredAt?: string
+  reason?: EncodeQualityReason
 }
 
 export interface EncodeEncoderOffer {
@@ -589,6 +591,7 @@ function toAutoRun(one: AutoRunResponder): EncodeAutoRun {
       measuredAt: one.quality.measuredAt
         ? formatMoment(one.quality.measuredAt)
         : undefined,
+      reason: one.quality.reason ?? undefined,
     },
   }
 }

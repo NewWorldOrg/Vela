@@ -34,7 +34,7 @@ import {
   type EncodeResolution,
 } from '@/repository/encode-terms'
 import { cn } from '@/lib/utils'
-import { isBeingMeasured } from '@/lib/encode'
+import { isBeingMeasured, qualityReasonSaying } from '@/lib/encode'
 import { EMPTY_VALUE } from '@/lib/empty-value'
 import { StateSay } from '@/components/recordings/state-say'
 import { Button } from '@/components/ui/button'
@@ -79,6 +79,8 @@ const MEASURED = '測定'
 const WAITING_TO_BE_MEASURED = STATUS_LABEL.queued
 
 const BEING_MEASURED = '測定中'
+
+const CANNOT_BE_MEASURED = '測定できません'
 
 const MEASUREMENT_FAILED = STATUS_LABEL.failed
 
@@ -156,9 +158,11 @@ function qualitySaying(
 function QualityStanding({
   state,
   measuredAt,
+  held,
 }: {
   state: EncodeQualityState
   measuredAt?: string
+  held: boolean
 }) {
   switch (state) {
     case 'measured':
@@ -170,7 +174,13 @@ function QualityStanding({
     case 'notMeasured':
       return <Hint>{THE_DEFAULT}</Hint>
     case 'waiting':
-      return <StateSay tone="mute">{WAITING_TO_BE_MEASURED}</StateSay>
+      return held ? (
+        <StateSay tone="warn" bold>
+          {CANNOT_BE_MEASURED}
+        </StateSay>
+      ) : (
+        <StateSay tone="mute">{WAITING_TO_BE_MEASURED}</StateSay>
+      )
     case 'measuring':
       return <StateSay tone="info">{BEING_MEASURED}</StateSay>
     case 'failed':
@@ -320,6 +330,9 @@ export function EncodeSettingsPanel({
   const standing: EncodeQualityState = asked ? 'waiting' : autoRun.quality.state
   const measures = inUse !== undefined && inUse !== 'software'
   const cannotAsk = pending || isBeingMeasured(standing)
+  const why = asked
+    ? undefined
+    : qualityReasonSaying(autoRun.quality.state, autoRun.quality.reason)
 
   const measureAgain = () => {
     if (cannotAsk) {
@@ -496,12 +509,15 @@ export function EncodeSettingsPanel({
               data-slot="encode-quality"
               className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1"
             >
-              <span data-slot="quality-standing" className="inline-flex">
-                <QualityStanding
-                  state={standing}
-                  measuredAt={autoRun.quality.measuredAt}
-                />
-              </span>
+              {inUse !== undefined && (
+                <span data-slot="quality-standing" className="inline-flex">
+                  <QualityStanding
+                    state={standing}
+                    measuredAt={autoRun.quality.measuredAt}
+                    held={why !== undefined}
+                  />
+                </span>
+              )}
               <span
                 data-slot="quality-value"
                 className="text-body tabular-nums text-ink-2"
@@ -529,6 +545,16 @@ export function EncodeSettingsPanel({
           ? `${autoRun.updatedAt} 更新`
           : STILL_AS_DEPLOYED}
       </p>
+
+      {why && inUse !== undefined && (
+        <InlineAlert
+          data-slot="quality-reason"
+          tone={autoRun.quality.state === 'failed' ? 'danger' : 'warn'}
+          className="mt-3"
+        >
+          {why}
+        </InlineAlert>
+      )}
 
       <span aria-live="polite">
         {refusal && (
