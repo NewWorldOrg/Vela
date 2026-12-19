@@ -72,14 +72,12 @@ const STILL_AS_DEPLOYED = '既定のまま'
 
 const THE_DEFAULT = '既定'
 
-const RUNS_ITSELF_EXPLAINED =
-  '録画が終わると、エンコードを自動で登録します。最後まで録れた録画と、途中で切れた録画が対象です。'
+const RUNS_ITSELF_EXPLAINED = '録画が終わったら、自動でエンコードします。'
 
-const OUTPUT_ROOT_EXPLAINED =
-  'エンコードしたファイルを置く場所です。場所はサーバーの設定で決まり、ここでは足したり変えたりできません。2 つ以上あるときは、ここで選べます。'
+const OUTPUT_ROOT_EXPLAINED = 'サーバーの設定で決まります。'
 
 const QUALITY_EXPLAINED =
-  '画質の値は Carina が決めます。この機械の録画から 1 分ずつ 2 か所を切り出し、ソフトウェア(x264、CRF 20)と同じ見た目になる中で、ファイルがいちばん小さくなる値を選びます。録画・視聴・エンコードが無いときに測り、設定を変えたときと「再測定」を押したときに測り直します。ソフトウェアでは CRF 20 を使います。'
+  '録画を使って、画質を保てる中でいちばん小さくなる値を自動で選びます。'
 
 const MEASURED = '測定'
 

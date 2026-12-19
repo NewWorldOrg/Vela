@@ -1219,35 +1219,32 @@ function explaining(name: string, said: RegExp): Story['play'] {
 }
 
 export const 自動実行の説明: Story = {
-  play: explaining(
-    '自動実行',
-    /^録画が終わると、エンコードを自動で登録します。最後まで録れた録画と、途中で切れた録画が対象です。$/,
-  ),
+  play: explaining('自動実行', /^録画が終わったら、自動でエンコードします。$/),
 }
 
 export const 保存先の説明: Story = {
-  play: explaining(
-    '保存先',
-    /^エンコードしたファイルを置く場所です。.*2 つ以上あるときは、ここで選べます。$/,
-  ),
+  play: explaining('保存先', /^サーバーの設定で決まります。$/),
 }
 
 export const 選ぶ欄の保存先の説明: Story = {
   args: withAutoRun(AUTO_RUN_WITH_TWO_ROOTS),
-  play: explaining('保存先', /^エンコードしたファイルを置く場所です。/),
+  play: explaining('保存先', /^サーバーの設定で決まります。$/),
 }
 
 export const 画質の説明: Story = {
   play: explaining(
     '画質',
-    /^画質の値は Carina が決めます。.*ソフトウェアでは CRF 20 を使います。$/,
+    /^録画を使って、画質を保てる中でいちばん小さくなる値を自動で選びます。$/,
   ),
 }
 
 export const 電話の幅の画質の説明: Story = {
   parameters: { screen: PHONE },
   play: async (context) => {
-    await explaining('画質', /^画質の値は Carina が決めます。/)?.(context)
+    await explaining(
+      '画質',
+      /^録画を使って、画質を保てる中でいちばん小さくなる値を自動で選びます。$/,
+    )?.(context)
 
     const tip = (await screen.findByRole('tooltip')).closest(
       '[data-slot="tooltip-content"]',
