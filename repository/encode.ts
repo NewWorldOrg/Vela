@@ -22,7 +22,6 @@ import type {
   EncodeRemake,
   EncodeRerunOutcome,
   EncodeResolution,
-  EncodeSubject,
   EncodeSwerve,
   WhereArtefactsGo,
 } from '@/repository/encode-terms'
@@ -102,9 +101,7 @@ export interface EncodeAutoRun {
   automatically: boolean
   mostCores: number
   coresThisMachineHas: number
-  subject: EncodeSubject[]
   stored: boolean
-  updatedAt?: string
   whereArtefactsGo: WhereArtefactsGo
   codec: EncodeCodec
   encoder: EncodeEncoderChoice
@@ -566,9 +563,7 @@ function toAutoRun(one: AutoRunResponder): EncodeAutoRun {
     automatically: one.automatically,
     mostCores: toInt(one.mostCores),
     coresThisMachineHas: toInt(one.coresThisMachineHas),
-    subject: one.subject.filter((each): each is EncodeSubject => each !== null),
     stored: one.stored,
-    updatedAt: one.updatedAt ? formatMoment(one.updatedAt) : undefined,
     whereArtefactsGo: one.whereArtefactsGo,
     codec: one.codec,
     encoder: one.encoder,

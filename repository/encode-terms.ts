@@ -63,7 +63,7 @@ export const RESOLUTION_LABEL: Record<EncodeResolution, string> = {
 }
 
 export const DEINTERLACE_LABEL: Record<Deinterlace, string> = {
-  leave: '解除しない',
+  leave: 'ソースのまま',
   everyFrame: '30p',
   everyField: '60p',
 }

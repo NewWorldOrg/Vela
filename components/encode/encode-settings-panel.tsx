@@ -2,15 +2,8 @@
 
 import { useOptimistic, useState, useTransition, type ReactNode } from 'react'
 
-import {
-  NOT_YET_IN_THIS_BUILD,
-  shapeFor,
-  wordFor,
-} from '@/lib/not-yet-in-this-build'
-import {
-  NOT_YET_IN_THIS_BUILD_TERM,
-  RECORDING_OUTCOME_TERMS,
-} from '@/lib/state-terms'
+import { NOT_YET_IN_THIS_BUILD, wordFor } from '@/lib/not-yet-in-this-build'
+import { REACHED_BY_A_KEYBOARD } from '@/lib/in-full'
 import { signedOut } from '@/lib/signed-out'
 import type {
   EncodeAutoRun,
@@ -46,6 +39,13 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
+import { InfoIcon } from '@/components/vela/icons'
 import { InlineAlert } from '@/components/vela/inline-alert'
 import { SettingsGroup } from '@/components/vela/settings-group'
 import { TermTip } from '@/components/vela/term-tip'
@@ -64,8 +64,6 @@ const FRAME_RATE = 'フレームレート'
 
 const MOST_CORES = '使用コア数の上限'
 
-const SUBJECT = '対象'
-
 const OUTPUT_ROOT = '保存先'
 
 const QUALITY = '画質'
@@ -73,6 +71,15 @@ const QUALITY = '画質'
 const STILL_AS_DEPLOYED = '既定のまま'
 
 const THE_DEFAULT = '既定'
+
+const RUNS_ITSELF_EXPLAINED =
+  '録画が終わると、エンコードを自動で登録します。最後まで録れた録画と、途中で切れた録画が対象です。'
+
+const OUTPUT_ROOT_EXPLAINED =
+  'エンコードしたファイルを置く場所です。場所はサーバーの設定で決まり、ここでは足したり変えたりできません。2 つ以上あるときは、ここで選べます。'
+
+const QUALITY_EXPLAINED =
+  '画質の値は Carina が決めます。この機械の録画から 1 分ずつ 2 か所を切り出し、ソフトウェア(x264、CRF 20)と同じ見た目になる中で、ファイルがいちばん小さくなる値を選びます。録画・視聴・エンコードが無いときに測り、設定を変えたときと「再測定」を押したときに測り直します。ソフトウェアでは CRF 20 を使います。'
 
 const MEASURED = '測定'
 
@@ -106,6 +113,8 @@ const ROW =
 const NAME =
   'min-w-0 flex-1 text-[calc(14.5rem/16)] leading-5 font-medium text-ink'
 
+const NAME_WITH_A_TIP = `${NAME} inline-flex items-center gap-1.5`
+
 const VALUE = 'min-w-0 text-right text-body text-ink-2'
 
 const HINT = 'text-sub tabular-nums text-ink-2'
@@ -126,20 +135,6 @@ interface Choice<V extends string> {
   value: V
   label: string
   disabled?: boolean
-}
-
-function subjectSaying(subject: EncodeAutoRun['subject']): string {
-  if (subject.length === 0) {
-    return NOT_YET_IN_THIS_BUILD
-  }
-
-  return subject
-    .map(
-      (one) =>
-        shapeFor(RECORDING_OUTCOME_TERMS, one, NOT_YET_IN_THIS_BUILD_TERM)
-          .label,
-    )
-    .join('・')
 }
 
 function qualitySaying(
@@ -196,6 +191,29 @@ function QualityStanding({
   }
 }
 
+function RowTip({ name, children }: { name: string; children: string }) {
+  return (
+    <TooltipProvider delayDuration={200}>
+      <Tooltip opensOnTap>
+        <TooltipTrigger asChild>
+          <span
+            role="img"
+            aria-label={`${name}の説明`}
+            tabIndex={0}
+            className={cn(
+              'inline-flex rounded-full text-ink-2',
+              REACHED_BY_A_KEYBOARD,
+            )}
+          >
+            <InfoIcon />
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>{children}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  )
+}
+
 function NowhereSettled() {
   const term = NOWHERE_SETTLED_TERMS.nothingIsDefined
 
@@ -215,10 +233,12 @@ function ChoiceRow<V extends string>({
   choices,
   pending,
   hint,
+  tip,
   onChoose,
 }: {
   id: string
   name: string
+  tip?: string
   value: V | undefined
   choices: Choice<V>[]
   pending: boolean
@@ -227,8 +247,9 @@ function ChoiceRow<V extends string>({
 }) {
   return (
     <div className={ROW}>
-      <dt className={NAME}>
+      <dt className={NAME_WITH_A_TIP}>
         <label htmlFor={id}>{name}</label>
+        {tip && <RowTip name={name}>{tip}</RowTip>}
       </dt>
       <dd className="flex min-w-0 items-center gap-3">
         {hint}
@@ -397,8 +418,9 @@ export function EncodeSettingsPanel({
       <SettingsGroup>
         <dl>
           <div className={ROW}>
-            <dt className={NAME}>
+            <dt className={NAME_WITH_A_TIP}>
               <label htmlFor={ID.runsItself}>{RUNS_ITSELF}</label>
+              <RowTip name={RUNS_ITSELF}>{RUNS_ITSELF_EXPLAINED}</RowTip>
             </dt>
             <dd>
               <Switch
@@ -474,11 +496,6 @@ export function EncodeSettingsPanel({
             onChoose={(next) => settle({ mostCores: Number(next) })}
           />
 
-          <div className={ROW}>
-            <dt className={NAME}>{SUBJECT}</dt>
-            <dd className={VALUE}>{subjectSaying(autoRun.subject)}</dd>
-          </div>
-
           {picksARoot ? (
             <ChoiceRow
               id={ID.outputRoot}
@@ -490,11 +507,15 @@ export function EncodeSettingsPanel({
               }))}
               pending={pending}
               hint={nowhere && <NowhereSettled />}
+              tip={OUTPUT_ROOT_EXPLAINED}
               onChoose={(next) => settle({ outputRoot: next })}
             />
           ) : (
             <div className={ROW}>
-              <dt className={NAME}>{OUTPUT_ROOT}</dt>
+              <dt className={NAME_WITH_A_TIP}>
+                {OUTPUT_ROOT}
+                <RowTip name={OUTPUT_ROOT}>{OUTPUT_ROOT_EXPLAINED}</RowTip>
+              </dt>
               <dd className={VALUE} data-slot="where-artefacts-go">
                 {nowhere ? <NowhereSettled /> : autoRun.outputRoot}
               </dd>
@@ -502,8 +523,9 @@ export function EncodeSettingsPanel({
           )}
 
           <div className={ROW}>
-            <dt className={cn(NAME, 'min-w-fit whitespace-nowrap')}>
+            <dt className={cn(NAME_WITH_A_TIP, 'min-w-fit whitespace-nowrap')}>
               {QUALITY}
+              <RowTip name={QUALITY}>{QUALITY_EXPLAINED}</RowTip>
             </dt>
             <dd
               data-slot="encode-quality"
@@ -540,11 +562,9 @@ export function EncodeSettingsPanel({
         </dl>
       </SettingsGroup>
 
-      <p className="mx-4 mt-2 text-note tabular-nums text-ink-2">
-        {autoRun.stored && autoRun.updatedAt
-          ? `${autoRun.updatedAt} 更新`
-          : STILL_AS_DEPLOYED}
-      </p>
+      {!autoRun.stored && (
+        <p className="mx-4 mt-2 text-note text-ink-2">{STILL_AS_DEPLOYED}</p>
+      )}
 
       {why && inUse !== undefined && (
         <InlineAlert

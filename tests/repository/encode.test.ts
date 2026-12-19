@@ -750,9 +750,7 @@ test('how the queue runs when nobody asked comes back with what the machine has'
     automatically: true,
     mostCores: 2,
     coresThisMachineHas: 6,
-    subject: ['complete', 'truncated'],
     stored: false,
-    updatedAt: undefined,
     whereArtefactsGo: 'settled',
     codec: 'h265',
     encoder: 'auto',
@@ -947,7 +945,7 @@ test('settling the settings sends the two values always asked for and only what 
   assert.deepEqual(sent[2].body, DRAFT)
 })
 
-test('a settled row says when somebody settled it', async () => {
+test('a settled row says it was settled', async () => {
   store.autoRun = {
     ...AUTO_RUN,
     automatically: false,
@@ -961,18 +959,6 @@ test('a settled row says when somebody settled it', async () => {
   assert.equal(screen.autoRun.automatically, false)
   assert.equal(screen.autoRun.mostCores, 4)
   assert.equal(screen.autoRun.stored, true)
-  assert.equal(
-    screen.autoRun.updatedAt,
-    formatMoment('2026-09-09T02:11:07.552314Z'),
-  )
-})
-
-test('a subject this build cannot name is left out rather than drawn as a blank', async () => {
-  store.autoRun = { ...AUTO_RUN, subject: ['complete', null, 'truncated'] }
-
-  const screen = await getEncodeScreen({}, NOW)
-
-  assert.deepEqual(screen.autoRun.subject, ['complete', 'truncated'])
 })
 
 test('running failed jobs again sends their ids together and says, row by row, what became of each', async () => {

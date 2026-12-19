@@ -279,6 +279,14 @@ const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
   },
   {
     because:
+      'which recordings the automatic run takes is fixed and said in the words beside the switch, and when the settings were last saved is drawn nowhere',
+    fields: [
+      'EncodeAutoRunResponder.subject',
+      'EncodeAutoRunResponder.updatedAt',
+    ],
+  },
+  {
+    because:
       'the settings say whether the quality was measured and when; how far it stands from the baseline and how large and how fast it came out have no part of a screen drawn for them yet',
     fields: [
       'EncodeQualityResponder.deltas',

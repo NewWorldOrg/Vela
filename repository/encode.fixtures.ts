@@ -1,4 +1,3 @@
-import type { EncodeSubject } from '@/repository/encode-terms'
 import type {
   EncodeAutoRun,
   EncodeJob,
@@ -273,7 +272,6 @@ export const AUTO_RUN_AS_DEPLOYED: EncodeAutoRun = {
   automatically: true,
   mostCores: 2,
   coresThisMachineHas: 6,
-  subject: ['complete', 'truncated'],
   stored: false,
   whereArtefactsGo: 'settled',
   codec: 'h265',
@@ -379,25 +377,11 @@ export const AUTO_RUN_WITH_NO_ROOT: EncodeAutoRun = {
   choices: { ...AUTO_RUN_AS_DEPLOYED.choices, outputRoots: [] },
 }
 
-export const AUTO_RUN_ON_A_LATER_BUILD: EncodeAutoRun = {
-  ...AUTO_RUN_AS_DEPLOYED,
-  subject: [
-    'complete',
-    'anOutcomeThisBuildHasNeverSeen' as unknown as EncodeSubject,
-  ],
-}
-
-export const AUTO_RUN_WITH_NOTHING_NAMED: EncodeAutoRun = {
-  ...AUTO_RUN_AS_DEPLOYED,
-  subject: [],
-}
-
 export const AUTO_RUN_SETTLED: EncodeAutoRun = {
   ...AUTO_RUN_AS_DEPLOYED,
   automatically: false,
   mostCores: 4,
   stored: true,
-  updatedAt: '2026/08/10 22:52',
 }
 
 export const ENCODE_SCREEN: EncodeScreen = {

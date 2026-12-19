@@ -35,8 +35,6 @@ import {
   RERUN_ONE_OF_THREE,
   RUNNING_JOB,
   rerunAll,
-  AUTO_RUN_ON_A_LATER_BUILD,
-  AUTO_RUN_WITH_NOTHING_NAMED,
   SPELLS_NONE,
   SPELLS_TOO_FEW,
   STALLED_JOB,
@@ -713,13 +711,14 @@ export const 自動実行が設定済み: Story = {
     await expect(
       canvas.getByRole('combobox', { name: '使用コア数の上限' }),
     ).toHaveTextContent('4')
-    await expect(canvas.getByText('2026/08/10 22:52 更新')).toBeVisible()
+    await expect(canvas.queryByText(/更新$/)).toBeNull()
+    await expect(canvas.queryByText('既定のまま')).toBeNull()
     await expect(canvas.queryByText('既定 4')).toBeNull()
 
     const panel = settingsPanel(canvasElement)
 
-    await expect(panel.getByText('対象')).toBeVisible()
-    await expect(panel.getByText('完全・尻切れ')).toBeVisible()
+    await expect(panel.queryByText('対象')).toBeNull()
+    await expect(panel.queryByText('完全・尻切れ')).toBeNull()
   },
 }
 
@@ -1205,6 +1204,61 @@ export const 電話の幅の測れない理由: Story = {
   },
 }
 
+function explaining(name: string, said: RegExp): Story['play'] {
+  return async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const icon = settingsPanel(canvasElement).getByRole('img', {
+      name: `${name}の説明`,
+    })
+
+    await userEvent.click(icon)
+
+    await expect(await screen.findByRole('tooltip')).toHaveTextContent(said)
+  }
+}
+
+export const 自動実行の説明: Story = {
+  play: explaining(
+    '自動実行',
+    /^録画が終わると、エンコードを自動で登録します。最後まで録れた録画と、途中で切れた録画が対象です。$/,
+  ),
+}
+
+export const 保存先の説明: Story = {
+  play: explaining(
+    '保存先',
+    /^エンコードしたファイルを置く場所です。.*2 つ以上あるときは、ここで選べます。$/,
+  ),
+}
+
+export const 選ぶ欄の保存先の説明: Story = {
+  args: withAutoRun(AUTO_RUN_WITH_TWO_ROOTS),
+  play: explaining('保存先', /^エンコードしたファイルを置く場所です。/),
+}
+
+export const 画質の説明: Story = {
+  play: explaining(
+    '画質',
+    /^画質の値は Carina が決めます。.*ソフトウェアでは CRF 20 を使います。$/,
+  ),
+}
+
+export const 電話の幅の画質の説明: Story = {
+  parameters: { screen: PHONE },
+  play: async (context) => {
+    await explaining('画質', /^画質の値は Carina が決めます。/)?.(context)
+
+    const tip = (await screen.findByRole('tooltip')).closest(
+      '[data-slot="tooltip-content"]',
+    )
+    const box = (tip ?? document.body).getBoundingClientRect()
+
+    await expect(box.left).toBeGreaterThanOrEqual(0)
+    await expect(box.right).toBeLessThanOrEqual(PHONE.width)
+  },
+}
+
 const heldMeasure = fn<EncodeActions['onMeasureAgain']>(
   () =>
     new Promise((asked) => {
@@ -1350,7 +1404,7 @@ export const 解像度とフレームレートを変える: Story = {
     const rates = await optionsOf(canvasElement, 'フレームレート')
 
     await expect(rates.map((one) => one.textContent)).toEqual([
-      '解除しない',
+      'ソースのまま',
       '30p',
       '60p',
     ])
@@ -1644,26 +1698,6 @@ export const 自動実行の入切を断られる: Story = {
       ),
     ).toBeVisible()
     await expect(canvas.getByRole('switch', { name: '自動実行' })).toBeChecked()
-  },
-}
-
-export const 対象にこの版が知らない値が来る: Story = {
-  args: { screen: { ...ENCODE_SCREEN, autoRun: AUTO_RUN_ON_A_LATER_BUILD } },
-  play: async ({ canvasElement }) => {
-    const panel = settingsPanel(canvasElement)
-
-    await expect(panel.getByText('対象')).toBeVisible()
-    await expect(panel.getByText('完全・未知の値')).toBeVisible()
-  },
-}
-
-export const 対象に何も入っていない: Story = {
-  args: { screen: { ...ENCODE_SCREEN, autoRun: AUTO_RUN_WITH_NOTHING_NAMED } },
-  play: async ({ canvasElement }) => {
-    const panel = settingsPanel(canvasElement)
-
-    await expect(panel.getByText('対象')).toBeVisible()
-    await expect(panel.getByText('未知の値')).toBeVisible()
   },
 }
 
