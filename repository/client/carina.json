@@ -3,7 +3,7 @@
   "info": {
     "title": "Carina",
     "description": "The HTTP surface of the app process. Nine contract surfaces do not fit a request/response schema and are absent from this document: the transport stream (`/sessions/{id}/stream` on the driver socket), the event hub (`GET /api/events`), the bulk programme guide (`GET /api/programs/bulk`), the recording file served by the byte range (`GET /api/videos/{id}`), which is there for an external player and is not the path a browser plays a recording through; it hands over the artefact encoded of the recording where there is one, and the recording itself where there is not or where it is asked for by `source=recording`, the live wire (`GET /api/live/ws`), a WebSocket carrying framed picture and sound one way and numbered control messages both ways, and the live channel handed over as it is (`GET /api/live/{networkId}-{serviceId}/stream`), one endless `video/mp2t` body carrying the multiplex the tuner receives, nothing transcoded and nothing seekable, which is the surface an external player or an AirPlay receiver opens with a ticket from `POST /api/live/ticket` and is not the path a browser watches through, and which, opened with the ticket in the path and a name ending in `.m3u8`, answers instead a playlist naming one playlist of a key made for that player, the picture in H.264 at the profile this machine opens at with the main sound, the playlist of a key, its initialisation and its segments (`GET /api/hls/{key}/index.m3u8`, `init.mp4` and `{number}.m4s`), opened by the key alone, which is let go of thirty seconds after nothing is asked with it, and the two a Hybridcast application's frame opens with the ticket `POST /api/live/{networkId}-{serviceId}/data-broadcast/app/ticket` issued: its documents and resources relayed from the broadcaster's server, and what it posts there (`GET` and `POST /api/live/{networkId}-{serviceId}/data-broadcast/app/{ticket}`, the address in `uri`, answered with whatever the server answered, a document rewritten to be read through the relay), and its WebSockets carried both ways (`GET /api/live/{networkId}-{serviceId}/data-broadcast/ws/{ticket}`, the ws or wss address in `uri`); the frame has no origin of its own, so these two answer any origin without credentials. The wire is asked for by `network`, `service` and `profile` in the query, the profile being one of those `GET /api/live/profiles` lists, and by `format` (`h264`, `h265` or `av1`, `h264` when none is named), one of the formats the same list names, a format this machine does not transcode in being refused before the wire opens; a viewer that is refused is told why on the control channel before the wire is closed.",
-    "version": "2.6.1"
+    "version": "2.7.0"
   },
   "servers": [
     {
@@ -9044,254 +9044,6 @@
         }
       }
     },
-    "/api/encoding/destinations": {
-      "post": {
-        "tags": [
-          "encoding"
-        ],
-        "operationId": "createEncodeDestination",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/CreateEncodeDestinationRequest"
-                  }
-                ]
-              }
-            },
-            "text/json": {
-              "schema": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/CreateEncodeDestinationRequest"
-                  }
-                ]
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/CreateEncodeDestinationRequest"
-                  }
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeDestinationResponder"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeDestinationResponder"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "Bad Gateway",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeDestinationResponder"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Service Unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeDestinationResponder"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
-          },
-          "500": {
-            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeDestinationResponder"
-                }
-              }
-            }
-          }
-        }
-      },
-      "get": {
-        "tags": [
-          "encoding"
-        ],
-        "operationId": "listEncodeDestinations",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeDestinationListResponder"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
-          },
-          "500": {
-            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeDestinationListResponder"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/encoding/profiles": {
-      "post": {
-        "tags": [
-          "encoding"
-        ],
-        "operationId": "createEncodeProfile",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/CreateEncodeProfileRequest"
-                  }
-                ]
-              }
-            },
-            "text/json": {
-              "schema": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/CreateEncodeProfileRequest"
-                  }
-                ]
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/CreateEncodeProfileRequest"
-                  }
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeProfileResponder"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeProfileResponder"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
-          },
-          "500": {
-            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeProfileResponder"
-                }
-              }
-            }
-          }
-        }
-      },
-      "get": {
-        "tags": [
-          "encoding"
-        ],
-        "operationId": "listEncodeProfiles",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeProfileListResponder"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
-          },
-          "500": {
-            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeProfileListResponder"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/encoding/jobs/durations": {
       "get": {
         "tags": [
@@ -9318,39 +9070,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BaseResponderOfEncodeDurationsResponder"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/encoding/profiles/defaults": {
-      "get": {
-        "tags": [
-          "encoding"
-        ],
-        "operationId": "getEncodeProfileDefaults",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeProfileDefaultsResponder"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
-          },
-          "500": {
-            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeProfileDefaultsResponder"
                 }
               }
             }
@@ -9640,374 +9359,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BaseResponderOfEncodeJobResponder"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/encoding/destinations/{id}": {
-      "delete": {
-        "tags": [
-          "encoding"
-        ],
-        "operationId": "removeEncodeDestination",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeRemovalResponder"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeRemovalResponder"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeRemovalResponder"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeRemovalResponder"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
-          },
-          "500": {
-            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeRemovalResponder"
-                }
-              }
-            }
-          }
-        }
-      },
-      "patch": {
-        "tags": [
-          "encoding"
-        ],
-        "operationId": "reviseEncodeDestination",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/ReviseEncodeDestinationRequest"
-                  }
-                ]
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/ReviseEncodeDestinationRequest"
-                  }
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeDestinationResponder"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeDestinationResponder"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeDestinationResponder"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeDestinationResponder"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "Bad Gateway",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeDestinationResponder"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Service Unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeDestinationResponder"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
-          },
-          "500": {
-            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeDestinationResponder"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/encoding/profiles/{id}": {
-      "delete": {
-        "tags": [
-          "encoding"
-        ],
-        "operationId": "removeEncodeProfile",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeRemovalResponder"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeRemovalResponder"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeRemovalResponder"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeRemovalResponder"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
-          },
-          "500": {
-            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeRemovalResponder"
-                }
-              }
-            }
-          }
-        }
-      },
-      "patch": {
-        "tags": [
-          "encoding"
-        ],
-        "operationId": "reviseEncodeProfile",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/ReviseEncodeProfileRequest"
-                  }
-                ]
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/ReviseEncodeProfileRequest"
-                  }
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeProfileResponder"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeProfileResponder"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeProfileResponder"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeProfileResponder"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
-          },
-          "500": {
-            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfEncodeProfileResponder"
                 }
               }
             }
@@ -11467,58 +10818,6 @@
           }
         }
       },
-      "BaseResponderOfEncodeDestinationListResponder": {
-        "required": [
-          "status",
-          "message",
-          "data"
-        ],
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "boolean"
-          },
-          "message": {
-            "type": "string"
-          },
-          "data": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/EncodeDestinationListResponder"
-              }
-            ]
-          }
-        }
-      },
-      "BaseResponderOfEncodeDestinationResponder": {
-        "required": [
-          "status",
-          "message",
-          "data"
-        ],
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "boolean"
-          },
-          "message": {
-            "type": "string"
-          },
-          "data": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/EncodeDestinationResponder"
-              }
-            ]
-          }
-        }
-      },
       "BaseResponderOfEncodeDurationsResponder": {
         "required": [
           "status",
@@ -11592,110 +10891,6 @@
               },
               {
                 "$ref": "#/components/schemas/EncodeJobResponder"
-              }
-            ]
-          }
-        }
-      },
-      "BaseResponderOfEncodeProfileDefaultsResponder": {
-        "required": [
-          "status",
-          "message",
-          "data"
-        ],
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "boolean"
-          },
-          "message": {
-            "type": "string"
-          },
-          "data": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/EncodeProfileDefaultsResponder"
-              }
-            ]
-          }
-        }
-      },
-      "BaseResponderOfEncodeProfileListResponder": {
-        "required": [
-          "status",
-          "message",
-          "data"
-        ],
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "boolean"
-          },
-          "message": {
-            "type": "string"
-          },
-          "data": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/EncodeProfileListResponder"
-              }
-            ]
-          }
-        }
-      },
-      "BaseResponderOfEncodeProfileResponder": {
-        "required": [
-          "status",
-          "message",
-          "data"
-        ],
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "boolean"
-          },
-          "message": {
-            "type": "string"
-          },
-          "data": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/EncodeProfileResponder"
-              }
-            ]
-          }
-        }
-      },
-      "BaseResponderOfEncodeRemovalResponder": {
-        "required": [
-          "status",
-          "message",
-          "data"
-        ],
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "boolean"
-          },
-          "message": {
-            "type": "string"
-          },
-          "data": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/EncodeRemovalResponder"
               }
             ]
           }
@@ -14832,89 +14027,6 @@
           }
         }
       },
-      "CreateEncodeDestinationRequest": {
-        "type": "object",
-        "properties": {
-          "label": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "outputRoot": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "defaultProfileId": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "uuid"
-          }
-        }
-      },
-      "CreateEncodeProfileRequest": {
-        "type": "object",
-        "properties": {
-          "label": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "codec": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/EncodeCodec"
-              }
-            ]
-          },
-          "resolution": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/EncodeResolution"
-              }
-            ]
-          },
-          "deinterlace": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/Deinterlace"
-              }
-            ]
-          },
-          "rateFactor": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "quantiser": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          }
-        }
-      },
       "CreateNotificationDestinationRequest": {
         "type": "object",
         "properties": {
@@ -15742,7 +14854,15 @@
           "subject",
           "stored",
           "updatedAt",
-          "whereArtefactsGo"
+          "whereArtefactsGo",
+          "codec",
+          "encoder",
+          "resolution",
+          "deinterlace",
+          "outputRoot",
+          "rateFactor",
+          "quantiser",
+          "choices"
         ],
         "type": "object",
         "properties": {
@@ -15783,6 +14903,71 @@
           },
           "whereArtefactsGo": {
             "$ref": "#/components/schemas/EncodeUnaskedStanding"
+          },
+          "codec": {
+            "$ref": "#/components/schemas/EncodeCodec"
+          },
+          "encoder": {
+            "$ref": "#/components/schemas/EncodeEncoderChoice"
+          },
+          "resolution": {
+            "$ref": "#/components/schemas/EncodeResolution"
+          },
+          "deinterlace": {
+            "$ref": "#/components/schemas/Deinterlace"
+          },
+          "outputRoot": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rateFactor": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "quantiser": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "choices": {
+            "$ref": "#/components/schemas/EncodeChoicesResponder"
+          }
+        }
+      },
+      "EncodeChoicesResponder": {
+        "required": [
+          "codecs",
+          "encoders",
+          "outputRoots"
+        ],
+        "type": "object",
+        "properties": {
+          "codecs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EncodeCodec"
+            }
+          },
+          "encoders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EncodeEncoderChoiceResponder"
+            }
+          },
+          "outputRoots": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -15792,58 +14977,6 @@
           "h265"
         ],
         "type": "string"
-      },
-      "EncodeDestinationListResponder": {
-        "required": [
-          "items"
-        ],
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EncodeDestinationResponder"
-            }
-          }
-        }
-      },
-      "EncodeDestinationResponder": {
-        "required": [
-          "id",
-          "label",
-          "outputRoot",
-          "defaultProfileId",
-          "definedAt",
-          "retiredAt"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "label": {
-            "type": "string"
-          },
-          "outputRoot": {
-            "type": "string"
-          },
-          "defaultProfileId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "definedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "retiredAt": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date-time"
-          }
-        }
       },
       "EncodeDurationsResponder": {
         "required": [
@@ -15909,9 +15042,40 @@
         "enum": [
           "software",
           "vaapi",
+          "nvenc",
+          null
+        ],
+        "type": [
+          "null",
+          "string"
+        ]
+      },
+      "EncodeEncoderChoice": {
+        "enum": [
+          "auto",
+          "software",
+          "vaapi",
           "nvenc"
         ],
         "type": "string"
+      },
+      "EncodeEncoderChoiceResponder": {
+        "required": [
+          "encoder",
+          "codecs"
+        ],
+        "type": "object",
+        "properties": {
+          "encoder": {
+            "$ref": "#/components/schemas/EncodeEncoderChoice"
+          },
+          "codecs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EncodeCodec"
+            }
+          }
+        }
       },
       "EncodeFailure": {
         "enum": [
@@ -16041,6 +15205,8 @@
           "queuedAt",
           "startedAt",
           "endedAt",
+          "codec",
+          "encoder",
           "route",
           "headway",
           "quietForSeconds",
@@ -16100,6 +15266,26 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "codec": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EncodeCodec"
+              }
+            ]
+          },
+          "encoder": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EncodeEncoder"
+              }
+            ]
           },
           "route": {
             "oneOf": [
@@ -16191,116 +15377,6 @@
         ],
         "type": "string"
       },
-      "EncodeProfileDefaultsResponder": {
-        "required": [
-          "codec",
-          "resolution",
-          "deinterlace",
-          "rateFactor",
-          "quantiser"
-        ],
-        "type": "object",
-        "properties": {
-          "codec": {
-            "$ref": "#/components/schemas/EncodeCodec"
-          },
-          "resolution": {
-            "$ref": "#/components/schemas/EncodeResolution"
-          },
-          "deinterlace": {
-            "$ref": "#/components/schemas/Deinterlace"
-          },
-          "rateFactor": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "quantiser": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          }
-        }
-      },
-      "EncodeProfileListResponder": {
-        "required": [
-          "items"
-        ],
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EncodeProfileResponder"
-            }
-          }
-        }
-      },
-      "EncodeProfileResponder": {
-        "required": [
-          "id",
-          "label",
-          "codec",
-          "resolution",
-          "deinterlace",
-          "rateFactor",
-          "quantiser",
-          "definedAt",
-          "retiredAt"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "label": {
-            "type": "string"
-          },
-          "codec": {
-            "$ref": "#/components/schemas/EncodeCodec"
-          },
-          "resolution": {
-            "$ref": "#/components/schemas/EncodeResolution"
-          },
-          "deinterlace": {
-            "$ref": "#/components/schemas/Deinterlace"
-          },
-          "rateFactor": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "quantiser": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "definedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "retiredAt": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date-time"
-          }
-        }
-      },
       "EncodeRemake": {
         "enum": [
           "largerThanTheSource",
@@ -16312,37 +15388,6 @@
           "null",
           "string"
         ]
-      },
-      "EncodeRemoval": {
-        "enum": [
-          "deleted",
-          "retired"
-        ],
-        "type": "string"
-      },
-      "EncodeRemovalResponder": {
-        "required": [
-          "id",
-          "removal",
-          "retiredAt"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "removal": {
-            "$ref": "#/components/schemas/EncodeRemoval"
-          },
-          "retiredAt": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date-time"
-          }
-        }
       },
       "EncodeRerunListResponder": {
         "required": [
@@ -16530,9 +15575,7 @@
       "EncodeUnaskedStanding": {
         "enum": [
           "settled",
-          "nothingIsDefined",
-          "moreThanOneIsOffered",
-          "theProfileIsNotOffered"
+          "nothingIsDefined"
         ],
         "type": "string"
       },
@@ -19558,6 +18601,52 @@
               "string"
             ],
             "format": "int32"
+          },
+          "codec": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EncodeCodec"
+              }
+            ]
+          },
+          "encoder": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EncodeEncoderChoice"
+              }
+            ]
+          },
+          "resolution": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EncodeResolution"
+              }
+            ]
+          },
+          "deinterlace": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Deinterlace"
+              }
+            ]
+          },
+          "outputRoot": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -21222,20 +20311,6 @@
               "null",
               "string"
             ]
-          },
-          "profileId": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "uuid"
-          },
-          "destinationId": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "uuid"
           },
           "makeItAgain": {
             "type": [
@@ -23265,89 +22340,6 @@
           "null",
           "string"
         ]
-      },
-      "ReviseEncodeDestinationRequest": {
-        "type": "object",
-        "properties": {
-          "label": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "outputRoot": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "defaultProfileId": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "uuid"
-          }
-        }
-      },
-      "ReviseEncodeProfileRequest": {
-        "type": "object",
-        "properties": {
-          "label": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "codec": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/EncodeCodec"
-              }
-            ]
-          },
-          "resolution": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/EncodeResolution"
-              }
-            ]
-          },
-          "deinterlace": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/Deinterlace"
-              }
-            ]
-          },
-          "rateFactor": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "quantiser": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          }
-        }
       },
       "ReviseNotificationDestinationRequest": {
         "type": "object",

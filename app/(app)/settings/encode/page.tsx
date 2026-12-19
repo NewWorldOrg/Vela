@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 
-import { settingsFromTheDefinitions } from '@/lib/encode-settings'
 import { getEncodeScreen } from '@/repository/encode'
 import { ENCODE_JOBS_EVENT } from '@/repository/events'
 import { RefreshOnSignal } from '@/components/vela/refresh-on-signal'
@@ -22,7 +21,6 @@ export default async function Page({
       <RefreshOnSignal events={[ENCODE_JOBS_EVENT]} />
       <EncodeView
         screen={screen}
-        settings={settingsFromTheDefinitions(screen)}
         actions={{
           onCallOff: callOffJob,
           onRerun: rerunJobs,

@@ -8,7 +8,7 @@ import type {
   RecordingDiscarded,
   ThumbnailWrite,
 } from '@/repository/recordings'
-import type { EncodeChoices } from '@/repository/encode'
+import type { EncodeMaking } from '@/repository/encode'
 import type { TicketWrite } from '@/repository/tickets'
 import type { PlaybackPlan } from '@/repository/videos'
 import { Button } from '@/components/ui/button'
@@ -38,7 +38,7 @@ export function RecordingActions({
   onRemakeThumbnail,
   onTakeTicket,
   onQueueEncode,
-  encodeChoices,
+  encodeMaking,
   plan,
   laid = 'page',
   way = FROM_THE_LIBRARY,
@@ -50,7 +50,7 @@ export function RecordingActions({
   onRemakeThumbnail: (id: string) => Promise<ThumbnailWrite>
   onTakeTicket: (id: string) => Promise<TicketWrite>
   onQueueEncode: QueueEncode
-  encodeChoices: EncodeChoices
+  encodeMaking: EncodeMaking
   plan?: PlaybackPlan
 }) {
   const deletable = recording.outcome !== 'recording'
@@ -115,7 +115,7 @@ export function RecordingActions({
           {encodes(recording) && (
             <EncodeButton
               recording={recording}
-              choices={encodeChoices}
+              making={encodeMaking}
               onQueue={onQueueEncode}
             />
           )}

@@ -7,9 +7,7 @@ import {
   encodeRowOf,
   headwayPercent,
   jobStatusIn,
-  labelProblem,
   pageIn,
-  rateControlProblem,
   rerunSaying,
   secondsBetween,
 } from '@/lib/encode'
@@ -225,22 +223,6 @@ test('only calling off a running job, which throws work away, asks first', () =>
   assert.equal(asksBeforeCallingOff('completed'), false)
   assert.equal(asksBeforeCallingOff('failed'), false)
   assert.equal(asksBeforeCallingOff('cancelled'), false)
-})
-
-test('a label is a name a person reads, within the length the API keeps', () => {
-  assert.equal(labelProblem('視聴用'), undefined)
-  assert.equal(labelProblem('  '), '名称を入力してください。')
-  assert.equal(labelProblem('あ'.repeat(65)), '名称は 64 文字までです。')
-  assert.equal(labelProblem('あ'.repeat(64)), undefined)
-})
-
-test('a rate control value is a whole number from 0 to 51', () => {
-  assert.equal(rateControlProblem('22'), undefined)
-  assert.equal(rateControlProblem('0'), undefined)
-  assert.equal(rateControlProblem('51'), undefined)
-  assert.equal(rateControlProblem('52'), '品質は 0 〜 51 です。')
-  assert.equal(rateControlProblem('2.5'), '半角数字で入力してください。')
-  assert.equal(rateControlProblem(''), '半角数字で入力してください。')
 })
 
 test('the toast after running failed jobs again counts what was queued and what was not', () => {

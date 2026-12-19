@@ -4,33 +4,31 @@ import { useState, useTransition } from 'react'
 
 import { signedOut } from '@/lib/signed-out'
 import { cn } from '@/lib/utils'
-import type { EncodeChoices, EncodeWrite } from '@/repository/encode'
+import { wordFor } from '@/lib/not-yet-in-this-build'
+import type { EncodeMaking, EncodeWrite } from '@/repository/encode'
+import {
+  CODEC_LABEL,
+  DEINTERLACE_LABEL,
+  RESOLUTION_LABEL,
+} from '@/repository/encode-terms'
 import type { Recording } from '@/repository/recordings'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { InlineAlert } from '@/components/vela/inline-alert'
-import { Field, FieldLabel } from '@/components/vela/field'
 import { EncodeIcon } from '@/components/vela/icons'
 import { Spinner } from '@/components/vela/spinner'
 
 export type QueueEncode = (
   recordingId: string,
-  destinationId: string,
-  profileId?: string,
   makeItAgain?: boolean,
 ) => Promise<EncodeWrite>
 
@@ -40,25 +38,43 @@ const AGAIN = '再エンコード'
 
 const MAKING_IT_AGAIN = '再エンコード'
 
-const ENCODE_CONFIRMED = 'エンコードする'
-
 const AGAIN_CONFIRMED = '再エンコードする'
 
 const WHAT_IT_REPLACES = 'いまのエンコード版は新しいものに置き換わります。'
 
 function refusing(
   recording: Recording,
-  choices: EncodeChoices,
+  making: EncodeMaking,
 ): string | undefined {
   if (recording.outcome === 'recording') {
     return '録画中のため、エンコードできません。'
   }
 
-  if (choices.destinations.length === 0) {
+  if (making.outputRoot === undefined) {
     return '保存先がないため、エンコードできません。'
   }
 
   return undefined
+}
+
+function noticeOf(
+  result: EncodeWrite,
+  again: boolean,
+): { queued: boolean; text: string } {
+  if (result.state === 'ok') {
+    return {
+      queued: true,
+      text: again
+        ? '再エンコードを登録しました。'
+        : 'エンコードを登録しました。',
+    }
+  }
+
+  return {
+    queued: false,
+    text:
+      result.state === 'unauthenticated' ? signedOut('登録') : result.message,
+  }
 }
 
 export function encodes(recording: Recording): boolean {
@@ -71,45 +87,26 @@ export function makesItAgain(recording: Recording): boolean {
 
 export function EncodeButton({
   recording,
-  choices,
+  making,
   onQueue,
 }: {
   recording: Recording
-  choices: EncodeChoices
+  making: EncodeMaking
   onQueue: QueueEncode
 }) {
   const [pending, startTransition] = useTransition()
   const [notice, setNotice] = useState<{ queued: boolean; text: string }>()
   const [open, setOpen] = useState(false)
-  const [destinationId, setDestinationId] = useState(
-    choices.destinations[0]?.id ?? '',
-  )
-  const [profileId, setProfileId] = useState<string>('')
-  const refused = refusing(recording, choices)
+  const refused = refusing(recording, making)
   const again = makesItAgain(recording)
-  const chooses = choices.destinations.length > 1 || choices.profiles.length > 1
 
-  const queue = (destination: string, profile?: string) => {
+  const queue = () => {
     startTransition(async () => {
       setNotice(undefined)
 
-      const result = await onQueue(recording.id, destination, profile, again)
+      const result = await onQueue(recording.id, again)
 
-      setNotice(
-        result.state === 'ok'
-          ? {
-              queued: true,
-              text: again
-                ? '再エンコードを登録しました。'
-                : 'エンコードを登録しました。',
-            }
-          : result.state === 'unauthenticated'
-            ? {
-                queued: false,
-                text: signedOut('登録'),
-              }
-            : { queued: false, text: result.message },
-      )
+      setNotice(noticeOf(result, again))
       setOpen(false)
     })
   }
@@ -119,13 +116,13 @@ export function EncodeButton({
       return
     }
 
-    if (again || chooses) {
+    if (again) {
       setOpen(true)
 
       return
     }
 
-    queue(choices.destinations[0].id)
+    queue()
   }
 
   return (
@@ -155,75 +152,52 @@ export function EncodeButton({
         </p>
       )}
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{again ? MAKING_IT_AGAIN : ENCODE}</DialogTitle>
-            <DialogDescription className="min-w-0">
-              {recording.title}
-            </DialogDescription>
-          </DialogHeader>
+      <AlertDialog open={open} onOpenChange={setOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{MAKING_IT_AGAIN}</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <dl
+                data-slot="encode-making"
+                className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-left text-ui"
+              >
+                <dt className="text-ink-2">番組</dt>
+                <dd className="font-bold text-ink">{recording.title}</dd>
+                <dt className="text-ink-2">コーデック</dt>
+                <dd className="text-ink-2">
+                  {wordFor(CODEC_LABEL, making.codec)}
+                </dd>
+                <dt className="text-ink-2">解像度</dt>
+                <dd className="text-ink-2">
+                  {wordFor(RESOLUTION_LABEL, making.resolution)}
+                </dd>
+                <dt className="text-ink-2">フレームレート</dt>
+                <dd className="text-ink-2">
+                  {wordFor(DEINTERLACE_LABEL, making.deinterlace)}
+                </dd>
+                <dt className="text-ink-2">保存先</dt>
+                <dd className="text-ink-2">{making.outputRoot}</dd>
+              </dl>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
 
-          {again && <InlineAlert tone="warn">{WHAT_IT_REPLACES}</InlineAlert>}
+          <InlineAlert tone="warn">{WHAT_IT_REPLACES}</InlineAlert>
 
-          <div className="grid gap-4 min-[701px]:grid-cols-2">
-            <Field>
-              <FieldLabel htmlFor="encode-destination">保存先</FieldLabel>
-              <Select value={destinationId} onValueChange={setDestinationId}>
-                <SelectTrigger id="encode-destination">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {choices.destinations.map((destination) => (
-                    <SelectItem key={destination.id} value={destination.id}>
-                      {destination.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            {choices.profiles.length > 1 && (
-              <Field>
-                <FieldLabel htmlFor="encode-profile">プロファイル</FieldLabel>
-                <Select
-                  value={
-                    profileId ||
-                    (choices.destinations.find(
-                      (one) => one.id === destinationId,
-                    )?.defaultProfileId ??
-                      '')
-                  }
-                  onValueChange={setProfileId}
-                >
-                  <SelectTrigger id="encode-profile">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {choices.profiles.map((profile) => (
-                      <SelectItem key={profile.id} value={profile.id}>
-                        {profile.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-            )}
-          </div>
-
-          <DialogFooter>
-            <Button variant="tone" onClick={() => setOpen(false)}>
-              キャンセル
-            </Button>
-            <Button
-              disabled={pending || !destinationId}
-              onClick={() => queue(destinationId, profileId || undefined)}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending}>キャンセル</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={pending}
+              onClick={(event) => {
+                event.preventDefault()
+                queue()
+              }}
             >
               <EncodeIcon />
-              {again ? AGAIN_CONFIRMED : ENCODE_CONFIRMED}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+              {AGAIN_CONFIRMED}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

@@ -1,102 +1,28 @@
-import type {
-  EncodeProfileDefaults,
-  EncodeSubject,
-} from '@/repository/encode-terms'
-import type { EncodeSettings } from '@/lib/encode-settings'
+import type { EncodeSubject } from '@/repository/encode-terms'
 import type {
   EncodeAutoRun,
-  EncodeChoices,
-  EncodeDestination,
   EncodeJob,
   EncodeJobsPage,
-  EncodeProfile,
+  EncodeMaking,
   EncodeRerunRow,
   EncodeScreen,
   EncodeSpells,
 } from '@/repository/encode'
 
-export const VIEWING_PROFILE: EncodeProfile = {
-  id: 'pf-1',
-  label: '録画再生用',
-  codec: 'h264',
-  resolution: 'asSource',
-  deinterlace: 'everyFrame',
-  rateFactor: 22,
-  quantiser: 24,
-  definedAt: '2026/08/09 14:30',
-  retired: false,
-}
-
-export const PROFILE_DEFAULTS_WHERE_H265_IS_WRITTEN: EncodeProfileDefaults = {
+export const ENCODE_MAKING: EncodeMaking = {
   codec: 'h265',
   resolution: 'asSource',
   deinterlace: 'everyField',
-  rateFactor: 20,
-  quantiser: 26,
-}
-
-export const ARCHIVE_PROFILE: EncodeProfile = {
-  ...VIEWING_PROFILE,
-  id: 'pf-2',
-  label: '保管用',
-  codec: 'h265',
-  rateFactor: 20,
-  quantiser: 22,
-  definedAt: '2026/08/09 14:33',
-  retired: true,
-}
-
-export const SHELF_DESTINATION: EncodeDestination = {
-  id: 'ds-1',
-  label: '棚',
   outputRoot: 'encodes',
-  defaultProfileId: VIEWING_PROFILE.id,
-  defaultProfileLabel: VIEWING_PROFILE.label,
-  definedAt: '2026/08/09 14:31',
-  retired: false,
 }
 
-export const OLD_SHELF_DESTINATION: EncodeDestination = {
-  ...SHELF_DESTINATION,
-  id: 'ds-2',
-  label: '旧棚',
-  defaultProfileId: ARCHIVE_PROFILE.id,
-  defaultProfileLabel: ARCHIVE_PROFILE.label,
-  definedAt: '2026/08/09 14:34',
-  retired: true,
-}
-
-export const ENCODE_CHOICES: EncodeChoices = {
-  profiles: [{ id: VIEWING_PROFILE.id, label: VIEWING_PROFILE.label }],
-  destinations: [
-    {
-      id: SHELF_DESTINATION.id,
-      label: SHELF_DESTINATION.label,
-      defaultProfileId: VIEWING_PROFILE.id,
-    },
-  ],
-}
-
-export const NO_ENCODE_CHOICES: EncodeChoices = {
-  profiles: [],
-  destinations: [],
-}
-
-export const MANY_ENCODE_CHOICES: EncodeChoices = {
-  profiles: [
-    { id: 'pf-1', label: '録画再生用' },
-    { id: 'pf-2', label: '保管用' },
-  ],
-  destinations: [
-    { id: 'ds-1', label: '棚', defaultProfileId: 'pf-1' },
-    { id: 'ds-2', label: '外付け', defaultProfileId: 'pf-2' },
-  ],
+export const NO_ENCODE_MAKING: EncodeMaking = {
+  ...ENCODE_MAKING,
+  outputRoot: undefined,
 }
 
 const ROW = {
-  profileLabel: VIEWING_PROFILE.label,
-  destinationLabel: SHELF_DESTINATION.label,
-  made: { codec: 'h264' },
+  codec: 'h264',
   outputRoot: 'encodes',
   attempt: 1,
   stalled: false,
@@ -133,7 +59,6 @@ export const RUNNING_JOB: EncodeJob = {
   elapsedSeconds: 461,
   headway: { percent: 42, leftSeconds: 623, at: '23:38:41' },
   route: { asked: 'software', ran: 'software' },
-  made: { codec: 'h264', encoder: 'software' },
   cancellable: true,
 }
 
@@ -158,7 +83,7 @@ export const COMPLETED_JOB: EncodeJob = {
   endedAt: '2026/08/08 20:19',
   headway: { percent: 100, leftSeconds: 0, at: '20:19:44' },
   route: { asked: 'nvenc', ran: 'nvenc' },
-  made: { codec: 'h265', encoder: 'nvenc' },
+  codec: 'h265',
   artefactName: '1199.pf-1.mp4',
 }
 
@@ -166,7 +91,7 @@ export const REPLACED_JOB: EncodeJob = {
   ...COMPLETED_JOB,
   id: 'job-o',
   route: { asked: 'software', ran: 'software' },
-  made: { codec: 'h264', encoder: 'software' },
+  codec: 'h264',
   queuedAt: '2026/08/08 19:31',
   startedAt: '2026/08/08 19:31',
   endedAt: '2026/08/08 19:52',
@@ -207,7 +132,6 @@ export const FAILED_JOB: EncodeJob = {
   endedAt: '2026/08/07 23:13',
   headway: { percent: 3, leftSeconds: 6120, at: '23:13:02' },
   route: { asked: 'software', ran: 'software' },
-  made: { codec: 'h264', encoder: 'software' },
   failure: {
     failure: 'ffmpegExitedNonZero',
     noticedAt: '2026/08/07 23:13',
@@ -350,6 +274,61 @@ export const AUTO_RUN_AS_DEPLOYED: EncodeAutoRun = {
   subject: ['complete', 'truncated'],
   stored: false,
   whereArtefactsGo: 'settled',
+  codec: 'h265',
+  encoder: 'auto',
+  resolution: 'asSource',
+  deinterlace: 'everyField',
+  outputRoot: 'encodes',
+  rateFactor: 20,
+  quantiser: 26,
+  choices: {
+    codecs: ['h264', 'h265'],
+    encoders: [
+      { encoder: 'auto', codecs: ['h264', 'h265'] },
+      { encoder: 'software', codecs: ['h264'] },
+      { encoder: 'nvenc', codecs: ['h264', 'h265'] },
+    ],
+    outputRoots: ['encodes'],
+  },
+}
+
+export const AUTO_RUN_WITHOUT_A_CARD: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  codec: 'h264',
+  choices: {
+    codecs: ['h264'],
+    encoders: [
+      { encoder: 'auto', codecs: ['h264'] },
+      { encoder: 'software', codecs: ['h264'] },
+    ],
+    outputRoots: ['encodes'],
+  },
+}
+
+export const AUTO_RUN_WITH_TWO_ROOTS: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  choices: {
+    ...AUTO_RUN_AS_DEPLOYED.choices,
+    outputRoots: ['encodes', 'archive'],
+  },
+}
+
+export const AUTO_RUN_ON_THE_PROCESSOR: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  codec: 'h264',
+  encoder: 'software',
+}
+
+export const AUTO_RUN_ON_THE_CARD: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  encoder: 'nvenc',
+}
+
+export const AUTO_RUN_WITH_NO_ROOT: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  whereArtefactsGo: 'nothingIsDefined',
+  outputRoot: undefined,
+  choices: { ...AUTO_RUN_AS_DEPLOYED.choices, outputRoots: [] },
 }
 
 export const AUTO_RUN_ON_A_LATER_BUILD: EncodeAutoRun = {
@@ -373,54 +352,7 @@ export const AUTO_RUN_SETTLED: EncodeAutoRun = {
   updatedAt: '2026/08/10 22:52',
 }
 
-export const ENCODE_SETTINGS: EncodeSettings = {
-  codec: 'h265',
-  encoder: 'auto',
-  encoderInUse: 'nvenc',
-  resolution: 'asSource',
-  deinterlace: 'everyField',
-  outputRoot: 'encodes',
-  offered: {
-    codecs: ['h264', 'h265'],
-    encoders: ['software', 'nvenc'],
-    outputRoots: ['encodes'],
-  },
-  quality: { rateFactor: 20, quantiser: 24, measuredAt: '2026/08/10 03:12' },
-}
-
-export const ENCODE_SETTINGS_WITHOUT_A_CARD: EncodeSettings = {
-  ...ENCODE_SETTINGS,
-  codec: 'h264',
-  encoderInUse: 'software',
-  offered: {
-    codecs: ['h264'],
-    encoders: ['software'],
-    outputRoots: ['encodes'],
-  },
-}
-
-export const ENCODE_SETTINGS_WITH_TWO_ROOTS: EncodeSettings = {
-  ...ENCODE_SETTINGS,
-  offered: { ...ENCODE_SETTINGS.offered, outputRoots: ['encodes', 'archive'] },
-}
-
-export const ENCODE_SETTINGS_NOT_YET_MEASURED: EncodeSettings = {
-  ...ENCODE_SETTINGS,
-  quality: { rateFactor: 20, quantiser: 26 },
-}
-
-export const ENCODE_SETTINGS_WITH_THE_ENCODER_NAMED: EncodeSettings = {
-  ...ENCODE_SETTINGS,
-  encoder: 'software',
-  encoderInUse: 'software',
-  codec: 'h264',
-}
-
 export const ENCODE_SCREEN: EncodeScreen = {
-  profiles: [VIEWING_PROFILE],
-  profileDefaults: PROFILE_DEFAULTS_WHERE_H265_IS_WRITTEN,
-  destinations: [SHELF_DESTINATION],
-  roots: ['encodes'],
   jobs: jobsPage(EVERY_JOB),
   running: RUNNING_JOB,
   waiting: 1,
@@ -430,16 +362,12 @@ export const ENCODE_SCREEN: EncodeScreen = {
 }
 
 export const EMPTY_ENCODE_SCREEN: EncodeScreen = {
-  profiles: [],
-  profileDefaults: PROFILE_DEFAULTS_WHERE_H265_IS_WRITTEN,
-  destinations: [],
-  roots: ['encodes'],
   jobs: jobsPage([]),
   running: null,
   waiting: 0,
   failed: 0,
   spells: SPELLS_NONE,
-  autoRun: AUTO_RUN_AS_DEPLOYED,
+  autoRun: AUTO_RUN_WITH_NO_ROOT,
 }
 
 export function screenWith(

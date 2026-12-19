@@ -7,9 +7,9 @@ import { cn } from '@/lib/utils'
 import type {
   EncodeRerun,
   EncodeScreen,
+  EncodeSettingsDraft,
   EncodeWrite,
 } from '@/repository/encode'
-import type { EncodeSettings, EncodeSettingsDraft } from '@/lib/encode-settings'
 import { Button } from '@/components/ui/button'
 import { Crumb, CrumbCurrent } from '@/components/vela/crumb'
 import {
@@ -37,11 +37,9 @@ export interface EncodeActions {
 
 export function EncodeView({
   screen,
-  settings,
   actions,
 }: {
   screen: EncodeScreen
-  settings: EncodeSettings
   actions: EncodeActions
 }) {
   const { jobs, running } = screen
@@ -85,7 +83,6 @@ export function EncodeView({
         <SectionHeading>{SETTINGS}</SectionHeading>
         <EncodeSettingsPanel
           autoRun={screen.autoRun}
-          settings={settings}
           onSettle={actions.onSettle}
         />
       </section>

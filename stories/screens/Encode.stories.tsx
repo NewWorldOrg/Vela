@@ -3,15 +3,15 @@ import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import {
   AUTO_RUN_AS_DEPLOYED,
+  AUTO_RUN_ON_THE_CARD,
+  AUTO_RUN_ON_THE_PROCESSOR,
+  AUTO_RUN_WITH_NO_ROOT,
+  AUTO_RUN_WITH_TWO_ROOTS,
+  AUTO_RUN_WITHOUT_A_CARD,
   AUTO_RUN_SETTLED,
   CANCELLED_JOB,
   COMPLETED_JOB,
   EMPTY_ENCODE_SCREEN,
-  ENCODE_SETTINGS,
-  ENCODE_SETTINGS_NOT_YET_MEASURED,
-  ENCODE_SETTINGS_WITH_THE_ENCODER_NAMED,
-  ENCODE_SETTINGS_WITH_TWO_ROOTS,
-  ENCODE_SETTINGS_WITHOUT_A_CARD,
   ENCODE_SCREEN,
   FAILED_FOR_ROOM_JOB,
   FAILED_JOB,
@@ -37,8 +37,11 @@ import {
   screenWith,
 } from '@/repository/encode.fixtures'
 import { type EncodeFailure, FAILURE_LABEL } from '@/repository/encode-terms'
-import type { EncodeJob } from '@/repository/encode'
-import type { EncodeSettingsDraft } from '@/lib/encode-settings'
+import type {
+  EncodeAutoRun,
+  EncodeJob,
+  EncodeSettingsDraft,
+} from '@/repository/encode'
 import type { EncodeActions } from '@/components/encode/encode-view'
 import { afterTheArrival } from '@/stories/after-the-arrival'
 import { EncodeView } from '@/components/encode/encode-view'
@@ -118,7 +121,7 @@ const meta = {
     },
     layout: 'fullscreen',
   },
-  args: { screen: ENCODE_SCREEN, settings: ENCODE_SETTINGS, actions: ACTIONS },
+  args: { screen: ENCODE_SCREEN, actions: ACTIONS },
   decorators: [inTheSettings],
 } satisfies Meta<typeof EncodeView>
 
@@ -620,7 +623,7 @@ export const 設定の枠に収まるジョブ表: Story = {
     ).toHaveTextContent(/^終了 /)
     await expect(
       cellOf(rows[0], 0).querySelector('[data-slot="job-made"]'),
-    ).toHaveTextContent(/^H\.265・NVENC$/)
+    ).toHaveTextContent(/^H\.265$/)
   },
 }
 
@@ -712,6 +715,10 @@ export const 自動実行が設定済み: Story = {
   },
 }
 
+function withAutoRun(autoRun: EncodeAutoRun) {
+  return { screen: { ...ENCODE_SCREEN, autoRun } }
+}
+
 async function choose(
   canvasElement: HTMLElement,
   field: string,
@@ -786,18 +793,16 @@ export const 設定は一組: Story = {
       ).toHaveTextContent(value)
     }
 
-    await expect(slotIn(canvasElement, 'encoder-in-use')).toHaveTextContent(
-      'NVENC',
-    )
-    await expect(panel.queryByRole('combobox', { name: '置き場所' })).toBeNull()
-    await expect(slotIn(canvasElement, 'output-root')).toHaveTextContent(
+    await expect(panel.queryByRole('combobox', { name: '保存先' })).toBeNull()
+    await expect(panel.getByText('保存先')).toBeVisible()
+    await expect(slotIn(canvasElement, 'where-artefacts-go')).toHaveTextContent(
       'encodes',
     )
     await expect(slotIn(canvasElement, 'encode-quality')).toHaveTextContent(
-      '2026/08/10 03:12 測定QP 24',
+      '既定CRF 20・QP 26',
     )
 
-    for (const gone of ['プロファイル', '保存先', 'インタレース解除']) {
+    for (const gone of ['プロファイル', 'インタレース解除', '置き場所']) {
       await expect(canvas.queryByText(gone)).toBeNull()
     }
 
@@ -809,18 +814,15 @@ export const 設定は一組: Story = {
 
 export const GPUが無い機械: Story = {
   name: 'GPU が無い機械',
-  args: { settings: ENCODE_SETTINGS_WITHOUT_A_CARD },
+  args: withAutoRun(AUTO_RUN_WITHOUT_A_CARD),
   play: async ({ canvasElement }) => {
     const panel = settingsPanel(canvasElement)
 
     await expect(
       panel.getByRole('combobox', { name: 'コーデック' }),
     ).toHaveTextContent('H.264')
-    await expect(slotIn(canvasElement, 'encoder-in-use')).toHaveTextContent(
-      'ソフトウェア',
-    )
     await expect(slotIn(canvasElement, 'encode-quality')).toHaveTextContent(
-      'CRF 20',
+      /^既定CRF 20$/,
     )
 
     const codecs = await optionsOf(canvasElement, 'コーデック')
@@ -845,15 +847,15 @@ export const GPUが無い機械: Story = {
 
 export const 出力ルートが2つ: Story = {
   name: '出力ルートが 2 つ',
-  args: { settings: ENCODE_SETTINGS_WITH_TWO_ROOTS },
+  args: withAutoRun(AUTO_RUN_WITH_TWO_ROOTS),
   play: async ({ canvasElement }) => {
     settle.mockClear()
 
     await expect(
-      settingsPanel(canvasElement).getByRole('combobox', { name: '置き場所' }),
+      settingsPanel(canvasElement).getByRole('combobox', { name: '保存先' }),
     ).toHaveTextContent('encodes')
 
-    await choose(canvasElement, '置き場所', 'archive')
+    await choose(canvasElement, '保存先', 'archive')
 
     await waitFor(() =>
       expect(settle).toHaveBeenCalledWith({
@@ -864,29 +866,66 @@ export const 出力ルートが2つ: Story = {
   },
 }
 
-export const 画質をまだ測っていない: Story = {
-  args: { settings: ENCODE_SETTINGS_NOT_YET_MEASURED },
-  play: async ({ canvasElement }) => {
-    await expect(slotIn(canvasElement, 'encode-quality')).toHaveTextContent(
-      '既定QP 26',
-    )
-    await expect(settingsPanel(canvasElement).queryByText(/測定$/)).toBeNull()
-  },
-}
-
-export const エンコーダを選んである: Story = {
-  args: { settings: ENCODE_SETTINGS_WITH_THE_ENCODER_NAMED },
+export const ソフトウェアで作る設定: Story = {
+  args: withAutoRun(AUTO_RUN_ON_THE_PROCESSOR),
   play: async ({ canvasElement }) => {
     await expect(
       settingsPanel(canvasElement).getByRole('combobox', {
         name: 'エンコーダ',
       }),
     ).toHaveTextContent('ソフトウェア')
-    await expect(
-      canvasElement.querySelector('[data-slot="encoder-in-use"]'),
-    ).toBeNull()
     await expect(slotIn(canvasElement, 'encode-quality')).toHaveTextContent(
-      'CRF 20',
+      /^既定CRF 20$/,
+    )
+
+    const codecs = await optionsOf(canvasElement, 'コーデック')
+
+    await expect(codecs[0]).not.toHaveAttribute('aria-disabled', 'true')
+    await expect(codecs[1]).toHaveAttribute('aria-disabled', 'true')
+    await closeTheList()
+  },
+}
+
+export const GPUで作る設定: Story = {
+  name: 'GPU で作る設定',
+  args: withAutoRun(AUTO_RUN_ON_THE_CARD),
+  play: async ({ canvasElement }) => {
+    await expect(
+      settingsPanel(canvasElement).getByRole('combobox', {
+        name: 'エンコーダ',
+      }),
+    ).toHaveTextContent('NVENC')
+    await expect(slotIn(canvasElement, 'encode-quality')).toHaveTextContent(
+      /^既定QP 26$/,
+    )
+
+    const encoders = await optionsOf(canvasElement, 'エンコーダ')
+
+    await expect(encoders.map((one) => one.textContent)).toEqual([
+      '自動',
+      'ソフトウェア',
+      'NVENC',
+    ])
+    await expect(encoders[1]).toHaveAttribute('aria-disabled', 'true')
+    await expect(encoders[2]).not.toHaveAttribute('aria-disabled', 'true')
+    await closeTheList()
+  },
+}
+
+export const 保存先が決まっていない: Story = {
+  args: withAutoRun(AUTO_RUN_WITH_NO_ROOT),
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const value = slotIn(canvasElement, 'where-artefacts-go')
+
+    await expect(value).toHaveTextContent('未定義')
+    await expect(value.querySelector('[data-state-say]')).toHaveAttribute(
+      'data-tone',
+      'warn',
+    )
+    await expect(await tipIn(value)).toHaveTextContent(
+      '保存先が 1 つもなく、自動実行がジョブを登録しない状態。',
     )
   },
 }
@@ -907,12 +946,12 @@ export const エンコーダを変える: Story = {
   play: async ({ canvasElement }) => {
     settle.mockClear()
 
-    await choose(canvasElement, 'エンコーダ', 'ソフトウェア')
+    await choose(canvasElement, 'エンコーダ', 'NVENC')
 
     await waitFor(() =>
       expect(settle).toHaveBeenCalledWith({
         ...AS_DEPLOYED,
-        encoder: 'software',
+        encoder: 'nvenc',
       }),
     )
   },
@@ -1019,7 +1058,7 @@ export const 設定の保存の失敗: Story = {
 }
 
 export const 電話の幅の設定: Story = {
-  args: { settings: ENCODE_SETTINGS_WITH_TWO_ROOTS },
+  args: withAutoRun(AUTO_RUN_WITH_TWO_ROOTS),
   parameters: { screen: PHONE },
   play: async ({ canvasElement }) => {
     await afterTheArrival(canvasElement)
@@ -1042,7 +1081,7 @@ export const 電話の幅の設定: Story = {
   },
 }
 
-export const ジョブの行は使ったコーデックとエンコーダを言う: Story = {
+export const ジョブの行は使ったコーデックを言う: Story = {
   args: {
     screen: {
       ...ENCODE_SCREEN,
@@ -1055,7 +1094,7 @@ export const ジョブの行は使ったコーデックとエンコーダを言�
       (row) => row.querySelector('[data-slot="job-made"]')?.textContent,
     )
 
-    await expect(made).toEqual(['H.264', 'H.264・ソフトウェア', 'H.265・NVENC'])
+    await expect(made).toEqual(['H.264', 'H.264', 'H.265'])
   },
 }
 

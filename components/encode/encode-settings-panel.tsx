@@ -2,15 +2,6 @@
 
 import { useOptimistic, useState, useTransition, type ReactNode } from 'react'
 
-import { EMPTY_VALUE } from '@/lib/empty-value'
-import {
-  ENCODER_LEFT_TO_THE_MACHINE,
-  ENCODER_LEFT_TO_THE_MACHINE_LABEL,
-  qualitySaying,
-  type EncodeSettings,
-  type EncodeSettingsDraft,
-  type EncoderChoice,
-} from '@/lib/encode-settings'
 import {
   NOT_YET_IN_THIS_BUILD,
   shapeFor,
@@ -21,17 +12,24 @@ import {
   RECORDING_OUTCOME_TERMS,
 } from '@/lib/state-terms'
 import { signedOut } from '@/lib/signed-out'
-import type { EncodeAutoRun, EncodeWrite } from '@/repository/encode'
+import type {
+  EncodeAutoRun,
+  EncodeSettingsDraft,
+  EncodeWrite,
+} from '@/repository/encode'
 import {
   CODEC_OPTIONS,
   DEINTERLACE_OPTIONS,
-  ENCODER_LABEL,
+  ENCODER_CHOICE_LABEL,
   FEWEST_CORES,
+  NOWHERE_SETTLED_TERMS,
   RESOLUTION_OPTIONS,
   type Deinterlace,
   type EncodeCodec,
+  type EncodeEncoderChoice,
   type EncodeResolution,
 } from '@/repository/encode-terms'
+import { StateSay } from '@/components/recordings/state-say'
 import {
   Select,
   SelectContent,
@@ -42,6 +40,7 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { InlineAlert } from '@/components/vela/inline-alert'
 import { SettingsGroup } from '@/components/vela/settings-group'
+import { TermTip } from '@/components/vela/term-tip'
 
 const SIGNED_OUT = signedOut('保存')
 
@@ -59,11 +58,9 @@ const MOST_CORES = '使用コア数の上限'
 
 const SUBJECT = '対象'
 
-const OUTPUT_ROOT = '置き場所'
+const OUTPUT_ROOT = '保存先'
 
 const QUALITY = '画質'
-
-const MEASURED = '測定'
 
 const STILL_AS_DEPLOYED = '既定のまま'
 
@@ -109,6 +106,35 @@ function subjectSaying(subject: EncodeAutoRun['subject']): string {
     .join('・')
 }
 
+function qualitySaying(
+  autoRun: EncodeAutoRun,
+  encoder: EncodeEncoderChoice,
+  codec: EncodeCodec,
+): string {
+  const rateFactor = `CRF ${autoRun.rateFactor}`
+  const quantiser = `QP ${autoRun.quantiser}`
+  const ways = new Set(
+    autoRun.choices.encoders
+      .filter((one) => one.encoder !== 'auto' && one.codecs.includes(codec))
+      .filter((one) => encoder === 'auto' || one.encoder === encoder)
+      .map((one) => (one.encoder === 'software' ? rateFactor : quantiser)),
+  )
+
+  return ways.size === 0 ? `${rateFactor}・${quantiser}` : [...ways].join('・')
+}
+
+function NowhereSettled() {
+  const term = NOWHERE_SETTLED_TERMS.nothingIsDefined
+
+  return (
+    <TermTip term={term}>
+      <StateSay tone="warn" bold>
+        {term.label}
+      </StateSay>
+    </TermTip>
+  )
+}
+
 function ChoiceRow<V extends string>({
   id,
   name,
@@ -120,7 +146,7 @@ function ChoiceRow<V extends string>({
 }: {
   id: string
   name: string
-  value: V
+  value: V | undefined
   choices: Choice<V>[]
   pending: boolean
   hint?: ReactNode
@@ -133,7 +159,10 @@ function ChoiceRow<V extends string>({
       </dt>
       <dd className="flex min-w-0 items-center gap-3">
         {hint}
-        <Select value={value} onValueChange={(next) => onChoose(next as V)}>
+        <Select
+          value={value ?? ''}
+          onValueChange={(next) => onChoose(next as V)}
+        >
           <SelectTrigger
             id={id}
             size="sm"
@@ -170,21 +199,19 @@ function Hint({ children }: { children: ReactNode }) {
 
 export function EncodeSettingsPanel({
   autoRun,
-  settings,
   onSettle,
 }: {
   autoRun: EncodeAutoRun
-  settings: EncodeSettings
   onSettle: (draft: EncodeSettingsDraft) => Promise<EncodeWrite>
 }) {
   const settled: EncodeSettingsDraft = {
     automatically: autoRun.automatically,
     mostCores: autoRun.mostCores,
-    codec: settings.codec,
-    encoder: settings.encoder,
-    resolution: settings.resolution,
-    deinterlace: settings.deinterlace,
-    outputRoot: settings.outputRoot,
+    codec: autoRun.codec,
+    encoder: autoRun.encoder,
+    resolution: autoRun.resolution,
+    deinterlace: autoRun.deinterlace,
+    outputRoot: autoRun.outputRoot,
   }
   const [shown, showAsIf] = useOptimistic(
     settled,
@@ -215,30 +242,30 @@ export function EncodeSettingsPanel({
     })
   }
 
-  const { offered, quality } = settings
+  const { choices } = autoRun
+  const makes = (encoder: EncodeEncoderChoice, codec: EncodeCodec) =>
+    choices.encoders
+      .find((one) => one.encoder === encoder)
+      ?.codecs.includes(codec) ?? false
   const codecs: Choice<EncodeCodec>[] = CODEC_OPTIONS.map((choice) => ({
     ...choice,
-    disabled: !offered.codecs.includes(choice.value),
+    disabled: !makes(shown.encoder, choice.value),
   }))
-  const encoders: Choice<EncoderChoice>[] = [
-    {
-      value: ENCODER_LEFT_TO_THE_MACHINE,
-      label: ENCODER_LEFT_TO_THE_MACHINE_LABEL,
-    },
-    ...offered.encoders.map((one) => ({
-      value: one,
-      label: wordFor(ENCODER_LABEL, one),
-    })),
-  ]
+  const encoders: Choice<EncodeEncoderChoice>[] = choices.encoders.map(
+    (one) => ({
+      value: one.encoder,
+      label: wordFor(ENCODER_CHOICE_LABEL, one.encoder),
+      disabled: !makes(one.encoder, shown.codec),
+    }),
+  )
   const cores: Choice<string>[] = Array.from(
     { length: Math.max(autoRun.coresThisMachineHas - FEWEST_CORES + 1, 1) },
     (_, step) => String(FEWEST_CORES + step),
   ).map((count) => ({ value: count, label: count }))
-  const leftToTheMachine = shown.encoder === ENCODER_LEFT_TO_THE_MACHINE
-  const encoderInUse =
-    shown.encoder === ENCODER_LEFT_TO_THE_MACHINE
-      ? settings.encoderInUse
-      : shown.encoder
+  const nowhere = autoRun.whereArtefactsGo === 'nothingIsDefined'
+  const picksARoot =
+    choices.outputRoots.length > 1 ||
+    (shown.outputRoot === undefined && choices.outputRoots.length > 0)
 
   return (
     <div data-slot="encode-settings" aria-busy={pending}>
@@ -276,13 +303,6 @@ export function EncodeSettingsPanel({
             value={shown.encoder}
             choices={encoders}
             pending={pending}
-            hint={
-              leftToTheMachine && (
-                <span data-slot="encoder-in-use" className={HINT}>
-                  {wordFor(ENCODER_LABEL, settings.encoderInUse)}
-                </span>
-              )
-            }
             onChoose={(next) => settle({ ...shown, encoder: next })}
           />
 
@@ -325,23 +345,24 @@ export function EncodeSettingsPanel({
             <dd className={VALUE}>{subjectSaying(autoRun.subject)}</dd>
           </div>
 
-          {offered.outputRoots.length > 1 ? (
+          {picksARoot ? (
             <ChoiceRow
               id={ID.outputRoot}
               name={OUTPUT_ROOT}
               value={shown.outputRoot}
-              choices={offered.outputRoots.map((root) => ({
+              choices={choices.outputRoots.map((root) => ({
                 value: root,
                 label: root,
               }))}
               pending={pending}
+              hint={nowhere && <NowhereSettled />}
               onChoose={(next) => settle({ ...shown, outputRoot: next })}
             />
           ) : (
             <div className={ROW}>
               <dt className={NAME}>{OUTPUT_ROOT}</dt>
-              <dd className={VALUE} data-slot="output-root">
-                {settings.outputRoot || EMPTY_VALUE}
+              <dd className={VALUE} data-slot="where-artefacts-go">
+                {nowhere ? <NowhereSettled /> : autoRun.outputRoot}
               </dd>
             </div>
           )}
@@ -352,13 +373,9 @@ export function EncodeSettingsPanel({
               data-slot="encode-quality"
               className="flex min-w-0 items-center gap-3"
             >
-              <Hint>
-                {quality.measuredAt
-                  ? `${quality.measuredAt} ${MEASURED}`
-                  : THE_DEFAULT}
-              </Hint>
+              <Hint>{THE_DEFAULT}</Hint>
               <span className="text-body tabular-nums text-ink-2">
-                {qualitySaying(quality, encoderInUse)}
+                {qualitySaying(autoRun, shown.encoder, shown.codec)}
               </span>
             </dd>
           </div>

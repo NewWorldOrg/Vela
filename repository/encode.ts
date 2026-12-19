@@ -1,5 +1,3 @@
-import { unstable_rethrow } from 'next/navigation'
-
 import { couldNot } from '@/lib/try-again'
 import { formatMoment } from '@/lib/format'
 import { shapeFor } from '@/lib/not-yet-in-this-build'
@@ -10,31 +8,21 @@ import {
   pageIn,
   secondsBetween,
 } from '@/lib/encode'
-import type { EncodeJobMade } from '@/lib/encode-settings'
 import { carinaClient } from '@/repository/client/carina'
 import type { components } from '@/repository/client/schema'
 import type {
   Deinterlace,
   EncodeCodec,
-  EncodeDestinationDraft,
   EncodeEncoder,
+  EncodeEncoderChoice,
   EncodeFailure,
   EncodeJobStatus,
-  EncodeProfileDefaults,
-  EncodeProfileDraft,
   EncodeRemake,
-  EncodeRemoved,
   EncodeRerunOutcome,
   EncodeResolution,
   EncodeSubject,
   EncodeSwerve,
   WhereArtefactsGo,
-} from '@/repository/encode-terms'
-import {
-  LABEL_LONGEST,
-  PROFILE_DRAFT_DEFAULTS,
-  RATE_CONTROL_COARSEST,
-  RATE_CONTROL_FINEST,
 } from '@/repository/encode-terms'
 import { toInt } from '@/repository/programmes'
 import {
@@ -44,36 +32,10 @@ import {
 } from '@/repository/recordings'
 import { whatItSaid } from '@/repository/said'
 
-type ProfileResponder = components['schemas']['EncodeProfileResponder']
-type ProfileDefaultsResponder =
-  components['schemas']['EncodeProfileDefaultsResponder']
-type DestinationResponder = components['schemas']['EncodeDestinationResponder']
 type JobResponder = components['schemas']['EncodeJobResponder']
 type JobPageResponder = components['schemas']['EncodeJobListResponder']
 type DurationsResponder = components['schemas']['EncodeDurationsResponder']
 type AutoRunResponder = components['schemas']['EncodeAutoRunResponder']
-
-export interface EncodeProfile {
-  id: string
-  label: string
-  codec: EncodeCodec
-  resolution: EncodeResolution
-  deinterlace: Deinterlace
-  rateFactor: number
-  quantiser: number
-  definedAt: string
-  retired: boolean
-}
-
-export interface EncodeDestination {
-  id: string
-  label: string
-  outputRoot: string
-  defaultProfileId: string
-  defaultProfileLabel?: string
-  definedAt: string
-  retired: boolean
-}
 
 export interface EncodeHeadway {
   percent?: number
@@ -97,9 +59,7 @@ export interface EncodeJob {
   recordingId: string
   title?: string
   recordedAt?: string
-  profileLabel?: string
-  destinationLabel?: string
-  made?: EncodeJobMade
+  codec?: EncodeCodec
   outputRoot: string
   status: EncodeJobStatus
   attempt: number
@@ -144,13 +104,38 @@ export interface EncodeAutoRun {
   stored: boolean
   updatedAt?: string
   whereArtefactsGo: WhereArtefactsGo
+  codec: EncodeCodec
+  encoder: EncodeEncoderChoice
+  resolution: EncodeResolution
+  deinterlace: Deinterlace
+  outputRoot?: string
+  rateFactor: number
+  quantiser: number
+  choices: EncodeSettingsChoices
+}
+
+export interface EncodeEncoderOffer {
+  encoder: EncodeEncoderChoice
+  codecs: EncodeCodec[]
+}
+
+export interface EncodeSettingsChoices {
+  codecs: EncodeCodec[]
+  encoders: EncodeEncoderOffer[]
+  outputRoots: string[]
+}
+
+export interface EncodeSettingsDraft {
+  automatically: boolean
+  mostCores: number
+  codec: EncodeCodec
+  encoder: EncodeEncoderChoice
+  resolution: EncodeResolution
+  deinterlace: Deinterlace
+  outputRoot?: string
 }
 
 export interface EncodeScreen {
-  profiles: EncodeProfile[]
-  profileDefaults: EncodeProfileDefaults
-  destinations: EncodeDestination[]
-  roots: string[]
   jobs: EncodeJobsPage
   running: EncodeJob | null
   waiting: number
@@ -169,11 +154,6 @@ export type EncodeWrite =
   | { state: 'unauthenticated' }
   | { state: 'rejected'; message: string }
 
-export type EncodeRemoval =
-  | { state: 'ok'; removal: EncodeRemoved }
-  | { state: 'unauthenticated' }
-  | { state: 'rejected'; message: string }
-
 export interface EncodeRerunRow {
   id: string
   outcome: EncodeRerunOutcome
@@ -185,20 +165,6 @@ export type EncodeRerun =
   | { state: 'unauthenticated' }
   | { state: 'rejected'; message: string }
 
-export interface EncodeChoice {
-  id: string
-  label: string
-}
-
-export interface EncodeDestinationChoice extends EncodeChoice {
-  defaultProfileId: string
-}
-
-export interface EncodeChoices {
-  profiles: EncodeChoice[]
-  destinations: EncodeDestinationChoice[]
-}
-
 const JOBS_PER_PAGE = 20
 
 const UNREADABLE = 'エンコードの台帳を読めませんでした'
@@ -209,46 +175,19 @@ export async function getEncodeScreen(
 ): Promise<EncodeScreen> {
   const status = jobStatusIn(query.status)
   const page = pageIn(query.page)
-  const [
-    profiles,
-    profileDefaults,
-    destinations,
-    roots,
-    names,
-    jobs,
-    running,
-    waiting,
-    failed,
-    spells,
-    autoRun,
-  ] = await Promise.all([
-    fetchProfiles(),
-    fetchProfileDefaults(),
-    fetchDestinations(),
-    fetchRoots(),
-    listRecordingNames(),
-    fetchJobs({ status, page, perPage: JOBS_PER_PAGE }),
-    fetchJobs({ status: 'running', page: 1, perPage: 1 }),
-    fetchJobs({ status: 'queued', page: 1, perPage: 1 }),
-    fetchJobs({ status: 'failed', page: 1, perPage: 1 }),
-    fetchDurations(),
-    fetchAutoRun(),
-  ])
-  const named = {
-    profiles: new Map(profiles.map((one) => [one.id, one.label])),
-    destinations: new Map(destinations.map((one) => [one.id, one.label])),
-    recordings: names,
-  }
-  const toJob = (one: JobResponder) => toEncodeJob(one, named, now)
-  const recordingRoots = new Set(
-    [...names.values()].map((one) => one.outputRoot),
-  )
+  const [names, jobs, running, waiting, failed, spells, autoRun] =
+    await Promise.all([
+      listRecordingNames(),
+      fetchJobs({ status, page, perPage: JOBS_PER_PAGE }),
+      fetchJobs({ status: 'running', page: 1, perPage: 1 }),
+      fetchJobs({ status: 'queued', page: 1, perPage: 1 }),
+      fetchJobs({ status: 'failed', page: 1, perPage: 1 }),
+      fetchDurations(),
+      fetchAutoRun(),
+    ])
+  const toJob = (one: JobResponder) => toEncodeJob(one, names, now)
 
   return {
-    profiles: profiles.map(toProfile),
-    profileDefaults,
-    destinations: destinations.map((one) => toDestination(one, named.profiles)),
-    roots: roots.filter((root) => !recordingRoots.has(root)),
     jobs: {
       items: jobs.items.map(toJob),
       total: toInt(jobs.total),
@@ -265,29 +204,20 @@ export async function getEncodeScreen(
   }
 }
 
-export async function listEncodeChoices(): Promise<EncodeChoices> {
-  const [profiles, destinations] = await Promise.all([
-    fetchProfiles(),
-    fetchDestinations(),
-  ])
+export type EncodeMaking = Pick<
+  EncodeAutoRun,
+  'codec' | 'resolution' | 'deinterlace' | 'outputRoot'
+>
 
-  return {
-    profiles: profiles
-      .filter(stillOffered)
-      .map((one) => ({ id: one.id, label: one.label })),
-    destinations: destinations.filter(stillOffered).map((one) => ({
-      id: one.id,
-      label: one.label,
-      defaultProfileId: one.defaultProfileId,
-    })),
-  }
+export async function getEncodeMaking(): Promise<EncodeMaking> {
+  const { codec, resolution, deinterlace, outputRoot } = toAutoRun(
+    await fetchAutoRun(),
+  )
+
+  return { codec, resolution, deinterlace, outputRoot }
 }
 
-const NAMED_NOTHING: Named = {
-  profiles: new Map(),
-  destinations: new Map(),
-  recordings: new Map(),
-}
+const NO_RECORDING_NAMED: ReadonlyMap<string, RecordingName> = new Map()
 
 export async function getLatestEncodeJob(
   recordingId: string,
@@ -296,7 +226,7 @@ export async function getLatestEncodeJob(
   const latest = await fetchJobs({ recordingId, page: 1, perPage: 1 })
 
   return latest.items[0]
-    ? toEncodeJob(latest.items[0], NAMED_NOTHING, now)
+    ? toEncodeJob(latest.items[0], NO_RECORDING_NAMED, now)
     : undefined
 }
 
@@ -320,7 +250,6 @@ export async function getStandingArtefact(
 export interface EncodeAsking {
   did: string
   fell: string
-  throughDriver?: boolean
 }
 
 export const WHEN_QUEUEING: EncodeAsking = {
@@ -343,41 +272,9 @@ export const WHEN_RERUNNING_TOGETHER: EncodeAsking = {
   fell: '選んだジョブを再実行できませんでした',
 }
 
-export const WHEN_SAVING_A_PROFILE: EncodeAsking = {
+export const WHEN_SETTLING: EncodeAsking = {
   did: '保存',
-  fell: 'プロファイルを保存できませんでした',
-}
-
-export const WHEN_CHANGING_A_PROFILE: EncodeAsking = {
-  did: '変更',
-  fell: 'プロファイルを変更できませんでした',
-}
-
-export const WHEN_REMOVING_A_PROFILE: EncodeAsking = {
-  did: '撤去',
-  fell: 'プロファイルを撤去できませんでした',
-}
-
-export const WHEN_SAVING_A_DESTINATION: EncodeAsking = {
-  did: '保存',
-  fell: '保存先を保存できませんでした',
-  throughDriver: true,
-}
-
-export const WHEN_CHANGING_A_DESTINATION: EncodeAsking = {
-  did: '変更',
-  fell: '保存先を変更できませんでした',
-  throughDriver: true,
-}
-
-export const WHEN_REMOVING_A_DESTINATION: EncodeAsking = {
-  did: '撤去',
-  fell: '保存先を撤去できませんでした',
-}
-
-export const WHEN_SETTLING_THE_AUTO_RUN: EncodeAsking = {
-  did: '保存',
-  fell: '自動実行の設定を保存できませんでした',
+  fell: 'エンコードの設定を保存できませんでした',
 }
 
 const DRIVER_OUT_OF_REACH = 'driver に接続できないため、'
@@ -393,30 +290,31 @@ const REFUSAL_SAYINGS: [RegExp, string][] = [
   ],
   [
     /already encoded with profile/i,
-    'この録画はこのプロファイルですでにエンコード済みのため、登録できませんでした。',
+    'この録画はすでにエンコード済みのため、登録できませんでした。',
   ],
 ]
 
 const REFUSED_FIELDS: [RegExp, string][] = [
-  [/\blabel: a name a person reads/i, '名称が入力されていない'],
-  [/\blabel: at most/i, `名称が ${LABEL_LONGEST} 文字を超えている`],
-  [/\bcodec:/i, 'コーデックの指定が正しくない'],
+  [
+    /\bcodec: one of the codecs the chosen encoder/i,
+    '選んだエンコーダではこのコーデックを作れない',
+  ],
+  [
+    /\bcodec: one of the codecs this machine/i,
+    'この機械ではこのコーデックを作れない',
+  ],
+  [/\bcodec: one of (?!the codecs)/i, 'コーデックの指定が正しくない'],
+  [
+    /\bencoder: one of the encoders this machine/i,
+    'この機械にはこのエンコーダがない',
+  ],
+  [/\bencoder: one of (?!the encoders)/i, 'エンコーダの指定が正しくない'],
   [/\bresolution:/i, '解像度の指定が正しくない'],
-  [/\bdeinterlace:/i, 'インタレース解除の指定が正しくない'],
-  [
-    /\brateFactor:/i,
-    `品質(CRF)が ${RATE_CONTROL_FINEST} 〜 ${RATE_CONTROL_COARSEST} の範囲にない`,
-  ],
-  [
-    /\bquantiser:/i,
-    `品質(QP)が ${RATE_CONTROL_FINEST} 〜 ${RATE_CONTROL_COARSEST} の範囲にない`,
-  ],
-  [/\boutputRoot: the name of a root/i, 'この出力ルートは残っていない'],
+  [/\bdeinterlace:/i, 'フレームレートの指定が正しくない'],
   [
     /\boutputRoot: a root this process holds/i,
     'この出力ルートにはエンコードしたファイルを置けない',
   ],
-  [/\bdefaultProfileId:/i, '既定のプロファイルが選ばれていない'],
   [/\bautomatically:/i, '自動実行の指定が入っていない'],
   [/\bmostCores: expected how many/i, '使用コア数の上限が入っていない'],
   [
@@ -428,29 +326,11 @@ const REFUSED_FIELDS: [RegExp, string][] = [
 const REFUSAL_REASONS: [RegExp, string][] = [
   [/holds no recording/i, 'この録画は残っていないため、'],
   [/still being written/i, 'この録画はまだ書き込み中のため、'],
-  [/no destination \S+ is defined/i, 'この保存先は残っていないため、'],
-  [/no profile \S+ is defined/i, 'このプロファイルは残っていないため、'],
+  [/nowhere to put an artefact/i, '保存先が決まっていないため、'],
   [/holds no job/i, 'このジョブは残っていないため、'],
-  [/^destination \S+ was retired/i, 'この保存先は退役しているため、'],
-  [/^profile \S+ was retired/i, 'このプロファイルは退役しているため、'],
-  [
-    /^destination \S+ is what job/i,
-    'この保存先を使うジョブが実行中か待機中のため、',
-  ],
-  [
-    /^profile \S+ is what job/i,
-    'このプロファイルを使うジョブが実行中か待機中のため、',
-  ],
-  [
-    /is what destination \S+ encodes with/i,
-    'このプロファイルを既定にしている保存先があるため、',
-  ],
-  [/is the only one left/i, 'この保存先は最後の 1 つのため、'],
   [/already ended as/i, 'このジョブはすでに終わっているため、'],
   [/moved in the ledger/i, 'このジョブは中止の途中で状態が変わったため、'],
   [/the driver does not answer/i, DRIVER_OUT_OF_REACH],
-  [/a profile is defined by/i, 'プロファイルの内容が揃っていないため、'],
-  [/a destination is defined by/i, '保存先の内容が揃っていないため、'],
   [
     /is named by a UUID|is named by the thirty-two hexadecimal digits/i,
     '対象を正しく指定できていないため、',
@@ -459,7 +339,6 @@ const REFUSAL_REASONS: [RegExp, string][] = [
 
 export function whyItRefused(
   asking: EncodeAsking,
-  status: number,
   said: string | undefined,
 ): string {
   const heard = said ?? ''
@@ -483,10 +362,6 @@ export function whyItRefused(
     return `${reason[1]}${asking.did}できませんでした。`
   }
 
-  if (asking.throughDriver && (status === 502 || status === 503)) {
-    return `${DRIVER_OUT_OF_REACH}${asking.did}できませんでした。`
-  }
-
   return couldNot(asking.fell)
 }
 
@@ -497,7 +372,7 @@ const RERUN_REASONS: Record<
   noSuchJob: 'このジョブは残っていないため、',
   notFailed: 'このジョブは失敗していないため、',
   alreadyInTheQueue: 'この録画のエンコードはすでに待機中か実行中のため、',
-  alreadyEncoded: 'この録画はこのプロファイルですでにエンコード済みのため、',
+  alreadyEncoded: 'この録画はすでにエンコード済みのため、',
 }
 
 export function whyItWasNotRerun(
@@ -509,7 +384,7 @@ export function whyItWasNotRerun(
   }
 
   if (outcome === 'refused') {
-    return whyItRefused(WHEN_RERUNNING, 200, said)
+    return whyItRefused(WHEN_RERUNNING, said)
   }
 
   const reason = shapeFor(RERUN_REASONS, outcome, undefined)
@@ -519,93 +394,12 @@ export function whyItWasNotRerun(
     : `${reason}${WHEN_RERUNNING.did}できませんでした。`
 }
 
-export async function defineProfile(
-  draft: EncodeProfileDraft,
-): Promise<EncodeWrite> {
-  const { error, response } = await carinaClient().POST(
-    '/api/encoding/profiles',
-    { body: draft },
-  )
-
-  return toWrite(response, whatItSaid(error), WHEN_SAVING_A_PROFILE)
-}
-
-export async function reviseProfile(
-  id: string,
-  draft: EncodeProfileDraft,
-): Promise<EncodeWrite> {
-  const { error, response } = await carinaClient().PATCH(
-    '/api/encoding/profiles/{id}',
-    { params: { path: { id } }, body: draft },
-  )
-
-  return toWrite(response, whatItSaid(error), WHEN_CHANGING_A_PROFILE)
-}
-
-export async function removeProfile(id: string): Promise<EncodeRemoval> {
-  const { data, error, response } = await carinaClient().DELETE(
-    '/api/encoding/profiles/{id}',
-    { params: { path: { id } } },
-  )
-
-  return toRemoval(
-    response,
-    data?.data?.removal,
-    whatItSaid(error),
-    WHEN_REMOVING_A_PROFILE,
-  )
-}
-
-export async function defineDestination(
-  draft: EncodeDestinationDraft,
-): Promise<EncodeWrite> {
-  const { error, response } = await carinaClient().POST(
-    '/api/encoding/destinations',
-    { body: draft },
-  )
-
-  return toWrite(response, whatItSaid(error), WHEN_SAVING_A_DESTINATION)
-}
-
-export async function reviseDestination(
-  id: string,
-  draft: EncodeDestinationDraft,
-): Promise<EncodeWrite> {
-  const { error, response } = await carinaClient().PATCH(
-    '/api/encoding/destinations/{id}',
-    { params: { path: { id } }, body: draft },
-  )
-
-  return toWrite(response, whatItSaid(error), WHEN_CHANGING_A_DESTINATION)
-}
-
-export async function removeDestination(id: string): Promise<EncodeRemoval> {
-  const { data, error, response } = await carinaClient().DELETE(
-    '/api/encoding/destinations/{id}',
-    { params: { path: { id } } },
-  )
-
-  return toRemoval(
-    response,
-    data?.data?.removal,
-    whatItSaid(error),
-    WHEN_REMOVING_A_DESTINATION,
-  )
-}
-
 export async function queueEncode(
   recordingId: string,
-  destinationId: string,
-  profileId?: string,
   makeItAgain = false,
 ): Promise<EncodeWrite> {
   const { error, response } = await carinaClient().POST('/api/encoding/jobs', {
-    body: {
-      recordingId,
-      destinationId,
-      profileId: profileId ?? null,
-      makeItAgain,
-    },
+    body: { recordingId, makeItAgain },
   })
 
   return toWrite(response, whatItSaid(error), WHEN_QUEUEING)
@@ -626,11 +420,7 @@ export async function rerunEncodes(ids: string[]): Promise<EncodeRerun> {
   if (!response.ok || items === undefined) {
     return {
       state: 'rejected',
-      message: whyItRefused(
-        WHEN_RERUNNING_TOGETHER,
-        response.status,
-        whatItSaid(error, data),
-      ),
+      message: whyItRefused(WHEN_RERUNNING_TOGETHER, whatItSaid(error, data)),
     }
   }
 
@@ -653,16 +443,15 @@ export async function callOffEncode(id: string): Promise<EncodeWrite> {
   return toWrite(response, whatItSaid(error), WHEN_CALLING_OFF)
 }
 
-export async function settleAutoRun(
-  automatically: boolean,
-  mostCores: number,
+export async function settleEncodeSettings(
+  draft: EncodeSettingsDraft,
 ): Promise<EncodeWrite> {
   const { error, response } = await carinaClient().PUT(
     '/api/encoding/settings',
-    { body: { automatically, mostCores } },
+    { body: draft },
   )
 
-  return toWrite(response, whatItSaid(error), WHEN_SETTLING_THE_AUTO_RUN)
+  return toWrite(response, whatItSaid(error), WHEN_SETTLING)
 }
 
 function toWrite(
@@ -680,78 +469,8 @@ function toWrite(
 
   return {
     state: 'rejected',
-    message: whyItRefused(asking, response.status, said),
+    message: whyItRefused(asking, said),
   }
-}
-
-function toRemoval(
-  response: Response,
-  removal: EncodeRemoved | undefined,
-  said: string | undefined,
-  asking: EncodeAsking,
-): EncodeRemoval {
-  if (response.status === 401) {
-    return { state: 'unauthenticated' }
-  }
-
-  if (response.ok && removal !== undefined) {
-    return { state: 'ok', removal }
-  }
-
-  return {
-    state: 'rejected',
-    message: whyItRefused(asking, response.status, said),
-  }
-}
-
-function stillOffered(one: { retiredAt?: string | null }): boolean {
-  return !one.retiredAt
-}
-
-async function fetchProfiles(): Promise<ProfileResponder[]> {
-  const { data, error } = await carinaClient().GET('/api/encoding/profiles')
-
-  if (error || !data?.data) {
-    throw new Error(whatItSaid(error, data) || UNREADABLE)
-  }
-
-  return data.data.items
-}
-
-async function fetchProfileDefaults(): Promise<EncodeProfileDefaults> {
-  try {
-    const { data, error } = await carinaClient().GET(
-      '/api/encoding/profiles/defaults',
-    )
-
-    return error || !data?.data
-      ? PROFILE_DRAFT_DEFAULTS
-      : toProfileDefaults(data.data)
-  } catch (error) {
-    unstable_rethrow(error)
-
-    return PROFILE_DRAFT_DEFAULTS
-  }
-}
-
-async function fetchDestinations(): Promise<DestinationResponder[]> {
-  const { data, error } = await carinaClient().GET('/api/encoding/destinations')
-
-  if (error || !data?.data) {
-    throw new Error(whatItSaid(error, data) || UNREADABLE)
-  }
-
-  return data.data.items
-}
-
-async function fetchRoots(): Promise<string[]> {
-  const { data, error } = await carinaClient().GET('/api/storage')
-
-  if (error || !data?.data) {
-    throw new Error(whatItSaid(error, data) || UNREADABLE)
-  }
-
-  return data.data.roots.map((root) => root.name)
 }
 
 async function fetchJobs(query: {
@@ -822,70 +541,37 @@ function toAutoRun(one: AutoRunResponder): EncodeAutoRun {
     stored: one.stored,
     updatedAt: one.updatedAt ? formatMoment(one.updatedAt) : undefined,
     whereArtefactsGo: one.whereArtefactsGo,
-  }
-}
-
-function toProfile(one: ProfileResponder): EncodeProfile {
-  return {
-    id: one.id,
-    label: one.label,
     codec: one.codec,
+    encoder: one.encoder,
     resolution: one.resolution,
     deinterlace: one.deinterlace,
+    outputRoot: one.outputRoot ?? undefined,
     rateFactor: toInt(one.rateFactor),
     quantiser: toInt(one.quantiser),
-    definedAt: formatMoment(one.definedAt),
-    retired: !stillOffered(one),
+    choices: {
+      codecs: one.choices.codecs,
+      encoders: one.choices.encoders.map((each) => ({
+        encoder: each.encoder,
+        codecs: each.codecs,
+      })),
+      outputRoots: one.choices.outputRoots,
+    },
   }
-}
-
-function toProfileDefaults(
-  one: ProfileDefaultsResponder,
-): EncodeProfileDefaults {
-  return {
-    codec: one.codec,
-    resolution: one.resolution,
-    deinterlace: one.deinterlace,
-    rateFactor: toInt(one.rateFactor),
-    quantiser: toInt(one.quantiser),
-  }
-}
-
-function toDestination(
-  one: DestinationResponder,
-  profiles: ReadonlyMap<string, string>,
-): EncodeDestination {
-  return {
-    id: one.id,
-    label: one.label,
-    outputRoot: one.outputRoot,
-    defaultProfileId: one.defaultProfileId,
-    defaultProfileLabel: profiles.get(one.defaultProfileId),
-    definedAt: formatMoment(one.definedAt),
-    retired: !stillOffered(one),
-  }
-}
-
-interface Named {
-  profiles: ReadonlyMap<string, string>
-  destinations: ReadonlyMap<string, string>
-  recordings: ReadonlyMap<string, RecordingName>
 }
 
 export function toEncodeJob(
   one: JobResponder,
-  named: Named,
+  names: ReadonlyMap<string, RecordingName>,
   now: Date,
 ): EncodeJob {
-  const recording = named.recordings.get(one.recordingId)
+  const recording = names.get(one.recordingId)
 
   return {
     id: one.id,
     recordingId: one.recordingId,
     title: recording?.title,
     recordedAt: recording ? formatMoment(recording.startedAt) : undefined,
-    profileLabel: named.profiles.get(one.profileId),
-    destinationLabel: named.destinations.get(one.destinationId),
+    codec: one.codec ?? undefined,
     outputRoot: one.outputRoot,
     status: one.status,
     attempt: toInt(one.attempt),
@@ -910,13 +596,7 @@ export function toEncodeJob(
       one.quietForSeconds === null ? undefined : toInt(one.quietForSeconds),
     stalled: one.stalled,
     waitingForAViewer: one.waitingForAViewer,
-    route: one.route
-      ? {
-          asked: one.route.asked,
-          ran: one.route.ran,
-          swerved: one.route.swerved ?? undefined,
-        }
-      : undefined,
+    route: toRoute(one.route),
     failure: one.failure
       ? {
           failure: one.failure.failure,
@@ -927,5 +607,17 @@ export function toEncodeJob(
     replacedAt: one.replacedAt ? formatMoment(one.replacedAt) : undefined,
     remade: one.remade ?? undefined,
     cancellable: callsOff(one.status),
+  }
+}
+
+function toRoute(one: JobResponder['route']): EncodeRoute | undefined {
+  if (!one?.ran) {
+    return undefined
+  }
+
+  return {
+    asked: one.asked ?? one.ran,
+    ran: one.ran,
+    swerved: one.swerved ?? undefined,
   }
 }

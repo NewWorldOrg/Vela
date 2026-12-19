@@ -4,10 +4,10 @@ import type { Route } from 'next'
 import { cn } from '@/lib/utils'
 import { formatLength, formatSpan } from '@/lib/format'
 import { EMPTY_VALUE } from '@/lib/empty-value'
-import { jobMadeSaying, type EncodeJobMade } from '@/lib/encode-settings'
 import { wordFor } from '@/lib/not-yet-in-this-build'
 import type { EncodeJob, EncodeWrite } from '@/repository/encode'
 import {
+  CODEC_LABEL,
   ENCODER_LABEL,
   FAILURE_LABEL,
   RECORDING_REMOVED_LABEL,
@@ -15,6 +15,7 @@ import {
   REPLACED_IN_FULL,
   STALLED_LABEL,
   SWERVE_LABEL,
+  type EncodeCodec,
 } from '@/repository/encode-terms'
 import {
   Table,
@@ -218,10 +219,10 @@ export function JobTable({
   )
 }
 
-function JobMade({ made }: { made: EncodeJobMade }) {
+function JobMade({ codec }: { codec: EncodeCodec }) {
   return (
     <span data-slot="job-made" className="block text-note text-ink-2">
-      {jobMadeSaying(made)}
+      {wordFor(CODEC_LABEL, codec)}
     </span>
   )
 }
@@ -277,7 +278,7 @@ function JobTitle({
         {job.title !== undefined && job.recordedAt && (
           <span className={BESIDE}>{job.recordedAt} の録画</span>
         )}
-        {job.made && <JobMade made={job.made} />}
+        {job.codec && <JobMade codec={job.codec} />}
         {reason && (
           <InlineAlert tone="warn" className="mt-1.5">
             {reason}
