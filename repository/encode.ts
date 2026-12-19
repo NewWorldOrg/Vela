@@ -17,6 +17,7 @@ import type {
   EncodeEncoderChoice,
   EncodeFailure,
   EncodeJobStatus,
+  EncodeQualityState,
   EncodeRemake,
   EncodeRerunOutcome,
   EncodeResolution,
@@ -112,6 +113,13 @@ export interface EncodeAutoRun {
   rateFactor: number
   quantiser: number
   choices: EncodeSettingsChoices
+  resolvedEncoder?: EncodeEncoder
+  quality: EncodeQuality
+}
+
+export interface EncodeQuality {
+  state: EncodeQualityState
+  measuredAt?: string
 }
 
 export interface EncodeEncoderOffer {
@@ -277,6 +285,11 @@ export const WHEN_RERUNNING_TOGETHER: EncodeAsking = {
   fell: '選んだジョブを再実行できませんでした',
 }
 
+export const WHEN_ASKING_TO_MEASURE: EncodeAsking = {
+  did: '再測定',
+  fell: '再測定を登録できませんでした',
+}
+
 export const WHEN_SETTLING: EncodeAsking = {
   did: '保存',
   fell: 'エンコードの設定を保存できませんでした',
@@ -332,6 +345,7 @@ const REFUSAL_REASONS: [RegExp, string][] = [
   [/holds no recording/i, 'この録画は残っていないため、'],
   [/still being written/i, 'この録画はまだ書き込み中のため、'],
   [/nowhere to put an artefact/i, '保存先が決まっていないため、'],
+  [/nothing to measure/i, 'この設定には測定するものがないため、'],
   [/holds no job/i, 'このジョブは残っていないため、'],
   [/already ended as/i, 'このジョブはすでに終わっているため、'],
   [/moved in the ledger/i, 'このジョブは中止の途中で状態が変わったため、'],
@@ -459,6 +473,14 @@ export async function settleEncodeSettings(
   return toWrite(response, whatItSaid(error), WHEN_SETTLING)
 }
 
+export async function askEncodeMeasurement(): Promise<EncodeWrite> {
+  const { error, response } = await carinaClient().POST(
+    '/api/encoding/measurement',
+  )
+
+  return toWrite(response, whatItSaid(error), WHEN_ASKING_TO_MEASURE)
+}
+
 function toWrite(
   response: Response,
   said: string | undefined,
@@ -560,6 +582,13 @@ function toAutoRun(one: AutoRunResponder): EncodeAutoRun {
         codecs: each.codecs,
       })),
       outputRoots: one.choices.outputRoots,
+    },
+    resolvedEncoder: one.resolvedEncoder ?? undefined,
+    quality: {
+      state: one.quality.state,
+      measuredAt: one.quality.measuredAt
+        ? formatMoment(one.quality.measuredAt)
+        : undefined,
     },
   }
 }

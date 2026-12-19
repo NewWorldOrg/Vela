@@ -3,6 +3,12 @@ import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import {
   AUTO_RUN_AS_DEPLOYED,
+  AUTO_RUN_BEING_MEASURED,
+  AUTO_RUN_MEASURED,
+  AUTO_RUN_NOTHING_HERE_CAN_ENCODE,
+  AUTO_RUN_WAITING_TO_BE_MEASURED,
+  AUTO_RUN_WHOSE_MEASUREMENT_FAILED,
+  AUTO_RUN_WITH_NOTHING_TO_MEASURE_WITH,
   AUTO_RUN_NAMING_A_ROOT_THAT_IS_GONE,
   AUTO_RUN_ON_THE_CARD,
   AUTO_RUN_ON_THE_PROCESSOR,
@@ -90,10 +96,15 @@ const settle = fn<EncodeActions['onSettle']>(async () => ({
   state: 'ok',
 }))
 
+const measureAgain = fn<EncodeActions['onMeasureAgain']>(async () => ({
+  state: 'ok' as const,
+}))
+
 const ACTIONS: EncodeActions = {
   onCallOff: callOff,
   onRerun: rerun,
   onSettle: settle,
+  onMeasureAgain: measureAgain,
 }
 
 const AS_DEPLOYED: EncodeSettingsDraft = {
@@ -794,8 +805,11 @@ export const 設定は一組: Story = {
     await expect(slotIn(canvasElement, 'where-artefacts-go')).toHaveTextContent(
       'encodes',
     )
-    await expect(slotIn(canvasElement, 'encode-quality')).toHaveTextContent(
-      /^既定QP 26$/,
+    await expect(slotIn(canvasElement, 'quality-standing')).toHaveTextContent(
+      /^既定$/,
+    )
+    await expect(slotIn(canvasElement, 'quality-value')).toHaveTextContent(
+      /^QP 26$/,
     )
 
     for (const gone of ['プロファイル', 'インタレース解除', '置き場所']) {
@@ -820,6 +834,9 @@ export const GPUが無い機械: Story = {
     await expect(slotIn(canvasElement, 'encode-quality')).toHaveTextContent(
       /^既定CRF 20$/,
     )
+    await expect(
+      settingsPanel(canvasElement).queryByRole('button', { name: '再測定' }),
+    ).toBeNull()
 
     const codecs = await optionsOf(canvasElement, 'コーデック')
 
@@ -873,6 +890,9 @@ export const ソフトウェアで作る設定: Story = {
     await expect(slotIn(canvasElement, 'encode-quality')).toHaveTextContent(
       /^既定CRF 20$/,
     )
+    await expect(
+      settingsPanel(canvasElement).queryByRole('button', { name: '再測定' }),
+    ).toBeNull()
 
     const codecs = await optionsOf(canvasElement, 'コーデック')
 
@@ -891,8 +911,11 @@ export const GPUで作る設定: Story = {
         name: 'エンコーダ',
       }),
     ).toHaveTextContent('NVENC')
-    await expect(slotIn(canvasElement, 'encode-quality')).toHaveTextContent(
-      /^既定QP 26$/,
+    await expect(slotIn(canvasElement, 'quality-standing')).toHaveTextContent(
+      /^既定$/,
+    )
+    await expect(slotIn(canvasElement, 'quality-value')).toHaveTextContent(
+      /^QP 26$/,
     )
 
     const encoders = await optionsOf(canvasElement, 'エンコーダ')
@@ -941,13 +964,214 @@ export const 保存先に置けなくなったルートが残っている: Story
   },
 }
 
-export const どちらのエンコーダでも作れるコーデック: Story = {
-  args: withAutoRun({ ...AUTO_RUN_AS_DEPLOYED, codec: 'h264' }),
+export const 自動のエンコーダは使うものを横に出す: Story = {
   play: async ({ canvasElement }) => {
-    await expect(slotIn(canvasElement, 'encode-quality')).toHaveTextContent(
-      /^既定CRF 20・QP 26$/,
+    await expect(slotIn(canvasElement, 'encoder-in-use')).toHaveTextContent(
+      /^NVENC$/,
+    )
+    await expect(
+      settingsPanel(canvasElement).getByRole('button', { name: '再測定' }),
+    ).toBeVisible()
+  },
+}
+
+export const エンコーダを選んであるときは横に出さない: Story = {
+  args: withAutoRun(AUTO_RUN_ON_THE_CARD),
+  play: async ({ canvasElement }) => {
+    await expect(
+      canvasElement.querySelector('[data-slot="encoder-in-use"]'),
+    ).toBeNull()
+  },
+}
+
+export const 使えるエンコーダが無い: Story = {
+  args: withAutoRun(AUTO_RUN_NOTHING_HERE_CAN_ENCODE),
+  play: async ({ canvasElement }) => {
+    await expect(
+      canvasElement.querySelector('[data-slot="encoder-in-use"]'),
+    ).toBeNull()
+    await expect(slotIn(canvasElement, 'quality-value')).toHaveTextContent(
+      /^—$/,
+    )
+    await expect(
+      settingsPanel(canvasElement).queryByRole('button', { name: '再測定' }),
+    ).toBeNull()
+  },
+}
+
+export const 画質を測ってある: Story = {
+  args: withAutoRun(AUTO_RUN_MEASURED),
+  play: async ({ canvasElement }) => {
+    await expect(slotIn(canvasElement, 'quality-standing')).toHaveTextContent(
+      /^2026\/08\/09 03:12 測定$/,
+    )
+    await expect(slotIn(canvasElement, 'quality-value')).toHaveTextContent(
+      /^QP 26$/,
+    )
+    await expect(
+      settingsPanel(canvasElement).getByRole('button', { name: '再測定' }),
+    ).not.toHaveAttribute('aria-disabled', 'true')
+  },
+}
+
+export const 画質の測定を待っている: Story = {
+  args: withAutoRun(AUTO_RUN_WAITING_TO_BE_MEASURED),
+  play: async ({ canvasElement }) => {
+    measureAgain.mockClear()
+
+    await expect(slotIn(canvasElement, 'quality-standing')).toHaveTextContent(
+      /^待機中$/,
+    )
+
+    const again = settingsPanel(canvasElement).getByRole('button', {
+      name: '再測定',
+    })
+
+    await expect(again).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(again)
+    await expect(measureAgain).not.toHaveBeenCalled()
+  },
+}
+
+export const 画質を測っている: Story = {
+  args: withAutoRun(AUTO_RUN_BEING_MEASURED),
+  play: async ({ canvasElement }) => {
+    await expect(slotIn(canvasElement, 'quality-standing')).toHaveTextContent(
+      /^測定中$/,
+    )
+    await expect(
+      settingsPanel(canvasElement).getByRole('button', { name: '再測定' }),
+    ).toHaveAttribute('aria-disabled', 'true')
+  },
+}
+
+export const 画質の測定の失敗: Story = {
+  args: withAutoRun(AUTO_RUN_WHOSE_MEASUREMENT_FAILED),
+  play: async ({ canvasElement }) => {
+    const standing = slotIn(canvasElement, 'quality-standing')
+
+    await expect(standing).toHaveTextContent(/^失敗$/)
+    await expect(standing.querySelector('[data-state-say]')).toHaveAttribute(
+      'data-tone',
+      'err',
+    )
+    await expect(
+      settingsPanel(canvasElement).getByRole('button', { name: '再測定' }),
+    ).not.toHaveAttribute('aria-disabled', 'true')
+  },
+}
+
+export const 測定に使う録画が無い: Story = {
+  args: withAutoRun(AUTO_RUN_WITH_NOTHING_TO_MEASURE_WITH),
+  play: async ({ canvasElement }) => {
+    await expect(slotIn(canvasElement, 'quality-standing')).toHaveTextContent(
+      /^測定に使う録画がありません$/,
     )
   },
+}
+
+const heldMeasure = fn<EncodeActions['onMeasureAgain']>(
+  () =>
+    new Promise((asked) => {
+      heldAskings.push(() => asked({ state: 'ok' }))
+    }),
+)
+
+const heldAskings: (() => void)[] = []
+
+export const 再測定を頼む: Story = {
+  args: {
+    ...withAutoRun(AUTO_RUN_MEASURED),
+    actions: { ...ACTIONS, onMeasureAgain: heldMeasure },
+  },
+  beforeEach: () => () => {
+    for (const letGo of heldAskings.splice(0)) {
+      letGo()
+    }
+  },
+  play: async ({ canvasElement }) => {
+    heldMeasure.mockClear()
+
+    const again = settingsPanel(canvasElement).getByRole('button', {
+      name: '再測定',
+    })
+
+    await userEvent.click(again)
+
+    await waitFor(() =>
+      expect(slotIn(canvasElement, 'quality-standing')).toHaveTextContent(
+        /^待機中$/,
+      ),
+    )
+    await expect(again).toHaveAttribute('aria-disabled', 'true')
+
+    await userEvent.click(again)
+    await expect(heldMeasure).toHaveBeenCalledTimes(1)
+  },
+}
+
+const MEASURING_REFUSED =
+  'この設定には測定するものがないため、再測定できませんでした。'
+
+export const 再測定を断られる: Story = {
+  args: {
+    ...withAutoRun(AUTO_RUN_MEASURED),
+    actions: {
+      ...ACTIONS,
+      onMeasureAgain: async () =>
+        ({ state: 'rejected', message: MEASURING_REFUSED }) as const,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await userEvent.click(
+      settingsPanel(canvasElement).getByRole('button', { name: '再測定' }),
+    )
+
+    await expect(await canvas.findByText(MEASURING_REFUSED)).toBeVisible()
+    await waitFor(() =>
+      expect(slotIn(canvasElement, 'quality-standing')).toHaveTextContent(
+        /^2026\/08\/09 03:12 測定$/,
+      ),
+    )
+  },
+}
+
+const QUALITY_ON_A_PHONE: Story['play'] = async ({ canvasElement }) => {
+  await afterTheArrival(canvasElement)
+
+  const panel = slotIn(canvasElement, 'encode-settings')
+  const within390 = panel.getBoundingClientRect()
+
+  for (const row of panel.querySelectorAll<HTMLElement>('dl > div')) {
+    await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
+
+    for (const part of row.querySelectorAll<HTMLElement>('dd > *')) {
+      const box = part.getBoundingClientRect()
+
+      await expect(box.left).toBeGreaterThanOrEqual(within390.left)
+      await expect(box.right).toBeLessThanOrEqual(within390.right)
+    }
+  }
+}
+
+export const 電話の幅の測ってある画質: Story = {
+  args: withAutoRun(AUTO_RUN_MEASURED),
+  parameters: { screen: PHONE },
+  play: QUALITY_ON_A_PHONE,
+}
+
+export const 電話の幅の測定の失敗: Story = {
+  args: withAutoRun(AUTO_RUN_WHOSE_MEASUREMENT_FAILED),
+  parameters: { screen: PHONE },
+  play: QUALITY_ON_A_PHONE,
+}
+
+export const 電話の幅の測定に使う録画が無い: Story = {
+  args: withAutoRun(AUTO_RUN_WITH_NOTHING_TO_MEASURE_WITH),
+  parameters: { screen: PHONE },
+  play: QUALITY_ON_A_PHONE,
 }
 
 export const 保存先が決まっていない: Story = {
@@ -1112,6 +1336,9 @@ export const 今のコーデックを作れないエンコーダに替える: St
     await expect(slotIn(canvasElement, 'encode-quality')).toHaveTextContent(
       /^既定CRF 20$/,
     )
+    await expect(
+      settingsPanel(canvasElement).queryByRole('button', { name: '再測定' }),
+    ).toBeNull()
   },
 }
 

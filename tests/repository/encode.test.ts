@@ -97,6 +97,15 @@ const AUTO_RUN = {
     ],
     outputRoots: ['encodes'],
   },
+  resolvedEncoder: 'nvenc',
+  quality: {
+    state: 'notMeasured',
+    measuredAt: null,
+    deltas: [],
+    sizeRatio: null,
+    secondsPerMinute: null,
+    reason: null,
+  },
 }
 
 const RECORDING = {
@@ -237,7 +246,9 @@ const {
   WHEN_CALLING_OFF,
   WHEN_QUEUEING,
   WHEN_RERUNNING,
+  WHEN_ASKING_TO_MEASURE,
   WHEN_SETTLING,
+  askEncodeMeasurement,
   callOffEncode,
   getEncodeMaking,
   getEncodeScreen,
@@ -751,7 +762,81 @@ test('how the queue runs when nobody asked comes back with what the machine has'
     rateFactor: 20,
     quantiser: 26,
     choices: AUTO_RUN.choices,
+    resolvedEncoder: 'nvenc',
+    quality: { state: 'notMeasured', measuredAt: undefined },
   })
+})
+
+test('a quality that was measured says when, and one being measured again keeps the time of the last', async () => {
+  store.autoRun = {
+    ...AUTO_RUN,
+    quality: {
+      state: 'measured',
+      measuredAt: '2026-09-09T02:11:07.552314Z',
+      deltas: ['-0.05', -0.05],
+      sizeRatio: 0.49,
+      secondsPerMinute: '12.5',
+      reason: null,
+    },
+  }
+
+  const measured = await getEncodeScreen({}, NOW)
+
+  assert.deepEqual(measured.autoRun.quality, {
+    state: 'measured',
+    measuredAt: formatMoment('2026-09-09T02:11:07.552314Z'),
+  })
+
+  store.autoRun = {
+    ...AUTO_RUN,
+    quality: {
+      ...AUTO_RUN.quality,
+      state: 'waiting',
+      measuredAt: '2026-09-09T02:11:07.552314Z',
+    },
+  }
+
+  const waiting = await getEncodeScreen({}, NOW)
+
+  assert.deepEqual(waiting.autoRun.quality, {
+    state: 'waiting',
+    measuredAt: formatMoment('2026-09-09T02:11:07.552314Z'),
+  })
+})
+
+test('settings nothing here can encode say no encoder is in use', async () => {
+  store.autoRun = { ...AUTO_RUN, resolvedEncoder: null }
+
+  const screen = await getEncodeScreen({}, NOW)
+
+  assert.equal(screen.autoRun.resolvedEncoder, undefined)
+})
+
+test('asking to measure again posts nothing but the asking', async () => {
+  store.writeStatus = 202
+
+  assert.deepEqual(await askEncodeMeasurement(), { state: 'ok' })
+  assert.equal(sent[0].method, 'POST')
+  assert.equal(sent[0].path, '/api/encoding/measurement')
+  assert.equal(sent[0].body, undefined)
+
+  store.writeStatus = 409
+  store.writeMessage =
+    "The encoder these settings run on is the baseline's own kind, or nothing here can encode them, so there is nothing to measure."
+  assert.deepEqual(await askEncodeMeasurement(), {
+    state: 'rejected',
+    message: 'この設定には測定するものがないため、再測定できませんでした。',
+  })
+
+  store.writeStatus = 500
+  store.writeMessage = 'Something else entirely.'
+  assert.deepEqual(await askEncodeMeasurement(), {
+    state: 'rejected',
+    message: `${WHEN_ASKING_TO_MEASURE.fell}。時間をおいてからもう一度お試しください。`,
+  })
+
+  store.writeStatus = 401
+  assert.deepEqual(await askEncodeMeasurement(), { state: 'unauthenticated' })
 })
 
 test('settings that name no output root say so, and a recording is told the same', async () => {

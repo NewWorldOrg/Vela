@@ -8,6 +8,7 @@ export type EncodeResolution = components['schemas']['EncodeResolution']
 export type Deinterlace = components['schemas']['Deinterlace']
 export type EncodeEncoder = NonNullable<components['schemas']['EncodeEncoder']>
 export type EncodeEncoderChoice = components['schemas']['EncodeEncoderChoice']
+export type EncodeQualityState = components['schemas']['EncodeQualityState']
 export type EncodeSwerve = NonNullable<components['schemas']['EncodeSwerve']>
 export type EncodeRemake = NonNullable<components['schemas']['EncodeRemake']>
 export type EncodeFailure = components['schemas']['EncodeFailure']

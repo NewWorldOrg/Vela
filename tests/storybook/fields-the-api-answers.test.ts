@@ -279,6 +279,16 @@ const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
   },
   {
     because:
+      'the settings say whether the quality was measured and when; how far it stands from the baseline, how large and how fast it came out, and the sentence a failed measurement left, have no part of a screen drawn for them yet',
+    fields: [
+      'EncodeQualityResponder.deltas',
+      'EncodeQualityResponder.reason',
+      'EncodeQualityResponder.secondsPerMinute',
+      'EncodeQualityResponder.sizeRatio',
+    ],
+  },
+  {
+    because:
       'a job says the encoder it ran on in its route, beside the one that was asked for, and the same word a second time adds nothing; the ids of the definitions it was queued under name nothing a screen draws',
     fields: [
       'EncodeJobResponder.destinationId',

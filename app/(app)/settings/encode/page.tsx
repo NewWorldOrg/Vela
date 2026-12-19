@@ -4,7 +4,12 @@ import { getEncodeScreen } from '@/repository/encode'
 import { ENCODE_JOBS_EVENT } from '@/repository/events'
 import { RefreshOnSignal } from '@/components/vela/refresh-on-signal'
 import { EncodeView } from '@/components/encode/encode-view'
-import { callOffJob, rerunJobs, settleTheSettings } from './actions'
+import {
+  callOffJob,
+  measureAgain,
+  rerunJobs,
+  settleTheSettings,
+} from './actions'
 
 export const metadata: Metadata = { title: 'エンコード' }
 
@@ -25,6 +30,7 @@ export default async function Page({
           onCallOff: callOffJob,
           onRerun: rerunJobs,
           onSettle: settleTheSettings,
+          onMeasureAgain: measureAgain,
         }}
       />
     </>

@@ -292,10 +292,43 @@ export const AUTO_RUN_AS_DEPLOYED: EncodeAutoRun = {
     ],
     outputRoots: ['encodes'],
   },
+  resolvedEncoder: 'nvenc',
+  quality: { state: 'notMeasured' },
+}
+
+export const AUTO_RUN_MEASURED: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  quality: { state: 'measured', measuredAt: '2026/08/09 03:12' },
+}
+
+export const AUTO_RUN_WAITING_TO_BE_MEASURED: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  quality: { state: 'waiting', measuredAt: '2026/08/09 03:12' },
+}
+
+export const AUTO_RUN_BEING_MEASURED: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  quality: { state: 'measuring' },
+}
+
+export const AUTO_RUN_WHOSE_MEASUREMENT_FAILED: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  quality: { state: 'failed' },
+}
+
+export const AUTO_RUN_WITH_NOTHING_TO_MEASURE_WITH: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  quality: { state: 'noSample' },
+}
+
+export const AUTO_RUN_NOTHING_HERE_CAN_ENCODE: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  resolvedEncoder: undefined,
 }
 
 export const AUTO_RUN_WITHOUT_A_CARD: EncodeAutoRun = {
   ...AUTO_RUN_AS_DEPLOYED,
+  resolvedEncoder: 'software',
   codec: 'h264',
   choices: {
     codecs: ['h264'],
@@ -319,6 +352,7 @@ export const AUTO_RUN_ON_THE_PROCESSOR: EncodeAutoRun = {
   ...AUTO_RUN_AS_DEPLOYED,
   codec: 'h264',
   encoder: 'software',
+  resolvedEncoder: 'software',
 }
 
 export const AUTO_RUN_ON_THE_CARD: EncodeAutoRun = {

@@ -8,6 +8,7 @@ import {
   STANDING_LABEL,
   STATUS_LABEL,
   type EncodeJobStatus,
+  type EncodeQualityState,
   type EncodeStanding,
 } from '@/repository/encode-terms'
 
@@ -129,4 +130,8 @@ export function callsOff(status: EncodeJobStatus): boolean {
 
 export function asksBeforeCallingOff(status: EncodeJobStatus): boolean {
   return status === 'running'
+}
+
+export function isBeingMeasured(state: EncodeQualityState): boolean {
+  return state === 'waiting' || state === 'measuring'
 }

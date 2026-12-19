@@ -21,15 +21,22 @@ import {
   CODEC_OPTIONS,
   DEINTERLACE_OPTIONS,
   ENCODER_CHOICE_LABEL,
+  ENCODER_LABEL,
   FEWEST_CORES,
   NOWHERE_SETTLED_TERMS,
   RESOLUTION_OPTIONS,
+  STATUS_LABEL,
   type Deinterlace,
   type EncodeCodec,
+  type EncodeEncoder,
+  type EncodeQualityState,
   type EncodeEncoderChoice,
   type EncodeResolution,
 } from '@/repository/encode-terms'
+import { isBeingMeasured } from '@/lib/encode'
+import { EMPTY_VALUE } from '@/lib/empty-value'
 import { StateSay } from '@/components/recordings/state-say'
+import { Button } from '@/components/ui/button'
 import {
   Select,
   SelectContent,
@@ -65,6 +72,20 @@ const QUALITY = '画質'
 const STILL_AS_DEPLOYED = '既定のまま'
 
 const THE_DEFAULT = '既定'
+
+const MEASURED = '測定'
+
+const WAITING_TO_BE_MEASURED = STATUS_LABEL.queued
+
+const BEING_MEASURED = '測定中'
+
+const MEASUREMENT_FAILED = STATUS_LABEL.failed
+
+const NOTHING_TO_MEASURE_WITH = '測定に使う録画がありません'
+
+const MEASURE_AGAIN = '再測定'
+
+const SIGNED_OUT_OF_MEASURING = signedOut('再測定')
 
 const ID = {
   runsItself: 'encode-settings-runs-itself',
@@ -120,19 +141,48 @@ function subjectSaying(subject: EncodeAutoRun['subject']): string {
 
 function qualitySaying(
   autoRun: EncodeAutoRun,
-  encoder: EncodeEncoderChoice,
-  codec: EncodeCodec,
+  encoder: EncodeEncoder | undefined,
 ): string {
-  const rateFactor = `CRF ${autoRun.rateFactor}`
-  const quantiser = `QP ${autoRun.quantiser}`
-  const ways = new Set(
-    autoRun.choices.encoders
-      .filter((one) => one.encoder !== 'auto' && one.codecs.includes(codec))
-      .filter((one) => encoder === 'auto' || one.encoder === encoder)
-      .map((one) => (one.encoder === 'software' ? rateFactor : quantiser)),
-  )
+  if (encoder === undefined) {
+    return EMPTY_VALUE
+  }
 
-  return ways.size === 0 ? `${rateFactor}・${quantiser}` : [...ways].join('・')
+  return encoder === 'software'
+    ? `CRF ${autoRun.rateFactor}`
+    : `QP ${autoRun.quantiser}`
+}
+
+function QualityStanding({
+  state,
+  measuredAt,
+}: {
+  state: EncodeQualityState
+  measuredAt?: string
+}) {
+  switch (state) {
+    case 'measured':
+      return (
+        <Hint>
+          {measuredAt} {MEASURED}
+        </Hint>
+      )
+    case 'notMeasured':
+      return <Hint>{THE_DEFAULT}</Hint>
+    case 'waiting':
+      return <StateSay tone="mute">{WAITING_TO_BE_MEASURED}</StateSay>
+    case 'measuring':
+      return <StateSay tone="info">{BEING_MEASURED}</StateSay>
+    case 'failed':
+      return (
+        <StateSay tone="err" bold>
+          {MEASUREMENT_FAILED}
+        </StateSay>
+      )
+    case 'noSample':
+      return <Hint>{NOTHING_TO_MEASURE_WITH}</Hint>
+    default:
+      return <Hint>{NOT_YET_IN_THIS_BUILD}</Hint>
+  }
 }
 
 function NowhereSettled() {
@@ -213,9 +263,11 @@ function Hint({ children }: { children: ReactNode }) {
 export function EncodeSettingsPanel({
   autoRun,
   onSettle,
+  onMeasureAgain,
 }: {
   autoRun: EncodeAutoRun
   onSettle: (draft: EncodeSettingsDraft) => Promise<EncodeWrite>
+  onMeasureAgain: () => Promise<EncodeWrite>
 }) {
   const settled: Shown = {
     automatically: autoRun.automatically,
@@ -230,6 +282,7 @@ export function EncodeSettingsPanel({
     settled,
     (_: Shown, next: Shown) => next,
   )
+  const [asked, showAsked] = useOptimistic(false, () => true)
   const [refusal, setRefusal] = useState<string>()
   const [pending, startTransition] = useTransition()
 
@@ -253,6 +306,34 @@ export function EncodeSettingsPanel({
 
       if (result.state === 'unauthenticated') {
         setRefusal(SIGNED_OUT)
+      }
+
+      if (result.state === 'rejected') {
+        setRefusal(result.message)
+      }
+    })
+  }
+
+  const inUse =
+    shown.encoder === 'auto' ? autoRun.resolvedEncoder : shown.encoder
+  const standing: EncodeQualityState = asked ? 'waiting' : autoRun.quality.state
+  const measures = inUse !== undefined && inUse !== 'software'
+  const cannotAsk = pending || isBeingMeasured(standing)
+
+  const measureAgain = () => {
+    if (cannotAsk) {
+      return
+    }
+
+    setRefusal(undefined)
+
+    startTransition(async () => {
+      showAsked(undefined)
+
+      const result = await onMeasureAgain()
+
+      if (result.state === 'unauthenticated') {
+        setRefusal(SIGNED_OUT_OF_MEASURING)
       }
 
       if (result.state === 'rejected') {
@@ -332,6 +413,16 @@ export function EncodeSettingsPanel({
             value={shown.encoder}
             choices={encoders}
             pending={pending}
+            hint={
+              shown.encoder === 'auto' &&
+              autoRun.resolvedEncoder && (
+                <Hint>
+                  <span data-slot="encoder-in-use">
+                    {wordFor(ENCODER_LABEL, autoRun.resolvedEncoder)}
+                  </span>
+                </Hint>
+              )
+            }
             onChoose={(next) => settle(withACodecItMakes(next))}
           />
 
@@ -400,12 +491,31 @@ export function EncodeSettingsPanel({
             <dt className={NAME}>{QUALITY}</dt>
             <dd
               data-slot="encode-quality"
-              className="flex min-w-0 items-center gap-3"
+              className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1"
             >
-              <Hint>{THE_DEFAULT}</Hint>
-              <span className="text-body tabular-nums text-ink-2">
-                {qualitySaying(autoRun, shown.encoder, shown.codec)}
+              <span data-slot="quality-standing" className="inline-flex">
+                <QualityStanding
+                  state={standing}
+                  measuredAt={autoRun.quality.measuredAt}
+                />
               </span>
+              <span
+                data-slot="quality-value"
+                className="text-body tabular-nums text-ink-2"
+              >
+                {qualitySaying(autoRun, inUse)}
+              </span>
+              {measures && (
+                <Button
+                  variant="tone"
+                  size="sm"
+                  aria-disabled={cannotAsk}
+                  className="aria-disabled:cursor-not-allowed"
+                  onClick={measureAgain}
+                >
+                  {MEASURE_AGAIN}
+                </Button>
+              )}
             </dd>
           </div>
         </dl>

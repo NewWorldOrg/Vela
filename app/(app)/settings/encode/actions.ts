@@ -8,6 +8,7 @@ import type {
   EncodeWrite,
 } from '@/repository/encode'
 import {
+  askEncodeMeasurement,
   callOffEncode,
   rerunEncodes,
   settleEncodeSettings,
@@ -35,6 +36,14 @@ export async function settleTheSettings(
   draft: EncodeSettingsDraft,
 ): Promise<EncodeWrite> {
   const result = await settleEncodeSettings(draft)
+
+  revalidatePath(ENCODE)
+
+  return result
+}
+
+export async function measureAgain(): Promise<EncodeWrite> {
+  const result = await askEncodeMeasurement()
 
   revalidatePath(ENCODE)
 
