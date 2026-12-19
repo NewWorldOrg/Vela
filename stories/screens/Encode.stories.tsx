@@ -799,7 +799,7 @@ export const 設定は一組: Story = {
       'encodes',
     )
     await expect(slotIn(canvasElement, 'encode-quality')).toHaveTextContent(
-      '既定CRF 20・QP 26',
+      /^既定QP 26$/,
     )
 
     for (const gone of ['プロファイル', 'インタレース解除', '置き場所']) {
@@ -909,6 +909,15 @@ export const GPUで作る設定: Story = {
     await expect(encoders[1]).toHaveAttribute('aria-disabled', 'true')
     await expect(encoders[2]).not.toHaveAttribute('aria-disabled', 'true')
     await closeTheList()
+  },
+}
+
+export const どちらのエンコーダでも作れるコーデック: Story = {
+  args: withAutoRun({ ...AUTO_RUN_AS_DEPLOYED, codec: 'h264' }),
+  play: async ({ canvasElement }) => {
+    await expect(slotIn(canvasElement, 'encode-quality')).toHaveTextContent(
+      /^既定CRF 20・QP 26$/,
+    )
   },
 }
 
