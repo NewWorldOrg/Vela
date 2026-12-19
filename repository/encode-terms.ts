@@ -6,11 +6,11 @@ export type EncodeStanding = components['schemas']['EncodeStanding']
 export type EncodeCodec = components['schemas']['EncodeCodec']
 export type EncodeResolution = components['schemas']['EncodeResolution']
 export type Deinterlace = components['schemas']['Deinterlace']
-export type EncodeEncoder = components['schemas']['EncodeEncoder']
+export type EncodeEncoder = NonNullable<components['schemas']['EncodeEncoder']>
+export type EncodeEncoderChoice = components['schemas']['EncodeEncoderChoice']
 export type EncodeSwerve = NonNullable<components['schemas']['EncodeSwerve']>
 export type EncodeRemake = NonNullable<components['schemas']['EncodeRemake']>
 export type EncodeFailure = components['schemas']['EncodeFailure']
-export type EncodeRemoved = components['schemas']['EncodeRemoval']
 export type EncodeRerunOutcome = components['schemas']['EncodeRerunOutcome']
 export type EncodeSubject = NonNullable<
   components['schemas']['RecordingOutcome']
@@ -70,6 +70,11 @@ export const ENCODER_LABEL: Record<EncodeEncoder, string> = {
   nvenc: 'NVENC',
 }
 
+export const ENCODER_CHOICE_LABEL: Record<EncodeEncoderChoice, string> = {
+  auto: '自動',
+  ...ENCODER_LABEL,
+}
+
 export const SWERVE_LABEL: Record<EncodeSwerve, string> = {
   theCardIsOutOfReach: 'GPU に到達できない',
   theCardCannotDoThisCodec: 'GPU がこのコーデックに非対応',
@@ -100,8 +105,6 @@ export const REPLACED_LABEL = '置換済み'
 
 export const REPLACED_IN_FULL = '置き換え済み'
 
-export const RETIRED_LABEL = '退役'
-
 export const NOWHERE_SETTLED_TERMS: Record<
   Exclude<WhereArtefactsGo, 'settled'>,
   StateTerm
@@ -109,15 +112,6 @@ export const NOWHERE_SETTLED_TERMS: Record<
   nothingIsDefined: {
     label: '未定義',
     explanation: '保存先が 1 つもなく、自動実行がジョブを登録しない状態。',
-  },
-  moreThanOneIsOffered: {
-    label: '複数あり',
-    explanation: '保存先が 2 つ以上あり、自動実行がジョブを登録しない状態。',
-  },
-  theProfileIsNotOffered: {
-    label: '退役済み',
-    explanation:
-      '保存先の既定のプロファイルが退役していて、自動実行がジョブを登録しない状態。',
   },
 }
 
@@ -127,18 +121,7 @@ export const NOT_ASKED_FOR_SAYING = '自動実行の対象外'
 
 export const NOT_ENCODED_SAYING = 'まだエンコードしていません'
 
-export const REMOVAL_LABEL: Record<EncodeRemoved, string> = {
-  deleted: '削除しました',
-  retired: '退役させました',
-}
-
 export const RECORDING_REMOVED_LABEL = '録画削除済み'
-
-export const LABEL_LONGEST = 64
-
-export const RATE_CONTROL_FINEST = 0
-
-export const RATE_CONTROL_COARSEST = 51
 
 export const FEWEST_CORES = 1
 
@@ -158,28 +141,3 @@ export const RESOLUTION_OPTIONS = options(RESOLUTION_LABEL)
 export const DEINTERLACE_OPTIONS = options(DEINTERLACE_LABEL)
 
 export const STATUS_OPTIONS = options(STATUS_LABEL)
-
-export interface EncodeProfileDraft {
-  label: string
-  codec: EncodeCodec
-  resolution: EncodeResolution
-  deinterlace: Deinterlace
-  rateFactor: number
-  quantiser: number
-}
-
-export interface EncodeDestinationDraft {
-  label: string
-  outputRoot: string
-  defaultProfileId: string
-}
-
-export type EncodeProfileDefaults = Omit<EncodeProfileDraft, 'label'>
-
-export const PROFILE_DRAFT_DEFAULTS: EncodeProfileDefaults = {
-  codec: 'h264',
-  resolution: 'asSource',
-  deinterlace: 'everyField',
-  rateFactor: 20,
-  quantiser: 26,
-}

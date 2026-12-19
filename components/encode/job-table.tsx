@@ -7,6 +7,7 @@ import { EMPTY_VALUE } from '@/lib/empty-value'
 import { wordFor } from '@/lib/not-yet-in-this-build'
 import type { EncodeJob, EncodeWrite } from '@/repository/encode'
 import {
+  CODEC_LABEL,
   ENCODER_LABEL,
   FAILURE_LABEL,
   RECORDING_REMOVED_LABEL,
@@ -14,6 +15,7 @@ import {
   REPLACED_IN_FULL,
   STALLED_LABEL,
   SWERVE_LABEL,
+  type EncodeCodec,
 } from '@/repository/encode-terms'
 import {
   Table,
@@ -109,16 +111,6 @@ function Started({ job }: { job: EncodeJob }) {
   return (
     <InFull says={`登録 ${job.queuedAt}`} wraps="inline-block">
       {job.startedAt ?? <Dash />}
-    </InFull>
-  )
-}
-
-function Destination({ job }: { job: EncodeJob }) {
-  const said = job.destinationLabel ?? <Dash />
-
-  return (
-    <InFull says={job.outputRoot} wraps="inline-block">
-      {said}
     </InFull>
   )
 }
@@ -227,22 +219,10 @@ export function JobTable({
   )
 }
 
-function JobMade({ job }: { job: EncodeJob }) {
+function JobMade({ codec }: { codec: EncodeCodec }) {
   return (
-    <span
-      data-slot="job-made"
-      className="flex flex-wrap gap-x-3 text-note text-ink-2"
-    >
-      <span>
-        プロファイル{' '}
-        <span className="text-ink">{job.profileLabel ?? EMPTY_VALUE}</span>
-      </span>
-      <span>
-        保存先{' '}
-        <span className="text-ink">
-          <Destination job={job} />
-        </span>
-      </span>
+    <span data-slot="job-made" className="block text-note text-ink-2">
+      {wordFor(CODEC_LABEL, codec)}
     </span>
   )
 }
@@ -298,7 +278,7 @@ function JobTitle({
         {job.title !== undefined && job.recordedAt && (
           <span className={BESIDE}>{job.recordedAt} の録画</span>
         )}
-        <JobMade job={job} />
+        {job.codec && <JobMade codec={job.codec} />}
         {reason && (
           <InlineAlert tone="warn" className="mt-1.5">
             {reason}

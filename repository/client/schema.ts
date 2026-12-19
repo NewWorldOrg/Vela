@@ -1645,38 +1645,6 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/api/encoding/destinations': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['listEncodeDestinations']
-    put?: never
-    post: operations['createEncodeDestination']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/encoding/profiles': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['listEncodeProfiles']
-    put?: never
-    post: operations['createEncodeProfile']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
   '/api/encoding/jobs/durations': {
     parameters: {
       query?: never
@@ -1685,22 +1653,6 @@ export interface paths {
       cookie?: never
     }
     get: operations['getEncodeDurations']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/encoding/profiles/defaults': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations['getEncodeProfileDefaults']
     put?: never
     post?: never
     delete?: never
@@ -1739,38 +1691,6 @@ export interface paths {
     options?: never
     head?: never
     patch?: never
-    trace?: never
-  }
-  '/api/encoding/destinations/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete: operations['removeEncodeDestination']
-    options?: never
-    head?: never
-    patch: operations['reviseEncodeDestination']
-    trace?: never
-  }
-  '/api/encoding/profiles/{id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete: operations['removeEncodeProfile']
-    options?: never
-    head?: never
-    patch: operations['reviseEncodeProfile']
     trace?: never
   }
   '/api/encoding/jobs/retry': {
@@ -2116,16 +2036,6 @@ export interface components {
       message: string
       data: null | components['schemas']['EncodeAutoRunResponder']
     }
-    BaseResponderOfEncodeDestinationListResponder: {
-      status: boolean
-      message: string
-      data: null | components['schemas']['EncodeDestinationListResponder']
-    }
-    BaseResponderOfEncodeDestinationResponder: {
-      status: boolean
-      message: string
-      data: null | components['schemas']['EncodeDestinationResponder']
-    }
     BaseResponderOfEncodeDurationsResponder: {
       status: boolean
       message: string
@@ -2140,26 +2050,6 @@ export interface components {
       status: boolean
       message: string
       data: null | components['schemas']['EncodeJobResponder']
-    }
-    BaseResponderOfEncodeProfileDefaultsResponder: {
-      status: boolean
-      message: string
-      data: null | components['schemas']['EncodeProfileDefaultsResponder']
-    }
-    BaseResponderOfEncodeProfileListResponder: {
-      status: boolean
-      message: string
-      data: null | components['schemas']['EncodeProfileListResponder']
-    }
-    BaseResponderOfEncodeProfileResponder: {
-      status: boolean
-      message: string
-      data: null | components['schemas']['EncodeProfileResponder']
-    }
-    BaseResponderOfEncodeRemovalResponder: {
-      status: boolean
-      message: string
-      data: null | components['schemas']['EncodeRemovalResponder']
     }
     BaseResponderOfEncodeRerunListResponder: {
       status: boolean
@@ -2801,22 +2691,6 @@ export interface components {
       /** Format: int32 */
       serviceId?: null | number | string
     }
-    CreateEncodeDestinationRequest: {
-      label?: null | string
-      outputRoot?: null | string
-      /** Format: uuid */
-      defaultProfileId?: null | string
-    }
-    CreateEncodeProfileRequest: {
-      label?: null | string
-      codec?: null | components['schemas']['EncodeCodec']
-      resolution?: null | components['schemas']['EncodeResolution']
-      deinterlace?: null | components['schemas']['Deinterlace']
-      /** Format: int32 */
-      rateFactor?: null | number | string
-      /** Format: int32 */
-      quantiser?: null | number | string
-    }
     CreateNotificationDestinationRequest: {
       name?: null | string
       url?: null | string
@@ -3024,24 +2898,24 @@ export interface components {
       /** Format: date-time */
       updatedAt: null | string
       whereArtefactsGo: components['schemas']['EncodeUnaskedStanding']
+      codec: components['schemas']['EncodeCodec']
+      encoder: components['schemas']['EncodeEncoderChoice']
+      resolution: components['schemas']['EncodeResolution']
+      deinterlace: components['schemas']['Deinterlace']
+      outputRoot: null | string
+      /** Format: int32 */
+      rateFactor: number | string
+      /** Format: int32 */
+      quantiser: number | string
+      choices: components['schemas']['EncodeChoicesResponder']
+    }
+    EncodeChoicesResponder: {
+      codecs: components['schemas']['EncodeCodec'][]
+      encoders: components['schemas']['EncodeEncoderChoiceResponder'][]
+      outputRoots: string[]
     }
     /** @enum {string} */
     EncodeCodec: 'h264' | 'h265'
-    EncodeDestinationListResponder: {
-      items: components['schemas']['EncodeDestinationResponder'][]
-    }
-    EncodeDestinationResponder: {
-      /** Format: uuid */
-      id: string
-      label: string
-      outputRoot: string
-      /** Format: uuid */
-      defaultProfileId: string
-      /** Format: date-time */
-      definedAt: string
-      /** Format: date-time */
-      retiredAt: null | string
-    }
     EncodeDurationsResponder: {
       /** Format: int32 */
       jobs: number | string
@@ -3056,8 +2930,14 @@ export interface components {
       /** Format: date-time */
       to: null | string
     }
+    /** @enum {null|string} */
+    EncodeEncoder: 'software' | 'vaapi' | 'nvenc' | null
     /** @enum {string} */
-    EncodeEncoder: 'software' | 'vaapi' | 'nvenc'
+    EncodeEncoderChoice: 'auto' | 'software' | 'vaapi' | 'nvenc'
+    EncodeEncoderChoiceResponder: {
+      encoder: components['schemas']['EncodeEncoderChoice']
+      codecs: components['schemas']['EncodeCodec'][]
+    }
     /** @enum {string} */
     EncodeFailure:
       | 'ffmpegExitedNonZero'
@@ -3112,6 +2992,8 @@ export interface components {
       startedAt: null | string
       /** Format: date-time */
       endedAt: null | string
+      codec: null | components['schemas']['EncodeCodec']
+      encoder: null | components['schemas']['EncodeEncoder']
       route: null | components['schemas']['EncodeRouteResponder']
       headway: null | components['schemas']['EncodeHeadwayResponder']
       /** Format: int32 */
@@ -3127,49 +3009,12 @@ export interface components {
     }
     /** @enum {string} */
     EncodeJobStatus: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled'
-    EncodeProfileDefaultsResponder: {
-      codec: components['schemas']['EncodeCodec']
-      resolution: components['schemas']['EncodeResolution']
-      deinterlace: components['schemas']['Deinterlace']
-      /** Format: int32 */
-      rateFactor: number | string
-      /** Format: int32 */
-      quantiser: number | string
-    }
-    EncodeProfileListResponder: {
-      items: components['schemas']['EncodeProfileResponder'][]
-    }
-    EncodeProfileResponder: {
-      /** Format: uuid */
-      id: string
-      label: string
-      codec: components['schemas']['EncodeCodec']
-      resolution: components['schemas']['EncodeResolution']
-      deinterlace: components['schemas']['Deinterlace']
-      /** Format: int32 */
-      rateFactor: number | string
-      /** Format: int32 */
-      quantiser: number | string
-      /** Format: date-time */
-      definedAt: string
-      /** Format: date-time */
-      retiredAt: null | string
-    }
     /** @enum {null|string} */
     EncodeRemake:
       | 'largerThanTheSource'
       | 'stillLargerThanTheSource'
       | 'noSmallerTheSecondTime'
       | null
-    /** @enum {string} */
-    EncodeRemoval: 'deleted' | 'retired'
-    EncodeRemovalResponder: {
-      /** Format: uuid */
-      id: string
-      removal: components['schemas']['EncodeRemoval']
-      /** Format: date-time */
-      retiredAt: null | string
-    }
     EncodeRerunListResponder: {
       items: components['schemas']['EncodeRerunResponder'][]
     }
@@ -3219,11 +3064,7 @@ export interface components {
       lengthsAgree: null | boolean
     }
     /** @enum {string} */
-    EncodeUnaskedStanding:
-      | 'settled'
-      | 'nothingIsDefined'
-      | 'moreThanOneIsOffered'
-      | 'theProfileIsNotOffered'
+    EncodeUnaskedStanding: 'settled' | 'nothingIsDefined'
     EpgRebuiltResponder: {
       /** Format: int32 */
       discarded: number | string
@@ -4009,6 +3850,11 @@ export interface components {
       automatically?: null | boolean
       /** Format: int32 */
       mostCores?: null | number | string
+      codec?: null | components['schemas']['EncodeCodec']
+      encoder?: null | components['schemas']['EncodeEncoderChoice']
+      resolution?: null | components['schemas']['EncodeResolution']
+      deinterlace?: null | components['schemas']['Deinterlace']
+      outputRoot?: null | string
     }
     PutNotificationSettingsRequest: {
       /** Format: int32 */
@@ -4411,10 +4257,6 @@ export interface components {
     }
     QueueEncodeJobRequest: {
       recordingId?: null | string
-      /** Format: uuid */
-      profileId?: null | string
-      /** Format: uuid */
-      destinationId?: null | string
       makeItAgain?: null | boolean
     }
     RebuildEpgRequest: {
@@ -4950,22 +4792,6 @@ export interface components {
       | null
     /** @enum {null|string} */
     RetryResult: 'started' | 'refusedAgain' | 'noAnswer' | null
-    ReviseEncodeDestinationRequest: {
-      label?: null | string
-      outputRoot?: null | string
-      /** Format: uuid */
-      defaultProfileId?: null | string
-    }
-    ReviseEncodeProfileRequest: {
-      label?: null | string
-      codec?: null | components['schemas']['EncodeCodec']
-      resolution?: null | components['schemas']['EncodeResolution']
-      deinterlace?: null | components['schemas']['Deinterlace']
-      /** Format: int32 */
-      rateFactor?: null | number | string
-      /** Format: int32 */
-      quantiser?: null | number | string
-    }
     ReviseNotificationDestinationRequest: {
       name?: null | string
       url?: null | string
@@ -12555,203 +12381,6 @@ export interface operations {
       }
     }
   }
-  listEncodeDestinations: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeDestinationListResponder']
-        }
-      }
-      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeDestinationListResponder']
-        }
-      }
-    }
-  }
-  createEncodeDestination: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: {
-      content: {
-        'application/json':
-          null | components['schemas']['CreateEncodeDestinationRequest']
-        'text/json':
-          null | components['schemas']['CreateEncodeDestinationRequest']
-        'application/*+json':
-          null | components['schemas']['CreateEncodeDestinationRequest']
-      }
-    }
-    responses: {
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeDestinationResponder']
-        }
-      }
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeDestinationResponder']
-        }
-      }
-      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeDestinationResponder']
-        }
-      }
-      /** @description Bad Gateway */
-      502: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeDestinationResponder']
-        }
-      }
-      /** @description Service Unavailable */
-      503: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeDestinationResponder']
-        }
-      }
-    }
-  }
-  listEncodeProfiles: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeProfileListResponder']
-        }
-      }
-      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeProfileListResponder']
-        }
-      }
-    }
-  }
-  createEncodeProfile: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: {
-      content: {
-        'application/json':
-          null | components['schemas']['CreateEncodeProfileRequest']
-        'text/json': null | components['schemas']['CreateEncodeProfileRequest']
-        'application/*+json':
-          null | components['schemas']['CreateEncodeProfileRequest']
-      }
-    }
-    responses: {
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeProfileResponder']
-        }
-      }
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeProfileResponder']
-        }
-      }
-      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeProfileResponder']
-        }
-      }
-    }
-  }
   getEncodeDurations: {
     parameters: {
       query?: never
@@ -12784,42 +12413,6 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['BaseResponderOfEncodeDurationsResponder']
-        }
-      }
-    }
-  }
-  getEncodeProfileDefaults: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeProfileDefaultsResponder']
-        }
-      }
-      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeProfileDefaultsResponder']
         }
       }
     }
@@ -13029,298 +12622,6 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['BaseResponderOfEncodeJobResponder']
-        }
-      }
-    }
-  }
-  removeEncodeDestination: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeRemovalResponder']
-        }
-      }
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeRemovalResponder']
-        }
-      }
-      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeRemovalResponder']
-        }
-      }
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeRemovalResponder']
-        }
-      }
-      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeRemovalResponder']
-        }
-      }
-    }
-  }
-  reviseEncodeDestination: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: string
-      }
-      cookie?: never
-    }
-    requestBody?: {
-      content: {
-        'application/json':
-          null | components['schemas']['ReviseEncodeDestinationRequest']
-        'application/*+json':
-          null | components['schemas']['ReviseEncodeDestinationRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeDestinationResponder']
-        }
-      }
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeDestinationResponder']
-        }
-      }
-      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeDestinationResponder']
-        }
-      }
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeDestinationResponder']
-        }
-      }
-      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeDestinationResponder']
-        }
-      }
-      /** @description Bad Gateway */
-      502: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeDestinationResponder']
-        }
-      }
-      /** @description Service Unavailable */
-      503: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeDestinationResponder']
-        }
-      }
-    }
-  }
-  removeEncodeProfile: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeRemovalResponder']
-        }
-      }
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeRemovalResponder']
-        }
-      }
-      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeRemovalResponder']
-        }
-      }
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeRemovalResponder']
-        }
-      }
-      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeRemovalResponder']
-        }
-      }
-    }
-  }
-  reviseEncodeProfile: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        id: string
-      }
-      cookie?: never
-    }
-    requestBody?: {
-      content: {
-        'application/json':
-          null | components['schemas']['ReviseEncodeProfileRequest']
-        'application/*+json':
-          null | components['schemas']['ReviseEncodeProfileRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeProfileResponder']
-        }
-      }
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeProfileResponder']
-        }
-      }
-      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeProfileResponder']
-        }
-      }
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeProfileResponder']
-        }
-      }
-      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfEncodeProfileResponder']
         }
       }
     }

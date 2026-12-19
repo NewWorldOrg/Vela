@@ -67,16 +67,9 @@ export async function askForTheSound(
 
 export async function queueEncoding(
   recordingId: string,
-  destinationId: string,
-  profileId?: string,
   makeItAgain?: boolean,
 ): Promise<EncodeWrite> {
-  const result = await queueEncode(
-    recordingId,
-    destinationId,
-    profileId,
-    makeItAgain,
-  )
+  const result = await queueEncode(recordingId, makeItAgain)
 
   if (result.state === 'ok') {
     revalidatePath(`/recordings/${recordingId}`)
