@@ -33,6 +33,7 @@ import {
   type EncodeEncoderChoice,
   type EncodeResolution,
 } from '@/repository/encode-terms'
+import { cn } from '@/lib/utils'
 import { isBeingMeasured } from '@/lib/encode'
 import { EMPTY_VALUE } from '@/lib/empty-value'
 import { StateSay } from '@/components/recordings/state-say'
@@ -488,7 +489,9 @@ export function EncodeSettingsPanel({
           )}
 
           <div className={ROW}>
-            <dt className={NAME}>{QUALITY}</dt>
+            <dt className={cn(NAME, 'min-w-fit whitespace-nowrap')}>
+              {QUALITY}
+            </dt>
             <dd
               data-slot="encode-quality"
               className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1"

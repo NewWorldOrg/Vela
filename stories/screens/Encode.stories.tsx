@@ -1141,6 +1141,11 @@ export const 再測定を断られる: Story = {
 const QUALITY_ON_A_PHONE: Story['play'] = async ({ canvasElement }) => {
   await afterTheArrival(canvasElement)
 
+  const quality = slotIn(canvasElement, 'encode-quality')
+  const name = quality.parentElement?.querySelector('dt')
+
+  await expect(name?.getBoundingClientRect().height).toBeLessThan(30)
+
   const panel = slotIn(canvasElement, 'encode-settings')
   const within390 = panel.getBoundingClientRect()
 
