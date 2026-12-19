@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation'
 import {
   getLatestEncodeJob,
   getStandingArtefact,
-  listEncodeChoices,
+  getEncodeMaking,
 } from '@/repository/encode'
 import {
   ENCODE_JOBS_EVENT,
@@ -94,7 +94,7 @@ export async function RecordingPage({
     playback,
     unaskedProfile,
     profiles,
-    encodeChoices,
+    encodeMaking,
     encodeJob,
     artefact,
     modelVersion,
@@ -107,7 +107,7 @@ export async function RecordingPage({
     ),
     getUnaskedPlaybackProfile(),
     getPlaybackProfiles(),
-    listEncodeChoices(),
+    getEncodeMaking(),
     getLatestEncodeJob(id),
     getStandingArtefact(id).catch((error: unknown) => {
       console.warn('[recording] the standing artefact was not read', id, error)
@@ -158,7 +158,7 @@ export async function RecordingPage({
         artefact={artefact}
         onAskWhichArtefact={askWhichArtefact}
         onQueueEncode={queueEncoding}
-        encodeChoices={encodeChoices}
+        encodeMaking={encodeMaking}
         encodeJob={encodeJob}
         onCallOffEncode={callOffJob}
         modelVersion={

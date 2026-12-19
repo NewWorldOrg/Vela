@@ -18,16 +18,74 @@ function TooltipProvider({
   )
 }
 
+const ShownOnTap = React.createContext<(() => void) | undefined>(undefined)
+
 function Tooltip({
+  opensOnTap = false,
   ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Root>) {
-  return <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+}: React.ComponentProps<typeof TooltipPrimitive.Root> & {
+  opensOnTap?: boolean
+}) {
+  const [shown, setShown] = React.useState(false)
+
+  React.useEffect(() => {
+    if (!opensOnTap || !shown) {
+      return
+    }
+
+    const hide = () => setShown(false)
+
+    document.addEventListener('pointerdown', hide)
+
+    return () => document.removeEventListener('pointerdown', hide)
+  }, [opensOnTap, shown])
+
+  if (!opensOnTap) {
+    return <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+  }
+
+  return (
+    <ShownOnTap value={() => setShown(true)}>
+      <TooltipPrimitive.Root
+        data-slot="tooltip"
+        {...props}
+        open={shown}
+        onOpenChange={setShown}
+      />
+    </ShownOnTap>
+  )
 }
 
 function TooltipTrigger({
+  onClick,
+  onMouseDown,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
-  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />
+  const show = React.use(ShownOnTap)
+
+  return (
+    <TooltipPrimitive.Trigger
+      data-slot="tooltip-trigger"
+      {...props}
+      onClick={
+        show
+          ? (event) => {
+              onClick?.(event)
+              event.preventDefault()
+              show()
+            }
+          : onClick
+      }
+      onMouseDown={
+        show
+          ? (event) => {
+              onMouseDown?.(event)
+              event.preventDefault()
+            }
+          : onMouseDown
+      }
+    />
+  )
 }
 
 function TooltipContent({

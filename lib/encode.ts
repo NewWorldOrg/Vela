@@ -1,16 +1,16 @@
-import { wordFor } from '@/lib/not-yet-in-this-build'
+import { shapeFor, wordFor } from '@/lib/not-yet-in-this-build'
 import type { EncodeJob } from '@/repository/encode'
 import {
   ENCODE_JOB_STATUSES,
   FAILURE_LABEL,
-  LABEL_LONGEST,
   NOT_ASKED_FOR_LABEL,
-  RATE_CONTROL_COARSEST,
-  RATE_CONTROL_FINEST,
+  QUALITY_REASON_SAYING,
   STALLED_LABEL,
   STANDING_LABEL,
   STATUS_LABEL,
   type EncodeJobStatus,
+  type EncodeQualityReason,
+  type EncodeQualityState,
   type EncodeStanding,
 } from '@/repository/encode-terms'
 
@@ -134,32 +134,27 @@ export function asksBeforeCallingOff(status: EncodeJobStatus): boolean {
   return status === 'running'
 }
 
-export function labelProblem(label: string): string | undefined {
-  const trimmed = label.trim()
-
-  if (trimmed.length === 0) {
-    return '名称を入力してください。'
-  }
-
-  if (trimmed.length > LABEL_LONGEST) {
-    return `名称は ${LABEL_LONGEST} 文字までです。`
-  }
-
-  return undefined
+export function isBeingMeasured(state: EncodeQualityState): boolean {
+  return state === 'waiting' || state === 'measuring'
 }
 
-export function rateControlProblem(value: string): string | undefined {
-  const trimmed = value.trim()
-
-  if (!/^\d+$/.test(trimmed)) {
-    return '半角数字で入力してください。'
+function plainSaying(state: EncodeQualityState): string {
+  if (state === 'failed') {
+    return '画質を測定できませんでした。'
   }
 
-  const read = Number(trimmed)
+  return state === 'waiting'
+    ? '画質を測定できません。'
+    : '画質の測定で問題がありました。'
+}
 
-  if (read < RATE_CONTROL_FINEST || read > RATE_CONTROL_COARSEST) {
-    return `品質は ${RATE_CONTROL_FINEST} 〜 ${RATE_CONTROL_COARSEST} です。`
+export function qualityReasonSaying(
+  state: EncodeQualityState,
+  reason: EncodeQualityReason | undefined,
+): string | undefined {
+  if (reason === undefined) {
+    return undefined
   }
 
-  return undefined
+  return shapeFor(QUALITY_REASON_SAYING, reason, plainSaying(state))
 }

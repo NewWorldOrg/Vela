@@ -1,100 +1,29 @@
 import type {
-  EncodeProfileDefaults,
-  EncodeSubject,
-} from '@/repository/encode-terms'
-import type {
   EncodeAutoRun,
-  EncodeChoices,
-  EncodeDestination,
   EncodeJob,
   EncodeJobsPage,
-  EncodeProfile,
+  EncodeMaking,
   EncodeRerunRow,
   EncodeScreen,
   EncodeSpells,
 } from '@/repository/encode'
 
-export const VIEWING_PROFILE: EncodeProfile = {
-  id: 'pf-1',
-  label: '録画再生用',
-  codec: 'h264',
-  resolution: 'asSource',
-  deinterlace: 'everyFrame',
-  rateFactor: 22,
-  quantiser: 24,
-  definedAt: '2026/08/09 14:30',
-  retired: false,
-}
-
-export const PROFILE_DEFAULTS_WHERE_H265_IS_WRITTEN: EncodeProfileDefaults = {
+export const ENCODE_MAKING: EncodeMaking = {
   codec: 'h265',
   resolution: 'asSource',
   deinterlace: 'everyField',
-  rateFactor: 20,
-  quantiser: 26,
-}
-
-export const ARCHIVE_PROFILE: EncodeProfile = {
-  ...VIEWING_PROFILE,
-  id: 'pf-2',
-  label: '保管用',
-  codec: 'h265',
-  rateFactor: 20,
-  quantiser: 22,
-  definedAt: '2026/08/09 14:33',
-  retired: true,
-}
-
-export const SHELF_DESTINATION: EncodeDestination = {
-  id: 'ds-1',
-  label: '棚',
+  whereArtefactsGo: 'settled',
   outputRoot: 'encodes',
-  defaultProfileId: VIEWING_PROFILE.id,
-  defaultProfileLabel: VIEWING_PROFILE.label,
-  definedAt: '2026/08/09 14:31',
-  retired: false,
 }
 
-export const OLD_SHELF_DESTINATION: EncodeDestination = {
-  ...SHELF_DESTINATION,
-  id: 'ds-2',
-  label: '旧棚',
-  defaultProfileId: ARCHIVE_PROFILE.id,
-  defaultProfileLabel: ARCHIVE_PROFILE.label,
-  definedAt: '2026/08/09 14:34',
-  retired: true,
-}
-
-export const ENCODE_CHOICES: EncodeChoices = {
-  profiles: [{ id: VIEWING_PROFILE.id, label: VIEWING_PROFILE.label }],
-  destinations: [
-    {
-      id: SHELF_DESTINATION.id,
-      label: SHELF_DESTINATION.label,
-      defaultProfileId: VIEWING_PROFILE.id,
-    },
-  ],
-}
-
-export const NO_ENCODE_CHOICES: EncodeChoices = {
-  profiles: [],
-  destinations: [],
-}
-
-export const MANY_ENCODE_CHOICES: EncodeChoices = {
-  profiles: [
-    { id: 'pf-1', label: '録画再生用' },
-    { id: 'pf-2', label: '保管用' },
-  ],
-  destinations: [
-    { id: 'ds-1', label: '棚', defaultProfileId: 'pf-1' },
-    { id: 'ds-2', label: '外付け', defaultProfileId: 'pf-2' },
-  ],
+export const NO_ENCODE_MAKING: EncodeMaking = {
+  ...ENCODE_MAKING,
+  whereArtefactsGo: 'nothingIsDefined',
+  outputRoot: undefined,
 }
 
 const ROW = {
-  profileLabel: VIEWING_PROFILE.label,
-  destinationLabel: SHELF_DESTINATION.label,
+  codec: 'h264',
   outputRoot: 'encodes',
   attempt: 1,
   stalled: false,
@@ -154,14 +83,16 @@ export const COMPLETED_JOB: EncodeJob = {
   startedAt: '2026/08/08 20:01',
   endedAt: '2026/08/08 20:19',
   headway: { percent: 100, leftSeconds: 0, at: '20:19:44' },
-  route: { asked: 'software', ran: 'software' },
+  route: { asked: 'nvenc', ran: 'nvenc' },
+  codec: 'h265',
   artefactName: '1199.pf-1.mp4',
 }
 
 export const REPLACED_JOB: EncodeJob = {
   ...COMPLETED_JOB,
   id: 'job-o',
-  profileLabel: ARCHIVE_PROFILE.label,
+  route: { asked: 'software', ran: 'software' },
+  codec: 'h264',
   queuedAt: '2026/08/08 19:31',
   startedAt: '2026/08/08 19:31',
   endedAt: '2026/08/08 19:52',
@@ -341,43 +272,109 @@ export const AUTO_RUN_AS_DEPLOYED: EncodeAutoRun = {
   automatically: true,
   mostCores: 2,
   coresThisMachineHas: 6,
-  subject: ['complete', 'truncated'],
   stored: false,
   whereArtefactsGo: 'settled',
+  codec: 'h265',
+  encoder: 'auto',
+  resolution: 'asSource',
+  deinterlace: 'everyField',
+  outputRoot: 'encodes',
+  rateFactor: 20,
+  quantiser: 26,
+  choices: {
+    codecs: ['h264', 'h265'],
+    encoders: [
+      { encoder: 'auto', codecs: ['h264', 'h265'] },
+      { encoder: 'software', codecs: ['h264'] },
+      { encoder: 'nvenc', codecs: ['h264', 'h265'] },
+    ],
+    outputRoots: ['encodes'],
+  },
+  resolvedEncoder: 'nvenc',
+  quality: { state: 'notMeasured' },
 }
 
-export const AUTO_RUN_WITH_NO_DESTINATION: EncodeAutoRun = {
+export const AUTO_RUN_MEASURED: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  quality: { state: 'measured', measuredAt: '2026/08/09 03:12' },
+}
+
+export const AUTO_RUN_WAITING_TO_BE_MEASURED: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  quality: { state: 'waiting', measuredAt: '2026/08/09 03:12' },
+}
+
+export const AUTO_RUN_BEING_MEASURED: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  quality: { state: 'measuring' },
+}
+
+export const AUTO_RUN_WHOSE_MEASUREMENT_FAILED: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  quality: { state: 'failed' },
+}
+
+export function autoRunWhoseQualitySays(
+  quality: EncodeAutoRun['quality'],
+): EncodeAutoRun {
+  return { ...AUTO_RUN_AS_DEPLOYED, quality }
+}
+
+export const AUTO_RUN_WITH_NOTHING_TO_MEASURE_WITH: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  quality: { state: 'noSample' },
+}
+
+export const AUTO_RUN_NOTHING_HERE_CAN_ENCODE: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  resolvedEncoder: undefined,
+}
+
+export const AUTO_RUN_WITHOUT_A_CARD: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  resolvedEncoder: 'software',
+  codec: 'h264',
+  choices: {
+    codecs: ['h264'],
+    encoders: [
+      { encoder: 'auto', codecs: ['h264'] },
+      { encoder: 'software', codecs: ['h264'] },
+    ],
+    outputRoots: ['encodes'],
+  },
+}
+
+export const AUTO_RUN_WITH_TWO_ROOTS: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  choices: {
+    ...AUTO_RUN_AS_DEPLOYED.choices,
+    outputRoots: ['encodes', 'archive'],
+  },
+}
+
+export const AUTO_RUN_ON_THE_PROCESSOR: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  codec: 'h264',
+  encoder: 'software',
+  resolvedEncoder: 'software',
+}
+
+export const AUTO_RUN_ON_THE_CARD: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  encoder: 'nvenc',
+}
+
+export const AUTO_RUN_NAMING_A_ROOT_THAT_IS_GONE: EncodeAutoRun = {
   ...AUTO_RUN_AS_DEPLOYED,
   whereArtefactsGo: 'nothingIsDefined',
+  outputRoot: 'shelf',
 }
 
-export const AUTO_RUN_WITH_TWO_DESTINATIONS: EncodeAutoRun = {
+export const AUTO_RUN_WITH_NO_ROOT: EncodeAutoRun = {
   ...AUTO_RUN_AS_DEPLOYED,
-  whereArtefactsGo: 'moreThanOneIsOffered',
-}
-
-export const AUTO_RUN_WITH_A_RETIRED_PROFILE: EncodeAutoRun = {
-  ...AUTO_RUN_AS_DEPLOYED,
-  whereArtefactsGo: 'theProfileIsNotOffered',
-}
-
-export const AUTO_RUN_STANDING_ON_A_LATER_BUILD: EncodeAutoRun = {
-  ...AUTO_RUN_AS_DEPLOYED,
-  whereArtefactsGo:
-    'aStandingThisBuildHasNeverSeen' as unknown as EncodeAutoRun['whereArtefactsGo'],
-}
-
-export const AUTO_RUN_ON_A_LATER_BUILD: EncodeAutoRun = {
-  ...AUTO_RUN_AS_DEPLOYED,
-  subject: [
-    'complete',
-    'anOutcomeThisBuildHasNeverSeen' as unknown as EncodeSubject,
-  ],
-}
-
-export const AUTO_RUN_WITH_NOTHING_NAMED: EncodeAutoRun = {
-  ...AUTO_RUN_AS_DEPLOYED,
-  subject: [],
+  whereArtefactsGo: 'nothingIsDefined',
+  outputRoot: undefined,
+  choices: { ...AUTO_RUN_AS_DEPLOYED.choices, outputRoots: [] },
 }
 
 export const AUTO_RUN_SETTLED: EncodeAutoRun = {
@@ -385,14 +382,9 @@ export const AUTO_RUN_SETTLED: EncodeAutoRun = {
   automatically: false,
   mostCores: 4,
   stored: true,
-  updatedAt: '2026/08/10 22:52',
 }
 
 export const ENCODE_SCREEN: EncodeScreen = {
-  profiles: [VIEWING_PROFILE],
-  profileDefaults: PROFILE_DEFAULTS_WHERE_H265_IS_WRITTEN,
-  destinations: [SHELF_DESTINATION],
-  roots: ['encodes'],
   jobs: jobsPage(EVERY_JOB),
   running: RUNNING_JOB,
   waiting: 1,
@@ -402,16 +394,12 @@ export const ENCODE_SCREEN: EncodeScreen = {
 }
 
 export const EMPTY_ENCODE_SCREEN: EncodeScreen = {
-  profiles: [],
-  profileDefaults: PROFILE_DEFAULTS_WHERE_H265_IS_WRITTEN,
-  destinations: [],
-  roots: ['encodes'],
   jobs: jobsPage([]),
   running: null,
   waiting: 0,
   failed: 0,
   spells: SPELLS_NONE,
-  autoRun: AUTO_RUN_WITH_NO_DESTINATION,
+  autoRun: AUTO_RUN_WITH_NO_ROOT,
 }
 
 export function screenWith(
@@ -426,12 +414,6 @@ export function screenWith(
     failed: job.status === 'failed' ? 1 : 0,
     ...over,
   }
-}
-
-export const RETIRED_DEFINITIONS: EncodeScreen = {
-  ...ENCODE_SCREEN,
-  profiles: [VIEWING_PROFILE, ARCHIVE_PROFILE],
-  destinations: [SHELF_DESTINATION, OLD_SHELF_DESTINATION],
 }
 
 export const FAILED_JOBS_SCREEN: EncodeScreen = {

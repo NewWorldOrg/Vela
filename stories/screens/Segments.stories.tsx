@@ -646,6 +646,20 @@ export const 閾値の説明: Story = {
   },
 }
 
+export const 閾値の説明を押して開く: Story = {
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const panel = within(thresholdPanel(canvasElement))
+
+    await userEvent.click(panel.getByRole('img', { name: '閾値の説明' }))
+
+    await expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      /^CM・OP・ED と判定した区間の確からしさ/,
+    )
+  },
+}
+
 export const 閾値を変える: Story = {
   play: async ({ canvasElement }) => {
     settleThreshold.mockClear()

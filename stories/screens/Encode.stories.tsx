@@ -3,11 +3,20 @@ import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import {
   AUTO_RUN_AS_DEPLOYED,
+  autoRunWhoseQualitySays,
+  AUTO_RUN_BEING_MEASURED,
+  AUTO_RUN_MEASURED,
+  AUTO_RUN_NOTHING_HERE_CAN_ENCODE,
+  AUTO_RUN_WAITING_TO_BE_MEASURED,
+  AUTO_RUN_WHOSE_MEASUREMENT_FAILED,
+  AUTO_RUN_WITH_NOTHING_TO_MEASURE_WITH,
+  AUTO_RUN_NAMING_A_ROOT_THAT_IS_GONE,
+  AUTO_RUN_ON_THE_CARD,
+  AUTO_RUN_ON_THE_PROCESSOR,
+  AUTO_RUN_WITH_NO_ROOT,
+  AUTO_RUN_WITH_TWO_ROOTS,
+  AUTO_RUN_WITHOUT_A_CARD,
   AUTO_RUN_SETTLED,
-  AUTO_RUN_STANDING_ON_A_LATER_BUILD,
-  AUTO_RUN_WITH_A_RETIRED_PROFILE,
-  AUTO_RUN_WITH_NO_DESTINATION,
-  AUTO_RUN_WITH_TWO_DESTINATIONS,
   CANCELLED_JOB,
   COMPLETED_JOB,
   EMPTY_ENCODE_SCREEN,
@@ -19,31 +28,26 @@ import {
   FAILED_WITHOUT_A_SOURCE_JOB,
   GIVEN_UP_AS_INTERRUPTED_JOB,
   MORE_JOBS_THAN_FIT,
-  PROFILE_DEFAULTS_WHERE_H265_IS_WRITTEN,
   QUEUED_JOB,
   REMADE_JOB,
   REMAKING_JOB,
   REPLACED_JOB,
   RERUN_ONE_OF_THREE,
-  RETIRED_DEFINITIONS,
   RUNNING_JOB,
   rerunAll,
-  AUTO_RUN_ON_A_LATER_BUILD,
-  AUTO_RUN_WITH_NOTHING_NAMED,
   SPELLS_NONE,
   SPELLS_TOO_FEW,
   STALLED_JOB,
   STILL_LARGER_JOB,
-  SHELF_DESTINATION,
   jobsPage,
   screenWith,
 } from '@/repository/encode.fixtures'
-import {
-  type EncodeFailure,
-  FAILURE_LABEL,
-  PROFILE_DRAFT_DEFAULTS,
-} from '@/repository/encode-terms'
-import type { EncodeJob } from '@/repository/encode'
+import { type EncodeFailure, FAILURE_LABEL } from '@/repository/encode-terms'
+import type {
+  EncodeAutoRun,
+  EncodeJob,
+  EncodeSettingsDraft,
+} from '@/repository/encode'
 import type { EncodeActions } from '@/components/encode/encode-view'
 import { afterTheArrival } from '@/stories/after-the-arrival'
 import { EncodeView } from '@/components/encode/encode-view'
@@ -52,7 +56,6 @@ import {
   rowsOfTheTableHeaded,
   saysItWithoutAnEdge,
   tipIn,
-  widthOf,
 } from '@/stories/pills-in-a-column'
 import { scrollsInsideWithItsHeaderHeld } from '@/stories/scrolls-inside'
 import { inTheSettings } from '@/stories/frames'
@@ -88,57 +91,25 @@ const rerunRefused = fn<EncodeActions['onRerun']>(async () => ({
   message: RERUN_REFUSED,
 }))
 
-const settleAutoRun = fn<EncodeActions['onSettleAutoRun']>(async () => ({
+const settle = fn<EncodeActions['onSettle']>(async () => ({
   state: 'ok',
 }))
 
-const defineProfile = fn<EncodeActions['onDefineProfile']>(async () => ({
-  state: 'ok',
+const measureAgain = fn<EncodeActions['onMeasureAgain']>(async () => ({
+  state: 'ok' as const,
 }))
-
-const reviseProfile = fn<EncodeActions['onReviseProfile']>(async () => ({
-  state: 'ok',
-}))
-
-const reviseDestination = fn<EncodeActions['onReviseDestination']>(
-  async () => ({
-    state: 'ok',
-  }),
-)
-
-const removeProfile = fn<EncodeActions['onRemoveProfile']>(async () => ({
-  state: 'ok',
-  removal: 'deleted',
-}))
-
-const removeDestination = fn<EncodeActions['onRemoveDestination']>(
-  async () => ({
-    state: 'ok',
-    removal: 'deleted',
-  }),
-)
 
 const ACTIONS: EncodeActions = {
-  onDefineProfile: defineProfile,
-  onReviseProfile: reviseProfile,
-  onRemoveProfile: removeProfile,
-  onDefineDestination: async () => ({ state: 'ok' }) as const,
-  onReviseDestination: reviseDestination,
-  onRemoveDestination: removeDestination,
   onCallOff: callOff,
   onRerun: rerun,
-  onSettleAutoRun: settleAutoRun,
+  onSettle: settle,
+  onMeasureAgain: measureAgain,
 }
 
-const HELD_BY_A_JOB =
-  'このプロファイルを使うジョブが実行中か待機中のため、変更できませんでした。'
-
-const ALREADY_RETIRED = 'この保存先は退役しているため、変更できませんでした。'
-
-const STILL_THE_DEFAULT =
-  'このプロファイルを既定にしている保存先があるため、撤去できませんでした。'
-
-const THE_LAST_ONE = 'この保存先は最後の 1 つのため、撤去できませんでした。'
+const AS_DEPLOYED: EncodeSettingsDraft = {
+  automatically: true,
+  mostCores: 2,
+}
 
 const JOB_STATE_COLUMN = 1
 
@@ -184,13 +155,13 @@ function spellsLine(canvasElement: HTMLElement) {
   return within(line)
 }
 
-function autoRunPanel(canvasElement: HTMLElement) {
+function settingsPanel(canvasElement: HTMLElement) {
   const panel = canvasElement.querySelector<HTMLElement>(
-    '[data-slot="auto-run"]',
+    '[data-slot="encode-settings"]',
   )
 
   if (!panel) {
-    throw new Error('the auto run panel is not on the screen')
+    throw new Error('the settings panel is not on the screen')
   }
 
   return within(panel)
@@ -228,16 +199,7 @@ export const 空の状態: Story = {
     const canvas = within(canvasElement)
 
     await expect(canvas.getByText('ジョブの履歴がありません')).toBeVisible()
-    await expect(canvas.getByText('プロファイルがありません')).toBeVisible()
-    await expect(canvas.getByText('保存先がありません')).toBeVisible()
     await counts(canvas, 0, 0)
-
-    const destination = canvas.getByRole('button', { name: '保存先を追加' })
-    await expect(destination).toBeDisabled()
-    await expect(destination).toHaveAttribute(
-      'title',
-      'プロファイルがないため、追加できません。',
-    )
   },
 }
 
@@ -667,454 +629,7 @@ export const 設定の枠に収まるジョブ表: Story = {
     ).toHaveTextContent(/^終了 /)
     await expect(
       cellOf(rows[0], 0).querySelector('[data-slot="job-made"]'),
-    ).toHaveTextContent(/プロファイル .+保存先 /)
-    await expect(
-      canvasElement.querySelectorAll('[data-slot="defined-at"]').length,
-    ).toBeGreaterThan(0)
-  },
-}
-
-export const プロファイルを追加する: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'プロファイルを追加' }),
-    )
-
-    const dialog = await screen.findByRole('dialog', {
-      name: 'プロファイルを追加',
-    })
-
-    await afterTheArrival(canvasElement)
-
-    await expect(
-      within(dialog).getByRole('button', { name: 'H.265' }),
-    ).toBeVisible()
-
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: '追加する' }),
-    )
-    await expect(
-      within(dialog).getByText('名称を入力してください。'),
-    ).toBeVisible()
-  },
-}
-
-export const 新しいプロファイルはこの機械の既定値から始まる: Story = {
-  play: async ({ canvasElement }) => {
-    defineProfile.mockClear()
-
-    const canvas = within(canvasElement)
-
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'プロファイルを追加' }),
-    )
-
-    const dialog = await screen.findByRole('dialog', {
-      name: 'プロファイルを追加',
-    })
-
-    await afterTheArrival(canvasElement)
-
-    await expect(
-      within(dialog).getByRole('button', { name: 'H.265' }),
-    ).toHaveAttribute('aria-pressed', 'true')
-    await expect(within(dialog).getByLabelText('解像度')).toHaveTextContent(
-      'ソースのまま',
-    )
-    await expect(
-      within(dialog).getByLabelText('インタレース解除'),
-    ).toHaveTextContent('60p')
-    await expect(within(dialog).getByLabelText('品質(CRF)')).toHaveValue('20')
-    await expect(within(dialog).getByLabelText('品質(QP)')).toHaveValue('26')
-
-    await userEvent.type(within(dialog).getByLabelText(/名称/), '視聴用')
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: '追加する' }),
-    )
-
-    await waitFor(() =>
-      expect(defineProfile).toHaveBeenCalledWith({
-        label: '視聴用',
-        ...PROFILE_DEFAULTS_WHERE_H265_IS_WRITTEN,
-      }),
-    )
-  },
-}
-
-export const 既定値を読めないときの新しいプロファイル: Story = {
-  args: {
-    screen: { ...ENCODE_SCREEN, profileDefaults: PROFILE_DRAFT_DEFAULTS },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'プロファイルを追加' }),
-    )
-
-    const dialog = await screen.findByRole('dialog', {
-      name: 'プロファイルを追加',
-    })
-
-    await afterTheArrival(canvasElement)
-
-    await expect(
-      within(dialog).getByRole('button', { name: 'H.264' }),
-    ).toHaveAttribute('aria-pressed', 'true')
-    await expect(
-      within(dialog).getByLabelText('インタレース解除'),
-    ).toHaveTextContent('60p')
-    await expect(within(dialog).getByLabelText('品質(CRF)')).toHaveValue('20')
-    await expect(within(dialog).getByLabelText('品質(QP)')).toHaveValue('26')
-  },
-}
-
-export const 保存先を追加する: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-
-    await userEvent.click(canvas.getByRole('button', { name: '保存先を追加' }))
-
-    const dialog = await screen.findByRole('dialog', { name: '保存先を追加' })
-
-    await afterTheArrival(canvasElement)
-
-    await expect(within(dialog).getByText('encodes')).toBeVisible()
-    await expect(within(dialog).getByText('録画再生用')).toBeVisible()
-  },
-}
-
-export const 保存先の追加を断られる: Story = {
-  args: {
-    actions: {
-      ...ACTIONS,
-      onDefineDestination: async () =>
-        ({
-          state: 'rejected',
-          message:
-            'この出力ルートにはエンコードしたファイルを置けないため、保存できませんでした。',
-        }) as const,
-    },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-
-    await userEvent.click(canvas.getByRole('button', { name: '保存先を追加' }))
-
-    const dialog = await screen.findByRole('dialog', { name: '保存先を追加' })
-
-    await afterTheArrival(canvasElement)
-
-    await userEvent.type(within(dialog).getByLabelText(/名称/), '書庫')
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: '追加する' }),
-    )
-
-    await expect(
-      await within(dialog).findByText(
-        'この出力ルートにはエンコードしたファイルを置けないため、保存できませんでした。',
-      ),
-    ).toBeVisible()
-  },
-}
-
-export const 保存先の追加をdriverが断る: Story = {
-  args: {
-    actions: {
-      ...ACTIONS,
-      onDefineDestination: async () =>
-        ({
-          state: 'rejected',
-          message: 'driver に接続できないため、保存できませんでした。',
-        }) as const,
-    },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-
-    await userEvent.click(canvas.getByRole('button', { name: '保存先を追加' }))
-
-    const dialog = await screen.findByRole('dialog', { name: '保存先を追加' })
-
-    await afterTheArrival(canvasElement)
-
-    await userEvent.type(within(dialog).getByLabelText(/名称/), '書庫')
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: '追加する' }),
-    )
-
-    await expect(
-      await within(dialog).findByText(
-        'driver に接続できないため、保存できませんでした。',
-      ),
-    ).toBeVisible()
-  },
-}
-
-export const プロファイルを変更する: Story = {
-  play: async ({ canvasElement }) => {
-    reviseProfile.mockClear()
-
-    const canvas = within(canvasElement)
-
-    await userEvent.click(
-      canvas.getByRole('button', { name: '録画再生用 を変更' }),
-    )
-
-    const dialog = await screen.findByRole('dialog', {
-      name: 'プロファイルを変更',
-    })
-
-    await afterTheArrival(canvasElement)
-    const rateFactor = within(dialog).getByLabelText('品質(CRF)')
-
-    await expect(within(dialog).getByLabelText(/名称/)).toHaveValue(
-      '録画再生用',
-    )
-    await expect(rateFactor).toHaveValue('22')
-
-    await userEvent.clear(rateFactor)
-    await userEvent.type(rateFactor, '20')
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: '変更する' }),
-    )
-
-    await waitFor(() =>
-      expect(reviseProfile).toHaveBeenCalledWith('pf-1', {
-        label: '録画再生用',
-        codec: 'h264',
-        resolution: 'asSource',
-        deinterlace: 'everyFrame',
-        rateFactor: 20,
-        quantiser: 24,
-      }),
-    )
-  },
-}
-
-export const 保存先を変更する: Story = {
-  play: async ({ canvasElement }) => {
-    reviseDestination.mockClear()
-
-    const canvas = within(canvasElement)
-
-    await userEvent.click(canvas.getByRole('button', { name: '棚 を変更' }))
-
-    const dialog = await screen.findByRole('dialog', { name: '保存先を変更' })
-
-    await afterTheArrival(canvasElement)
-    const label = within(dialog).getByLabelText(/名称/)
-
-    await expect(label).toHaveValue('棚')
-    await expect(within(dialog).getByText('encodes')).toBeVisible()
-    await expect(within(dialog).getByText('録画再生用')).toBeVisible()
-
-    await userEvent.clear(label)
-    await userEvent.type(label, '書庫')
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: '変更する' }),
-    )
-
-    await waitFor(() =>
-      expect(reviseDestination).toHaveBeenCalledWith('ds-1', {
-        label: '書庫',
-        outputRoot: 'encodes',
-        defaultProfileId: 'pf-1',
-      }),
-    )
-  },
-}
-
-export const 撤去して消える: Story = {
-  play: async ({ canvasElement }) => {
-    removeProfile.mockClear()
-
-    const canvas = within(canvasElement)
-
-    await userEvent.click(
-      canvas.getByRole('button', { name: '録画再生用 を撤去' }),
-    )
-
-    const dialog = await screen.findByRole('alertdialog', {
-      name: 'このプロファイルを撤去します',
-    })
-
-    await afterTheArrival(canvasElement)
-
-    await expect(within(dialog).getByText('録画再生用')).toBeVisible()
-
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: '撤去する' }),
-    )
-
-    await waitFor(() => expect(removeProfile).toHaveBeenCalledWith('pf-1'))
-    await expect(
-      await canvas.findByText('を削除しました。', { exact: false }),
-    ).toBeVisible()
-  },
-}
-
-export const 撤去して退役する: Story = {
-  args: {
-    actions: {
-      ...ACTIONS,
-      onRemoveDestination: async () =>
-        ({ state: 'ok', removal: 'retired' }) as const,
-    },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-
-    await userEvent.click(canvas.getByRole('button', { name: '棚 を撤去' }))
-
-    const dialog = await screen.findByRole('alertdialog', {
-      name: 'この保存先を撤去します',
-    })
-
-    await afterTheArrival(canvasElement)
-
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: '撤去する' }),
-    )
-
-    await expect(
-      await canvas.findByText('を退役させました。', { exact: false }),
-    ).toBeVisible()
-  },
-}
-
-export const 退役した定義: Story = {
-  args: { screen: RETIRED_DEFINITIONS },
-  play: async ({ canvasElement }) => {
-    await afterTheArrival(canvasElement)
-    const canvas = within(canvasElement)
-
-    await expect(canvas.getAllByText('退役')).toHaveLength(2)
-    await expect(
-      canvas.getByRole('button', { name: '録画再生用 を変更' }),
-    ).toBeVisible()
-    await expect(
-      canvas.queryByRole('button', { name: '保管用 を変更' }),
-    ).toBeNull()
-    await expect(
-      canvas.queryByRole('button', { name: '保管用 を撤去' }),
-    ).toBeNull()
-    await expect(
-      canvas.queryByRole('button', { name: '旧棚 を変更' }),
-    ).toBeNull()
-    await expect(
-      canvas.queryByRole('button', { name: '旧棚 を撤去' }),
-    ).toBeNull()
-  },
-}
-
-export const 使用中のため変更を断られる: Story = {
-  args: {
-    actions: {
-      ...ACTIONS,
-      onReviseProfile: async () =>
-        ({ state: 'rejected', message: HELD_BY_A_JOB }) as const,
-    },
-  },
-  play: async ({ canvasElement }) => {
-    await userEvent.click(
-      within(canvasElement).getByRole('button', { name: '録画再生用 を変更' }),
-    )
-
-    const dialog = await screen.findByRole('dialog', {
-      name: 'プロファイルを変更',
-    })
-
-    await afterTheArrival(canvasElement)
-
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: '変更する' }),
-    )
-
-    await expect(await within(dialog).findByText(HELD_BY_A_JOB)).toBeVisible()
-  },
-}
-
-export const 退役済みのため変更を断られる: Story = {
-  args: {
-    actions: {
-      ...ACTIONS,
-      onReviseDestination: async () =>
-        ({ state: 'rejected', message: ALREADY_RETIRED }) as const,
-    },
-  },
-  play: async ({ canvasElement }) => {
-    await userEvent.click(
-      within(canvasElement).getByRole('button', { name: '棚 を変更' }),
-    )
-
-    const dialog = await screen.findByRole('dialog', { name: '保存先を変更' })
-
-    await afterTheArrival(canvasElement)
-
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: '変更する' }),
-    )
-
-    await expect(await within(dialog).findByText(ALREADY_RETIRED)).toBeVisible()
-  },
-}
-
-export const 既定に指名されているため撤去を断られる: Story = {
-  args: {
-    actions: {
-      ...ACTIONS,
-      onRemoveProfile: async () =>
-        ({ state: 'rejected', message: STILL_THE_DEFAULT }) as const,
-    },
-  },
-  play: async ({ canvasElement }) => {
-    await userEvent.click(
-      within(canvasElement).getByRole('button', { name: '録画再生用 を撤去' }),
-    )
-
-    const dialog = await screen.findByRole('alertdialog', {
-      name: 'このプロファイルを撤去します',
-    })
-
-    await afterTheArrival(canvasElement)
-
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: '撤去する' }),
-    )
-
-    await expect(
-      await within(dialog).findByText(STILL_THE_DEFAULT),
-    ).toBeVisible()
-  },
-}
-
-export const 最後の保存先のため撤去を断られる: Story = {
-  args: {
-    actions: {
-      ...ACTIONS,
-      onRemoveDestination: async () =>
-        ({ state: 'rejected', message: THE_LAST_ONE }) as const,
-    },
-  },
-  play: async ({ canvasElement }) => {
-    await userEvent.click(
-      within(canvasElement).getByRole('button', { name: '棚 を撤去' }),
-    )
-
-    const dialog = await screen.findByRole('alertdialog', {
-      name: 'この保存先を撤去します',
-    })
-
-    await afterTheArrival(canvasElement)
-
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: '撤去する' }),
-    )
-
-    await expect(await within(dialog).findByText(THE_LAST_ONE)).toBeVisible()
+    ).toHaveTextContent(/^H\.265$/)
   },
 }
 
@@ -1196,125 +711,874 @@ export const 自動実行が設定済み: Story = {
     await expect(
       canvas.getByRole('combobox', { name: '使用コア数の上限' }),
     ).toHaveTextContent('4')
-    await expect(canvas.getByText('2026/08/10 22:52 更新')).toBeVisible()
+    await expect(canvas.queryByText(/更新$/)).toBeNull()
+    await expect(canvas.queryByText('既定のまま')).toBeNull()
     await expect(canvas.queryByText('既定 4')).toBeNull()
 
-    const panel = autoRunPanel(canvasElement)
+    const panel = settingsPanel(canvasElement)
 
-    await expect(panel.getByText('対象')).toBeVisible()
-    await expect(panel.getByText('完全・尻切れ')).toBeVisible()
+    await expect(panel.queryByText('対象')).toBeNull()
+    await expect(panel.queryByText('完全・尻切れ')).toBeNull()
   },
 }
 
-function whereArtefactsGo(canvasElement: HTMLElement): HTMLElement {
-  const value = canvasElement.querySelector<HTMLElement>(
-    '[data-slot="where-artefacts-go"]',
-  )
-
-  if (!value) {
-    throw new Error('the auto run panel does not say where artefacts go')
-  }
-
-  return value
+function withAutoRun(autoRun: EncodeAutoRun) {
+  return { screen: { ...ENCODE_SCREEN, autoRun } }
 }
 
-async function saysItHasNowhereSettled(
+async function choose(
   canvasElement: HTMLElement,
-  word: string,
-  inFull: string,
+  field: string,
+  option: string,
 ): Promise<void> {
+  await userEvent.click(
+    within(canvasElement).getByRole('combobox', { name: field }),
+  )
+
+  const listbox = await screen.findByRole('listbox')
+
+  await afterTheArrival(canvasElement)
+  await userEvent.click(within(listbox).getByRole('option', { name: option }))
+}
+
+async function optionsOf(
+  canvasElement: HTMLElement,
+  field: string,
+): Promise<HTMLElement[]> {
+  await userEvent.click(
+    within(canvasElement).getByRole('combobox', { name: field }),
+  )
+
+  const listbox = await screen.findByRole('listbox')
+
   await afterTheArrival(canvasElement)
 
-  const value = whereArtefactsGo(canvasElement)
-
-  await expect(autoRunPanel(canvasElement).getByText('保存先')).toBeVisible()
-  await expect(value).toHaveTextContent(word)
-  await expect(value.querySelector('[data-state-say]')).toHaveAttribute(
-    'data-tone',
-    'warn',
-  )
-  await expect(await tipIn(value)).toHaveTextContent(inFull)
-  await expect(
-    within(canvasElement).getByRole('switch', { name: '自動実行' }),
-  ).toBeChecked()
+  return within(listbox).getAllByRole('option')
 }
 
-export const 自動実行の保存先が決まっている: Story = {
-  play: async ({ canvasElement }) => {
-    const value = whereArtefactsGo(canvasElement)
+async function closeTheList(): Promise<void> {
+  await userEvent.keyboard('{Escape}')
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+}
 
-    await expect(value).toHaveTextContent(SHELF_DESTINATION.label)
-    await expect(value.querySelector('[data-state-say]')).toBeNull()
+function slotIn(canvasElement: HTMLElement, slot: string): HTMLElement {
+  const found = canvasElement.querySelector<HTMLElement>(
+    `[data-slot="${slot}"]`,
+  )
+
+  if (!found) {
+    throw new Error(`nothing on the screen fills the slot ${slot}`)
+  }
+
+  return found
+}
+
+export const 設定は一組: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const panel = settingsPanel(canvasElement)
+    const section = slotIn(canvasElement, 'encode-settings').closest('section')
+
+    if (!section) {
+      throw new Error('the settings panel stands in no section')
+    }
+
+    await expect(
+      within(section).getByRole('heading', { name: '設定' }),
+    ).toBeVisible()
+    await expect(panel.getByRole('switch', { name: '自動実行' })).toBeChecked()
+
+    for (const [field, value] of [
+      ['コーデック', 'H.265'],
+      ['エンコーダ', '自動'],
+      ['解像度', 'ソースのまま'],
+      ['フレームレート', '60p'],
+      ['使用コア数の上限', '2'],
+    ]) {
+      await expect(
+        panel.getByRole('combobox', { name: field }),
+      ).toHaveTextContent(value)
+    }
+
+    await expect(panel.queryByRole('combobox', { name: '保存先' })).toBeNull()
+    await expect(panel.getByText('保存先')).toBeVisible()
+    await expect(slotIn(canvasElement, 'where-artefacts-go')).toHaveTextContent(
+      'encodes',
+    )
+    await expect(slotIn(canvasElement, 'quality-standing')).toHaveTextContent(
+      /^既定$/,
+    )
+    await expect(slotIn(canvasElement, 'quality-value')).toHaveTextContent(
+      /^QP 26$/,
+    )
+
+    for (const gone of ['プロファイル', 'インタレース解除', '置き場所']) {
+      await expect(canvas.queryByText(gone)).toBeNull()
+    }
+
+    await expect(
+      canvas.queryByRole('button', { name: /追加|変更|撤去/ }),
+    ).toBeNull()
   },
 }
 
-export const 自動実行の保存先が決まらない_保存先がない: Story = {
-  args: { screen: EMPTY_ENCODE_SCREEN },
+export const GPUが無い機械: Story = {
+  name: 'GPU が無い機械',
+  args: withAutoRun(AUTO_RUN_WITHOUT_A_CARD),
   play: async ({ canvasElement }) => {
-    await saysItHasNowhereSettled(
-      canvasElement,
-      '未定義',
+    const panel = settingsPanel(canvasElement)
+
+    await expect(
+      panel.getByRole('combobox', { name: 'コーデック' }),
+    ).toHaveTextContent('H.264')
+    await expect(slotIn(canvasElement, 'encode-quality')).toHaveTextContent(
+      /^既定CRF 20$/,
+    )
+    await expect(
+      settingsPanel(canvasElement).queryByRole('button', { name: '再測定' }),
+    ).toBeNull()
+
+    const codecs = await optionsOf(canvasElement, 'コーデック')
+
+    await expect(codecs.map((one) => one.textContent)).toEqual([
+      'H.264',
+      'H.265',
+    ])
+    await expect(codecs[0]).not.toHaveAttribute('aria-disabled', 'true')
+    await expect(codecs[1]).toHaveAttribute('aria-disabled', 'true')
+    await closeTheList()
+
+    const encoders = await optionsOf(canvasElement, 'エンコーダ')
+
+    await expect(encoders.map((one) => one.textContent)).toEqual([
+      '自動',
+      'ソフトウェア',
+    ])
+    await closeTheList()
+  },
+}
+
+export const 出力ルートが2つ: Story = {
+  name: '出力ルートが 2 つ',
+  args: withAutoRun(AUTO_RUN_WITH_TWO_ROOTS),
+  play: async ({ canvasElement }) => {
+    settle.mockClear()
+
+    await expect(
+      settingsPanel(canvasElement).getByRole('combobox', { name: '保存先' }),
+    ).toHaveTextContent('encodes')
+
+    await choose(canvasElement, '保存先', 'archive')
+
+    await waitFor(() =>
+      expect(settle).toHaveBeenCalledWith({
+        ...AS_DEPLOYED,
+        outputRoot: 'archive',
+      }),
+    )
+  },
+}
+
+export const ソフトウェアで作る設定: Story = {
+  args: withAutoRun(AUTO_RUN_ON_THE_PROCESSOR),
+  play: async ({ canvasElement }) => {
+    await expect(
+      settingsPanel(canvasElement).getByRole('combobox', {
+        name: 'エンコーダ',
+      }),
+    ).toHaveTextContent('ソフトウェア')
+    await expect(slotIn(canvasElement, 'encode-quality')).toHaveTextContent(
+      /^既定CRF 20$/,
+    )
+    await expect(
+      settingsPanel(canvasElement).queryByRole('button', { name: '再測定' }),
+    ).toBeNull()
+
+    const codecs = await optionsOf(canvasElement, 'コーデック')
+
+    await expect(codecs[0]).not.toHaveAttribute('aria-disabled', 'true')
+    await expect(codecs[1]).toHaveAttribute('aria-disabled', 'true')
+    await closeTheList()
+  },
+}
+
+export const GPUで作る設定: Story = {
+  name: 'GPU で作る設定',
+  args: withAutoRun(AUTO_RUN_ON_THE_CARD),
+  play: async ({ canvasElement }) => {
+    await expect(
+      settingsPanel(canvasElement).getByRole('combobox', {
+        name: 'エンコーダ',
+      }),
+    ).toHaveTextContent('NVENC')
+    await expect(slotIn(canvasElement, 'quality-standing')).toHaveTextContent(
+      /^既定$/,
+    )
+    await expect(slotIn(canvasElement, 'quality-value')).toHaveTextContent(
+      /^QP 26$/,
+    )
+
+    const encoders = await optionsOf(canvasElement, 'エンコーダ')
+
+    await expect(encoders.map((one) => one.textContent)).toEqual([
+      '自動',
+      'ソフトウェア',
+      'NVENC',
+    ])
+    for (const encoder of encoders) {
+      await expect(encoder).not.toHaveAttribute('aria-disabled', 'true')
+    }
+
+    await closeTheList()
+  },
+}
+
+export const 保存先に置けなくなったルートが残っている: Story = {
+  args: withAutoRun(AUTO_RUN_NAMING_A_ROOT_THAT_IS_GONE),
+  play: async ({ canvasElement }) => {
+    settle.mockClear()
+
+    const panel = settingsPanel(canvasElement)
+
+    await expect(panel.getByText('未定義')).toBeVisible()
+    await expect(
+      panel.getByRole('combobox', { name: '保存先' }),
+    ).not.toHaveTextContent('shelf')
+
+    await choose(canvasElement, '解像度', '1280×720(HD)')
+    await waitFor(() =>
+      expect(settle).toHaveBeenLastCalledWith({
+        ...AS_DEPLOYED,
+        resolution: 'hd',
+      }),
+    )
+    await closeTheList()
+
+    await choose(canvasElement, '保存先', 'encodes')
+    await waitFor(() =>
+      expect(settle).toHaveBeenLastCalledWith({
+        ...AS_DEPLOYED,
+        outputRoot: 'encodes',
+      }),
+    )
+  },
+}
+
+export const 自動のエンコーダは使うものを横に出す: Story = {
+  play: async ({ canvasElement }) => {
+    await expect(slotIn(canvasElement, 'encoder-in-use')).toHaveTextContent(
+      /^NVENC$/,
+    )
+    await expect(
+      settingsPanel(canvasElement).getByRole('button', { name: '再測定' }),
+    ).toBeVisible()
+  },
+}
+
+export const エンコーダを選んであるときは横に出さない: Story = {
+  args: withAutoRun(AUTO_RUN_ON_THE_CARD),
+  play: async ({ canvasElement }) => {
+    await expect(
+      canvasElement.querySelector('[data-slot="encoder-in-use"]'),
+    ).toBeNull()
+  },
+}
+
+export const 使えるエンコーダが無い: Story = {
+  args: withAutoRun(AUTO_RUN_NOTHING_HERE_CAN_ENCODE),
+  play: async ({ canvasElement }) => {
+    await expect(
+      canvasElement.querySelector('[data-slot="encoder-in-use"]'),
+    ).toBeNull()
+    await expect(slotIn(canvasElement, 'encode-quality')).toHaveTextContent(
+      /^—$/,
+    )
+    await expect(
+      settingsPanel(canvasElement).queryByRole('button', { name: '再測定' }),
+    ).toBeNull()
+  },
+}
+
+export const 画質を測ってある: Story = {
+  args: withAutoRun(AUTO_RUN_MEASURED),
+  play: async ({ canvasElement }) => {
+    await expect(slotIn(canvasElement, 'quality-standing')).toHaveTextContent(
+      /^2026\/08\/09 03:12 測定$/,
+    )
+    await expect(slotIn(canvasElement, 'quality-value')).toHaveTextContent(
+      /^QP 26$/,
+    )
+    await expect(
+      settingsPanel(canvasElement).getByRole('button', { name: '再測定' }),
+    ).not.toHaveAttribute('aria-disabled', 'true')
+  },
+}
+
+export const 画質の測定を待っている: Story = {
+  args: withAutoRun(AUTO_RUN_WAITING_TO_BE_MEASURED),
+  play: async ({ canvasElement }) => {
+    measureAgain.mockClear()
+
+    await expect(slotIn(canvasElement, 'quality-standing')).toHaveTextContent(
+      /^待機中$/,
+    )
+
+    const again = settingsPanel(canvasElement).getByRole('button', {
+      name: '再測定',
+    })
+
+    await expect(again).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(again)
+    await expect(measureAgain).not.toHaveBeenCalled()
+  },
+}
+
+export const 画質を測っている: Story = {
+  args: withAutoRun(AUTO_RUN_BEING_MEASURED),
+  play: async ({ canvasElement }) => {
+    await expect(slotIn(canvasElement, 'quality-standing')).toHaveTextContent(
+      /^測定中$/,
+    )
+    await expect(
+      settingsPanel(canvasElement).getByRole('button', { name: '再測定' }),
+    ).toHaveAttribute('aria-disabled', 'true')
+  },
+}
+
+export const 画質の測定の失敗: Story = {
+  args: withAutoRun(AUTO_RUN_WHOSE_MEASUREMENT_FAILED),
+  play: async ({ canvasElement }) => {
+    const standing = slotIn(canvasElement, 'quality-standing')
+
+    await expect(standing).toHaveTextContent(/^失敗$/)
+    await expect(standing.querySelector('[data-state-say]')).toHaveAttribute(
+      'data-tone',
+      'err',
+    )
+    await expect(
+      settingsPanel(canvasElement).getByRole('button', { name: '再測定' }),
+    ).not.toHaveAttribute('aria-disabled', 'true')
+  },
+}
+
+export const 測定に使う録画が無い: Story = {
+  args: withAutoRun(AUTO_RUN_WITH_NOTHING_TO_MEASURE_WITH),
+  play: async ({ canvasElement }) => {
+    await expect(slotIn(canvasElement, 'quality-standing')).toHaveTextContent(
+      /^測定に使う録画がありません$/,
+    )
+  },
+}
+
+const QUALITY_ON_A_PHONE: Story['play'] = async ({ canvasElement }) => {
+  await afterTheArrival(canvasElement)
+
+  const quality = slotIn(canvasElement, 'encode-quality')
+  const name = quality.parentElement?.querySelector('dt')
+
+  await expect(name?.getBoundingClientRect().height).toBeLessThan(30)
+
+  const panel = slotIn(canvasElement, 'encode-settings')
+  const within390 = panel.getBoundingClientRect()
+
+  for (const row of panel.querySelectorAll<HTMLElement>('dl > div')) {
+    await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
+
+    for (const part of row.querySelectorAll<HTMLElement>('dd > *')) {
+      const box = part.getBoundingClientRect()
+
+      await expect(box.left).toBeGreaterThanOrEqual(within390.left)
+      await expect(box.right).toBeLessThanOrEqual(within390.right)
+    }
+  }
+}
+
+function sayingWhy(
+  quality: EncodeAutoRun['quality'],
+  standing: RegExp,
+  why: string,
+  tone: 'warn' | 'danger',
+): Story {
+  return {
+    args: withAutoRun(autoRunWhoseQualitySays(quality)),
+    play: async ({ canvasElement }) => {
+      await expect(slotIn(canvasElement, 'quality-standing')).toHaveTextContent(
+        standing,
+      )
+
+      const reason = slotIn(canvasElement, 'quality-reason')
+
+      await expect(reason).toHaveTextContent(why)
+      await expect(reason).toHaveAttribute('data-tone', tone)
+      await expect(reason.closest('dl')).toBeNull()
+    },
+  }
+}
+
+export const ffmpegの版が読めず測れない: Story = {
+  name: 'ffmpeg の版が読めず測れない',
+  ...sayingWhy(
+    { state: 'waiting', reason: 'programmeVersionUnread' },
+    /^測定できません$/,
+    'ffmpeg のバージョンを読み取れないため、画質を測定できません。',
+    'warn',
+  ),
+}
+
+export const 保存先が無く測れない: Story = sayingWhy(
+  {
+    state: 'waiting',
+    measuredAt: '2026/08/09 03:12',
+    reason: 'outputRootNotHeld',
+  },
+  /^測定できません$/,
+  '保存先がこの機械に無いため、画質を測定できません。',
+  'warn',
+)
+
+export const 基準の画質に届かなかった: Story = sayingWhy(
+  {
+    state: 'measured',
+    measuredAt: '2026/08/09 03:12',
+    reason: 'belowTheBaseline',
+  },
+  /^2026\/08\/09 03:12 測定$/,
+  '最も高画質の値でも、基準の画質に届きませんでした。',
+  'warn',
+)
+
+export const 測定でffmpegが失敗した: Story = {
+  name: '測定で ffmpeg が失敗した',
+  ...sayingWhy(
+    { state: 'failed', reason: 'programmeFailed' },
+    /^失敗$/,
+    'ffmpeg が失敗したため、画質を測定できませんでした。',
+    'danger',
+  ),
+}
+
+export const 測定の出力が空だった: Story = sayingWhy(
+  { state: 'failed', reason: 'nothingMade' },
+  /^失敗$/,
+  'ffmpeg の出力が空だったため、画質を測定できませんでした。',
+  'danger',
+)
+
+export const 測定の結果を読めなかった: Story = sayingWhy(
+  { state: 'failed', reason: 'noReading' },
+  /^失敗$/,
+  '比較の結果を読み取れなかったため、画質を測定できませんでした。',
+  'danger',
+)
+
+export const 測定の作業場所が決まらなかった: Story = sayingWhy(
+  { state: 'failed', reason: 'noWorkPlace' },
+  /^失敗$/,
+  '作業用の場所が決まらなかったため、画質を測定できませんでした。',
+  'danger',
+)
+
+export const この版が知らない測定の理由: Story = sayingWhy(
+  { state: 'failed', reason: 'somethingLater' as never },
+  /^失敗$/,
+  '画質を測定できませんでした。',
+  'danger',
+)
+
+export const 電話の幅の測れない理由: Story = {
+  args: withAutoRun(
+    autoRunWhoseQualitySays({
+      state: 'waiting',
+      reason: 'programmeVersionUnread',
+    }),
+  ),
+  parameters: { screen: PHONE },
+  play: async (context) => {
+    await QUALITY_ON_A_PHONE?.(context)
+
+    const reason = slotIn(context.canvasElement, 'quality-reason')
+
+    await expect(reason.getBoundingClientRect().right).toBeLessThanOrEqual(
+      PHONE.width,
+    )
+  },
+}
+
+function explaining(name: string, said: RegExp): Story['play'] {
+  return async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const icon = settingsPanel(canvasElement).getByRole('img', {
+      name: `${name}の説明`,
+    })
+
+    await userEvent.click(icon)
+
+    await expect(await screen.findByRole('tooltip')).toHaveTextContent(said)
+  }
+}
+
+export const 自動実行の説明: Story = {
+  play: explaining('自動実行', /^録画が終わったら、自動でエンコードします。$/),
+}
+
+export const 保存先の説明: Story = {
+  play: explaining('保存先', /^サーバーの設定で決まります。$/),
+}
+
+export const 選ぶ欄の保存先の説明: Story = {
+  args: withAutoRun(AUTO_RUN_WITH_TWO_ROOTS),
+  play: explaining('保存先', /^サーバーの設定で決まります。$/),
+}
+
+export const 画質の説明: Story = {
+  play: explaining(
+    '画質',
+    /^録画を使って、画質を保てる中でいちばん小さくなる値を自動で選びます。$/,
+  ),
+}
+
+export const 電話の幅の画質の説明: Story = {
+  parameters: { screen: PHONE },
+  play: async (context) => {
+    await explaining(
+      '画質',
+      /^録画を使って、画質を保てる中でいちばん小さくなる値を自動で選びます。$/,
+    )?.(context)
+
+    const tip = (await screen.findByRole('tooltip')).closest(
+      '[data-slot="tooltip-content"]',
+    )
+    const box = (tip ?? document.body).getBoundingClientRect()
+
+    await expect(box.left).toBeGreaterThanOrEqual(0)
+    await expect(box.right).toBeLessThanOrEqual(PHONE.width)
+  },
+}
+
+const heldMeasure = fn<EncodeActions['onMeasureAgain']>(
+  () =>
+    new Promise((asked) => {
+      heldAskings.push(() => asked({ state: 'ok' }))
+    }),
+)
+
+const heldAskings: (() => void)[] = []
+
+export const 再測定を頼む: Story = {
+  args: {
+    ...withAutoRun(AUTO_RUN_MEASURED),
+    actions: { ...ACTIONS, onMeasureAgain: heldMeasure },
+  },
+  beforeEach: () => () => {
+    for (const letGo of heldAskings.splice(0)) {
+      letGo()
+    }
+  },
+  play: async ({ canvasElement }) => {
+    heldMeasure.mockClear()
+
+    const again = settingsPanel(canvasElement).getByRole('button', {
+      name: '再測定',
+    })
+
+    await userEvent.click(again)
+
+    await waitFor(() =>
+      expect(slotIn(canvasElement, 'quality-standing')).toHaveTextContent(
+        /^待機中$/,
+      ),
+    )
+    await expect(again).toHaveAttribute('aria-disabled', 'true')
+
+    await userEvent.click(again)
+    await expect(heldMeasure).toHaveBeenCalledTimes(1)
+  },
+}
+
+const MEASURING_REFUSED =
+  'この設定には測定するものがないため、再測定できませんでした。'
+
+export const 再測定を断られる: Story = {
+  args: {
+    ...withAutoRun(AUTO_RUN_MEASURED),
+    actions: {
+      ...ACTIONS,
+      onMeasureAgain: async () =>
+        ({ state: 'rejected', message: MEASURING_REFUSED }) as const,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await userEvent.click(
+      settingsPanel(canvasElement).getByRole('button', { name: '再測定' }),
+    )
+
+    await expect(await canvas.findByText(MEASURING_REFUSED)).toBeVisible()
+    await waitFor(() =>
+      expect(slotIn(canvasElement, 'quality-standing')).toHaveTextContent(
+        /^2026\/08\/09 03:12 測定$/,
+      ),
+    )
+  },
+}
+
+export const 電話の幅の測ってある画質: Story = {
+  args: withAutoRun(AUTO_RUN_MEASURED),
+  parameters: { screen: PHONE },
+  play: QUALITY_ON_A_PHONE,
+}
+
+export const 電話の幅の測定の失敗: Story = {
+  args: withAutoRun(AUTO_RUN_WHOSE_MEASUREMENT_FAILED),
+  parameters: { screen: PHONE },
+  play: QUALITY_ON_A_PHONE,
+}
+
+export const 電話の幅の測定に使う録画が無い: Story = {
+  args: withAutoRun(AUTO_RUN_WITH_NOTHING_TO_MEASURE_WITH),
+  parameters: { screen: PHONE },
+  play: QUALITY_ON_A_PHONE,
+}
+
+export const 保存先が決まっていない: Story = {
+  args: withAutoRun(AUTO_RUN_WITH_NO_ROOT),
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const value = slotIn(canvasElement, 'where-artefacts-go')
+
+    await expect(value).toHaveTextContent('未定義')
+    await expect(value.querySelector('[data-state-say]')).toHaveAttribute(
+      'data-tone',
+      'warn',
+    )
+    await expect(await tipIn(value)).toHaveTextContent(
       '保存先が 1 つもなく、自動実行がジョブを登録しない状態。',
     )
   },
 }
 
-export const 自動実行の保存先が決まらない_保存先が複数: Story = {
-  args: {
-    screen: {
-      ...ENCODE_SCREEN,
-      destinations: [
-        SHELF_DESTINATION,
-        { ...SHELF_DESTINATION, id: 'ds-3', label: '書庫' },
-      ],
-      autoRun: AUTO_RUN_WITH_TWO_DESTINATIONS,
-    },
-  },
+export const コーデックを変える: Story = {
   play: async ({ canvasElement }) => {
-    await saysItHasNowhereSettled(
-      canvasElement,
-      '複数あり',
-      '保存先が 2 つ以上あり、自動実行がジョブを登録しない状態。',
+    settle.mockClear()
+
+    await choose(canvasElement, 'コーデック', 'H.264')
+
+    await waitFor(() =>
+      expect(settle).toHaveBeenCalledWith({ ...AS_DEPLOYED, codec: 'h264' }),
     )
   },
 }
 
-export const 自動実行の保存先が決まらない_既定のプロファイルが退役: Story = {
-  args: {
-    screen: {
-      ...ENCODE_SCREEN,
-      profiles: [{ ...ENCODE_SCREEN.profiles[0], retired: true }],
-      autoRun: AUTO_RUN_WITH_A_RETIRED_PROFILE,
-    },
-  },
+export const エンコーダを変える: Story = {
   play: async ({ canvasElement }) => {
-    await saysItHasNowhereSettled(
-      canvasElement,
-      '退役済み',
-      '保存先の既定のプロファイルが退役していて、自動実行がジョブを登録しない状態。',
+    settle.mockClear()
+
+    await choose(canvasElement, 'エンコーダ', 'NVENC')
+
+    await waitFor(() =>
+      expect(settle).toHaveBeenCalledWith({
+        ...AS_DEPLOYED,
+        encoder: 'nvenc',
+      }),
     )
   },
 }
 
-export const 自動実行の保存先がこの版の知らない値: Story = {
+export const 解像度とフレームレートを変える: Story = {
+  play: async ({ canvasElement }) => {
+    settle.mockClear()
+
+    await choose(canvasElement, '解像度', '1280×720(HD)')
+
+    await waitFor(() =>
+      expect(settle).toHaveBeenCalledWith({ ...AS_DEPLOYED, resolution: 'hd' }),
+    )
+    await closeTheList()
+
+    const rates = await optionsOf(canvasElement, 'フレームレート')
+
+    await expect(rates.map((one) => one.textContent)).toEqual([
+      'ソースのまま',
+      '30p',
+      '60p',
+    ])
+    await userEvent.click(rates[1])
+
+    await waitFor(() =>
+      expect(settle).toHaveBeenCalledWith({
+        ...AS_DEPLOYED,
+        deinterlace: 'everyFrame',
+      }),
+    )
+  },
+}
+
+const heldSaves: (() => void)[] = []
+
+export const 設定の保存中: Story = {
   args: {
-    screen: {
-      ...ENCODE_SCREEN,
-      autoRun: AUTO_RUN_STANDING_ON_A_LATER_BUILD,
+    actions: {
+      ...ACTIONS,
+      onSettle: () =>
+        new Promise((saved) => {
+          heldSaves.push(() => saved({ state: 'ok' }))
+        }),
+    },
+  },
+  beforeEach: () => () => {
+    for (const letGo of heldSaves.splice(0)) {
+      letGo()
+    }
+  },
+  play: async ({ canvasElement }) => {
+    const panel = settingsPanel(canvasElement)
+
+    await choose(canvasElement, 'コーデック', 'H.264')
+
+    await waitFor(() =>
+      expect(slotIn(canvasElement, 'encode-settings')).toHaveAttribute(
+        'aria-busy',
+        'true',
+      ),
+    )
+    await waitFor(() =>
+      expect(
+        panel.getByRole('combobox', { name: 'コーデック' }),
+      ).toHaveTextContent('H.264'),
+    )
+
+    for (const field of ['コーデック', 'エンコーダ', '解像度']) {
+      await expect(
+        panel.getByRole('combobox', { name: field }),
+      ).toHaveAttribute('aria-disabled', 'true')
+      await expect(panel.getByRole('combobox', { name: field })).toBeDisabled()
+    }
+
+    await expect(
+      panel.getByRole('switch', { name: '自動実行' }),
+    ).toHaveAttribute('aria-disabled', 'true')
+    await expect(panel.getByRole('switch', { name: '自動実行' })).toBeDisabled()
+  },
+}
+
+const heldSettle = fn<EncodeActions['onSettle']>(
+  () =>
+    new Promise((saved) => {
+      heldSaves.push(() => saved({ state: 'ok' }))
+    }),
+)
+
+export const 今のコーデックを作れないエンコーダに替える: Story = {
+  args: {
+    ...withAutoRun(AUTO_RUN_ON_THE_CARD),
+    actions: { ...ACTIONS, onSettle: heldSettle },
+  },
+  beforeEach: () => () => {
+    for (const letGo of heldSaves.splice(0)) {
+      letGo()
+    }
+  },
+  play: async ({ canvasElement }) => {
+    heldSettle.mockClear()
+
+    const panel = settingsPanel(canvasElement)
+
+    await choose(canvasElement, 'エンコーダ', 'ソフトウェア')
+
+    await waitFor(() =>
+      expect(heldSettle).toHaveBeenCalledWith({
+        ...AS_DEPLOYED,
+        encoder: 'software',
+        codec: 'h264',
+      }),
+    )
+    await expect(heldSettle).toHaveBeenCalledTimes(1)
+    await waitFor(() =>
+      expect(
+        panel.getByRole('combobox', { name: 'コーデック' }),
+      ).toHaveTextContent('H.264'),
+    )
+    await expect(slotIn(canvasElement, 'encode-quality')).toHaveTextContent(
+      /^既定CRF 20$/,
+    )
+    await expect(
+      settingsPanel(canvasElement).queryByRole('button', { name: '再測定' }),
+    ).toBeNull()
+  },
+}
+
+const CODEC_REFUSED = 'コーデックの指定が正しくないため、保存できませんでした。'
+
+export const 設定の保存の失敗: Story = {
+  args: {
+    actions: {
+      ...ACTIONS,
+      onSettle: async () =>
+        ({ state: 'rejected', message: CODEC_REFUSED }) as const,
     },
   },
   play: async ({ canvasElement }) => {
-    const value = whereArtefactsGo(canvasElement)
+    const canvas = within(canvasElement)
 
-    await expect(value).toHaveTextContent('未知の値')
-    await expect(value.querySelector('[data-state-say]')).toBeNull()
-    await expect(value).not.toHaveTextContent(SHELF_DESTINATION.label)
+    await choose(canvasElement, 'コーデック', 'H.264')
+
+    await expect(await canvas.findByText(CODEC_REFUSED)).toBeVisible()
+    await afterTheArrival(canvasElement)
+    await waitFor(() =>
+      expect(
+        canvas.getByRole('combobox', { name: 'コーデック' }),
+      ).toHaveTextContent('H.265'),
+    )
+  },
+}
+
+export const 電話の幅の設定: Story = {
+  args: withAutoRun(AUTO_RUN_WITH_TWO_ROOTS),
+  parameters: { screen: PHONE },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const panel = slotIn(canvasElement, 'encode-settings')
+    const within390 = panel.getBoundingClientRect()
+
+    await expect(within390.right).toBeLessThanOrEqual(PHONE.width)
+
+    for (const row of panel.querySelectorAll<HTMLElement>('dl > div')) {
+      await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
+
+      for (const part of row.children) {
+        const box = part.getBoundingClientRect()
+
+        await expect(box.left).toBeGreaterThanOrEqual(within390.left)
+        await expect(box.right).toBeLessThanOrEqual(within390.right)
+      }
+    }
+  },
+}
+
+export const ジョブの行は使ったコーデックを言う: Story = {
+  args: {
+    screen: {
+      ...ENCODE_SCREEN,
+      jobs: jobsPage([QUEUED_JOB, RUNNING_JOB, COMPLETED_JOB]),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const rows = rowsOfTheTableHeaded(canvasElement, '番組')
+    const made = rows.map(
+      (row) => row.querySelector('[data-slot="job-made"]')?.textContent,
+    )
+
+    await expect(made).toEqual(['H.264', 'H.264', 'H.265'])
   },
 }
 
 export const 使用コア数の上限を変える: Story = {
   play: async ({ canvasElement }) => {
-    settleAutoRun.mockClear()
+    settle.mockClear()
 
     const canvas = within(canvasElement)
 
@@ -1328,19 +1592,26 @@ export const 使用コア数の上限を変える: Story = {
 
     await userEvent.click(within(listbox).getByRole('option', { name: '3' }))
 
-    await waitFor(() => expect(settleAutoRun).toHaveBeenCalledWith(true, 3))
+    await waitFor(() =>
+      expect(settle).toHaveBeenCalledWith({ ...AS_DEPLOYED, mostCores: 3 }),
+    )
   },
 }
 
 export const 自動実行を切る: Story = {
   play: async ({ canvasElement }) => {
-    settleAutoRun.mockClear()
+    settle.mockClear()
 
     await userEvent.click(
       within(canvasElement).getByRole('switch', { name: '自動実行' }),
     )
 
-    await waitFor(() => expect(settleAutoRun).toHaveBeenCalledWith(false, 2))
+    await waitFor(() =>
+      expect(settle).toHaveBeenCalledWith({
+        ...AS_DEPLOYED,
+        automatically: false,
+      }),
+    )
   },
 }
 
@@ -1348,7 +1619,7 @@ export const 自動実行の保存を断られる: Story = {
   args: {
     actions: {
       ...ACTIONS,
-      onSettleAutoRun: async () =>
+      onSettle: async () =>
         ({
           state: 'rejected',
           message:
@@ -1385,7 +1656,7 @@ export const 自動実行の保存でサインインが切れている: Story = 
   args: {
     actions: {
       ...ACTIONS,
-      onSettleAutoRun: async () => ({ state: 'unauthenticated' }) as const,
+      onSettle: async () => ({ state: 'unauthenticated' }) as const,
     },
   },
   play: async ({ canvasElement }) => {
@@ -1406,7 +1677,7 @@ export const 自動実行の入切を断られる: Story = {
   args: {
     actions: {
       ...ACTIONS,
-      onSettleAutoRun: async () =>
+      onSettle: async () =>
         ({
           state: 'rejected',
           message: '自動実行の指定が入っていないため、保存できませんでした。',
@@ -1427,50 +1698,12 @@ export const 自動実行の入切を断られる: Story = {
   },
 }
 
-export const 対象にこの版が知らない値が来る: Story = {
-  args: { screen: { ...ENCODE_SCREEN, autoRun: AUTO_RUN_ON_A_LATER_BUILD } },
-  play: async ({ canvasElement }) => {
-    const panel = autoRunPanel(canvasElement)
-
-    await expect(panel.getByText('対象')).toBeVisible()
-    await expect(panel.getByText('完全・未知の値')).toBeVisible()
-  },
-}
-
-export const 対象に何も入っていない: Story = {
-  args: { screen: { ...ENCODE_SCREEN, autoRun: AUTO_RUN_WITH_NOTHING_NAMED } },
-  play: async ({ canvasElement }) => {
-    const panel = autoRunPanel(canvasElement)
-
-    await expect(panel.getByText('対象')).toBeVisible()
-    await expect(panel.getByText('未知の値')).toBeVisible()
-  },
-}
-
 export const 札の並び: Story = {
   play: async ({ canvasElement }) => {
     const rows = rowsOfTheTableHeaded(canvasElement, '番組')
 
     await expect(rows.length).toBeGreaterThan(3)
     await saysItWithoutAnEdge(rows, JOB_STATE_COLUMN)
-  },
-}
-
-export const 行の操作の並び: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-
-    const changing = canvas.getAllByRole('button', { name: /を変更$/ })
-    const removing = canvas.getAllByRole('button', { name: /を撤去$/ })
-
-    await expect(changing.length).toBe(removing.length)
-    await expect(changing.length).toBeGreaterThan(1)
-
-    for (const [at, one] of changing.entries()) {
-      await expect(widthOf(one)).toBe(widthOf(removing[at]))
-      await expect(one.querySelector('svg')).not.toBeNull()
-      await expect(removing[at].querySelector('svg')).not.toBeNull()
-    }
   },
 }
 
@@ -1797,7 +2030,7 @@ export const 字の段が上がる幅でも枠に収まる表: Story = {
       ),
     ]
 
-    await expect(boxes).toHaveLength(3)
+    await expect(boxes).toHaveLength(1)
 
     for (const box of boxes) {
       const edge = box.getBoundingClientRect().right

@@ -7,9 +7,8 @@ import {
   encodeRowOf,
   headwayPercent,
   jobStatusIn,
-  labelProblem,
   pageIn,
-  rateControlProblem,
+  qualityReasonSaying,
   rerunSaying,
   secondsBetween,
 } from '@/lib/encode'
@@ -227,27 +226,72 @@ test('only calling off a running job, which throws work away, asks first', () =>
   assert.equal(asksBeforeCallingOff('cancelled'), false)
 })
 
-test('a label is a name a person reads, within the length the API keeps', () => {
-  assert.equal(labelProblem('視聴用'), undefined)
-  assert.equal(labelProblem('  '), '名称を入力してください。')
-  assert.equal(labelProblem('あ'.repeat(65)), '名称は 64 文字までです。')
-  assert.equal(labelProblem('あ'.repeat(64)), undefined)
-})
-
-test('a rate control value is a whole number from 0 to 51', () => {
-  assert.equal(rateControlProblem('22'), undefined)
-  assert.equal(rateControlProblem('0'), undefined)
-  assert.equal(rateControlProblem('51'), undefined)
-  assert.equal(rateControlProblem('52'), '品質は 0 〜 51 です。')
-  assert.equal(rateControlProblem('2.5'), '半角数字で入力してください。')
-  assert.equal(rateControlProblem(''), '半角数字で入力してください。')
-})
-
 test('the toast after running failed jobs again counts what was queued and what was not', () => {
   assert.equal(rerunSaying(3, 0), '3 件を再実行しました。')
   assert.equal(rerunSaying(0, 2), '2 件を再実行できませんでした。')
   assert.equal(
     rerunSaying(1, 2),
     '1 件を再実行、2 件は再実行できませんでした。',
+  )
+})
+
+test('every reason a measurement gives is one Japanese sentence', () => {
+  const said: [Parameters<typeof qualityReasonSaying>[0], string, string][] = [
+    [
+      'waiting',
+      'programmeVersionUnread',
+      'ffmpeg のバージョンを読み取れないため、画質を測定できません。',
+    ],
+    [
+      'waiting',
+      'outputRootNotHeld',
+      '保存先がこの機械に無いため、画質を測定できません。',
+    ],
+    [
+      'measured',
+      'belowTheBaseline',
+      '最も高画質の値でも、基準の画質に届きませんでした。',
+    ],
+    [
+      'failed',
+      'programmeFailed',
+      'ffmpeg が失敗したため、画質を測定できませんでした。',
+    ],
+    [
+      'failed',
+      'nothingMade',
+      'ffmpeg の出力が空だったため、画質を測定できませんでした。',
+    ],
+    [
+      'failed',
+      'noReading',
+      '比較の結果を読み取れなかったため、画質を測定できませんでした。',
+    ],
+    [
+      'failed',
+      'noWorkPlace',
+      '作業用の場所が決まらなかったため、画質を測定できませんでした。',
+    ],
+  ]
+
+  for (const [state, reason, sentence] of said) {
+    assert.equal(qualityReasonSaying(state, reason as never), sentence)
+  }
+})
+
+test('a measurement with no reason says nothing, and a reason this build has never seen falls to a plain sentence', () => {
+  assert.equal(qualityReasonSaying('failed', undefined), undefined)
+  assert.equal(qualityReasonSaying('waiting', undefined), undefined)
+  assert.equal(
+    qualityReasonSaying('failed', 'somethingLater' as never),
+    '画質を測定できませんでした。',
+  )
+  assert.equal(
+    qualityReasonSaying('waiting', 'somethingLater' as never),
+    '画質を測定できません。',
+  )
+  assert.equal(
+    qualityReasonSaying('measured', 'somethingLater' as never),
+    '画質の測定で問題がありました。',
   )
 })

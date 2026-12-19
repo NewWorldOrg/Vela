@@ -5,15 +5,10 @@ import { ENCODE_JOBS_EVENT } from '@/repository/events'
 import { RefreshOnSignal } from '@/components/vela/refresh-on-signal'
 import { EncodeView } from '@/components/encode/encode-view'
 import {
-  addDestination,
-  addProfile,
   callOffJob,
-  changeDestination,
-  changeProfile,
-  dropDestination,
-  dropProfile,
+  measureAgain,
   rerunJobs,
-  settleTheAutoRun,
+  settleTheSettings,
 } from './actions'
 
 export const metadata: Metadata = { title: 'エンコード' }
@@ -32,15 +27,10 @@ export default async function Page({
       <EncodeView
         screen={screen}
         actions={{
-          onDefineProfile: addProfile,
-          onReviseProfile: changeProfile,
-          onRemoveProfile: dropProfile,
-          onDefineDestination: addDestination,
-          onReviseDestination: changeDestination,
-          onRemoveDestination: dropDestination,
           onCallOff: callOffJob,
           onRerun: rerunJobs,
-          onSettleAutoRun: settleTheAutoRun,
+          onSettle: settleTheSettings,
+          onMeasureAgain: measureAgain,
         }}
       />
     </>

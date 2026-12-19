@@ -41,9 +41,7 @@ const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
       'the call is made to know whether it worked, and what it lists is asked for again afterwards, so the answer handed straight back is not what the screen draws',
     fields: [
       'BaseResponderOfBroadcastServiceResponder.data',
-      'BaseResponderOfEncodeDestinationResponder.data',
       'BaseResponderOfEncodeJobResponder.data',
-      'BaseResponderOfEncodeProfileResponder.data',
       'EncodeRerunResponder.job',
       'BaseResponderOfNotificationRemovalResponder.data',
       'BaseResponderOfNotificationRuleResponder.data',
@@ -117,7 +115,6 @@ const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
     fields: [
       'BoostRefusedResponder.runningBoostId',
       'BoostStartedResponder.boostId',
-      'EncodeRemovalResponder.id',
       'IntegrityFindingRefusedResponder.findingId',
       'IntegrityFindingThrownAwayResponder.findingId',
       'IntegritySweepRefusedResponder.runningCheckId',
@@ -277,8 +274,34 @@ const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
   },
   {
     because:
-      'the encoding screens show a job by where it has got to; how the picture lined up against the recording it came from, and which settings have been retired, have no part of a screen drawn for them yet',
-    fields: ['EncodeJobResponder.timeline', 'EncodeRemovalResponder.retiredAt'],
+      'the encoding screens show a job by where it has got to; how the picture lined up against the recording it came from has no part of a screen drawn for it yet',
+    fields: ['EncodeJobResponder.timeline'],
+  },
+  {
+    because:
+      'which recordings the automatic run takes is fixed and said in the words beside the switch, and when the settings were last saved is drawn nowhere',
+    fields: [
+      'EncodeAutoRunResponder.subject',
+      'EncodeAutoRunResponder.updatedAt',
+    ],
+  },
+  {
+    because:
+      'the settings say whether the quality was measured and when; how far it stands from the baseline and how large and how fast it came out have no part of a screen drawn for them yet',
+    fields: [
+      'EncodeQualityResponder.deltas',
+      'EncodeQualityResponder.secondsPerMinute',
+      'EncodeQualityResponder.sizeRatio',
+    ],
+  },
+  {
+    because:
+      'a job says the encoder it ran on in its route, beside the one that was asked for, and the same word a second time adds nothing; the ids of the definitions it was queued under name nothing a screen draws',
+    fields: [
+      'EncodeJobResponder.destinationId',
+      'EncodeJobResponder.encoder',
+      'EncodeJobResponder.profileId',
+    ],
   },
   {
     because:

@@ -12,7 +12,7 @@ import type {
 } from '@/repository/recordings'
 import type { TicketWrite } from '@/repository/tickets'
 import type { EncodeWrite } from '@/repository/encode'
-import { ENCODE_CHOICES } from '@/repository/encode.fixtures'
+import { ENCODE_MAKING } from '@/repository/encode.fixtures'
 import { RecordingDetailView } from '@/components/recordings/recording-detail-view'
 import type { FeedRecording } from '@/lib/recording-feed'
 import { SKIP_THE } from '@/components/recordings/player-skip'
@@ -162,7 +162,7 @@ const meta = {
     onKeepPosition: async () => ({ state: 'ok' as const }),
     onQueueEncode: done,
     onCallOffEncode: done,
-    encodeChoices: ENCODE_CHOICES,
+    encodeMaking: ENCODE_MAKING,
     onNoteSkip: skipNoted,
     onNoteSeek: seekNoted,
     pictureHref: stalling,

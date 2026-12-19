@@ -39,7 +39,7 @@ const THRESHOLD_EXPLAINED = `${THRESHOLD}の説明`
 function ThresholdTip() {
   return (
     <TooltipProvider delayDuration={200}>
-      <Tooltip>
+      <Tooltip opensOnTap>
         <TooltipTrigger asChild>
           <span
             role="img"

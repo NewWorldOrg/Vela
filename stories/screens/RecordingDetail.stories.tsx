@@ -15,10 +15,9 @@ import type { TicketWrite } from '@/repository/tickets'
 import type { EncodeJob, EncodeWrite } from '@/repository/encode'
 import {
   CANCELLED_JOB,
-  ENCODE_CHOICES,
+  ENCODE_MAKING,
   FAILED_JOB,
-  MANY_ENCODE_CHOICES,
-  NO_ENCODE_CHOICES,
+  NO_ENCODE_MAKING,
   RUNNING_JOB,
   WAITING_FOR_A_VIEWER_JOB,
 } from '@/repository/encode.fixtures'
@@ -138,15 +137,13 @@ async function drewNothing(): Promise<ThumbnailWrite> {
 
 const asked: string[] = []
 
-const queued: [string, string, string | undefined, boolean | undefined][] = []
+const queued: [string, boolean | undefined][] = []
 
 async function queuing(
   recordingId: string,
-  destinationId: string,
-  profileId?: string,
   makeItAgain?: boolean,
 ): Promise<EncodeWrite> {
-  queued.push([recordingId, destinationId, profileId, makeItAgain])
+  queued.push([recordingId, makeItAgain])
 
   return { state: 'ok' }
 }
@@ -154,15 +151,7 @@ async function queuing(
 async function alreadyEncoded(): Promise<EncodeWrite> {
   return {
     state: 'rejected',
-    message:
-      'この録画はこのプロファイルですでにエンコード済みのため、登録できませんでした。',
-  }
-}
-
-async function profileRetired(): Promise<EncodeWrite> {
-  return {
-    state: 'rejected',
-    message: 'このプロファイルは退役しているため、エンコードできませんでした。',
+    message: 'この録画はすでにエンコード済みのため、登録できませんでした。',
   }
 }
 
@@ -216,7 +205,7 @@ const meta = {
     onKeepPosition: keepingThePosition,
     onQueueEncode: queuing,
     onCallOffEncode: callingOff,
-    encodeChoices: ENCODE_CHOICES,
+    encodeMaking: ENCODE_MAKING,
     playback: planned(),
     onNoteSkip: skipNoted,
     onNoteSeek: seekNoted,
@@ -1078,38 +1067,10 @@ export const エンコードを登録する: Story = {
 
     await expect(encode).toBeEnabled()
     await userEvent.click(encode)
-    await waitFor(() =>
-      expect(queued).toEqual([['1274', 'ds-1', undefined, false]]),
-    )
+    await waitFor(() => expect(queued).toEqual([['1274', false]]))
     await expect(
       await canvas.findByText('エンコードを登録しました。'),
     ).toBeVisible()
-  },
-}
-
-export const エンコードの保存先を選ぶ: Story = {
-  args: {
-    detail: withoutAnArtefact('1274'),
-    encodeChoices: MANY_ENCODE_CHOICES,
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-
-    queued.length = 0
-
-    await userEvent.click(canvas.getByRole('button', { name: 'エンコード' }))
-
-    const dialog = await screen.findByRole('dialog', { name: 'エンコード' })
-
-    await afterTheArrival(canvasElement)
-
-    await expect(within(dialog).getByText('棚')).toBeVisible()
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: 'エンコードする' }),
-    )
-    await waitFor(() =>
-      expect(queued).toEqual([['1274', 'ds-1', undefined, false]]),
-    )
   },
 }
 
@@ -1121,28 +1082,14 @@ export const エンコードを断られた: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'エンコード' }))
     await expect(
       await canvas.findByText(
-        'この録画はこのプロファイルですでにエンコード済みのため、登録できませんでした。',
-      ),
-    ).toBeVisible()
-  },
-}
-
-export const 退役したプロファイルでエンコードを断られた: Story = {
-  args: { detail: withoutAnArtefact('1274'), onQueueEncode: profileRetired },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-
-    await userEvent.click(canvas.getByRole('button', { name: 'エンコード' }))
-    await expect(
-      await canvas.findByText(
-        'このプロファイルは退役しているため、エンコードできませんでした。',
+        'この録画はすでにエンコード済みのため、登録できませんでした。',
       ),
     ).toBeVisible()
   },
 }
 
 export const エンコードの保存先がない: Story = {
-  args: { detail: withoutAnArtefact('1274'), encodeChoices: NO_ENCODE_CHOICES },
+  args: { detail: withoutAnArtefact('1274'), encodeMaking: NO_ENCODE_MAKING },
   play: async ({ canvasElement }) => {
     const encode = within(canvasElement).getByRole('button', {
       name: 'エンコード',
@@ -1334,7 +1281,7 @@ export const 成果物がある録画は再エンコードと言う: Story = {
     ).toBeNull()
     await userEvent.click(canvas.getByRole('button', { name: '再エンコード' }))
 
-    const dialog = await screen.findByRole('dialog', {
+    const dialog = await screen.findByRole('alertdialog', {
       name: '再エンコード',
     })
 
@@ -1345,14 +1292,17 @@ export const 成果物がある録画は再エンコードと言う: Story = {
         'いまのエンコード版は新しいものに置き換わります。',
       ),
     ).toBeVisible()
+    await expect(
+      dialog.querySelector('[data-slot="encode-making"]'),
+    ).toHaveTextContent(
+      /コーデックH\.265解像度ソースのままフレームレート60p保存先encodes$/,
+    )
     await expect(queued).toEqual([])
 
     await userEvent.click(
       within(dialog).getByRole('button', { name: '再エンコードする' }),
     )
-    await waitFor(() =>
-      expect(queued).toEqual([['1274', 'ds-1', undefined, true]]),
-    )
+    await waitFor(() => expect(queued).toEqual([['1274', true]]))
     await expect(
       await canvas.findByText('再エンコードを登録しました。'),
     ).toBeVisible()
@@ -1367,9 +1317,7 @@ export const 成果物がない録画はこれまでどおり登録する: Story
     queued.length = 0
 
     await userEvent.click(canvas.getByRole('button', { name: 'エンコード' }))
-    await waitFor(() =>
-      expect(queued).toEqual([['1274', 'ds-1', undefined, false]]),
-    )
+    await waitFor(() => expect(queued).toEqual([['1274', false]]))
     await expect(screen.queryByRole('dialog')).toBeNull()
     await expect(
       await canvas.findByText('エンコードを登録しました。'),

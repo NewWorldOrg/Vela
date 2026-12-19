@@ -26,7 +26,7 @@ import type { TicketWrite } from '@/repository/tickets'
 import type { PlaybackSource } from '@/repository/playback-sources'
 import type { SoundTrack } from '@/repository/sounds'
 import type { PlaybackProfile } from '@/repository/video-paths'
-import type { EncodeChoices, EncodeJob, EncodeWrite } from '@/repository/encode'
+import type { EncodeMaking, EncodeJob, EncodeWrite } from '@/repository/encode'
 import {
   ChevronLeftIcon,
   DevicePlayerIcon,
@@ -219,7 +219,7 @@ export function RecordingDetailView({
   artefact,
   onAskWhichArtefact,
   onQueueEncode,
-  encodeChoices,
+  encodeMaking,
   encodeJob,
   onCallOffEncode,
   startAt,
@@ -259,7 +259,7 @@ export function RecordingDetailView({
   artefact?: string
   onAskWhichArtefact?: (id: string) => Promise<string | undefined>
   onQueueEncode: QueueEncode
-  encodeChoices: EncodeChoices
+  encodeMaking: EncodeMaking
   encodeJob?: EncodeJob
   onCallOffEncode: (id: string) => Promise<EncodeWrite>
   startAt?: number
@@ -457,7 +457,7 @@ export function RecordingDetailView({
                           onRemakeThumbnail={onRemakeThumbnail}
                           onTakeTicket={onTakeTicket}
                           onQueueEncode={onQueueEncode}
-                          encodeChoices={encodeChoices}
+                          encodeMaking={encodeMaking}
                           encodeJob={encodeJob}
                           onCallOffEncode={onCallOffEncode}
                           withLogs={withLogs}
@@ -530,7 +530,7 @@ export function RecordingDetailView({
               onRemakeThumbnail={onRemakeThumbnail}
               onTakeTicket={onTakeTicket}
               onQueueEncode={onQueueEncode}
-              encodeChoices={encodeChoices}
+              encodeMaking={encodeMaking}
               encodeJob={encodeJob}
               onCallOffEncode={onCallOffEncode}
               withLogs={withLogs}
