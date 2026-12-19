@@ -50,7 +50,7 @@ function refusing(
     return '録画中のため、エンコードできません。'
   }
 
-  if (making.outputRoot === undefined) {
+  if (making.whereArtefactsGo !== 'settled') {
     return '保存先がないため、エンコードできません。'
   }
 

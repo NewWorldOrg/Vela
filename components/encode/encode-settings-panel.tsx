@@ -86,6 +86,18 @@ const VALUE = 'min-w-0 text-right text-body text-ink-2'
 
 const HINT = 'text-sub tabular-nums text-ink-2'
 
+interface Shown {
+  automatically: boolean
+  mostCores: number
+  codec: EncodeCodec
+  encoder: EncodeEncoderChoice
+  resolution: EncodeResolution
+  deinterlace: Deinterlace
+  outputRoot?: string
+}
+
+type Change = Partial<Shown>
+
 interface Choice<V extends string> {
   value: V
   label: string
@@ -161,13 +173,14 @@ function ChoiceRow<V extends string>({
         {hint}
         <Select
           value={value ?? ''}
+          disabled={pending}
           onValueChange={(next) => onChoose(next as V)}
         >
           <SelectTrigger
             id={id}
             size="sm"
             aria-disabled={pending}
-            className="w-fit min-w-[calc(96rem/16)] tabular-nums aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:hover:bg-surface"
+            className="w-fit min-w-[calc(96rem/16)] tabular-nums aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:hover:bg-surface disabled:opacity-45"
           >
             <SelectValue />
           </SelectTrigger>
@@ -204,7 +217,7 @@ export function EncodeSettingsPanel({
   autoRun: EncodeAutoRun
   onSettle: (draft: EncodeSettingsDraft) => Promise<EncodeWrite>
 }) {
-  const settled: EncodeSettingsDraft = {
+  const settled: Shown = {
     automatically: autoRun.automatically,
     mostCores: autoRun.mostCores,
     codec: autoRun.codec,
@@ -215,22 +228,28 @@ export function EncodeSettingsPanel({
   }
   const [shown, showAsIf] = useOptimistic(
     settled,
-    (_: EncodeSettingsDraft, next: EncodeSettingsDraft) => next,
+    (_: Shown, next: Shown) => next,
   )
   const [refusal, setRefusal] = useState<string>()
   const [pending, startTransition] = useTransition()
 
-  const settle = (next: EncodeSettingsDraft) => {
+  const settle = (change: Change) => {
     if (pending) {
       return
     }
+
+    const next = { ...shown, ...change }
 
     setRefusal(undefined)
 
     startTransition(async () => {
       showAsIf(next)
 
-      const result = await onSettle(next)
+      const result = await onSettle({
+        automatically: next.automatically,
+        mostCores: next.mostCores,
+        ...change,
+      })
 
       if (result.state === 'unauthenticated') {
         setRefusal(SIGNED_OUT)
@@ -255,9 +274,15 @@ export function EncodeSettingsPanel({
     (one) => ({
       value: one.encoder,
       label: wordFor(ENCODER_CHOICE_LABEL, one.encoder),
-      disabled: !makes(one.encoder, shown.codec),
     }),
   )
+  const withACodecItMakes = (encoder: EncodeEncoderChoice): Change => {
+    const made = choices.encoders.find((one) => one.encoder === encoder)?.codecs
+
+    return made === undefined || made.length === 0 || made.includes(shown.codec)
+      ? { encoder }
+      : { encoder, codec: made[0] }
+  }
   const cores: Choice<string>[] = Array.from(
     { length: Math.max(autoRun.coresThisMachineHas - FEWEST_CORES + 1, 1) },
     (_, step) => String(FEWEST_CORES + step),
@@ -265,7 +290,12 @@ export function EncodeSettingsPanel({
   const nowhere = autoRun.whereArtefactsGo === 'nothingIsDefined'
   const picksARoot =
     choices.outputRoots.length > 1 ||
-    (shown.outputRoot === undefined && choices.outputRoots.length > 0)
+    (nowhere && choices.outputRoots.length > 0)
+  const rootShown =
+    shown.outputRoot !== undefined &&
+    choices.outputRoots.includes(shown.outputRoot)
+      ? shown.outputRoot
+      : undefined
 
   return (
     <div data-slot="encode-settings" aria-busy={pending}>
@@ -279,11 +309,10 @@ export function EncodeSettingsPanel({
               <Switch
                 id={ID.runsItself}
                 checked={shown.automatically}
+                disabled={pending}
                 aria-disabled={pending}
-                className="aria-disabled:cursor-not-allowed aria-disabled:opacity-45"
-                onCheckedChange={(next) =>
-                  settle({ ...shown, automatically: next })
-                }
+                className="aria-disabled:cursor-not-allowed aria-disabled:opacity-45 disabled:opacity-45"
+                onCheckedChange={(next) => settle({ automatically: next })}
               />
             </dd>
           </div>
@@ -294,7 +323,7 @@ export function EncodeSettingsPanel({
             value={shown.codec}
             choices={codecs}
             pending={pending}
-            onChoose={(next) => settle({ ...shown, codec: next })}
+            onChoose={(next) => settle({ codec: next })}
           />
 
           <ChoiceRow
@@ -303,7 +332,7 @@ export function EncodeSettingsPanel({
             value={shown.encoder}
             choices={encoders}
             pending={pending}
-            onChoose={(next) => settle({ ...shown, encoder: next })}
+            onChoose={(next) => settle(withACodecItMakes(next))}
           />
 
           <ChoiceRow<EncodeResolution>
@@ -312,7 +341,7 @@ export function EncodeSettingsPanel({
             value={shown.resolution}
             choices={RESOLUTION_OPTIONS}
             pending={pending}
-            onChoose={(next) => settle({ ...shown, resolution: next })}
+            onChoose={(next) => settle({ resolution: next })}
           />
 
           <ChoiceRow<Deinterlace>
@@ -321,7 +350,7 @@ export function EncodeSettingsPanel({
             value={shown.deinterlace}
             choices={DEINTERLACE_OPTIONS}
             pending={pending}
-            onChoose={(next) => settle({ ...shown, deinterlace: next })}
+            onChoose={(next) => settle({ deinterlace: next })}
           />
 
           <ChoiceRow
@@ -337,7 +366,7 @@ export function EncodeSettingsPanel({
                 </Hint>
               )
             }
-            onChoose={(next) => settle({ ...shown, mostCores: Number(next) })}
+            onChoose={(next) => settle({ mostCores: Number(next) })}
           />
 
           <div className={ROW}>
@@ -349,14 +378,14 @@ export function EncodeSettingsPanel({
             <ChoiceRow
               id={ID.outputRoot}
               name={OUTPUT_ROOT}
-              value={shown.outputRoot}
+              value={rootShown}
               choices={choices.outputRoots.map((root) => ({
                 value: root,
                 label: root,
               }))}
               pending={pending}
               hint={nowhere && <NowhereSettled />}
-              onChoose={(next) => settle({ ...shown, outputRoot: next })}
+              onChoose={(next) => settle({ outputRoot: next })}
             />
           ) : (
             <div className={ROW}>

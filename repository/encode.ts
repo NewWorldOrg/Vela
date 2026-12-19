@@ -128,10 +128,10 @@ export interface EncodeSettingsChoices {
 export interface EncodeSettingsDraft {
   automatically: boolean
   mostCores: number
-  codec: EncodeCodec
-  encoder: EncodeEncoderChoice
-  resolution: EncodeResolution
-  deinterlace: Deinterlace
+  codec?: EncodeCodec
+  encoder?: EncodeEncoderChoice
+  resolution?: EncodeResolution
+  deinterlace?: Deinterlace
   outputRoot?: string
 }
 
@@ -206,15 +206,20 @@ export async function getEncodeScreen(
 
 export type EncodeMaking = Pick<
   EncodeAutoRun,
-  'codec' | 'resolution' | 'deinterlace' | 'outputRoot'
+  'codec' | 'resolution' | 'deinterlace' | 'whereArtefactsGo' | 'outputRoot'
 >
 
 export async function getEncodeMaking(): Promise<EncodeMaking> {
-  const { codec, resolution, deinterlace, outputRoot } = toAutoRun(
-    await fetchAutoRun(),
-  )
+  const { codec, resolution, deinterlace, whereArtefactsGo, outputRoot } =
+    toAutoRun(await fetchAutoRun())
 
-  return { codec, resolution, deinterlace, outputRoot }
+  return {
+    codec,
+    resolution,
+    deinterlace,
+    whereArtefactsGo,
+    outputRoot: whereArtefactsGo === 'settled' ? outputRoot : undefined,
+  }
 }
 
 const NO_RECORDING_NAMED: ReadonlyMap<string, RecordingName> = new Map()

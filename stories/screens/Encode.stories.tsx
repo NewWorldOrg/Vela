@@ -3,6 +3,7 @@ import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import {
   AUTO_RUN_AS_DEPLOYED,
+  AUTO_RUN_NAMING_A_ROOT_THAT_IS_GONE,
   AUTO_RUN_ON_THE_CARD,
   AUTO_RUN_ON_THE_PROCESSOR,
   AUTO_RUN_WITH_NO_ROOT,
@@ -98,11 +99,6 @@ const ACTIONS: EncodeActions = {
 const AS_DEPLOYED: EncodeSettingsDraft = {
   automatically: true,
   mostCores: 2,
-  codec: 'h265',
-  encoder: 'auto',
-  resolution: 'asSource',
-  deinterlace: 'everyField',
-  outputRoot: 'encodes',
 }
 
 const JOB_STATE_COLUMN = 1
@@ -906,9 +902,42 @@ export const GPUで作る設定: Story = {
       'ソフトウェア',
       'NVENC',
     ])
-    await expect(encoders[1]).toHaveAttribute('aria-disabled', 'true')
-    await expect(encoders[2]).not.toHaveAttribute('aria-disabled', 'true')
+    for (const encoder of encoders) {
+      await expect(encoder).not.toHaveAttribute('aria-disabled', 'true')
+    }
+
     await closeTheList()
+  },
+}
+
+export const 保存先に置けなくなったルートが残っている: Story = {
+  args: withAutoRun(AUTO_RUN_NAMING_A_ROOT_THAT_IS_GONE),
+  play: async ({ canvasElement }) => {
+    settle.mockClear()
+
+    const panel = settingsPanel(canvasElement)
+
+    await expect(panel.getByText('未定義')).toBeVisible()
+    await expect(
+      panel.getByRole('combobox', { name: '保存先' }),
+    ).not.toHaveTextContent('shelf')
+
+    await choose(canvasElement, '解像度', '1280×720(HD)')
+    await waitFor(() =>
+      expect(settle).toHaveBeenLastCalledWith({
+        ...AS_DEPLOYED,
+        resolution: 'hd',
+      }),
+    )
+    await closeTheList()
+
+    await choose(canvasElement, '保存先', 'encodes')
+    await waitFor(() =>
+      expect(settle).toHaveBeenLastCalledWith({
+        ...AS_DEPLOYED,
+        outputRoot: 'encodes',
+      }),
+    )
   },
 }
 
@@ -1033,11 +1062,56 @@ export const 設定の保存中: Story = {
       await expect(
         panel.getByRole('combobox', { name: field }),
       ).toHaveAttribute('aria-disabled', 'true')
+      await expect(panel.getByRole('combobox', { name: field })).toBeDisabled()
     }
 
     await expect(
       panel.getByRole('switch', { name: '自動実行' }),
     ).toHaveAttribute('aria-disabled', 'true')
+    await expect(panel.getByRole('switch', { name: '自動実行' })).toBeDisabled()
+  },
+}
+
+const heldSettle = fn<EncodeActions['onSettle']>(
+  () =>
+    new Promise((saved) => {
+      heldSaves.push(() => saved({ state: 'ok' }))
+    }),
+)
+
+export const 今のコーデックを作れないエンコーダに替える: Story = {
+  args: {
+    ...withAutoRun(AUTO_RUN_ON_THE_CARD),
+    actions: { ...ACTIONS, onSettle: heldSettle },
+  },
+  beforeEach: () => () => {
+    for (const letGo of heldSaves.splice(0)) {
+      letGo()
+    }
+  },
+  play: async ({ canvasElement }) => {
+    heldSettle.mockClear()
+
+    const panel = settingsPanel(canvasElement)
+
+    await choose(canvasElement, 'エンコーダ', 'ソフトウェア')
+
+    await waitFor(() =>
+      expect(heldSettle).toHaveBeenCalledWith({
+        ...AS_DEPLOYED,
+        encoder: 'software',
+        codec: 'h264',
+      }),
+    )
+    await expect(heldSettle).toHaveBeenCalledTimes(1)
+    await waitFor(() =>
+      expect(
+        panel.getByRole('combobox', { name: 'コーデック' }),
+      ).toHaveTextContent('H.264'),
+    )
+    await expect(slotIn(canvasElement, 'encode-quality')).toHaveTextContent(
+      /^既定CRF 20$/,
+    )
   },
 }
 

@@ -13,11 +13,13 @@ export const ENCODE_MAKING: EncodeMaking = {
   codec: 'h265',
   resolution: 'asSource',
   deinterlace: 'everyField',
+  whereArtefactsGo: 'settled',
   outputRoot: 'encodes',
 }
 
 export const NO_ENCODE_MAKING: EncodeMaking = {
   ...ENCODE_MAKING,
+  whereArtefactsGo: 'nothingIsDefined',
   outputRoot: undefined,
 }
 
@@ -322,6 +324,12 @@ export const AUTO_RUN_ON_THE_PROCESSOR: EncodeAutoRun = {
 export const AUTO_RUN_ON_THE_CARD: EncodeAutoRun = {
   ...AUTO_RUN_AS_DEPLOYED,
   encoder: 'nvenc',
+}
+
+export const AUTO_RUN_NAMING_A_ROOT_THAT_IS_GONE: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  whereArtefactsGo: 'nothingIsDefined',
+  outputRoot: 'shelf',
 }
 
 export const AUTO_RUN_WITH_NO_ROOT: EncodeAutoRun = {

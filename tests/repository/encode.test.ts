@@ -769,8 +769,26 @@ test('settings that name no output root say so, and a recording is told the same
     codec: 'h265',
     resolution: 'asSource',
     deinterlace: 'everyField',
+    whereArtefactsGo: 'nothingIsDefined',
     outputRoot: undefined,
   })
+})
+
+test('a root the settings still name but nothing can be put in is not told to a recording', async () => {
+  store.autoRun = {
+    ...AUTO_RUN,
+    whereArtefactsGo: 'nothingIsDefined',
+    outputRoot: 'gone',
+  }
+
+  const screen = await getEncodeScreen({}, NOW)
+
+  assert.equal(screen.autoRun.outputRoot, 'gone')
+
+  const making = await getEncodeMaking()
+
+  assert.equal(making.whereArtefactsGo, 'nothingIsDefined')
+  assert.equal(making.outputRoot, undefined)
 })
 
 test('what a recording is encoded with is read from the settings', async () => {
@@ -778,6 +796,7 @@ test('what a recording is encoded with is read from the settings', async () => {
     codec: 'h265',
     resolution: 'asSource',
     deinterlace: 'everyField',
+    whereArtefactsGo: 'settled',
     outputRoot: 'encodes',
   })
   assert.deepEqual(
@@ -796,13 +815,32 @@ const DRAFT = {
   outputRoot: 'encodes',
 }
 
-test('settling the settings sends every value together', async () => {
+test('settling the settings sends the two values always asked for and only what else was changed', async () => {
   store.writeStatus = 200
 
-  assert.deepEqual(await settleEncodeSettings(DRAFT), { state: 'ok' })
+  assert.deepEqual(
+    await settleEncodeSettings({ automatically: false, mostCores: 4 }),
+    { state: 'ok' },
+  )
   assert.equal(sent[0].method, 'PUT')
   assert.equal(sent[0].path, '/api/encoding/settings')
-  assert.deepEqual(sent[0].body, DRAFT)
+  assert.deepEqual(sent[0].body, { automatically: false, mostCores: 4 })
+
+  await settleEncodeSettings({
+    automatically: true,
+    mostCores: 2,
+    encoder: 'software',
+    codec: 'h264',
+  })
+  assert.deepEqual(sent[1].body, {
+    automatically: true,
+    mostCores: 2,
+    encoder: 'software',
+    codec: 'h264',
+  })
+
+  await settleEncodeSettings(DRAFT)
+  assert.deepEqual(sent[2].body, DRAFT)
 })
 
 test('a settled row says when somebody settled it', async () => {
