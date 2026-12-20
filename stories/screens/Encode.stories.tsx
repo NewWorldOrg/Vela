@@ -10,6 +10,10 @@ import {
   AUTO_RUN_WAITING_TO_BE_MEASURED,
   AUTO_RUN_WHOSE_MEASUREMENT_FAILED,
   AUTO_RUN_WITH_NOTHING_TO_MEASURE_WITH,
+  AUTO_RUN_SLOWER_THAN_THE_RECORDING,
+  AUTO_RUN_WITH_A_BACKLOG,
+  AUTO_RUN_WITH_A_BACKLOG_AND_A_FAILED_MEASUREMENT,
+  AUTO_RUN_WITH_A_BACKLOG_AND_NOWHERE_TO_MEASURE,
   AUTO_RUN_NAMING_A_ROOT_THAT_IS_GONE,
   AUTO_RUN_ON_THE_CARD,
   AUTO_RUN_ON_THE_PROCESSOR,
@@ -1221,6 +1225,111 @@ export const 電話の幅の測れない理由: Story = {
     await expect(reason.getBoundingClientRect().right).toBeLessThanOrEqual(
       PHONE.width,
     )
+  },
+}
+
+const SLOWER_THAN_THE_RECORDING =
+  'エンコードが録画の長さより時間がかかっています。'
+
+const A_BACKLOG_OF_30_HOURS =
+  '待っているエンコードが終わるまで、約 30 時間かかる見込みです。'
+
+const NOWHERE_TO_MEASURE = '保存先がこの機械に無いため、画質を測定できません。'
+
+const FALLS_BEHIND = 'エンコードが録画に追いついていません。'
+
+interface Band {
+  slot: 'quality-reason' | 'encode-falling-behind'
+  tone: 'warn' | 'danger'
+  says: string
+}
+
+function bandsSay(expected: Band[]): Story['play'] {
+  return async ({ canvasElement }) => {
+    const bands = canvasElement.querySelectorAll<HTMLElement>(
+      '[data-slot="encode-settings"] > [data-tone]',
+    )
+
+    await expect(bands).toHaveLength(expected.length)
+
+    for (const one of expected) {
+      const band = slotIn(canvasElement, one.slot)
+
+      await expect(band).toHaveAttribute('data-tone', one.tone)
+      await expect(band).toHaveAttribute(
+        'role',
+        one.tone === 'danger' ? 'alert' : 'status',
+      )
+      await expect(band).toHaveTextContent(new RegExp(`^${one.says}$`))
+    }
+  }
+}
+
+function fallsBehind(says: string): Band {
+  return { slot: 'encode-falling-behind', tone: 'warn', says }
+}
+
+export const 録画より遅い: Story = {
+  args: withAutoRun(AUTO_RUN_SLOWER_THAN_THE_RECORDING),
+  play: bandsSay([fallsBehind(SLOWER_THAN_THE_RECORDING)]),
+}
+
+export const エンコードが溜まっている: Story = {
+  args: withAutoRun(AUTO_RUN_WITH_A_BACKLOG),
+  play: bandsSay([fallsBehind(A_BACKLOG_OF_30_HOURS)]),
+}
+
+export const 時間の分からない溜まり: Story = {
+  args: withAutoRun({
+    ...AUTO_RUN_MEASURED,
+    fallingBehind: { reason: 'backlog' },
+  }),
+  play: bandsSay([fallsBehind(FALLS_BEHIND)]),
+}
+
+export const この版が知らない追いつかない理由: Story = {
+  args: withAutoRun({
+    ...AUTO_RUN_MEASURED,
+    fallingBehind: { reason: 'somethingLater' as never },
+  }),
+  play: bandsSay([fallsBehind(FALLS_BEHIND)]),
+}
+
+export const 測れない理由と溜まっているのを別の帯で: Story = {
+  args: withAutoRun(AUTO_RUN_WITH_A_BACKLOG_AND_NOWHERE_TO_MEASURE),
+  play: bandsSay([
+    { slot: 'quality-reason', tone: 'warn', says: NOWHERE_TO_MEASURE },
+    fallsBehind(A_BACKLOG_OF_30_HOURS),
+  ]),
+}
+
+export const 測定の失敗と溜まっているのを別の帯で: Story = {
+  args: withAutoRun(AUTO_RUN_WITH_A_BACKLOG_AND_A_FAILED_MEASUREMENT),
+  play: bandsSay([
+    {
+      slot: 'quality-reason',
+      tone: 'danger',
+      says: 'ffmpeg が失敗したため、画質を測定できませんでした。',
+    },
+    fallsBehind(A_BACKLOG_OF_30_HOURS),
+  ]),
+}
+
+export const 電話の幅の追いつかない知らせ: Story = {
+  args: withAutoRun(AUTO_RUN_WITH_A_BACKLOG_AND_NOWHERE_TO_MEASURE),
+  parameters: { screen: PHONE },
+  play: async (context) => {
+    await QUALITY_ON_A_PHONE?.(context)
+    await bandsSay([
+      { slot: 'quality-reason', tone: 'warn', says: NOWHERE_TO_MEASURE },
+      fallsBehind(A_BACKLOG_OF_30_HOURS),
+    ])?.(context)
+
+    for (const slot of ['quality-reason', 'encode-falling-behind']) {
+      await expect(
+        slotIn(context.canvasElement, slot).getBoundingClientRect().right,
+      ).toBeLessThanOrEqual(PHONE.width)
+    }
   },
 }
 

@@ -18,6 +18,7 @@ import type {
   EncodeFailure,
   EncodeJobStatus,
   EncodeQualityReason,
+  EncodeFallingBehindReason,
   EncodeQualityState,
   EncodeRemake,
   EncodeRerunOutcome,
@@ -113,6 +114,12 @@ export interface EncodeAutoRun {
   choices: EncodeSettingsChoices
   resolvedEncoder?: EncodeEncoder
   quality: EncodeQuality
+  fallingBehind?: EncodeFallingBehind
+}
+
+export interface EncodeFallingBehind {
+  reason: EncodeFallingBehindReason
+  backlogHours?: number
 }
 
 export interface EncodeQuality {
@@ -588,6 +595,23 @@ function toAutoRun(one: AutoRunResponder): EncodeAutoRun {
         : undefined,
       reason: one.quality.reason ?? undefined,
     },
+    fallingBehind: toFallingBehind(one.fallingBehind),
+  }
+}
+
+function toFallingBehind(
+  one: AutoRunResponder['fallingBehind'],
+): EncodeFallingBehind | undefined {
+  if (!one) {
+    return undefined
+  }
+
+  return {
+    reason: one.reason,
+    backlogHours:
+      one.backlogHours === null || one.backlogHours === undefined
+        ? undefined
+        : Number(one.backlogHours),
   }
 }
 

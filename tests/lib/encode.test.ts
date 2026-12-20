@@ -9,6 +9,7 @@ import {
   isBeingMeasured,
   jobStatusIn,
   pageIn,
+  fallingBehindSaying,
   qualityReasonSaying,
   rerunSaying,
   secondsBetween,
@@ -294,6 +295,39 @@ test('a measurement with no reason says nothing, and a reason this build has nev
   assert.equal(
     qualityReasonSaying('measured', 'somethingLater' as never),
     '画質の測定で問題がありました。',
+  )
+})
+
+test('settings that keep up say nothing about falling behind', () => {
+  assert.equal(fallingBehindSaying(undefined), undefined)
+})
+
+test('settings slower than the recording say so in one sentence', () => {
+  assert.equal(
+    fallingBehindSaying({ reason: 'slowerThanRealTime' }),
+    'エンコードが録画の長さより時間がかかっています。',
+  )
+})
+
+test('a backlog says how many whole hours the waiting encodes would take', () => {
+  assert.equal(
+    fallingBehindSaying({ reason: 'backlog', backlogHours: 30.4 }),
+    '待っているエンコードが終わるまで、約 30 時間かかる見込みです。',
+  )
+  assert.equal(
+    fallingBehindSaying({ reason: 'backlog', backlogHours: 24.5 }),
+    '待っているエンコードが終わるまで、約 25 時間かかる見込みです。',
+  )
+})
+
+test('a backlog without hours, or a reason this build does not know, still says it falls behind', () => {
+  assert.equal(
+    fallingBehindSaying({ reason: 'backlog' }),
+    'エンコードが録画に追いついていません。',
+  )
+  assert.equal(
+    fallingBehindSaying({ reason: 'somethingLater' as never }),
+    'エンコードが録画に追いついていません。',
   )
 })
 
