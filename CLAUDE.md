@@ -30,9 +30,11 @@ app/                        App Router. globals.css is where the design tokens l
 app/(app)/                  Routes inside the shell. (app)/_shell/ is the top bar and
                             (app)/settings/_shell/ the admin side nav, both Client
 app/(app)/**/actions.ts     Server actions, beside the route that takes them
-app/(app)/guide/day/        The one route handler: a day of the guide, read by the
+app/(app)/guide/day/        A route handler: a day of the guide, read by the
                             browser while the page stays. Server actions run one at
                             a time, so a read there would hold a reservation back
+app/(app)/search/preview/   A route handler for the same reason: what a rule made
+                            of the search would take, read after the hits are drawn
 app/_components/            Parts used only under app/, too specific for components/
 components/ui/*             shadcn primitives, dressed in Vela's look
 components/vela/*           Vela's own components and hand-drawn SVG icons
@@ -68,7 +70,10 @@ tests/                      Every test. tests/lib/ and tests/repository/ mirror 
 
 A screen is layered `app/` (a Server Component fetches) → `components/{domain}/`
 → `repository/` → `repository/client/`. The URL is the source of state. Fetching
-data or syncing initial values in a `useEffect` is not allowed.
+data or syncing initial values in a `useEffect` is not allowed. The one exception
+is a read the browser makes of a route handler as the input on screen changes —
+a day of the guide in `useGuideDays`, the search preview in `useSearchPreview` —
+and it reads again only when that input changes or a refresh signal arrives.
 
 What the URL holds is the state a second person opening the link would need, and
 that a reload has to bring back: filters, paging, sort, the search conditions. A
