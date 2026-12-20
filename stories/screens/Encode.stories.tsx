@@ -1216,7 +1216,7 @@ const A_BACKLOG_OF_30_HOURS =
 function sayingItFallsBehind(lines: string[]): Story['play'] {
   return async ({ canvasElement }) => {
     const bands = canvasElement.querySelectorAll<HTMLElement>(
-      '[data-slot="encode-settings"] [data-slot="inline-alert"]',
+      '[data-slot="encode-settings"] > [data-tone]',
     )
 
     await expect(bands).toHaveLength(1)
