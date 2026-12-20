@@ -15,7 +15,7 @@ import { BookingPill } from '@/components/search/booking-pill'
 import { pressable } from '@/lib/tactile'
 import { foldedDays, marked, type HitDay } from '@/components/search/hit-parts'
 import type { HitJudging } from '@/lib/rules'
-import { HitVerdictSlot } from '@/components/search/hit-verdict-mark'
+import { HitVerdictSlot } from '@/components/search/hit-verdict-slot'
 import { programmeHrefAlong } from '@/lib/way-back'
 import { useWayBack } from '@/components/vela/way-back'
 
