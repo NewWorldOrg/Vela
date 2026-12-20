@@ -70,7 +70,10 @@ tests/                      Every test. tests/lib/ and tests/repository/ mirror 
 
 A screen is layered `app/` (a Server Component fetches) → `components/{domain}/`
 → `repository/` → `repository/client/`. The URL is the source of state. Fetching
-data or syncing initial values in a `useEffect` is not allowed.
+data or syncing initial values in a `useEffect` is not allowed. The one exception
+is a read the browser makes of a route handler as the input on screen changes —
+a day of the guide in `useGuideDays`, the search preview in `useSearchPreview` —
+and it reads again only when that input changes or a refresh signal arrives.
 
 What the URL holds is the state a second person opening the link would need, and
 that a reload has to bring back: filters, paging, sort, the search conditions. A

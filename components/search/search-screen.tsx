@@ -341,7 +341,7 @@ export function SearchScreen({
   const written: string = searchQueryOf(asking)
   const href: string = hrefOf(asking)
   const narrowing: boolean = ruleNarrowsAnything(termsOfEntry(entry))
-  const weighed = useSearchPreview(saving?.weighing, onReadPreview)
+  const weighed = useSearchPreview(saving?.weighing?.asked, onReadPreview)
   const matched =
     (weighed.state === 'ok' ? weighed.preview.matched : found?.total) ?? 0
   const judging = hitJudgingOf(weighed)

@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs'
 import { getRouter } from '@storybook/nextjs/navigation.mock'
 import {
@@ -60,6 +60,8 @@ import type {
   SearchWeighing,
 } from '@/lib/search-preview'
 import { WAITING_LABEL } from '@/components/vela/waiting-rows'
+import { RefreshOnSignal } from '@/components/vela/refresh-on-signal'
+import { RESERVATIONS_EVENT, RULES_EVENT } from '@/repository/events'
 import { NOTHING_NARROWS } from '@/lib/rule-entry'
 import type { RuleDraft, RulePreview } from '@/repository/rules'
 import { RULE_FIXTURES } from '@/stories/fixtures/rules'
@@ -164,8 +166,7 @@ function Live({
   onReadPreview?: ReadSearchPreview
 }) {
   const [condition, setCondition] = useState<SearchCondition>(result.condition)
-  const asked = searchTermsQueryOf(condition)
-  const weighing = useMemo<SearchWeighing>(() => ({ asked }), [asked])
+  const weighing: SearchWeighing = { asked: searchTermsQueryOf(condition) }
 
   getRouter().push.mockImplementation((href: string) => {
     setCondition(arriveAt(href))
@@ -3292,6 +3293,166 @@ export const 語を替えたあとに届いた前の試算は使わない: Story
 
     await expect(save()).toBeEnabled()
     await expect(save()).toHaveAccessibleName('3 件を録るルールを保存')
+  },
+}
+
+function ruleSaveOf(canvasElement: HTMLElement): HTMLElement {
+  return columnOf(canvasElement).querySelector<HTMLElement>(
+    '[data-slot="rule-save"]',
+  )!
+}
+
+async function weighedOnce(canvasElement: HTMLElement): Promise<void> {
+  await waitFor(() => expect(previewsAsked).toHaveLength(1))
+  previewsAsked[0].answer({ state: 'ok', preview: RULE_PREVIEW })
+  await weighed(canvasElement)
+  await expect(ruleSaveOf(canvasElement)).toBeEnabled()
+}
+
+export const ページを送っても試算を取り直さない: Story = {
+  args: {
+    result: SEARCHED,
+    saving: { actions: KEEPING, weighing: WEIGHING },
+  },
+  parameters: { screen: WIDE },
+  beforeEach: () => {
+    previewsAsked.length = 0
+  },
+  render: ({ result, saving, onReserve, onCancel, onRestore }) => (
+    <Live
+      result={result}
+      saving={saving}
+      reserving={{ onReserve, onCancel, onRestore }}
+      onReadPreview={readsWhenTold}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    await weighedOnce(canvasElement)
+
+    const shut: boolean[] = []
+    const watch = new MutationObserver(() => {
+      shut.push(ruleSaveOf(canvasElement).hasAttribute('disabled'))
+    })
+
+    watch.observe(canvasElement, {
+      attributes: true,
+      childList: true,
+      subtree: true,
+    })
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: '2 ページ目' }),
+    )
+    await waitFor(() =>
+      expect(
+        [
+          ...getRouter().push.mock.calls,
+          ...getRouter().replace.mock.calls,
+        ].some(([href]) => String(href).includes('page=2')),
+      ).toBe(true),
+    )
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    watch.disconnect()
+
+    await expect(previewsAsked, 'ページを送ると試算を取り直した').toHaveLength(
+      1,
+    )
+    await expect(shut, 'ページを送る間に保存を押せなくなった').not.toContain(
+      true,
+    )
+    await expect(ruleSaveOf(canvasElement)).toHaveAccessibleName(
+      `${RULE_PREVIEW.matched} 件を録るルールを保存`,
+    )
+    await expect(
+      canvasElement.querySelector('[data-hit-verdict="waiting"]'),
+      'ページを送ると判定が待つ形に戻った',
+    ).toBeNull()
+  },
+}
+
+let signalStreams: SignalStream[] = []
+
+class SignalStream {
+  static readonly CLOSED = 2
+
+  readyState = 0
+
+  onerror: (() => void) | null = null
+
+  private readonly heard = new Map<string, Array<() => void>>()
+
+  constructor(public readonly url: string) {
+    signalStreams.push(this)
+  }
+
+  addEventListener(event: string, run: () => void): void {
+    this.heard.set(event, [...(this.heard.get(event) ?? []), run])
+  }
+
+  removeEventListener(): void {}
+
+  close(): void {
+    this.readyState = SignalStream.CLOSED
+  }
+
+  tell(event: string): void {
+    for (const run of this.heard.get(event) ?? []) {
+      run()
+    }
+  }
+}
+
+export const 予約が変わった合図で試算を取り直す: Story = {
+  args: {
+    result: SEARCHED,
+    saving: { actions: KEEPING, weighing: WEIGHING },
+  },
+  parameters: { screen: WIDE },
+  beforeEach: () => {
+    previewsAsked.length = 0
+    signalStreams = []
+
+    const trueStream = window.EventSource
+
+    window.EventSource = SignalStream as unknown as typeof EventSource
+
+    return () => {
+      window.EventSource = trueStream
+    }
+  },
+  render: ({ result, saving, onReserve, onCancel, onRestore }) => (
+    <RefreshOnSignal events={[RULES_EVENT, RESERVATIONS_EVENT]}>
+      <Live
+        result={result}
+        saving={saving}
+        reserving={{ onReserve, onCancel, onRestore }}
+        onReadPreview={readsWhenTold}
+      />
+    </RefreshOnSignal>
+  ),
+  play: async ({ canvasElement }) => {
+    await weighedOnce(canvasElement)
+    await waitFor(() => expect(signalStreams).toHaveLength(1))
+
+    signalStreams[0].tell(RESERVATIONS_EVENT)
+
+    await waitFor(() => expect(previewsAsked).toHaveLength(2), {
+      timeout: 3000,
+    })
+    await expect(previewsAsked[1].asked).toBe(previewsAsked[0].asked)
+    await expect(
+      ruleSaveOf(canvasElement),
+      '取り直している間に前の件数で保存を押せる',
+    ).toBeDisabled()
+
+    previewsAsked[1].answer({
+      state: 'ok',
+      preview: { ...RULE_PREVIEW, matched: 3 },
+    })
+
+    await waitFor(() => expect(ruleSaveOf(canvasElement)).toBeEnabled())
+    await expect(ruleSaveOf(canvasElement)).toHaveAccessibleName(
+      '3 件を録るルールを保存',
+    )
   },
 }
 

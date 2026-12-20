@@ -60,8 +60,7 @@ export default async function Page({
   ])
 
   return (
-    <>
-      <RefreshOnSignal events={[RULES_EVENT, RESERVATIONS_EVENT]} />
+    <RefreshOnSignal events={[RULES_EVENT, RESERVATIONS_EVENT]}>
       <SearchView
         result={result}
         onReserve={reserveProgramme}
@@ -95,6 +94,6 @@ export default async function Page({
           onApply: applyRules,
         }}
       />
-    </>
+    </RefreshOnSignal>
   )
 }

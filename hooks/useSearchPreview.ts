@@ -1,55 +1,80 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 
 import {
   SEARCH_PREVIEW_UNREAD,
   type ReadSearchPreview,
   type SearchPreviewRead,
   type SearchWeighed,
-  type SearchWeighing,
 } from '@/lib/search-preview'
 import { couldNot } from '@/lib/try-again'
+import { useRefreshing } from '@/components/vela/refresh-on-signal'
 
 interface Answered {
-  weighing: SearchWeighing
+  asked: string
+  turn: number
   answer: SearchPreviewRead
 }
 
+interface Signalled {
+  refreshing: boolean
+  turn: number
+}
+
+function useSignalTurn(): number {
+  const refreshing = useRefreshing()
+  const [signalled, setSignalled] = useState<Signalled>({
+    refreshing,
+    turn: 0,
+  })
+
+  if (signalled.refreshing !== refreshing) {
+    setSignalled({
+      refreshing,
+      turn: refreshing ? signalled.turn + 1 : signalled.turn,
+    })
+  }
+
+  return signalled.turn
+}
+
 export function useSearchPreview(
-  weighing: SearchWeighing | undefined,
+  asked: string | undefined,
   onRead: ReadSearchPreview,
 ): SearchWeighed {
+  const turn = useSignalTurn()
   const [answered, setAnswered] = useState<Answered | null>(null)
+  const read = useEffectEvent(onRead)
 
   useEffect(() => {
-    if (weighing === undefined) {
+    if (asked === undefined) {
       return
     }
 
     const abort = new AbortController()
 
-    void onRead(weighing.asked, abort.signal)
+    void read(asked, abort.signal)
       .catch((): SearchPreviewRead => ({
         state: 'unread',
         message: couldNot(SEARCH_PREVIEW_UNREAD),
       }))
       .then((answer) => {
         if (!abort.signal.aborted) {
-          setAnswered({ weighing, answer })
+          setAnswered({ asked, turn, answer })
         }
       })
 
     return () => abort.abort()
-  }, [weighing, onRead])
+  }, [asked, turn])
 
-  if (weighing === undefined) {
+  if (asked === undefined) {
     return { state: 'none' }
   }
 
-  if (answered?.weighing.asked !== weighing.asked) {
+  if (answered?.asked !== asked) {
     return { state: 'waiting' }
   }
 
-  return { ...answered.answer, again: answered.weighing !== weighing }
+  return { ...answered.answer, again: answered.turn !== turn }
 }
