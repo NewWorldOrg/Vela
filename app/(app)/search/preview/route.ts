@@ -1,9 +1,16 @@
+import { unstable_rethrow } from 'next/navigation'
 import type { NextRequest } from 'next/server'
 
 import { entryOf, roughDraftOf } from '@/lib/rule-entry'
-import { RULE_PARAM, RULE_UNREAD, ruleOfAsked } from '@/lib/rules'
+import {
+  RULE_PARAM,
+  RULE_UNREAD,
+  ruleNarrowsAnything,
+  ruleOfAsked,
+} from '@/lib/rules'
 import { SIGNED_OUT } from '@/lib/rules-signed-out'
 import {
+  SEARCH_NARROWS_NOTHING,
   SEARCH_PREVIEW_UNREAD,
   askedOfQuery,
   askedTerms,
@@ -21,7 +28,11 @@ async function readPreview(
   const rules = id
     ? await listRules()
         .then((listed) => listed.items)
-        .catch(() => undefined)
+        .catch((error: unknown) => {
+          unstable_rethrow(error)
+
+          return undefined
+        })
     : []
   const opened = ruleOfAsked(id, rules)
 
@@ -31,6 +42,11 @@ async function readPreview(
 
   const rule = opened.state === 'editing' ? opened.rule : undefined
   const terms = termsToWeigh(askedTerms(asked, rule), rule)
+
+  if (!ruleNarrowsAnything(terms)) {
+    return { state: 'unread', message: SEARCH_NARROWS_NOTHING }
+  }
+
   const read = await previewRule(roughDraftOf(entryOf(rule, terms)), rule?.id)
 
   if (read.state === 'ok') {
@@ -45,10 +61,11 @@ async function readPreview(
 
 export async function GET(request: NextRequest): Promise<Response> {
   const read = await readPreview(request.nextUrl.searchParams).catch(
-    (): SearchPreviewRead => ({
-      state: 'unread',
-      message: couldNot(SEARCH_PREVIEW_UNREAD),
-    }),
+    (error: unknown): SearchPreviewRead => {
+      unstable_rethrow(error)
+
+      return { state: 'unread', message: couldNot(SEARCH_PREVIEW_UNREAD) }
+    },
   )
 
   return Response.json(read, { headers: { 'cache-control': 'no-store' } })

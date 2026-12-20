@@ -13,6 +13,9 @@ import type { Rule, RulePreview } from '@/repository/rules'
 
 export const SEARCH_PREVIEW_UNREAD = '一致を見られませんでした。'
 
+export const SEARCH_NARROWS_NOTHING =
+  '条件が絞り込みになっていないため、一致を見られませんでした。条件を 1 つ以上指定してください。'
+
 export const SEARCH_PREVIEW_PATH = '/search/preview'
 
 export type AskedOfSearch = Record<string, string | string[] | undefined>

@@ -13,7 +13,10 @@ import {
   searchDaysInOrder,
   searchTermsOf,
 } from '@/lib/search-condition'
-import { SEARCH_PREVIEW_UNREAD } from '@/lib/search-preview'
+import {
+  SEARCH_NARROWS_NOTHING,
+  SEARCH_PREVIEW_UNREAD,
+} from '@/lib/search-preview'
 import type { SearchDay } from '@/lib/search-condition'
 import { subgenreOfValue } from '@/lib/subgenres'
 import { carinaClient } from '@/repository/client/carina'
@@ -473,7 +476,7 @@ export async function previewRule(
     response,
     () => toPreview(data!.data!, known),
     {
-      400: '条件が絞り込みになっていないため、一致を見られませんでした。条件を 1 つ以上指定してください。',
+      400: SEARCH_NARROWS_NOTHING,
       404: `${GONE}一致を見られませんでした。`,
       503: CANNOT_COUNT_TUNERS,
     },
