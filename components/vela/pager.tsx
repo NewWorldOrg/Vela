@@ -85,7 +85,7 @@ export function Pager({
         <b className="font-code font-medium text-ink">{lastPage}</b> ページ中{' '}
         <b className="font-code font-medium text-ink">{page}</b> ページ目
       </span>
-      <div className="ml-auto flex items-center gap-4">
+      <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-4">
         <IconButton
           size="sm"
           aria-label="前のページ"
@@ -109,12 +109,12 @@ export function Pager({
                   step.page === page
                     ? 'border-transparent bg-accent-tint font-bold text-acc-text'
                     : 'border-line-strong bg-surface text-ink-2 hover:text-ink',
-                  step.when === 'wide' && '@max-md:hidden',
+                  step.when === 'wide' && '@max-lg:hidden',
                 )}
               >
                 {step.page}
               </button>
-              {step.gapWhenNarrow && <PagerGap className="@md:hidden" />}
+              {step.gapWhenNarrow && <PagerGap className="@lg:hidden" />}
             </Fragment>
           ),
         )}

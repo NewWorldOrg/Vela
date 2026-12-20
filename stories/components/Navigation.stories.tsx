@@ -19,6 +19,7 @@ import {
   SearchIcon,
   MarkPanel,
 } from '@/components/vela/icons'
+import { cn } from '@/lib/utils'
 
 const meta = {
   title: 'Components/ナビゲーション/タブと日付送り',
@@ -167,11 +168,14 @@ const PAGERS = [
   { name: '3 桁の最後のページ', total: 4990, page: 250, lastPage: 250 },
   { name: '頭から 3 ページ目', total: 544, page: 3, lastPage: 28 },
   { name: '終わりから 3 ページ目', total: 544, page: 26, lastPage: 28 },
+  { name: '4 桁の 1 ページ目', total: 99990, page: 1, lastPage: 9999 },
+  { name: '4 桁の途中のページ', total: 99990, page: 5000, lastPage: 9999 },
+  { name: '4 桁の最後のページ', total: 99990, page: 9999, lastPage: 9999 },
 ]
 
-function Pagers() {
+function Pagers({ width }: { width?: string }) {
   return (
-    <div className="flex flex-col gap-6 p-4">
+    <div className={cn('flex flex-col gap-6 p-4', width)}>
       {PAGERS.map(({ name, ...pager }) => (
         <section key={name} aria-label={name}>
           <SectionHeading>{name}</SectionHeading>
@@ -306,5 +310,43 @@ export const 電話の幅のページ送り: Story = {
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       window.innerWidth,
     )
+  },
+}
+
+export const 狭い枠の4桁のページ送り: Story = {
+  render: () => <Pagers width="w-136" />,
+  play: async ({ canvasElement }) => {
+    for (const { name, pager, steps } of pagersOf(canvasElement)) {
+      const boxes = steps.map((step) => step.getBoundingClientRect())
+      const within = pager.getBoundingClientRect()
+
+      await expect(rowsOf(boxes), `${name}: 番号の並びが 1 行にある`).toBe(1)
+
+      await expect(
+        Math.min(...boxes.map((box) => box.left)),
+        `${name}: 番号の並びが左にはみ出さない`,
+      ).toBeGreaterThanOrEqual(within.left)
+      await expect(
+        Math.max(...boxes.map((box) => box.right)),
+        `${name}: 番号の並びが右にはみ出さない`,
+      ).toBeLessThanOrEqual(within.right)
+    }
+
+    const shown = (wanted: string) =>
+      pagersOf(canvasElement)
+        .find(({ name }) => name === wanted)!
+        .steps.map((step) => step.textContent?.trim() ?? '')
+
+    await expect(shown('4 桁の途中のページ')).toEqual([
+      '',
+      '1',
+      '…',
+      '4999',
+      '5000',
+      '5001',
+      '…',
+      '9999',
+      '',
+    ])
   },
 }
