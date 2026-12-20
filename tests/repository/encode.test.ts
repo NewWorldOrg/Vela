@@ -106,6 +106,7 @@ const AUTO_RUN = {
     secondsPerMinute: null,
     reason: null,
   },
+  fallingBehind: null,
 }
 
 const RECORDING = {
@@ -762,6 +763,7 @@ test('how the queue runs when nobody asked comes back with what the machine has'
     choices: AUTO_RUN.choices,
     resolvedEncoder: 'nvenc',
     quality: { state: 'notMeasured', measuredAt: undefined, reason: undefined },
+    fallingBehind: undefined,
   })
 })
 
@@ -818,6 +820,35 @@ test('a quality that was measured says when, and one being measured again keeps 
     state: 'failed',
     measuredAt: undefined,
     reason: 'nothingMade',
+  })
+})
+
+test('settings that keep up answer no falling behind, and ones that fall behind say why and the hours as a number', async () => {
+  store.autoRun = { ...AUTO_RUN, fallingBehind: null }
+
+  assert.equal(
+    (await getEncodeScreen({}, NOW)).autoRun.fallingBehind,
+    undefined,
+  )
+
+  store.autoRun = {
+    ...AUTO_RUN,
+    fallingBehind: { reason: 'slowerThanRealTime', backlogHours: null },
+  }
+
+  assert.deepEqual((await getEncodeScreen({}, NOW)).autoRun.fallingBehind, {
+    reason: 'slowerThanRealTime',
+    backlogHours: undefined,
+  })
+
+  store.autoRun = {
+    ...AUTO_RUN,
+    fallingBehind: { reason: 'backlog', backlogHours: '30.4' },
+  }
+
+  assert.deepEqual((await getEncodeScreen({}, NOW)).autoRun.fallingBehind, {
+    reason: 'backlog',
+    backlogHours: 30.4,
   })
 })
 

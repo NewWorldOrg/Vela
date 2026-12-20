@@ -14907,7 +14907,8 @@
           "quantiser",
           "choices",
           "resolvedEncoder",
-          "quality"
+          "quality",
+          "fallingBehind"
         ],
         "type": "object",
         "properties": {
@@ -14998,6 +14999,16 @@
           },
           "quality": {
             "$ref": "#/components/schemas/EncodeQualityResponder"
+          },
+          "fallingBehind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EncodeFallingBehindResponder"
+              }
+            ]
           }
         }
       },
@@ -15166,6 +15177,34 @@
           "noticedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "EncodeFallingBehindReason": {
+        "enum": [
+          "slowerThanRealTime",
+          "backlog"
+        ],
+        "type": "string"
+      },
+      "EncodeFallingBehindResponder": {
+        "required": [
+          "reason",
+          "backlogHours"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/EncodeFallingBehindReason"
+          },
+          "backlogHours": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },

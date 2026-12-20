@@ -2926,6 +2926,8 @@ export interface components {
       choices: components['schemas']['EncodeChoicesResponder']
       resolvedEncoder: null | components['schemas']['EncodeEncoder']
       quality: components['schemas']['EncodeQualityResponder']
+      fallingBehind:
+        null | components['schemas']['EncodeFallingBehindResponder']
     }
     EncodeChoicesResponder: {
       codecs: components['schemas']['EncodeCodec'][]
@@ -2972,6 +2974,13 @@ export interface components {
       note: string
       /** Format: date-time */
       noticedAt: string
+    }
+    /** @enum {string} */
+    EncodeFallingBehindReason: 'slowerThanRealTime' | 'backlog'
+    EncodeFallingBehindResponder: {
+      reason: components['schemas']['EncodeFallingBehindReason']
+      /** Format: double */
+      backlogHours: null | number | string
     }
     EncodeHeadwayResponder: {
       /** Format: double */

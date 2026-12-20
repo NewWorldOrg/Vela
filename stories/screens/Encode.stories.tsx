@@ -10,6 +10,9 @@ import {
   AUTO_RUN_WAITING_TO_BE_MEASURED,
   AUTO_RUN_WHOSE_MEASUREMENT_FAILED,
   AUTO_RUN_WITH_NOTHING_TO_MEASURE_WITH,
+  AUTO_RUN_SLOWER_THAN_THE_RECORDING,
+  AUTO_RUN_WITH_A_BACKLOG,
+  AUTO_RUN_WITH_A_BACKLOG_AND_NOWHERE_TO_MEASURE,
   AUTO_RUN_NAMING_A_ROOT_THAT_IS_GONE,
   AUTO_RUN_ON_THE_CARD,
   AUTO_RUN_ON_THE_PROCESSOR,
@@ -1199,6 +1202,65 @@ export const 電話の幅の測れない理由: Story = {
     const reason = slotIn(context.canvasElement, 'quality-reason')
 
     await expect(reason.getBoundingClientRect().right).toBeLessThanOrEqual(
+      PHONE.width,
+    )
+  },
+}
+
+const SLOWER_THAN_THE_RECORDING =
+  'エンコードが録画の長さより時間がかかっています。'
+
+const A_BACKLOG_OF_30_HOURS =
+  '待っているエンコードが終わるまで、約 30 時間かかる見込みです。'
+
+function sayingItFallsBehind(lines: string[]): Story['play'] {
+  return async ({ canvasElement }) => {
+    const bands = canvasElement.querySelectorAll<HTMLElement>(
+      '[data-slot="encode-settings"] [data-slot="inline-alert"]',
+    )
+
+    await expect(bands).toHaveLength(1)
+
+    const band = slotIn(canvasElement, 'quality-reason')
+
+    await expect(band).toHaveAttribute('data-tone', 'warn')
+    await expect(
+      [...band.querySelectorAll('p')].map((line) => line.textContent),
+    ).toEqual(lines)
+  }
+}
+
+export const 録画より遅い: Story = {
+  args: withAutoRun(AUTO_RUN_SLOWER_THAN_THE_RECORDING),
+  play: sayingItFallsBehind([SLOWER_THAN_THE_RECORDING]),
+}
+
+export const エンコードが溜まっている: Story = {
+  args: withAutoRun(AUTO_RUN_WITH_A_BACKLOG),
+  play: sayingItFallsBehind([A_BACKLOG_OF_30_HOURS]),
+}
+
+export const 測れない理由と溜まっているのを一つの帯で: Story = {
+  args: withAutoRun(AUTO_RUN_WITH_A_BACKLOG_AND_NOWHERE_TO_MEASURE),
+  play: sayingItFallsBehind([
+    '保存先がこの機械に無いため、画質を測定できません。',
+    A_BACKLOG_OF_30_HOURS,
+  ]),
+}
+
+export const 電話の幅の追いつかない知らせ: Story = {
+  args: withAutoRun(AUTO_RUN_WITH_A_BACKLOG_AND_NOWHERE_TO_MEASURE),
+  parameters: { screen: PHONE },
+  play: async (context) => {
+    await QUALITY_ON_A_PHONE?.(context)
+    await sayingItFallsBehind([
+      '保存先がこの機械に無いため、画質を測定できません。',
+      A_BACKLOG_OF_30_HOURS,
+    ])?.(context)
+
+    const band = slotIn(context.canvasElement, 'quality-reason')
+
+    await expect(band.getBoundingClientRect().right).toBeLessThanOrEqual(
       PHONE.width,
     )
   },

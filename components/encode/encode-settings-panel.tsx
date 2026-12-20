@@ -27,7 +27,11 @@ import {
   type EncodeResolution,
 } from '@/repository/encode-terms'
 import { cn } from '@/lib/utils'
-import { isBeingMeasured, qualityReasonSaying } from '@/lib/encode'
+import {
+  fallingBehindSaying,
+  isBeingMeasured,
+  qualityReasonSaying,
+} from '@/lib/encode'
 import { EMPTY_VALUE } from '@/lib/empty-value'
 import { StateSay } from '@/components/recordings/state-say'
 import { Button } from '@/components/ui/button'
@@ -352,6 +356,10 @@ export function EncodeSettingsPanel({
   const why = asked
     ? undefined
     : qualityReasonSaying(autoRun.quality.state, autoRun.quality.reason)
+  const shownWhy = inUse === undefined ? undefined : why
+  const notices = [shownWhy, fallingBehindSaying(autoRun.fallingBehind)].filter(
+    (line) => line !== undefined,
+  )
 
   const measureAgain = () => {
     if (cannotAsk) {
@@ -564,13 +572,17 @@ export function EncodeSettingsPanel({
         <p className="mx-4 mt-2 text-note text-ink-2">{STILL_AS_DEPLOYED}</p>
       )}
 
-      {why && inUse !== undefined && (
+      {notices.length > 0 && (
         <InlineAlert
           data-slot="quality-reason"
-          tone={autoRun.quality.state === 'failed' ? 'danger' : 'warn'}
+          tone={
+            shownWhy && autoRun.quality.state === 'failed' ? 'danger' : 'warn'
+          }
           className="mt-3"
         >
-          {why}
+          {notices.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
         </InlineAlert>
       )}
 

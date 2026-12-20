@@ -1,10 +1,12 @@
 import { shapeFor, wordFor } from '@/lib/not-yet-in-this-build'
-import type { EncodeJob } from '@/repository/encode'
+import type { EncodeFallingBehind, EncodeJob } from '@/repository/encode'
 import {
   ENCODE_JOB_STATUSES,
   FAILURE_LABEL,
   NOT_ASKED_FOR_LABEL,
   QUALITY_REASON_SAYING,
+  SLOWER_THAN_REAL_TIME_SAYING,
+  backlogSaying,
   STALLED_LABEL,
   STANDING_LABEL,
   STATUS_LABEL,
@@ -157,4 +159,22 @@ export function qualityReasonSaying(
   }
 
   return shapeFor(QUALITY_REASON_SAYING, reason, plainSaying(state))
+}
+
+export function fallingBehindSaying(
+  behind: EncodeFallingBehind | undefined,
+): string | undefined {
+  if (behind === undefined) {
+    return undefined
+  }
+
+  if (behind.reason === 'slowerThanRealTime') {
+    return SLOWER_THAN_REAL_TIME_SAYING
+  }
+
+  if (behind.reason === 'backlog' && behind.backlogHours !== undefined) {
+    return backlogSaying(Math.round(behind.backlogHours))
+  }
+
+  return undefined
 }

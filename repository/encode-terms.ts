@@ -12,6 +12,8 @@ export type EncodeQualityState = components['schemas']['EncodeQualityState']
 export type EncodeQualityReason = NonNullable<
   components['schemas']['EncodeQualityReason']
 >
+export type EncodeFallingBehindReason =
+  components['schemas']['EncodeFallingBehindReason']
 export type EncodeSwerve = NonNullable<components['schemas']['EncodeSwerve']>
 export type EncodeRemake = NonNullable<components['schemas']['EncodeRemake']>
 export type EncodeFailure = components['schemas']['EncodeFailure']
@@ -112,6 +114,13 @@ export const QUALITY_REASON_SAYING: Record<EncodeQualityReason, string> = {
   nothingMade: 'ffmpeg の出力が空だったため、画質を測定できませんでした。',
   noReading: '比較の結果を読み取れなかったため、画質を測定できませんでした。',
   noWorkPlace: '作業用の場所が決まらなかったため、画質を測定できませんでした。',
+}
+
+export const SLOWER_THAN_REAL_TIME_SAYING =
+  'エンコードが録画の長さより時間がかかっています。'
+
+export function backlogSaying(hours: number): string {
+  return `待っているエンコードが終わるまで、約 ${hours} 時間かかる見込みです。`
 }
 
 export const STALLED_LABEL = '停滞'

@@ -320,6 +320,26 @@ export function autoRunWhoseQualitySays(
   return { ...AUTO_RUN_AS_DEPLOYED, quality }
 }
 
+export const AUTO_RUN_SLOWER_THAN_THE_RECORDING: EncodeAutoRun = {
+  ...AUTO_RUN_MEASURED,
+  fallingBehind: { reason: 'slowerThanRealTime' },
+}
+
+export const AUTO_RUN_WITH_A_BACKLOG: EncodeAutoRun = {
+  ...AUTO_RUN_MEASURED,
+  fallingBehind: { reason: 'backlog', backlogHours: 30.4 },
+}
+
+export const AUTO_RUN_WITH_A_BACKLOG_AND_NOWHERE_TO_MEASURE: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  quality: {
+    state: 'waiting',
+    measuredAt: '2026/08/09 03:12',
+    reason: 'outputRootNotHeld',
+  },
+  fallingBehind: { reason: 'backlog', backlogHours: 30.4 },
+}
+
 export const AUTO_RUN_WITH_NOTHING_TO_MEASURE_WITH: EncodeAutoRun = {
   ...AUTO_RUN_AS_DEPLOYED,
   quality: { state: 'noSample' },
