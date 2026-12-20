@@ -1,5 +1,5 @@
 import { shapeFor, wordFor } from '@/lib/not-yet-in-this-build'
-import type { EncodeJob } from '@/repository/encode'
+import type { EncodeJob, EncodeQuality } from '@/repository/encode'
 import {
   ENCODE_JOB_STATUSES,
   FAILURE_LABEL,
@@ -134,8 +134,13 @@ export function asksBeforeCallingOff(status: EncodeJobStatus): boolean {
   return status === 'running'
 }
 
-export function isBeingMeasured(state: EncodeQualityState): boolean {
-  return state === 'waiting' || state === 'measuring'
+export function isBeingMeasured(
+  quality: Pick<EncodeQuality, 'state' | 'reason'>,
+): boolean {
+  return (
+    quality.state === 'measuring' ||
+    (quality.state === 'waiting' && quality.reason === undefined)
+  )
 }
 
 function plainSaying(state: EncodeQualityState): string {

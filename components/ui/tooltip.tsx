@@ -18,18 +18,34 @@ function TooltipProvider({
   )
 }
 
-const ShownOnTap = React.createContext<(() => void) | undefined>(undefined)
+type RootProps = React.ComponentProps<typeof TooltipPrimitive.Root>
 
-function Tooltip({
-  opensOnTap = false,
-  ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Root> & {
-  opensOnTap?: boolean
-}) {
+type TooltipProps =
+  | (RootProps & { opensOnTap?: false })
+  | (Omit<RootProps, 'open' | 'onOpenChange' | 'defaultOpen'> & {
+      opensOnTap: true
+    })
+
+interface Tapping {
+  shown: boolean
+  show: (shown: boolean) => void
+}
+
+const OnTap = React.createContext<Tapping | undefined>(undefined)
+
+function Tooltip(props: TooltipProps) {
+  return props.opensOnTap ? (
+    <TooltipOnTap {...props} />
+  ) : (
+    <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+  )
+}
+
+function TooltipOnTap(props: Extract<TooltipProps, { opensOnTap: true }>) {
   const [shown, setShown] = React.useState(false)
 
   React.useEffect(() => {
-    if (!opensOnTap || !shown) {
+    if (!shown) {
       return
     }
 
@@ -38,52 +54,69 @@ function Tooltip({
     document.addEventListener('pointerdown', hide)
 
     return () => document.removeEventListener('pointerdown', hide)
-  }, [opensOnTap, shown])
-
-  if (!opensOnTap) {
-    return <TooltipPrimitive.Root data-slot="tooltip" {...props} />
-  }
+  }, [shown])
 
   return (
-    <ShownOnTap value={() => setShown(true)}>
+    <OnTap
+      value={{
+        shown,
+        show: setShown,
+      }}
+    >
       <TooltipPrimitive.Root
         data-slot="tooltip"
         {...props}
         open={shown}
         onOpenChange={setShown}
       />
-    </ShownOnTap>
+    </OnTap>
   )
 }
 
 function TooltipTrigger({
   onClick,
   onMouseDown,
+  onPointerDown,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
-  const show = React.use(ShownOnTap)
+  const tapping = React.use(OnTap)
+  const pressed = React.useRef<{ by: string; shown: boolean }>(undefined)
+
+  if (!tapping) {
+    return (
+      <TooltipPrimitive.Trigger
+        data-slot="tooltip-trigger"
+        onClick={onClick}
+        onMouseDown={onMouseDown}
+        onPointerDown={onPointerDown}
+        {...props}
+      />
+    )
+  }
 
   return (
     <TooltipPrimitive.Trigger
       data-slot="tooltip-trigger"
       {...props}
-      onClick={
-        show
-          ? (event) => {
-              onClick?.(event)
-              event.preventDefault()
-              show()
-            }
-          : onClick
-      }
-      onMouseDown={
-        show
-          ? (event) => {
-              onMouseDown?.(event)
-              event.preventDefault()
-            }
-          : onMouseDown
-      }
+      onPointerDown={(event) => {
+        pressed.current = { by: event.pointerType, shown: tapping.shown }
+        onPointerDown?.(event)
+      }}
+      onClick={(event) => {
+        onClick?.(event)
+        event.preventDefault()
+
+        const press = pressed.current
+
+        pressed.current = undefined
+        tapping.show(
+          press === undefined || press.by === 'mouse' || !press.shown,
+        )
+      }}
+      onMouseDown={(event) => {
+        onMouseDown?.(event)
+        event.preventDefault()
+      }}
     />
   )
 }

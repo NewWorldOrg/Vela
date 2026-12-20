@@ -1125,6 +1125,26 @@ export const ffmpegの版が読めず測れない: Story = {
   ),
 }
 
+export const 測れない理由があるときは再測定を頼める: Story = {
+  args: withAutoRun(
+    autoRunWhoseQualitySays({
+      state: 'waiting',
+      reason: 'programmeVersionUnread',
+    }),
+  ),
+  play: async ({ canvasElement }) => {
+    measureAgain.mockClear()
+
+    const again = settingsPanel(canvasElement).getByRole('button', {
+      name: '再測定',
+    })
+
+    await expect(again).not.toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(again)
+    await waitFor(() => expect(measureAgain).toHaveBeenCalledTimes(1))
+  },
+}
+
 export const 保存先が無く測れない: Story = sayingWhy(
   {
     state: 'waiting',
@@ -1216,6 +1236,25 @@ function explaining(name: string, said: RegExp): Story['play'] {
 
     await expect(await screen.findByRole('tooltip')).toHaveTextContent(said)
   }
+}
+
+export const 説明はもう一度押すと閉じる: Story = {
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const icon = settingsPanel(canvasElement).getByRole('img', {
+      name: '画質の説明',
+    })
+
+    await userEvent.pointer({ keys: '[TouchA]', target: icon })
+    await expect(await screen.findByRole('tooltip')).toBeVisible()
+
+    await userEvent.pointer({ keys: '[TouchA]', target: icon })
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
+
+    await userEvent.pointer({ keys: '[TouchA]', target: icon })
+    await expect(await screen.findByRole('tooltip')).toBeVisible()
+  },
 }
 
 export const 自動実行の説明: Story = {
@@ -1501,12 +1540,13 @@ export const 今のコーデックを作れないエンコーダに替える: St
         panel.getByRole('combobox', { name: 'コーデック' }),
       ).toHaveTextContent('H.264'),
     )
-    await expect(slotIn(canvasElement, 'encode-quality')).toHaveTextContent(
-      /^既定CRF 20$/,
+    await expect(slotIn(canvasElement, 'quality-value')).toHaveTextContent(
+      `QP ${AUTO_RUN_ON_THE_CARD.quantiser}`,
     )
+    await expect(slotIn(canvasElement, 'quality-standing')).toBeInTheDocument()
     await expect(
-      settingsPanel(canvasElement).queryByRole('button', { name: '再測定' }),
-    ).toBeNull()
+      settingsPanel(canvasElement).getByRole('button', { name: '再測定' }),
+    ).toHaveAttribute('aria-disabled', 'true')
   },
 }
 

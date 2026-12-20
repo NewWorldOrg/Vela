@@ -6,6 +6,7 @@ import {
   callsOff,
   encodeRowOf,
   headwayPercent,
+  isBeingMeasured,
   jobStatusIn,
   pageIn,
   qualityReasonSaying,
@@ -293,5 +294,19 @@ test('a measurement with no reason says nothing, and a reason this build has nev
   assert.equal(
     qualityReasonSaying('measured', 'somethingLater' as never),
     '画質の測定で問題がありました。',
+  )
+})
+
+test('the quality waiting or being measured is being measured, and one waiting with a reason it cannot be measured is not', () => {
+  assert.equal(isBeingMeasured({ state: 'waiting' }), true)
+  assert.equal(isBeingMeasured({ state: 'measuring' }), true)
+  assert.equal(
+    isBeingMeasured({ state: 'waiting', reason: 'outputRootNotHeld' }),
+    false,
+  )
+  assert.equal(isBeingMeasured({ state: 'measured' }), false)
+  assert.equal(
+    isBeingMeasured({ state: 'failed', reason: 'nothingMade' }),
+    false,
   )
 })

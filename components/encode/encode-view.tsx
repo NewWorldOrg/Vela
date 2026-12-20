@@ -53,7 +53,7 @@ export function EncodeView({
         active={
           running !== null ||
           screen.waiting > 0 ||
-          isBeingMeasured(screen.autoRun.quality.state)
+          isBeingMeasured(screen.autoRun.quality)
         }
       />
       <Crumb>
