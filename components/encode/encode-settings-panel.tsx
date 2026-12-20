@@ -349,10 +349,10 @@ export function EncodeSettingsPanel({
   }
 
   const inUse =
-    shown.encoder === 'auto' ? autoRun.resolvedEncoder : shown.encoder
+    settled.encoder === 'auto' ? autoRun.resolvedEncoder : settled.encoder
   const standing: EncodeQualityState = asked ? 'waiting' : autoRun.quality.state
   const measures = inUse !== undefined && inUse !== 'software'
-  const cannotAsk = pending || isBeingMeasured(standing)
+  const cannotAsk = pending || asked || isBeingMeasured(autoRun.quality)
   const why = asked
     ? undefined
     : qualityReasonSaying(autoRun.quality.state, autoRun.quality.reason)

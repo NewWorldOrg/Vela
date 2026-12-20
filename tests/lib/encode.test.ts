@@ -6,6 +6,7 @@ import {
   callsOff,
   encodeRowOf,
   headwayPercent,
+  isBeingMeasured,
   jobStatusIn,
   pageIn,
   fallingBehindSaying,
@@ -324,5 +325,19 @@ test('a backlog without hours, or a reason this build does not know, says nothin
   assert.equal(
     fallingBehindSaying({ reason: 'somethingLater' as never }),
     undefined,
+  )
+})
+
+test('the quality waiting or being measured is being measured, and one waiting with a reason it cannot be measured is not', () => {
+  assert.equal(isBeingMeasured({ state: 'waiting' }), true)
+  assert.equal(isBeingMeasured({ state: 'measuring' }), true)
+  assert.equal(
+    isBeingMeasured({ state: 'waiting', reason: 'outputRootNotHeld' }),
+    false,
+  )
+  assert.equal(isBeingMeasured({ state: 'measured' }), false)
+  assert.equal(
+    isBeingMeasured({ state: 'failed', reason: 'nothingMade' }),
+    false,
   )
 })
