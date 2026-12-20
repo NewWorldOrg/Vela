@@ -8970,6 +8970,49 @@
         }
       }
     },
+    "/api/encoding/measurement": {
+      "post": {
+        "tags": [
+          "encoding"
+        ],
+        "operationId": "askEncodeMeasurement",
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfEncodeAutoRunResponder"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfEncodeAutoRunResponder"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
+          },
+          "500": {
+            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfEncodeAutoRunResponder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/encoding/jobs/{id}/cancel": {
       "post": {
         "tags": [
@@ -14862,7 +14905,9 @@
           "outputRoot",
           "rateFactor",
           "quantiser",
-          "choices"
+          "choices",
+          "resolvedEncoder",
+          "quality"
         ],
         "type": "object",
         "properties": {
@@ -14940,6 +14985,19 @@
           },
           "choices": {
             "$ref": "#/components/schemas/EncodeChoicesResponder"
+          },
+          "resolvedEncoder": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EncodeEncoder"
+              }
+            ]
+          },
+          "quality": {
+            "$ref": "#/components/schemas/EncodeQualityResponder"
           }
         }
       },
@@ -15374,6 +15432,95 @@
           "completed",
           "failed",
           "cancelled"
+        ],
+        "type": "string"
+      },
+      "EncodeQualityReason": {
+        "enum": [
+          "programmeVersionUnread",
+          "outputRootNotHeld",
+          "belowTheBaseline",
+          "programmeFailed",
+          "nothingMade",
+          "noReading",
+          "noWorkPlace",
+          null
+        ],
+        "type": [
+          "null",
+          "string"
+        ]
+      },
+      "EncodeQualityResponder": {
+        "required": [
+          "state",
+          "measuredAt",
+          "deltas",
+          "sizeRatio",
+          "secondsPerMinute",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/EncodeQualityState"
+          },
+          "measuredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "deltas": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          },
+          "sizeRatio": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "secondsPerMinute": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EncodeQualityReason"
+              }
+            ]
+          }
+        }
+      },
+      "EncodeQualityState": {
+        "enum": [
+          "measured",
+          "notMeasured",
+          "measuring",
+          "waiting",
+          "failed",
+          "noSample"
         ],
         "type": "string"
       },

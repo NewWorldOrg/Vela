@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
+import { isBeingMeasured } from '@/lib/encode'
 import type {
   EncodeRerun,
   EncodeScreen,
@@ -33,6 +34,7 @@ export interface EncodeActions {
   onCallOff: (id: string) => Promise<EncodeWrite>
   onRerun: (ids: string[]) => Promise<EncodeRerun>
   onSettle: (draft: EncodeSettingsDraft) => Promise<EncodeWrite>
+  onMeasureAgain: () => Promise<EncodeWrite>
 }
 
 export function EncodeView({
@@ -47,7 +49,13 @@ export function EncodeView({
 
   return (
     <>
-      <EncodeTicker active={running !== null || screen.waiting > 0} />
+      <EncodeTicker
+        active={
+          running !== null ||
+          screen.waiting > 0 ||
+          isBeingMeasured(screen.autoRun.quality)
+        }
+      />
       <Crumb>
         設定 / <CrumbCurrent>エンコード</CrumbCurrent>
       </Crumb>
@@ -84,6 +92,7 @@ export function EncodeView({
         <EncodeSettingsPanel
           autoRun={screen.autoRun}
           onSettle={actions.onSettle}
+          onMeasureAgain={actions.onMeasureAgain}
         />
       </section>
 

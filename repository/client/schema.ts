@@ -1629,6 +1629,22 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/encoding/measurement': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['askEncodeMeasurement']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/encoding/jobs/{id}/cancel': {
     parameters: {
       query?: never
@@ -2908,6 +2924,8 @@ export interface components {
       /** Format: int32 */
       quantiser: number | string
       choices: components['schemas']['EncodeChoicesResponder']
+      resolvedEncoder: null | components['schemas']['EncodeEncoder']
+      quality: components['schemas']['EncodeQualityResponder']
     }
     EncodeChoicesResponder: {
       codecs: components['schemas']['EncodeCodec'][]
@@ -3009,6 +3027,35 @@ export interface components {
     }
     /** @enum {string} */
     EncodeJobStatus: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled'
+    /** @enum {null|string} */
+    EncodeQualityReason:
+      | 'programmeVersionUnread'
+      | 'outputRootNotHeld'
+      | 'belowTheBaseline'
+      | 'programmeFailed'
+      | 'nothingMade'
+      | 'noReading'
+      | 'noWorkPlace'
+      | null
+    EncodeQualityResponder: {
+      state: components['schemas']['EncodeQualityState']
+      /** Format: date-time */
+      measuredAt: null | string
+      deltas: (number | string)[]
+      /** Format: double */
+      sizeRatio: null | number | string
+      /** Format: double */
+      secondsPerMinute: null | number | string
+      reason: null | components['schemas']['EncodeQualityReason']
+    }
+    /** @enum {string} */
+    EncodeQualityState:
+      | 'measured'
+      | 'notMeasured'
+      | 'measuring'
+      | 'waiting'
+      | 'failed'
+      | 'noSample'
     /** @enum {null|string} */
     EncodeRemake:
       | 'largerThanTheSource'
@@ -12312,6 +12359,51 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['BaseResponderOfProgrammeSearchResponder']
+        }
+      }
+    }
+  }
+  askEncodeMeasurement: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfEncodeAutoRunResponder']
+        }
+      }
+      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfEncodeAutoRunResponder']
+        }
+      }
+      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfEncodeAutoRunResponder']
         }
       }
     }

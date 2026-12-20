@@ -23,6 +23,7 @@ const THE_SUITE = [
   'tests/app/the-worker-is-read-afresh.test.ts',
   'tests/components/a-face-keeps-its-words-while-it-closes.test.ts',
   'tests/components/a-server-part-only-renders-client-parts.test.ts',
+  'tests/components/a-tap-tooltip-owns-its-open-state.test.ts',
   'tests/components/data-broadcast/the-runtime-waits-until-it-opens.test.ts',
   'tests/components/every-weight-that-is-drawn-is-loaded.test.ts',
   'tests/components/library/the-same-line-for-every-chip.test.ts',

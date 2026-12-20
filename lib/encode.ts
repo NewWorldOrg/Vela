@@ -1,13 +1,16 @@
-import { wordFor } from '@/lib/not-yet-in-this-build'
-import type { EncodeJob } from '@/repository/encode'
+import { shapeFor, wordFor } from '@/lib/not-yet-in-this-build'
+import type { EncodeJob, EncodeQuality } from '@/repository/encode'
 import {
   ENCODE_JOB_STATUSES,
   FAILURE_LABEL,
   NOT_ASKED_FOR_LABEL,
+  QUALITY_REASON_SAYING,
   STALLED_LABEL,
   STANDING_LABEL,
   STATUS_LABEL,
   type EncodeJobStatus,
+  type EncodeQualityReason,
+  type EncodeQualityState,
   type EncodeStanding,
 } from '@/repository/encode-terms'
 
@@ -129,4 +132,34 @@ export function callsOff(status: EncodeJobStatus): boolean {
 
 export function asksBeforeCallingOff(status: EncodeJobStatus): boolean {
   return status === 'running'
+}
+
+export function isBeingMeasured(
+  quality: Pick<EncodeQuality, 'state' | 'reason'>,
+): boolean {
+  return (
+    quality.state === 'measuring' ||
+    (quality.state === 'waiting' && quality.reason === undefined)
+  )
+}
+
+function plainSaying(state: EncodeQualityState): string {
+  if (state === 'failed') {
+    return '画質を測定できませんでした。'
+  }
+
+  return state === 'waiting'
+    ? '画質を測定できません。'
+    : '画質の測定で問題がありました。'
+}
+
+export function qualityReasonSaying(
+  state: EncodeQualityState,
+  reason: EncodeQualityReason | undefined,
+): string | undefined {
+  if (reason === undefined) {
+    return undefined
+  }
+
+  return shapeFor(QUALITY_REASON_SAYING, reason, plainSaying(state))
 }

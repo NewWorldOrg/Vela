@@ -6,8 +6,10 @@ import {
   callsOff,
   encodeRowOf,
   headwayPercent,
+  isBeingMeasured,
   jobStatusIn,
   pageIn,
+  qualityReasonSaying,
   rerunSaying,
   secondsBetween,
 } from '@/lib/encode'
@@ -231,5 +233,80 @@ test('the toast after running failed jobs again counts what was queued and what 
   assert.equal(
     rerunSaying(1, 2),
     '1 件を再実行、2 件は再実行できませんでした。',
+  )
+})
+
+test('every reason a measurement gives is one Japanese sentence', () => {
+  const said: [Parameters<typeof qualityReasonSaying>[0], string, string][] = [
+    [
+      'waiting',
+      'programmeVersionUnread',
+      'ffmpeg のバージョンを読み取れないため、画質を測定できません。',
+    ],
+    [
+      'waiting',
+      'outputRootNotHeld',
+      '保存先がこの機械に無いため、画質を測定できません。',
+    ],
+    [
+      'measured',
+      'belowTheBaseline',
+      '最も高画質の値でも、基準の画質に届きませんでした。',
+    ],
+    [
+      'failed',
+      'programmeFailed',
+      'ffmpeg が失敗したため、画質を測定できませんでした。',
+    ],
+    [
+      'failed',
+      'nothingMade',
+      'ffmpeg の出力が空だったため、画質を測定できませんでした。',
+    ],
+    [
+      'failed',
+      'noReading',
+      '比較の結果を読み取れなかったため、画質を測定できませんでした。',
+    ],
+    [
+      'failed',
+      'noWorkPlace',
+      '作業用の場所が決まらなかったため、画質を測定できませんでした。',
+    ],
+  ]
+
+  for (const [state, reason, sentence] of said) {
+    assert.equal(qualityReasonSaying(state, reason as never), sentence)
+  }
+})
+
+test('a measurement with no reason says nothing, and a reason this build has never seen falls to a plain sentence', () => {
+  assert.equal(qualityReasonSaying('failed', undefined), undefined)
+  assert.equal(qualityReasonSaying('waiting', undefined), undefined)
+  assert.equal(
+    qualityReasonSaying('failed', 'somethingLater' as never),
+    '画質を測定できませんでした。',
+  )
+  assert.equal(
+    qualityReasonSaying('waiting', 'somethingLater' as never),
+    '画質を測定できません。',
+  )
+  assert.equal(
+    qualityReasonSaying('measured', 'somethingLater' as never),
+    '画質の測定で問題がありました。',
+  )
+})
+
+test('the quality waiting or being measured is being measured, and one waiting with a reason it cannot be measured is not', () => {
+  assert.equal(isBeingMeasured({ state: 'waiting' }), true)
+  assert.equal(isBeingMeasured({ state: 'measuring' }), true)
+  assert.equal(
+    isBeingMeasured({ state: 'waiting', reason: 'outputRootNotHeld' }),
+    false,
+  )
+  assert.equal(isBeingMeasured({ state: 'measured' }), false)
+  assert.equal(
+    isBeingMeasured({ state: 'failed', reason: 'nothingMade' }),
+    false,
   )
 })
