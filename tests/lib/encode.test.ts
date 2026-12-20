@@ -320,11 +320,14 @@ test('a backlog says how many whole hours the waiting encodes would take', () =>
   )
 })
 
-test('a backlog without hours, or a reason this build does not know, says nothing', () => {
-  assert.equal(fallingBehindSaying({ reason: 'backlog' }), undefined)
+test('a backlog without hours, or a reason this build does not know, still says it falls behind', () => {
+  assert.equal(
+    fallingBehindSaying({ reason: 'backlog' }),
+    'エンコードが録画に追いついていません。',
+  )
   assert.equal(
     fallingBehindSaying({ reason: 'somethingLater' as never }),
-    undefined,
+    'エンコードが録画に追いついていません。',
   )
 })
 

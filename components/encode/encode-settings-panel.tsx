@@ -357,9 +357,7 @@ export function EncodeSettingsPanel({
     ? undefined
     : qualityReasonSaying(autoRun.quality.state, autoRun.quality.reason)
   const shownWhy = inUse === undefined ? undefined : why
-  const notices = [shownWhy, fallingBehindSaying(autoRun.fallingBehind)].filter(
-    (line) => line !== undefined,
-  )
+  const behind = fallingBehindSaying(autoRun.fallingBehind)
 
   const measureAgain = () => {
     if (cannotAsk) {
@@ -572,17 +570,23 @@ export function EncodeSettingsPanel({
         <p className="mx-4 mt-2 text-note text-ink-2">{STILL_AS_DEPLOYED}</p>
       )}
 
-      {notices.length > 0 && (
+      {shownWhy && (
         <InlineAlert
           data-slot="quality-reason"
-          tone={
-            shownWhy && autoRun.quality.state === 'failed' ? 'danger' : 'warn'
-          }
+          tone={autoRun.quality.state === 'failed' ? 'danger' : 'warn'}
           className="mt-3"
         >
-          {notices.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
+          {shownWhy}
+        </InlineAlert>
+      )}
+
+      {behind && (
+        <InlineAlert
+          data-slot="encode-falling-behind"
+          tone="warn"
+          className="mt-3"
+        >
+          {behind}
         </InlineAlert>
       )}
 

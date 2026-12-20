@@ -116,6 +116,8 @@ export const QUALITY_REASON_SAYING: Record<EncodeQualityReason, string> = {
 export const SLOWER_THAN_REAL_TIME_SAYING =
   'エンコードが録画の長さより時間がかかっています。'
 
+export const FALLING_BEHIND_SAYING = 'エンコードが録画に追いついていません。'
+
 export function backlogSaying(hours: number): string {
   return `待っているエンコードが終わるまで、約 ${hours} 時間かかる見込みです。`
 }

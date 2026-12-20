@@ -330,6 +330,12 @@ export const AUTO_RUN_WITH_A_BACKLOG: EncodeAutoRun = {
   fallingBehind: { reason: 'backlog', backlogHours: 30.4 },
 }
 
+export const AUTO_RUN_WITH_A_BACKLOG_AND_A_FAILED_MEASUREMENT: EncodeAutoRun = {
+  ...AUTO_RUN_AS_DEPLOYED,
+  quality: { state: 'failed', reason: 'programmeFailed' },
+  fallingBehind: { reason: 'backlog', backlogHours: 30.4 },
+}
+
 export const AUTO_RUN_WITH_A_BACKLOG_AND_NOWHERE_TO_MEASURE: EncodeAutoRun = {
   ...AUTO_RUN_AS_DEPLOYED,
   quality: {

@@ -9,6 +9,7 @@ import {
   FAILURE_LABEL,
   NOT_ASKED_FOR_LABEL,
   QUALITY_REASON_SAYING,
+  FALLING_BEHIND_SAYING,
   SLOWER_THAN_REAL_TIME_SAYING,
   backlogSaying,
   STALLED_LABEL,
@@ -185,5 +186,5 @@ export function fallingBehindSaying(
     return backlogSaying(Math.round(behind.backlogHours))
   }
 
-  return undefined
+  return FALLING_BEHIND_SAYING
 }
