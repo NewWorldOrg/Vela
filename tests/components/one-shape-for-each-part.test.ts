@@ -182,7 +182,7 @@ test('the heading of an actions column is read out and not drawn, in every table
   }
 
   assert.ok(
-    headed.length > 3,
+    headed.length > 1,
     `only ${headed.length} actions columns were read`,
   )
 })

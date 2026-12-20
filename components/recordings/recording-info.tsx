@@ -14,7 +14,7 @@ import type {
 } from '@/repository/recordings'
 import type { PlaybackRead } from '@/repository/videos'
 import type { TicketWrite } from '@/repository/tickets'
-import type { EncodeChoices, EncodeJob, EncodeWrite } from '@/repository/encode'
+import type { EncodeMaking, EncodeJob, EncodeWrite } from '@/repository/encode'
 import { WarningIcon } from '@/components/vela/icons'
 import { ChannelMark } from '@/components/vela/channel-mark'
 import { OutcomeChip } from '@/components/recordings/outcome-chip'
@@ -50,7 +50,7 @@ export function RecordingInfo({
   onRemakeThumbnail,
   onTakeTicket,
   onQueueEncode,
-  encodeChoices,
+  encodeMaking,
   encodeJob,
   onCallOffEncode,
   withLogs = false,
@@ -64,7 +64,7 @@ export function RecordingInfo({
   onRemakeThumbnail: (id: string) => Promise<ThumbnailWrite>
   onTakeTicket: (id: string) => Promise<TicketWrite>
   onQueueEncode: QueueEncode
-  encodeChoices: EncodeChoices
+  encodeMaking: EncodeMaking
   encodeJob?: EncodeJob
   onCallOffEncode: (id: string) => Promise<EncodeWrite>
   withLogs?: boolean
@@ -204,7 +204,7 @@ export function RecordingInfo({
             onRemakeThumbnail={onRemakeThumbnail}
             onTakeTicket={onTakeTicket}
             onQueueEncode={onQueueEncode}
-            encodeChoices={encodeChoices}
+            encodeMaking={encodeMaking}
             laid="face"
           />
         </div>
@@ -266,7 +266,7 @@ export function RecordingInfo({
             onRemakeThumbnail={onRemakeThumbnail}
             onTakeTicket={onTakeTicket}
             onQueueEncode={onQueueEncode}
-            encodeChoices={encodeChoices}
+            encodeMaking={encodeMaking}
             plan={plan}
           />
         </div>

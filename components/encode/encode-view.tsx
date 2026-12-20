@@ -5,18 +5,13 @@ import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
 import type {
-  EncodeRemoval,
   EncodeRerun,
   EncodeScreen,
+  EncodeSettingsDraft,
   EncodeWrite,
 } from '@/repository/encode'
-import type {
-  EncodeDestinationDraft,
-  EncodeProfileDraft,
-} from '@/repository/encode-terms'
 import { Button } from '@/components/ui/button'
 import { Crumb, CrumbCurrent } from '@/components/vela/crumb'
-import { EmptyState } from '@/components/vela/empty-state'
 import {
   MarkDots,
   MarkPanel,
@@ -25,40 +20,19 @@ import {
 } from '@/components/vela/icons'
 import { PageHeading } from '@/components/vela/page-heading'
 import { SectionHeading } from '@/components/vela/section-heading'
-import { AddDestinationDialog } from '@/components/encode/add-destination-dialog'
-import { AddProfileDialog } from '@/components/encode/add-profile-dialog'
-import { AutoRunPanel } from '@/components/encode/auto-run-panel'
-import { DestinationList } from '@/components/encode/destination-list'
+import { EncodeSettingsPanel } from '@/components/encode/encode-settings-panel'
 import { EncodeTicker } from '@/components/encode/encode-ticker'
 import { JobCounts } from '@/components/encode/job-counts'
 import { JobsList } from '@/components/encode/jobs-list'
-import { ProfileList } from '@/components/encode/profile-list'
 import { RecentSpells } from '@/components/encode/recent-spells'
 import { RunningJob } from '@/components/encode/running-job'
 
-const PROFILES = 'プロファイル'
-
-const DESTINATIONS = '保存先'
+const SETTINGS = '設定'
 
 export interface EncodeActions {
-  onDefineProfile: (draft: EncodeProfileDraft) => Promise<EncodeWrite>
-  onReviseProfile: (
-    id: string,
-    draft: EncodeProfileDraft,
-  ) => Promise<EncodeWrite>
-  onRemoveProfile: (id: string) => Promise<EncodeRemoval>
-  onDefineDestination: (draft: EncodeDestinationDraft) => Promise<EncodeWrite>
-  onReviseDestination: (
-    id: string,
-    draft: EncodeDestinationDraft,
-  ) => Promise<EncodeWrite>
-  onRemoveDestination: (id: string) => Promise<EncodeRemoval>
   onCallOff: (id: string) => Promise<EncodeWrite>
   onRerun: (ids: string[]) => Promise<EncodeRerun>
-  onSettleAutoRun: (
-    automatically: boolean,
-    mostCores: number,
-  ) => Promise<EncodeWrite>
+  onSettle: (draft: EncodeSettingsDraft) => Promise<EncodeWrite>
 }
 
 export function EncodeView({
@@ -68,9 +42,7 @@ export function EncodeView({
   screen: EncodeScreen
   actions: EncodeActions
 }) {
-  const { jobs, running, profiles, destinations, roots } = screen
-  const offered = profiles.filter((profile) => !profile.retired)
-  const inUse = destinations.filter((destination) => !destination.retired)
+  const { jobs, running } = screen
   const [choosing, setChoosing] = useState(false)
 
   return (
@@ -108,66 +80,11 @@ export function EncodeView({
       </section>
 
       <section className="mt-9">
-        <SectionHeading>自動実行</SectionHeading>
-        <AutoRunPanel
+        <SectionHeading>{SETTINGS}</SectionHeading>
+        <EncodeSettingsPanel
           autoRun={screen.autoRun}
-          destination={inUse.length === 1 ? inUse[0].label : undefined}
-          onSettle={actions.onSettleAutoRun}
+          onSettle={actions.onSettle}
         />
-      </section>
-
-      <section className="mt-9">
-        {profiles.length > 0 ? (
-          <ProfileList
-            heading={PROFILES}
-            profiles={profiles}
-            defaults={screen.profileDefaults}
-            onDefine={actions.onDefineProfile}
-            onRevise={actions.onReviseProfile}
-            onRemove={actions.onRemoveProfile}
-          />
-        ) : (
-          <>
-            <SectionHeading>{PROFILES}</SectionHeading>
-            <EmptyState
-              title="プロファイルがありません"
-              action={
-                <AddProfileDialog
-                  defaults={screen.profileDefaults}
-                  onDefine={actions.onDefineProfile}
-                />
-              }
-            />
-          </>
-        )}
-      </section>
-
-      <section className="mt-9">
-        {destinations.length > 0 ? (
-          <DestinationList
-            heading={DESTINATIONS}
-            destinations={destinations}
-            profiles={offered}
-            roots={roots}
-            onDefine={actions.onDefineDestination}
-            onRevise={actions.onReviseDestination}
-            onRemove={actions.onRemoveDestination}
-          />
-        ) : (
-          <>
-            <SectionHeading>{DESTINATIONS}</SectionHeading>
-            <EmptyState
-              title="保存先がありません"
-              action={
-                <AddDestinationDialog
-                  profiles={offered}
-                  roots={roots}
-                  onDefine={actions.onDefineDestination}
-                />
-              }
-            />
-          </>
-        )}
       </section>
 
       {choosing && (
