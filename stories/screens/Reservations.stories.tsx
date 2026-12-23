@@ -1776,7 +1776,9 @@ export const 視聴予約は行のばつで取り消す: Story = {
 
     await waitFor(() => expect(takenBack).toHaveBeenCalledWith(BAY_CUP.id))
     await expect(
-      await screen.findByText(`視聴予約を取り消しました ${BAY_CUP.title}`),
+      await screen.findByText(
+        saying(`視聴予約を取り消しました ${BAY_CUP.title}`),
+      ),
     ).toBeVisible()
   },
 }

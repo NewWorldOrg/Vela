@@ -1,28 +1,20 @@
 import type { ReactNode } from 'react'
 
-import { cn } from '@/lib/utils'
+import { Sentences } from '@/components/vela/sentences'
 
 export const VALUE_FACE = 'px-4 py-1.5'
 
-export function ValueRows({
-  className,
-  children,
-}: {
-  className?: string
-  children: ReactNode
-}) {
-  return (
-    <dl className={cn('-my-1 flex flex-col text-body', className)}>
-      {children}
-    </dl>
-  )
+export function ValueRows({ children }: { children: ReactNode }) {
+  return <dl className="-my-1 flex flex-col text-body">{children}</dl>
 }
 
 export function ValueRow({
   name,
+  beneath,
   children,
 }: {
   name: ReactNode
+  beneath?: string
   children: ReactNode
 }) {
   return (
@@ -31,6 +23,11 @@ export function ValueRow({
         {name}
       </dt>
       <dd className="min-w-0 text-right tabular-nums text-ink-2">{children}</dd>
+      {beneath && (
+        <dd className="flex basis-full justify-end text-sub tabular-nums text-ink-2">
+          <Sentences>{beneath}</Sentences>
+        </dd>
+      )}
     </div>
   )
 }

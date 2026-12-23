@@ -18,6 +18,7 @@ export const TOAST_MS = 5_000
 
 export interface Toast {
   text: string
+  title?: string
   action?: { label: string; onPress: () => void }
   onExpire?: () => void
 }
@@ -96,6 +97,7 @@ export function Toasts({ children }: { children: ReactNode }) {
               className={cn('min-w-0 flex-1', explains ? 'py-2.5' : 'truncate')}
             >
               {explains ? <Sentences>{shown.text}</Sentences> : shown.text}
+              {shown.title && <span data-as-written>{`　${shown.title}`}</span>}
             </span>
             {shown.action && (
               <button

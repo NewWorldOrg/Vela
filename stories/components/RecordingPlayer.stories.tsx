@@ -3072,6 +3072,16 @@ function capsOn(said: HTMLElement): string[] {
   return [...said.querySelectorAll('kbd')].map((cap) => cap.textContent ?? '')
 }
 
+function gapBeforeTheCap(said: HTMLElement): number {
+  const cap = said.querySelector('kbd') as HTMLElement
+  const name = document.createRange()
+
+  name.setStart(said, 0)
+  name.setEndBefore(cap)
+
+  return cap.getBoundingClientRect().left - name.getBoundingClientRect().right
+}
+
 async function restOn(canvasElement: HTMLElement, name: string | RegExp) {
   await userEvent.hover(tipOf(canvasElement, name))
   await waitFor(() => expect(named(canvasElement)).not.toBeNull(), {
@@ -3106,6 +3116,7 @@ export const 操作子の名前は待ってから出る: Story = {
 
     await expect(said).toHaveTextContent('再生')
     await expect(capsOn(said)).toEqual(['Space'])
+    await expect(gapBeforeTheCap(said)).toBeCloseTo(8, 0)
 
     const bubble = said.getBoundingClientRect()
     const on = tipOf(canvasElement, '再生').getBoundingClientRect()

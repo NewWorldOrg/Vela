@@ -90,9 +90,10 @@ export function RulesSection({
             <li key={rule.id} data-rule={rule.id} className={DIVIDED}>
               <div className={ROW}>
                 <span className="min-w-0 flex-1">
-                  <InFull says={wholeOf(rule)} alreadyFocusable>
+                  <InFull says={wholeOf(rule)} asWritten alreadyFocusable>
                     <Link
                       href={ruleSearchHref(rule.id)}
+                      data-as-written
                       className={cn(TITLE, COVERS, 'no-underline')}
                     >
                       {marked(rule.name, words)}

@@ -220,14 +220,19 @@ export function IntegrityView({
 
       {discarded !== undefined && (
         <Banner tone="success" className="mb-3.5">
-          {discarded} を削除しました。
+          <span data-as-written>{discarded}</span> を削除しました。
         </Banner>
       )}
 
       {redrawSaid && (
         <Banner tone={redrawSaid.drew ? 'success' : 'warn'} className="mb-3.5">
           {redrawSaid.drew
-            ? `${redrawSaid.path} のサムネイルを再生成しました。`
+            ? [
+                <span key="path" data-as-written>
+                  {redrawSaid.path}
+                </span>,
+                ' のサムネイルを再生成しました。',
+              ]
             : redrawSaid.text}
         </Banner>
       )}

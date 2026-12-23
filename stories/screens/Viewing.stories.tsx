@@ -28,7 +28,8 @@ import {
 import { ViewingView } from '@/components/viewing/viewing-view'
 import { inTheSettings } from '@/stories/frames'
 import { afterTheArrival } from '@/stories/after-the-arrival'
-import { saying } from '@/stories/saying'
+import { PHONE } from '@/stories/rows-as-cards'
+import { linesTaken, saying } from '@/stories/saying'
 
 const meta = {
   title: 'Screens/設定/観る/視聴',
@@ -839,6 +840,29 @@ export const 設置場所_保存できない: Story = {
     await expect(
       panel.getByRole('textbox', { name: POSTAL_CODE_LABEL }),
     ).toHaveValue('0000000')
+  },
+}
+
+export const 設置場所_保存できない_電話の幅: Story = {
+  ...設置場所_保存できない,
+  parameters: { screen: PHONE },
+  play: async (context) => {
+    await 設置場所_保存できない.play?.(context)
+
+    const reason = context.canvasElement.querySelector(
+      '[data-slot="field-error"] [data-slot="sentences"]',
+    )
+
+    await expect(linesTaken(reason)).toEqual([1, 1])
+    await expect(
+      context.canvasElement
+        .querySelector('[data-slot="field-error"]')!
+        .getBoundingClientRect().bottom,
+    ).toBeLessThanOrEqual(
+      within(context.canvasElement)
+        .getByRole('button', { name: '保存する' })
+        .getBoundingClientRect().top,
+    )
   },
 }
 

@@ -34,7 +34,8 @@ export function useTakeBack(actions: ReservationActions) {
       }
 
       say({
-        text: `予約を取り消しました　${reservation.title}`,
+        text: '予約を取り消しました',
+        title: reservation.title,
         action: {
           label: '元に戻す',
           onPress: () => void actions.onRestore(reservation.id),

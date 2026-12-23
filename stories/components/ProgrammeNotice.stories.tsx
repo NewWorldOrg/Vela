@@ -434,7 +434,7 @@ export const 予約一覧の行_取り消す: Story = {
     )
     await expect(
       await screen.findByText(
-        '視聴予約を取り消しました サッカー中継 湾岸カップ 準決勝',
+        saying('視聴予約を取り消しました サッカー中継 湾岸カップ 準決勝'),
       ),
     ).toBeVisible()
   },

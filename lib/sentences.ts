@@ -1,6 +1,11 @@
 const JAPANESE = '[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}]'
 
-const PUNCTUATED = /(?<=。[)）]*)(?![)）」』])|(?<=[、\n])/u
+const UNQUOTED = '[^「」『』]'
+const STILL_QUOTED = `(?:${UNQUOTED}|[「『]${UNQUOTED}*[」』])*[」』]`
+const AFTER_A_SENTENCE = new RegExp(
+  `(?<=。[)）]*)(?![)）]|${STILL_QUOTED})|(?<=\\n)`,
+  'u',
+)
 const ENDS_A_SENTENCE = /。[)）]*\s*$|\n$/u
 const LINE_FEED = /\n$/u
 
@@ -62,7 +67,7 @@ function joined<T>(pieces: readonly (string | T)[]): (string | T)[] {
 
 interface Part<T> {
   part: string | T
-  ends?: 'clause' | 'sentence'
+  endsASentence: boolean
 }
 
 function partsOf<T>(
@@ -70,59 +75,46 @@ function partsOf<T>(
   textOf: (piece: T) => string,
 ): Part<T>[] {
   if (typeof piece !== 'string') {
-    return [
-      {
-        part: piece,
-        ends: ENDS_A_SENTENCE.test(textOf(piece)) ? 'sentence' : undefined,
-      },
-    ]
+    return [{ part: piece, endsASentence: ENDS_A_SENTENCE.test(textOf(piece)) }]
   }
 
-  return piece.split(PUNCTUATED).map((part) => ({
+  return piece.split(AFTER_A_SENTENCE).map((part) => ({
     part: part.replace(LINE_FEED, ''),
-    ends: ENDS_A_SENTENCE.test(part)
-      ? 'sentence'
-      : part.endsWith('、')
-        ? 'clause'
-        : undefined,
+    endsASentence: ENDS_A_SENTENCE.test(part),
   }))
 }
 
-function saysSomething<T>(clause: readonly (string | T)[]): boolean {
-  return clause.some((one) => typeof one !== 'string' || one.trim() !== '')
+function saysSomething<T>(sentence: readonly (string | T)[]): boolean {
+  return sentence.some((one) => typeof one !== 'string' || one.trim() !== '')
 }
 
 export function sentencesOf<T>(
   pieces: readonly (string | T)[],
   textOf: (piece: T) => string = () => '',
-): (string | T)[][][] {
-  const sentences: (string | T)[][][] = [[[]]]
+): (string | T)[][] {
+  const sentences: (string | T)[][] = [[]]
 
-  for (const { part, ends } of joined(pieces).flatMap((piece) =>
+  for (const { part, endsASentence } of joined(pieces).flatMap((piece) =>
     partsOf(piece, textOf),
   )) {
-    const clause = sentences.at(-1)?.at(-1)
+    const sentence = sentences.at(-1)
     const drawn =
-      typeof part === 'string' && clause?.length === 0 ? part.trimStart() : part
+      typeof part === 'string' && sentence?.length === 0
+        ? part.trimStart()
+        : part
 
     if (drawn !== '') {
-      clause?.push(drawn)
+      sentence?.push(drawn)
     }
 
-    if (ends === 'clause') {
-      sentences.at(-1)?.push([])
-    }
-
-    if (ends === 'sentence') {
-      sentences.push([[]])
+    if (endsASentence) {
+      sentences.push([])
     }
   }
 
-  return sentences
-    .map((clauses) => clauses.filter(saysSomething))
-    .filter((clauses) => clauses.length > 0)
+  return sentences.filter(saysSomething)
 }
 
-export function phrasesOf(clause: string): string[] {
-  return clause.split(PHRASE_ENDS)
+export function phrasesOf(sentence: string): string[] {
+  return sentence.split(PHRASE_ENDS)
 }

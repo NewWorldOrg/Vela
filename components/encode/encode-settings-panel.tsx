@@ -3,7 +3,6 @@
 import { useOptimistic, useState, useTransition, type ReactNode } from 'react'
 
 import { NOT_YET_IN_THIS_BUILD, wordFor } from '@/lib/not-yet-in-this-build'
-import { REACHED_BY_A_KEYBOARD } from '@/lib/in-full'
 import { signedOut } from '@/lib/signed-out'
 import type {
   EncodeAutoRun,
@@ -43,14 +42,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
-import { InfoIcon } from '@/components/vela/icons'
 import { InlineAlert } from '@/components/vela/inline-alert'
+import { RowTip } from '@/components/vela/row-tip'
 import { SettingsGroup } from '@/components/vela/settings-group'
 import { TermTip } from '@/components/vela/term-tip'
 import { Sentences } from '@/components/vela/sentences'
@@ -192,29 +185,6 @@ function QualityStanding({
     default:
       return <Hint>{NOT_YET_IN_THIS_BUILD}</Hint>
   }
-}
-
-function RowTip({ name, children }: { name: string; children: string }) {
-  return (
-    <TooltipProvider delayDuration={200}>
-      <Tooltip opensOnTap>
-        <TooltipTrigger asChild>
-          <span
-            role="img"
-            aria-label={`${name}の説明`}
-            tabIndex={0}
-            className={cn(
-              'inline-flex rounded-full text-ink-2',
-              REACHED_BY_A_KEYBOARD,
-            )}
-          >
-            <InfoIcon />
-          </span>
-        </TooltipTrigger>
-        <TooltipContent>{children}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  )
 }
 
 function NowhereSettled() {

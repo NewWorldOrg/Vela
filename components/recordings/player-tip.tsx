@@ -84,17 +84,19 @@ export function PlayerTip({
           container={container ?? undefined}
           collisionBoundary={container ?? undefined}
           side="top"
-          className="pointer-events-none flex items-center gap-2 border-white/20 bg-(--pl-bg) px-2.5 py-1.5 font-medium text-(--pl-ink)"
+          className="pointer-events-none border-white/20 bg-(--pl-bg) px-2.5 py-1.5 font-medium text-(--pl-ink)"
         >
-          {name}
-          {keys?.map((key) => (
-            <kbd
-              key={key}
-              className="inline-block rounded border border-white/20 px-1 font-code text-cap leading-normal font-normal text-(--pl-ink-3)"
-            >
-              {key}
-            </kbd>
-          ))}
+          <span className="flex items-center gap-2">
+            {name}
+            {keys?.map((key) => (
+              <kbd
+                key={key}
+                className="inline-block rounded border border-white/20 px-1 font-code text-cap leading-normal font-normal text-(--pl-ink-3)"
+              >
+                {key}
+              </kbd>
+            ))}
+          </span>
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

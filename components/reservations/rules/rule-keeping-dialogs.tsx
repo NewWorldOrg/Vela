@@ -43,7 +43,7 @@ export function RuleKeepingDialogs({
             <AlertDialogHeader>
               <AlertDialogTitle>このルールを削除します</AlertDialogTitle>
               <AlertDialogDescription className={NAMED}>
-                {rule.name}
+                <span data-as-written>{rule.name}</span>
               </AlertDialogDescription>
             </AlertDialogHeader>
             <div className="flex flex-col gap-1.5 text-ui text-ink-2">
@@ -82,7 +82,7 @@ export function RuleKeepingDialogs({
           <DialogHeader>
             <DialogTitle>このルールを保存します</DialogTitle>
             <DialogDescription className={NAMED}>
-              {keeping.naming}
+              <span data-as-written>{keeping.naming}</span>
             </DialogDescription>
           </DialogHeader>
 

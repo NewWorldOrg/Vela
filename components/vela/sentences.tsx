@@ -11,9 +11,14 @@ function textOf(node: ReactNode): string {
     return node.map(textOf).join('')
   }
 
-  return isValidElement<{ children?: ReactNode }>(node)
-    ? textOf(node.props.children)
-    : ''
+  if (
+    !isValidElement<{ children?: ReactNode }>(node) ||
+    'data-as-written' in node.props
+  ) {
+    return ''
+  }
+
+  return textOf(node.props.children)
 }
 
 function withBreaks(piece: ReactNode): ReactNode {
@@ -29,6 +34,18 @@ function withBreaks(piece: ReactNode): ReactNode {
   ))
 }
 
+export function Phrases({ children }: { children: string }) {
+  return (
+    <span className="breaks-at-phrases">
+      {sentencesOf([children])
+        .flat()
+        .map((piece, at) => (
+          <Fragment key={at}>{withBreaks(piece)}</Fragment>
+        ))}
+    </span>
+  )
+}
+
 export function Sentences({ children }: { children: ReactNode }) {
   const pieces = Children.toArray(children).map((one) =>
     typeof one === 'number' ? `${one}` : one,
@@ -40,14 +57,10 @@ export function Sentences({ children }: { children: ReactNode }) {
 
   return (
     <span data-slot="sentences" className="block breaks-at-phrases">
-      {sentencesOf(pieces, textOf).map((clauses, at) => (
+      {sentencesOf(pieces, textOf).map((sentence, at) => (
         <span key={at} className="block">
-          {clauses.map((clause, within) => (
-            <span key={within} className="inline-block text-balance">
-              {clause.map((piece, place) => (
-                <Fragment key={place}>{withBreaks(piece)}</Fragment>
-              ))}
-            </span>
+          {sentence.map((piece, place) => (
+            <Fragment key={place}>{withBreaks(piece)}</Fragment>
           ))}
         </span>
       ))}

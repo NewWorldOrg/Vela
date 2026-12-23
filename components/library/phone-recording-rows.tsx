@@ -46,7 +46,8 @@ export function PhoneRecordingRows({
     setOpen(undefined)
     holdDeletion(id)
     say({
-      text: `録画を削除しました　${recording.title}`,
+      text: '録画を削除しました',
+      title: recording.title,
       action: { label: '元に戻す', onPress: () => releaseDeletion(id) },
       onExpire: () => {
         void onDelete(id).then((result) => {

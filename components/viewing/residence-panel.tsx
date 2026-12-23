@@ -210,13 +210,17 @@ export function ResidencePanel({
         </SettingsRow>
         {editing && (
           <SettingsRow
+            className={
+              said &&
+              'phone:flex-col phone:items-stretch phone:gap-2 phone:py-3'
+            }
             name={
               <span aria-live="polite">
                 {said && <FieldError id={errorId}>{said}</FieldError>}
               </span>
             }
           >
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 phone:ml-auto">
               <Button
                 type="button"
                 variant="tone"

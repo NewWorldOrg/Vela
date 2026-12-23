@@ -190,8 +190,10 @@ export function RecordingRow({
                   <span className="sr-only">未視聴</span>
                 </span>
               )}
-              <InFull says={r.title}>
-                <span className="truncate">{r.title}</span>
+              <InFull says={r.title} asWritten>
+                <span data-as-written className="truncate">
+                  {r.title}
+                </span>
               </InFull>
             </Link>
             {under && (

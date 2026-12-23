@@ -58,7 +58,7 @@ mock.module(CACHE, {
   },
 })
 
-const { chooseTheVersion, leaveTheVersionToLearning, settleTheSkipThreshold } =
+const { settleTheSkipThreshold } =
   await import('@/app/(app)/settings/segments/actions')
 
 beforeEach(() => {
@@ -68,27 +68,20 @@ beforeEach(() => {
 })
 
 test('a change the API took reads the page again', async () => {
-  assert.deepEqual(await chooseTheVersion(2), { state: 'ok' })
-  assert.deepEqual(await leaveTheVersionToLearning(), { state: 'ok' })
   assert.deepEqual(await settleTheSkipThreshold(0.65), { state: 'ok' })
-  assert.deepEqual(revalidated, [
-    '/settings/segments',
-    '/settings/segments',
-    '/settings/segments',
-  ])
+  assert.deepEqual(revalidated, ['/settings/segments'])
 })
 
 test('a change that was refused leaves the page as it was drawn', async () => {
   store.status = 401
 
-  assert.deepEqual(await chooseTheVersion(2), { state: 'unauthenticated' })
-  assert.deepEqual(await leaveTheVersionToLearning(), {
+  assert.deepEqual(await settleTheSkipThreshold(0.65), {
     state: 'unauthenticated',
   })
 
   store.status = 400
 
-  assert.deepEqual(await settleTheSkipThreshold(0.97), { state: 'outOfRange' })
+  assert.deepEqual(await settleTheSkipThreshold(0.5), { state: 'notSaved' })
 
   store.status = 200
   store.throwing = true

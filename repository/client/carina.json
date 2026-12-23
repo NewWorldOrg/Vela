@@ -3,7 +3,7 @@
   "info": {
     "title": "Carina",
     "description": "The HTTP surface of the app process. Nine contract surfaces do not fit a request/response schema and are absent from this document: the transport stream (`/sessions/{id}/stream` on the driver socket), the event hub (`GET /api/events`), the bulk programme guide (`GET /api/programs/bulk`), the recording file served by the byte range (`GET /api/videos/{id}`), which is there for an external player and is not the path a browser plays a recording through; it hands over the artefact encoded of the recording where there is one, and the recording itself where there is not or where it is asked for by `source=recording`, the live wire (`GET /api/live/ws`), a WebSocket carrying framed picture and sound one way and numbered control messages both ways, and the live channel handed over as it is (`GET /api/live/{networkId}-{serviceId}/stream`), one endless `video/mp2t` body carrying the multiplex the tuner receives, nothing transcoded and nothing seekable, which is the surface an external player or an AirPlay receiver opens with a ticket from `POST /api/live/ticket` and is not the path a browser watches through, and which, opened with the ticket in the path and a name ending in `.m3u8`, answers instead a playlist naming one playlist of a key made for that player, the picture in H.264 at the profile this machine opens at with the main sound, the playlist of a key, its initialisation and its segments (`GET /api/hls/{key}/index.m3u8`, `init.mp4` and `{number}.m4s`), opened by the key alone, which is let go of thirty seconds after nothing is asked with it, and the two a Hybridcast application's frame opens with the ticket `POST /api/live/{networkId}-{serviceId}/data-broadcast/app/ticket` issued: its documents and resources relayed from the broadcaster's server, and what it posts there (`GET` and `POST /api/live/{networkId}-{serviceId}/data-broadcast/app/{ticket}`, the address in `uri`, answered with whatever the server answered, a document rewritten to be read through the relay), and its WebSockets carried both ways (`GET /api/live/{networkId}-{serviceId}/data-broadcast/ws/{ticket}`, the ws or wss address in `uri`); the frame has no origin of its own, so these two answer any origin without credentials. The wire is asked for by `network`, `service` and `profile` in the query, the profile being one of those `GET /api/live/profiles` lists, and by `format` (`h264`, `h265` or `av1`, `h264` when none is named), one of the formats the same list names, a format this machine does not transcode in being refused before the wire opens; a viewer that is refused is told why on the control channel before the wire is closed.",
-    "version": "2.7.0"
+    "version": "2.9.0"
   },
   "servers": [
     {
@@ -2054,87 +2054,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BaseResponderOfSegmentStatusResponder"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/segments/version": {
-      "patch": {
-        "tags": [
-          "segments"
-        ],
-        "operationId": "patchSegmentVersion",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/PatchSegmentVersionRequest"
-                  }
-                ]
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/PatchSegmentVersionRequest"
-                  }
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfSegmentVersionResponder"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfSegmentVersionResponder"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfSegmentVersionResponder"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
-          },
-          "500": {
-            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfSegmentVersionResponder"
                 }
               }
             }
@@ -10374,21 +10293,6 @@
         },
         "additionalProperties": false
       },
-      "AdoptionVerdict": {
-        "enum": [
-          "adopted",
-          "chosenByHand",
-          "tooLittleEvidence",
-          "noBetterAtBoundaries",
-          "heldAfterRollback",
-          "losesOpeningsOrEndings",
-          null
-        ],
-        "type": [
-          "null",
-          "string"
-        ]
-      },
       "AllocationVerdict": {
         "enum": [
           "secured",
@@ -13066,32 +12970,6 @@
           }
         }
       },
-      "BaseResponderOfSegmentVersionResponder": {
-        "required": [
-          "status",
-          "message",
-          "data"
-        ],
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "boolean"
-          },
-          "message": {
-            "type": "string"
-          },
-          "data": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/SegmentVersionResponder"
-              }
-            ]
-          }
-        }
-      },
       "BaseResponderOfServiceReachSettingsResponder": {
         "required": [
           "status",
@@ -13920,67 +13798,6 @@
           "notUsed"
         ],
         "type": "string"
-      },
-      "CatalogResponder": {
-        "required": [
-          "cm",
-          "opening",
-          "ending",
-          "programmeFixture",
-          "stationFixture",
-          "unknown"
-        ],
-        "type": "object",
-        "properties": {
-          "cm": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "opening": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "ending": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "programmeFixture": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "stationFixture": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "unknown": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          }
-        }
       },
       "ChangePasswordRequest": {
         "type": "object",
@@ -16330,48 +16147,33 @@
           }
         }
       },
-      "LearningDataResponder": {
+      "LearnedThemeResponder": {
         "required": [
-          "recordings",
-          "seconds",
-          "bytes",
-          "waiting"
+          "use",
+          "progress"
         ],
         "type": "object",
         "properties": {
-          "recordings": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
+          "use": {
+            "$ref": "#/components/schemas/LearnedUse"
           },
-          "seconds": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "progress": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
             "type": [
-              "integer",
+              "number",
               "string"
             ],
-            "format": "int64"
-          },
-          "bytes": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int64"
-          },
-          "waiting": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
+            "format": "double"
           }
         }
+      },
+      "LearnedUse": {
+        "enum": [
+          "preparing",
+          "inUse",
+          "paused"
+        ],
+        "type": "string"
       },
       "LiveChannelField": {
         "enum": [
@@ -18181,27 +17983,6 @@
               "string"
             ],
             "format": "double"
-          }
-        },
-        "additionalProperties": false
-      },
-      "PatchSegmentVersionRequest": {
-        "type": "object",
-        "properties": {
-          "number": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "byHand": {
-            "type": [
-              "null",
-              "boolean"
-            ]
           }
         },
         "additionalProperties": false
@@ -23810,53 +23591,6 @@
         ],
         "type": "string"
       },
-      "SegmentEvidenceResponder": {
-        "required": [
-          "recordings",
-          "boundaries",
-          "enough",
-          "recordingsNeeded",
-          "boundariesNeeded"
-        ],
-        "type": "object",
-        "properties": {
-          "recordings": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "boundaries": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "enough": {
-            "type": "boolean"
-          },
-          "recordingsNeeded": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "boundariesNeeded": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          }
-        }
-      },
       "SegmentKind": {
         "enum": [
           "programme",
@@ -23865,246 +23599,6 @@
           "ending"
         ],
         "type": "string"
-      },
-      "SegmentKindMetricsResponder": {
-        "required": [
-          "kind",
-          "recall"
-        ],
-        "type": "object",
-        "properties": {
-          "kind": {
-            "$ref": "#/components/schemas/SegmentKind"
-          },
-          "recall": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "null",
-              "number",
-              "string"
-            ],
-            "format": "double"
-          }
-        }
-      },
-      "SegmentLearningRoundResponder": {
-        "required": [
-          "day",
-          "takenAt",
-          "outcome",
-          "candidate",
-          "verdict",
-          "inUse",
-          "evidence",
-          "metrics"
-        ],
-        "type": "object",
-        "properties": {
-          "day": {
-            "type": "string",
-            "format": "date"
-          },
-          "takenAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "outcome": {
-            "$ref": "#/components/schemas/SegmentTrainingOutcome"
-          },
-          "candidate": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "verdict": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/AdoptionVerdict"
-              }
-            ]
-          },
-          "inUse": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/SegmentRoundMetricsResponder"
-              }
-            ]
-          },
-          "evidence": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/SegmentEvidenceResponder"
-              }
-            ]
-          },
-          "metrics": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/SegmentRoundMetricsResponder"
-              }
-            ]
-          }
-        }
-      },
-      "SegmentMetricsResponder": {
-        "required": [
-          "boundaryRecallWithin2s",
-          "boundaryRecallWithin1s",
-          "kinds",
-          "returnedAfterSkipShare",
-          "skips"
-        ],
-        "type": "object",
-        "properties": {
-          "boundaryRecallWithin2s": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "null",
-              "number",
-              "string"
-            ],
-            "format": "double"
-          },
-          "boundaryRecallWithin1s": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "null",
-              "number",
-              "string"
-            ],
-            "format": "double"
-          },
-          "kinds": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SegmentKindMetricsResponder"
-            }
-          },
-          "returnedAfterSkipShare": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "null",
-              "number",
-              "string"
-            ],
-            "format": "double"
-          },
-          "skips": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          }
-        }
-      },
-      "SegmentMetricsSummaryResponder": {
-        "required": [
-          "boundaryRecallWithin2s"
-        ],
-        "type": "object",
-        "properties": {
-          "boundaryRecallWithin2s": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "null",
-              "number",
-              "string"
-            ],
-            "format": "double"
-          }
-        }
-      },
-      "SegmentModelVersionState": {
-        "enum": [
-          "candidate",
-          "active",
-          "retired"
-        ],
-        "type": "string"
-      },
-      "SegmentRolledBackResponder": {
-        "required": [
-          "at",
-          "returnedAfterSkipShare",
-          "previousShare",
-          "skips"
-        ],
-        "type": "object",
-        "properties": {
-          "at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "returnedAfterSkipShare": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "number",
-              "string"
-            ],
-            "format": "double"
-          },
-          "previousShare": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "number",
-              "string"
-            ],
-            "format": "double"
-          },
-          "skips": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          }
-        }
-      },
-      "SegmentRoundMetricsResponder": {
-        "required": [
-          "boundaryRecallWithin2s",
-          "breakRecall"
-        ],
-        "type": "object",
-        "properties": {
-          "boundaryRecallWithin2s": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "null",
-              "number",
-              "string"
-            ],
-            "format": "double"
-          },
-          "breakRecall": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
-            "type": [
-              "null",
-              "number",
-              "string"
-            ],
-            "format": "double"
-          }
-        }
       },
       "SegmentSettingsResponder": {
         "required": [
@@ -24146,226 +23640,22 @@
         ],
         "type": "string"
       },
-      "SegmentStationResponder": {
-        "required": [
-          "networkId",
-          "serviceId",
-          "recordings",
-          "metrics"
-        ],
-        "type": "object",
-        "properties": {
-          "networkId": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "serviceId": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "recordings": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "metrics": {
-            "$ref": "#/components/schemas/SegmentMetricsSummaryResponder"
-          }
-        }
-      },
       "SegmentStatusResponder": {
         "required": [
-          "learningData",
-          "catalog",
-          "version",
-          "evidence",
-          "metrics",
-          "stations",
-          "versions",
-          "skipThreshold",
-          "lastRound",
-          "nextRoundNotBefore"
+          "skippable",
+          "learning",
+          "skipThreshold"
         ],
         "type": "object",
         "properties": {
-          "learningData": {
-            "$ref": "#/components/schemas/LearningDataResponder"
+          "skippable": {
+            "$ref": "#/components/schemas/SkippableResponder"
           },
-          "catalog": {
-            "$ref": "#/components/schemas/CatalogResponder"
-          },
-          "version": {
-            "$ref": "#/components/schemas/SegmentVersionResponder"
-          },
-          "evidence": {
-            "$ref": "#/components/schemas/SegmentEvidenceResponder"
-          },
-          "metrics": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/SegmentMetricsResponder"
-              }
-            ]
-          },
-          "stations": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SegmentStationResponder"
-            }
-          },
-          "versions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SegmentVersionHistoryResponder"
-            }
+          "learning": {
+            "$ref": "#/components/schemas/ThemeLearningResponder"
           },
           "skipThreshold": {
             "$ref": "#/components/schemas/SkipThresholdResponder"
-          },
-          "lastRound": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/SegmentLearningRoundResponder"
-              }
-            ]
-          },
-          "nextRoundNotBefore": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "SegmentTrainingOutcome": {
-        "enum": [
-          "nothingToLearnFrom",
-          "kept",
-          "adopted",
-          "stopped",
-          "inUseChangedMeanwhile",
-          "nothingNew",
-          "heldAfterRollback",
-          "failed"
-        ],
-        "type": "string"
-      },
-      "SegmentVersionHistoryResponder": {
-        "required": [
-          "number",
-          "state",
-          "byHand",
-          "trainedAt",
-          "adoptedAt",
-          "retiredAt",
-          "rolledBack",
-          "metrics"
-        ],
-        "type": "object",
-        "properties": {
-          "number": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "state": {
-            "$ref": "#/components/schemas/SegmentModelVersionState"
-          },
-          "byHand": {
-            "type": "boolean"
-          },
-          "trainedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "adoptedAt": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date-time"
-          },
-          "retiredAt": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date-time"
-          },
-          "rolledBack": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/SegmentRolledBackResponder"
-              }
-            ]
-          },
-          "metrics": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/SegmentMetricsSummaryResponder"
-              }
-            ]
-          }
-        }
-      },
-      "SegmentVersionResponder": {
-        "required": [
-          "number",
-          "state",
-          "byHand",
-          "trainedAt",
-          "adoptedAt"
-        ],
-        "type": "object",
-        "properties": {
-          "number": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "state": {
-            "$ref": "#/components/schemas/SegmentModelVersionState"
-          },
-          "byHand": {
-            "type": "boolean"
-          },
-          "trainedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "adoptedAt": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date-time"
           }
         }
       },
@@ -24588,6 +23878,64 @@
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SkippableResponder": {
+        "required": [
+          "recordings",
+          "cm",
+          "opening",
+          "ending"
+        ],
+        "type": "object",
+        "properties": {
+          "recordings": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "cm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "opening": {
+            "$ref": "#/components/schemas/SkippableThemeResponder"
+          },
+          "ending": {
+            "$ref": "#/components/schemas/SkippableThemeResponder"
+          }
+        }
+      },
+      "SkippableThemeResponder": {
+        "required": [
+          "recordings",
+          "byLearning"
+        ],
+        "type": "object",
+        "properties": {
+          "recordings": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "byLearning": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
               "integer",
               "string"
             ],
@@ -25019,6 +24367,21 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "ThemeLearningResponder": {
+        "required": [
+          "opening",
+          "ending"
+        ],
+        "type": "object",
+        "properties": {
+          "opening": {
+            "$ref": "#/components/schemas/LearnedThemeResponder"
+          },
+          "ending": {
+            "$ref": "#/components/schemas/LearnedThemeResponder"
           }
         }
       },

@@ -40,7 +40,7 @@ import { ReservationSaid } from '@/components/reservations/reservation-said'
 import { Unfold, unfoldShows, useUnfolding } from '@/components/vela/unfold'
 import {
   NOTIFY_ONLY,
-  takenBackWords,
+  takenBackToast,
 } from '@/components/notifications/notify-only-row'
 import { NotifyBell } from '@/components/notifications/notify-bell'
 import {
@@ -110,9 +110,7 @@ function WatchRow({
           disabled={pending}
           onClick={() =>
             start(async () => {
-              say({
-                text: takenBackWords(await onCancel(watch.id), watch.title),
-              })
+              say(takenBackToast(await onCancel(watch.id), watch.title))
             })
           }
           className={cn(TAKE_BACK, pressable)}
