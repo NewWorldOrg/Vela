@@ -33,6 +33,7 @@ import { ProgressBar } from '@/components/vela/progress-bar'
 import { AddCandidateDialog } from '@/components/channels/add-candidate-dialog'
 import { TermTip } from '@/components/vela/term-tip'
 import { useHeldWhileClosing } from '@/hooks/useHeldWhileClosing'
+import { Sentences } from '@/components/vela/sentences'
 
 const RECEPTION_BADGE: Record<
   CandidateRow['reception'],
@@ -116,7 +117,7 @@ function DeleteCandidateDialog({
         {shown?.selected && (
           <p className="flex items-center gap-2 rounded-md bg-rec-soft px-3.5 py-2.5 text-ui font-medium text-rec-text">
             <WarningIcon className="size-4 shrink-0" />
-            現在の選局先です。
+            <Sentences>現在の選局先です。</Sentences>
           </p>
         )}
         <AlertDialogFooter>

@@ -33,6 +33,7 @@ import {
   WATCHED_DOCUMENTARY,
   WATCHED_FOOTBALL,
 } from '@/stories/fixtures/notifications'
+import { saying } from '@/stories/saying'
 
 const OK: NotificationWrite = { state: 'ok' }
 
@@ -107,7 +108,10 @@ function DetailWithTheNotice({
         </Badge>
         <Badge variant="info">字幕あり</Badge>
       </p>
-      <p className="mt-4 text-body leading-[calc(22rem/16)] text-ink-2">
+      <p
+        data-as-written
+        className="mt-4 text-body leading-[calc(22rem/16)] text-ink-2"
+      >
         夜の街を支える人たちの一晩を追う。港の夜間便を待つ運転手、灯りを守る整備の人、最終便のあとに始まる片づけ。
       </p>
       <div className="mt-5 flex flex-wrap gap-[calc(9rem/16)] border-t border-hair pt-[calc(18rem/16)]">
@@ -180,7 +184,10 @@ function GuideCells() {
             </span>
             <span className="font-semibold text-ink">{cell.title}</span>
           </p>
-          <p className="mt-[3px] line-clamp-2 text-note text-ink-2">
+          <p
+            data-as-written
+            className="mt-[3px] line-clamp-2 text-note text-ink-2"
+          >
             {cell.line}
           </p>
           <NotifyBell
@@ -368,7 +375,7 @@ export const 断られると面の中に理由が出る: Story = {
 
     await userEvent.click(form.getByRole('button', { name: '視聴予約する' }))
 
-    await expect(await form.findByText(ALREADY_SET)).toBeVisible()
+    await expect(await form.findByText(saying(ALREADY_SET))).toBeVisible()
     await expect(
       form.getByRole('button', { name: '視聴予約する' }),
     ).toBeEnabled()

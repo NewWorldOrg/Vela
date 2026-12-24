@@ -17,6 +17,7 @@ import {
   laysRowsAsCards,
   PHONE,
 } from '@/stories/rows-as-cards'
+import { saying } from '@/stories/saying'
 
 const GONE =
   'このスキャンの差分はもう保持されていないため、保存できませんでした。別の保存が先に完了した可能性があります。チャンネル一覧を確かめ、反映されていなければスキャンし直してください。'
@@ -43,7 +44,7 @@ function applying(refusal: string) {
       canvas.getAllByRole('button', { name: 'この内容で保存' })[0],
     )
 
-    await waitFor(() => expect(canvas.getByText(refusal)).toBeVisible())
+    await waitFor(() => expect(canvas.getByText(saying(refusal))).toBeVisible())
   }
 }
 

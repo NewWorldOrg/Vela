@@ -15,6 +15,7 @@ import { InlineAlert } from '@/components/vela/inline-alert'
 import { Field, FieldLabel } from '@/components/vela/field'
 import { KeyIcon, SuccessIcon } from '@/components/vela/icons'
 import { RedirectUri } from '@/components/authentication/redirect-uri'
+import { Sentences } from '@/components/vela/sentences'
 
 const ONE_A_LINE = '1 行に 1 つ'
 
@@ -160,7 +161,7 @@ export function OidcSettings({
         {saved && (
           <span className="flex items-start gap-[calc(9rem/16)] rounded-md bg-surface-2 px-3 py-2 text-sub text-ink">
             <SuccessIcon className="mt-[calc(3rem/16)] size-[calc(15rem/16)] shrink-0" />
-            <span>保存しました。</span>
+            <Sentences>保存しました。</Sentences>
           </span>
         )}
       </span>

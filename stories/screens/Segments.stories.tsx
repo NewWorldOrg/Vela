@@ -40,6 +40,7 @@ import {
   PHONE,
 } from '@/stories/rows-as-cards'
 import { groundOf } from '@/stories/ground-of'
+import { plain, saying } from '@/stories/saying'
 
 const chooseVersion = fn<(number: number) => Promise<SegmentVersionWrite>>(
   async () => ({ state: 'ok' }),
@@ -182,7 +183,7 @@ async function roundsSay(
   })
   const table = within(versions(canvasElement)).queryByRole('table')
 
-  await expect(rounds.textContent).toBe(said)
+  await expect(plain(rounds.textContent)).toBe(said)
   await expect(
     heading.compareDocumentPosition(rounds) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy()
@@ -445,7 +446,9 @@ export const 自動に戻すのを断られる: Story = {
 
     await expect(
       await history.findByText(
-        '変更できませんでした。時間をおいてからもう一度お試しください。',
+        saying(
+          '変更できませんでした。時間をおいてからもう一度お試しください。',
+        ),
       ),
     ).toBeVisible()
   },
@@ -467,7 +470,7 @@ export const 版を切り替える: Story = {
     await expect(
       within(dialog).getByRole('heading', { name: '第 2 版に切り替えます' }),
     ).toBeVisible()
-    await expect(dialog).toHaveTextContent(
+    await expect(plain(dialog.textContent)).toContain(
       '録画の CM・OP・ED の位置を第 2 版で判定し直します。自動では切り替わらなくなります。',
     )
     await expect(chooseVersion).not.toHaveBeenCalled()
@@ -526,7 +529,7 @@ export const 版の切り替えを断られる: Story = {
 
     await expect(
       await within(dialog).findByText(
-        'サインインが切れているため、切り替えできませんでした。',
+        saying('サインインが切れているため、切り替えできませんでした。'),
       ),
     ).toBeVisible()
     await expect(screen.getByRole('alertdialog')).toBeVisible()
@@ -640,7 +643,9 @@ export const 閾値の説明: Story = {
 
     await userEvent.hover(panel.getByRole('img', { name: '閾値の説明' }))
 
-    await expect(await screen.findByRole('tooltip')).toHaveTextContent(
+    const tip = await screen.findByRole('tooltip')
+
+    await expect(plain(tip.textContent)).toBe(
       'CM・OP・ED と判定した区間の確からしさ(0〜1)。この値以上の区間に飛ばすボタンを出す。既定 0.70、範囲 0.50〜0.99',
     )
   },
@@ -654,7 +659,9 @@ export const 閾値の説明を押して開く: Story = {
 
     await userEvent.click(panel.getByRole('img', { name: '閾値の説明' }))
 
-    await expect(await screen.findByRole('tooltip')).toHaveTextContent(
+    const tooltip = await screen.findByRole('tooltip')
+
+    await expect(plain(tooltip.textContent)).toMatch(
       /^CM・OP・ED と判定した区間の確からしさ/,
     )
   },
@@ -688,19 +695,25 @@ export const 閾値の範囲の外: Story = {
     await userEvent.type(field, '1.00')
     await userEvent.click(panel.getByRole('button', { name: '保存する' }))
 
-    await expect(panel.getByText('閾値は 0.50 〜 0.99 です。')).toBeVisible()
+    await expect(
+      panel.getByText(saying('閾値は 0.50 〜 0.99 です。')),
+    ).toBeVisible()
     await expect(field).toHaveAttribute('aria-invalid', 'true')
 
     await userEvent.clear(field)
     await userEvent.type(field, 'あ')
 
-    await expect(panel.getByText('数値を入力してください。')).toBeVisible()
+    await expect(
+      panel.getByText(saying('数値を入力してください。')),
+    ).toBeVisible()
     await expect(settleThreshold).not.toHaveBeenCalled()
 
     await userEvent.click(panel.getByRole('button', { name: 'キャンセル' }))
 
     await expect(panel.queryByRole('textbox')).toBeNull()
-    await expect(panel.queryByText('数値を入力してください。')).toBeNull()
+    await expect(
+      panel.queryByText(saying('数値を入力してください。')),
+    ).toBeNull()
   },
 }
 
@@ -719,7 +732,7 @@ export const 閾値を断られる: Story = {
     await userEvent.click(panel.getByRole('button', { name: '保存する' }))
 
     await expect(
-      await panel.findByText('閾値は 0.50 〜 0.99 です。'),
+      await panel.findByText(saying('閾値は 0.50 〜 0.99 です。')),
     ).toBeVisible()
     await expect(field).toHaveValue('0.55')
   },
@@ -739,7 +752,9 @@ export const 閾値を保存できない: Story = {
 
     await expect(
       await panel.findByText(
-        '保存できませんでした。時間をおいてからもう一度お試しください。',
+        saying(
+          '保存できませんでした。時間をおいてからもう一度お試しください。',
+        ),
       ),
     ).toBeVisible()
   },

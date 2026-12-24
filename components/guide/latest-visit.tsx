@@ -5,6 +5,7 @@ import { wordFor } from '@/lib/not-yet-in-this-build'
 import type { CollectionStatus } from '@/repository/collection'
 import { AntennaIcon, SuccessIcon } from '@/components/vela/icons'
 import { Figure } from '@/components/guide/figure'
+import { Sentences } from '@/components/vela/sentences'
 
 export function LatestVisit({ status }: { status: CollectionStatus }) {
   const rows = status.streams
@@ -24,8 +25,10 @@ export function LatestVisit({ status }: { status: CollectionStatus }) {
             巡回は完了しています
           </b>
           <span className="block text-note leading-[1.7] text-ink-2">
-            全 <Figure>{rows.length}</Figure> TS が
-            {STREAM_OUTCOME_LABEL.complete}。
+            <Sentences>
+              全 <Figure>{rows.length}</Figure> TS が
+              {STREAM_OUTCOME_LABEL.complete}。
+            </Sentences>
           </span>
         </div>
       </div>
@@ -39,7 +42,7 @@ export function LatestVisit({ status }: { status: CollectionStatus }) {
   if (!latest) {
     return (
       <div className="rounded-xl bg-surface-2 px-3.5 py-3 text-note leading-[1.7] text-ink-2">
-        まだどの TS も訪問していません。
+        <Sentences>まだどの TS も訪問していません。</Sentences>
       </div>
     )
   }

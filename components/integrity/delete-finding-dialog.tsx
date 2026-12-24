@@ -17,6 +17,7 @@ import {
 import { InlineAlert } from '@/components/vela/inline-alert'
 import { TrashIcon, WarningIcon } from '@/components/vela/icons'
 import { useHeldWhileClosing } from '@/hooks/useHeldWhileClosing'
+import { Sentences } from '@/components/vela/sentences'
 
 const SIGNED_OUT = signedOut('操作')
 
@@ -76,7 +77,7 @@ export function DeleteFindingDialog({
         </AlertDialogHeader>
         <p className="flex items-center gap-2 rounded-md bg-coral-soft px-3.5 py-2.5 text-ui font-medium text-coral">
           <WarningIcon className="size-4 shrink-0" />
-          元に戻せません。
+          <Sentences>元に戻せません。</Sentences>
         </p>
         <span aria-live="polite">
           {refusal && <InlineAlert tone="warn">{refusal}</InlineAlert>}

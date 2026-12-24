@@ -26,6 +26,7 @@ import { RecordingRecord } from '@/components/recordings/recording-record'
 import { OnAnUprightPhone } from '@/components/vela/on-an-upright-phone'
 import { FROM_THE_LIBRARY } from '@/lib/way-back'
 import type { WayBack } from '@/lib/way-back'
+import { Sentences } from '@/components/vela/sentences'
 
 function Dot({ className }: { className?: string }) {
   return <span className={cn('text-ink-2', className)}>・</span>
@@ -135,7 +136,7 @@ export function RecordingInfo({
         <b className="heading block text-body">{d.failureReason.title}</b>
         {d.failureReason.body && (
           <p className="mt-0.5 text-sub leading-relaxed text-ink-2">
-            {d.failureReason.body}
+            <Sentences>{d.failureReason.body}</Sentences>
           </p>
         )}
         {d.failureReason.noticedAt && (
@@ -192,7 +193,10 @@ export function RecordingInfo({
         )}
         {values}
         {d.synopsis && (
-          <p className="order-3 mt-3.5 text-body leading-[1.8] text-ink-2">
+          <p
+            data-as-written
+            className="order-3 mt-3.5 text-body leading-[1.8] text-ink-2"
+          >
             {d.synopsis}
           </p>
         )}
@@ -271,7 +275,10 @@ export function RecordingInfo({
           />
         </div>
         {d.synopsis && (
-          <p className="mt-3.5 max-w-[calc(640rem/16)] text-body leading-[calc(22rem/16)] text-ink-2 upright:order-3 upright:leading-[1.8]">
+          <p
+            data-as-written
+            className="mt-3.5 max-w-[calc(640rem/16)] text-body leading-[calc(22rem/16)] text-ink-2 upright:order-3 upright:leading-[1.8]"
+          >
             {d.synopsis}
           </p>
         )}

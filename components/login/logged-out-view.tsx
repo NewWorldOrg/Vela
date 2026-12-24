@@ -6,6 +6,7 @@ import { ThemeToggle } from '@/components/theme/theme-toggle'
 import { SignInIcon, SuccessIcon } from '@/components/vela/icons'
 import { VelaMark } from '@/components/vela/vela-mark'
 import { SIGN_IN_COLUMN, SIGN_IN_GROUND } from '@/components/login/login-view'
+import { Sentences } from '@/components/vela/sentences'
 
 export function LoggedOutView({ method }: { method: AuthMethod }) {
   return (
@@ -19,7 +20,7 @@ export function LoggedOutView({ method }: { method: AuthMethod }) {
           サインアウトしました
         </h1>
         <p className="mt-2 text-body text-ink-2">
-          この端末のセッションを削除しました。
+          <Sentences>この端末のセッションを削除しました。</Sentences>
         </p>
         <div className="mt-7 mb-4 flex items-center gap-3 rounded-lg bg-surface px-4 py-3.5 text-left text-body text-ink">
           <SuccessIcon className="size-[calc(17rem/16)] shrink-0 text-ink-2" />

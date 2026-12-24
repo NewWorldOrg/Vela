@@ -7,6 +7,7 @@ import type { RuleApplication, RuleWrite } from '@/repository/rules'
 import { SuccessIcon, WarningIcon } from '@/components/vela/icons'
 import { Count } from '@/components/reservations/rules/count'
 import { Excluded } from '@/components/reservations/rules/excluded'
+import { Sentences } from '@/components/vela/sentences'
 
 export const NOTHING_TO_APPLY = '有効なルールがないため、適用できません。'
 
@@ -18,9 +19,11 @@ export function RuleApplicationNotice({
   if (outcome.state !== 'ok') {
     return (
       <AppliedLine fellShort>
-        {outcome.state === 'unauthenticated'
-          ? signedOut('適用')
-          : outcome.message}
+        <Sentences>
+          {outcome.state === 'unauthenticated'
+            ? signedOut('適用')
+            : outcome.message}
+        </Sentences>
       </AppliedLine>
     )
   }
@@ -28,14 +31,15 @@ export function RuleApplicationNotice({
   return (
     <AppliedLine fellShort={ruleApplicationFellShort(outcome.data)}>
       <span className="block">
-        ルールを適用しました(
-        {ruleApplicationPartsOf(outcome.data).map((part, at) => (
-          <span key={part.label}>
-            {at > 0 && '、'}
-            {part.label} <Count value={part.count} /> 件
-          </span>
-        ))}
-        )。
+        <Sentences>
+          ルールを適用しました(
+          {ruleApplicationPartsOf(outcome.data).flatMap((part, at) => [
+            `${at > 0 ? '、' : ''}${part.label} `,
+            <Count key={part.label} value={part.count} />,
+            ' 件',
+          ])}
+          )。
+        </Sentences>
       </span>
       <Excluded
         excluded={{ shadows: 0, moved: outcome.data.excludedAsMoved }}

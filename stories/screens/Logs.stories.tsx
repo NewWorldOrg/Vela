@@ -48,6 +48,7 @@ import {
   LONG_NAMED_LINES,
   WEEKEND_DRAMA,
 } from '@/stories/fixtures/logs'
+import { saying } from '@/stories/saying'
 
 const changeFilter = fn<LogsActions['onFilterChange']>()
 
@@ -724,7 +725,9 @@ export const エクスポートのメニュー_gzip: Story = {
   play: async ({ canvasElement }) => {
     const menu = within(await openTheExport(canvasElement))
 
-    await expect(menu.getByText('48,210 行・43.9 MB・gzip')).toBeVisible()
+    await expect(
+      menu.getByText(saying('48,210 行・43.9 MB・gzip')),
+    ).toBeVisible()
     await expect(
       menu.getByRole('menuitem', { name: EXPORT_AS_IS }),
     ).toHaveAttribute('href', PLAIN_HREF)
@@ -1306,7 +1309,9 @@ export const つないだ画面_保存期間を変えられない: Story = {
     await userEvent.click(await screen.findByRole('option', { name: '7 日' }))
 
     await expect(refusesToKeep).toHaveBeenLastCalledWith(7)
-    await expect(await screen.findByText(RETENTION_REFUSED)).toBeVisible()
+    await expect(
+      await screen.findByText(saying(RETENTION_REFUSED)),
+    ).toBeVisible()
     await waitFor(() => expect(retention).toHaveTextContent('無期限'))
   },
 }

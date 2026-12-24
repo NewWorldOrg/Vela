@@ -51,6 +51,7 @@ import {
   TrashIcon,
   WarningIcon,
 } from '@/components/vela/icons'
+import { Sentences } from '@/components/vela/sentences'
 
 const meta = {
   title: 'Components/重なり/ダイアログとメニュー',
@@ -100,8 +101,10 @@ export const 確認の対話: Story = {
           </DialogContent>
         </Dialog>
         <p className="mt-[11px] text-cap text-ink-2">
-          危険操作の実行ボタンのみ塗りの danger を使い、キャンセルは常に outline
-          で左側に置く。
+          <Sentences>
+            危険操作の実行ボタンのみ塗りの danger を使い、キャンセルは常に
+            outline で左側に置く。
+          </Sentences>
         </p>
       </Surface>
     </div>
@@ -140,7 +143,9 @@ export const 録画の削除: Story = {
             onDelete={async () => ({ state: 'ok', filesRemoved: 1 })}
           />
           <p className="mt-[11px] text-cap text-ink-2">
-            取り返しのつかない操作は、消える対象を全て見せてから確認する。番組名だけでなくファイルのパスとサイズまで出す。
+            <Sentences>
+              取り返しのつかない操作は、消える対象を全て見せてから確認する。番組名だけでなくファイルのパスとサイズまで出す。
+            </Sentences>
           </p>
         </Surface>
       </div>
@@ -177,7 +182,7 @@ export const 右の面: Story = {
               <div className="mt-[3px] mb-2.5 font-code text-cap tabular-nums text-ink-2">
                 みなと総合1 / 8/7(木) 21:00 – 22:00
               </div>
-              <SheetDescription>
+              <SheetDescription data-as-written>
                 国内外のきょうの動きを、現場からの中継と丁寧な取材で深掘り。経済・スポーツの最新情報と、あすの天気もあわせてお伝えします。
               </SheetDescription>
             </SheetBody>
@@ -190,8 +195,10 @@ export const 右の面: Story = {
           </SheetContent>
         </Sheet>
         <p className="mt-[11px] text-cap text-ink-2">
-          浮いているものは 1px 線 + 大きめの hard
-          shadow。開いたら必ず閉じられる。
+          <Sentences>
+            浮いているものは 1px 線 + 大きめの hard
+            shadow。開いたら必ず閉じられる。
+          </Sentences>
         </p>
       </Surface>
     </div>
@@ -215,7 +222,7 @@ export const ボトムシート: Story = {
               <div className="mb-2.5 font-code text-cap tabular-nums text-ink-2">
                 みなと総合1 / 21:00 – 22:00
               </div>
-              <SheetDescription>
+              <SheetDescription data-as-written>
                 国内外のきょうの動きを、現場からの中継と丁寧な取材で深掘りしてお伝えします。
               </SheetDescription>
             </SheetBody>
@@ -249,8 +256,10 @@ export const 開いた選択肢: Story = {
           </SelectContent>
         </Select>
         <p className="mt-[11px] text-cap text-ink-2">
-          選択肢は隣と隙間なく並ぶので、当たり判定ではなく行の高さそのものが
-          44px。密度は落ちるが、隣の行が押されるよりはよい。
+          <Sentences>
+            選択肢は隣と隙間なく並ぶので、当たり判定ではなく行の高さそのものが
+            44px。密度は落ちるが、隣の行が押されるよりはよい。
+          </Sentences>
         </p>
       </Surface>
     </div>
@@ -297,8 +306,10 @@ export const 開いたメニュー: Story = {
           </DropdownMenuContent>
         </DropdownMenu>
         <p className="mt-[11px] text-cap text-ink-2">
-          メニューの行も同じ 44px。見出しと最初の行の間は、行どうしより
-          狭くしない。
+          <Sentences>
+            メニューの行も同じ 44px。見出しと最初の行の間は、
+            行どうしより狭くしない。
+          </Sentences>
         </p>
       </Surface>
     </div>

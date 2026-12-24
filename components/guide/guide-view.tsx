@@ -78,6 +78,7 @@ import {
   FilterFoldButton,
   foldedFiltersOf,
 } from '@/components/vela/filter-fold-button'
+import { Sentences } from '@/components/vela/sentences'
 
 export function GuideView({
   guide,
@@ -553,8 +554,10 @@ export function GuideView({
         >
           {guide.health.facts.map((fact) => (
             <p key={fact.subject} data-health-fact={fact.subject}>
-              <b className="font-bold">{fact.emphasis}</b>
-              {fact.detail}
+              <b className="font-bold">
+                <Sentences>{fact.emphasis}</Sentences>
+              </b>
+              {fact.detail && <Sentences>{fact.detail}</Sentences>}
             </p>
           ))}
         </Banner>

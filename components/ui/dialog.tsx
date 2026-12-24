@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { CloseIcon } from '@/components/vela/icons'
 import { iconButtonVariants } from '@/components/vela/icon-button'
+import { Sentences } from '@/components/vela/sentences'
 
 function Dialog({
   ...props
@@ -159,7 +160,10 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('heading text-heading', className)}
+      className={cn(
+        'heading text-heading text-balance breaks-at-phrases',
+        className,
+      )}
       {...props}
     />
   )
@@ -167,14 +171,19 @@ function DialogTitle({
 
 function DialogDescription({
   className,
+  asChild,
+  children,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Description>) {
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
+      asChild={asChild}
       className={cn('text-body text-ink-2', className)}
       {...props}
-    />
+    >
+      {asChild ? children : <Sentences>{children}</Sentences>}
+    </DialogPrimitive.Description>
   )
 }
 

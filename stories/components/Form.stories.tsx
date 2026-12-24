@@ -33,6 +33,7 @@ import {
 } from '@/components/ui/dialog'
 import { MarkPill, MarkRuler, MarkSplit } from '@/components/vela/icons'
 import { PasswordInput } from '@/components/vela/password-input'
+import { Sentences } from '@/components/vela/sentences'
 
 const meta = {
   title: 'Components/ボタンとフォーム/フォームの部品',
@@ -125,9 +126,11 @@ export const テキストの入力: Story = {
         </div>
       </Surface>
       <p className="mt-[9px] text-note text-ink-2">
-        入力の角丸は 10px。パス・数値は M PLUS 1 Code
-        で組み、桁と区切りを読み取りやすくする。エラーは境界色+メッセージのみで示し、
-        点滅やグローは使わない。
+        <Sentences>
+          入力の角丸は 10px。パス・数値は M PLUS 1 Code
+          で組み、桁と区切りを読み取りやすくする。エラーは境界色+メッセージのみで示し、
+          点滅やグローは使わない。
+        </Sentences>
       </p>
     </div>
   ),
@@ -159,9 +162,11 @@ function PasswordSamples() {
         </div>
       </Surface>
       <p className="mt-[9px] text-note text-ink-2">
-        マスクは切り替えられる。打ったものが読めないと、断られたのか打ち間違えたのかが本人にも分からない。
-        切り替えは欄の中ではなく横に置く。44px の触れる面は載せた側が press
-        を受け取るので、欄の中に置くと右端で文字を選べなくなる。
+        <Sentences>
+          マスクは切り替えられる。打ったものが読めないと、断られたのか打ち間違えたのかが本人にも分からない。
+          切り替えは欄の中ではなく横に置く。44px の触れる面は載せた側が press
+          を受け取るので、欄の中に置くと右端で文字を選べなくなる。
+        </Sentences>
       </p>
     </div>
   )
@@ -298,8 +303,10 @@ export const スイッチとチェックボックスとラジオ: Story = {
         </OptionGroup>
       </div>
       <p className="mt-[9px] text-note text-ink-2">
-        選択肢のまとまりは枠で囲わず淡い色面で分ける。ノブとチェックは --ease
-        でわずかに行き過ぎてから収まる。
+        <Sentences>
+          選択肢のまとまりは枠で囲わず淡い色面で分ける。ノブとチェックは --ease
+          でわずかに行き過ぎてから収まる。
+        </Sentences>
       </p>
     </div>
   ),

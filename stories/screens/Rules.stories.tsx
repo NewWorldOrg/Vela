@@ -22,6 +22,7 @@ import type { RuleActions } from '@/components/reservations/rules-view'
 import { afterTheArrival } from '@/stories/after-the-arrival'
 import { RulesView } from '@/components/reservations/rules-view'
 import { inTheApp } from '@/stories/frames'
+import { called, saying } from '@/stories/saying'
 
 interface Saved {
   id: string | undefined
@@ -343,9 +344,11 @@ export const ルールを編集: Story = {
     ).toBeVisible()
     await expect(canvas.getByText('未明のレイライン 第1話')).toBeVisible()
     await expect(canvas.getByText('クロックワークガーデン 第1話')).toBeVisible()
-    await expect(canvas.getByText(/件は除外されました/)).toHaveTextContent(
-      '3 件は除外されました(同時放送 2 件、移動 1 件)。',
-    )
+    await expect(
+      canvas.getByText(
+        saying('3 件は除外されました(同時放送 2 件、移動 1 件)。'),
+      ),
+    ).toBeVisible()
 
     await userEvent.click(await pressable(canvas, '保存'))
 
@@ -362,9 +365,11 @@ export const ルールを編集: Story = {
     await expect(
       dialog.getByText(/このルールに付け替わる予約/),
     ).toHaveTextContent('このルールに付け替わる予約 3 件')
-    await expect(dialog.getByText(/件は除外されました/)).toHaveTextContent(
-      '3 件は除外されました(同時放送 2 件、移動 1 件)。',
-    )
+    await expect(
+      dialog.getByText(
+        saying('3 件は除外されました(同時放送 2 件、移動 1 件)。'),
+      ),
+    ).toBeVisible()
 
     await userEvent.click(await pressable(dialog, '保存する'))
 
@@ -638,7 +643,7 @@ export const 期間は31日までで開始日から終了日へ向かう: Story 
     fireEvent.change(to, { target: { value: '2026-09-01' } })
     await userEvent.click(canvas.getByRole('button', { name: '保存' }))
 
-    await expect(await canvas.findByText(refusal)).toBeVisible()
+    await expect(await canvas.findByText(saying(refusal))).toBeVisible()
     await expect(from).toHaveAttribute('aria-invalid', 'true')
     await expect(to).toHaveAttribute('aria-invalid', 'true')
     await expect(screen.queryByRole('dialog')).toBeNull()
@@ -646,14 +651,14 @@ export const 期間は31日までで開始日から終了日へ向かう: Story 
 
     fireEvent.change(to, { target: { value: '2026-07-31' } })
     await userEvent.click(canvas.getByRole('button', { name: '保存' }))
-    await expect(canvas.getByText(refusal)).toBeVisible()
+    await expect(canvas.getByText(saying(refusal))).toBeVisible()
     await expect(weighed).toEqual([])
 
     fireEvent.change(to, { target: { value: '2026-08-31' } })
     await userEvent.click(canvas.getByRole('button', { name: '保存' }))
 
     await waitFor(() => expect(weighed).toHaveLength(1))
-    await expect(canvas.queryByText(refusal)).toBeNull()
+    await expect(canvas.queryByText(saying(refusal))).toBeNull()
   },
 }
 
@@ -685,7 +690,7 @@ export const 曜日だけのルールは保存できる: Story = {
 
     await userEvent.type(canvas.getByLabelText(/ルール名/), '週末だけ')
     await userEvent.click(canvas.getByRole('button', { name: '保存' }))
-    await expect(await canvas.findByText(refusal)).toBeVisible()
+    await expect(await canvas.findByText(saying(refusal))).toBeVisible()
 
     await userEvent.click(
       within(canvas.getByRole('group', { name: '曜日' })).getByRole('button', {
@@ -696,7 +701,7 @@ export const 曜日だけのルールは保存できる: Story = {
 
     await waitFor(() => expect(weighed).toHaveLength(1))
     await expect(weighed[0].draft.terms.days).toEqual(['saturday'])
-    await expect(canvas.queryByText(refusal)).toBeNull()
+    await expect(canvas.queryByText(saying(refusal))).toBeNull()
   },
 }
 
@@ -738,7 +743,7 @@ export const 検索から作る: Story = {
     await expect(name).not.toHaveAttribute('placeholder')
     await userEvent.click(canvas.getByRole('button', { name: '保存' }))
     await expect(
-      await canvas.findByText('ルール名は 1 〜 128 文字です。'),
+      await canvas.findByText(saying('ルール名は 1 〜 128 文字です。')),
     ).toBeVisible()
     await expect(screen.queryByRole('dialog')).toBeNull()
     await expect(draftSaved).toEqual([])
@@ -856,7 +861,9 @@ export const 条件のないルール: Story = {
 
     await expect(
       await canvas.findByText(
-        'キーワード・除外キーワード・ジャンル・サブジャンル・種別・チャンネル・曜日・期間・番組マーク・除外する番組マークのうち、1 つ以上を指定してください。',
+        saying(
+          'キーワード・除外キーワード・ジャンル・サブジャンル・種別・チャンネル・曜日・期間・番組マーク・除外する番組マークのうち、1 つ以上を指定してください。',
+        ),
       ),
     ).toBeVisible()
     await expect(screen.queryByRole('dialog')).toBeNull()
@@ -993,7 +1000,9 @@ export const 条件を全部外すと読まずに断る: Story = {
 
     await expect(
       await canvas.findByText(
-        'キーワード・除外キーワード・ジャンル・サブジャンル・種別・チャンネル・曜日・期間・番組マーク・除外する番組マークのうち、1 つ以上を指定してください。',
+        saying(
+          'キーワード・除外キーワード・ジャンル・サブジャンル・種別・チャンネル・曜日・期間・番組マーク・除外する番組マークのうち、1 つ以上を指定してください。',
+        ),
         undefined,
         { timeout: 3000 },
       ),
@@ -1065,7 +1074,9 @@ export const 影響を数えられないとき: Story = {
 
     await expect(
       await canvas.findByText(
-        'チューナーの空きを数えられないため、影響を数えられませんでした。時間をおいてからもう一度お試しください。',
+        saying(
+          'チューナーの空きを数えられないため、影響を数えられませんでした。時間をおいてからもう一度お試しください。',
+        ),
       ),
     ).toBeVisible()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -1240,7 +1251,7 @@ export const ルールがひとつも無い: Story = {
     const canvas = within(canvasElement)
 
     await expect(
-      canvas.getByRole('heading', { name: 'まだルールがありません' }),
+      canvas.getByRole('heading', { name: called('まだルールがありません') }),
     ).toBeVisible()
     await expect(
       canvas.getByRole('button', { name: 'ルールを即時適用' }),

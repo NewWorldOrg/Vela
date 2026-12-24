@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { InlineAlert } from '@/components/vela/inline-alert'
 import { TrashIcon } from '@/components/vela/icons'
+import { Sentences } from '@/components/vela/sentences'
 import { Spinner } from '@/components/vela/spinner'
 
 const SIGNED_OUT = signedOut('削除')
@@ -74,8 +75,7 @@ export function RemoveDialog({
           <AlertDialogTitle>この{what}を削除します</AlertDialogTitle>
           <AlertDialogDescription>
             <b className="block font-bold text-ink">{name}</b>
-            {also && <span className="block">{also}</span>}
-            元に戻せません。
+            <Sentences>{also}元に戻せません。</Sentences>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <span aria-live="polite">

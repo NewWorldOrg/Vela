@@ -179,6 +179,7 @@ const THE_SUITE = [
   'tests/lib/seek-events.test.ts',
   'tests/lib/segment-detection.test.ts',
   'tests/lib/send-seek-while-leaving.test.ts',
+  'tests/lib/sentences.test.ts',
   'tests/lib/signed-out.test.ts',
   'tests/lib/skip-events.test.ts',
   'tests/lib/state-terms.test.ts',

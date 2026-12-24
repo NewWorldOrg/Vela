@@ -51,6 +51,7 @@ import {
 import { inTheApp } from '@/stories/frames'
 import { LIBRARY_SHELF } from '@/stories/fixtures/library-shelf'
 import { wayBackFrom } from '@/lib/way-back'
+import { saying } from '@/stories/saying'
 
 function detail(id: string) {
   const found = RECORDING_DETAIL_FIXTURES.find((r) => r.id === id)
@@ -658,7 +659,7 @@ export const 失敗の理由は分類と気づいた時刻で出る: Story = {
 
     await expect(canvas.getByText('スクランブル解除失敗')).toBeVisible()
     await expect(
-      canvas.getByText('閾値を超えた残存パケットを検出しました。'),
+      canvas.getByText(saying('閾値を超えた残存パケットを検出しました。')),
     ).toBeVisible()
     await expect(canvas.getByText('08/02 00:15')).toBeVisible()
   },
@@ -945,7 +946,7 @@ export const サムネイルを作り直す: Story = {
     await waitFor(() => expect(redrawn).toEqual(['1274']))
 
     await expect(
-      await canvas.findByText('サムネイルを再生成しました。'),
+      await canvas.findByText(saying('サムネイルを再生成しました。')),
     ).toBeVisible()
 
     await waitFor(() =>
@@ -1032,7 +1033,9 @@ export const サムネイルを作り直せなかった: Story = {
 
     await expect(
       await canvas.findByText(
-        '録画ファイルかサムネイルの保存先に到達できないため、サムネイルを再生成できませんでした。',
+        saying(
+          '録画ファイルかサムネイルの保存先に到達できないため、サムネイルを再生成できませんでした。',
+        ),
       ),
     ).toBeVisible()
   },
@@ -1047,7 +1050,7 @@ export const 作り直しても絵が取れなかった: Story = {
     )
 
     await expect(
-      await canvas.findByText('サムネイルを再生成できませんでした。'),
+      await canvas.findByText(saying('サムネイルを再生成できませんでした。')),
     ).toBeVisible()
 
     await expect(
@@ -1069,7 +1072,7 @@ export const エンコードを登録する: Story = {
     await userEvent.click(encode)
     await waitFor(() => expect(queued).toEqual([['1274', false]]))
     await expect(
-      await canvas.findByText('エンコードを登録しました。'),
+      await canvas.findByText(saying('エンコードを登録しました。')),
     ).toBeVisible()
   },
 }
@@ -1082,7 +1085,7 @@ export const エンコードを断られた: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'エンコード' }))
     await expect(
       await canvas.findByText(
-        'この録画はすでにエンコード済みのため、登録できませんでした。',
+        saying('この録画はすでにエンコード済みのため、登録できませんでした。'),
       ),
     ).toBeVisible()
   },
@@ -1289,7 +1292,7 @@ export const 成果物がある録画は再エンコードと言う: Story = {
 
     await expect(
       within(dialog).getByText(
-        'いまのエンコード版は新しいものに置き換わります。',
+        saying('いまのエンコード版は新しいものに置き換わります。'),
       ),
     ).toBeVisible()
     await expect(
@@ -1304,7 +1307,7 @@ export const 成果物がある録画は再エンコードと言う: Story = {
     )
     await waitFor(() => expect(queued).toEqual([['1274', true]]))
     await expect(
-      await canvas.findByText('再エンコードを登録しました。'),
+      await canvas.findByText(saying('再エンコードを登録しました。')),
     ).toBeVisible()
   },
 }
@@ -1320,7 +1323,7 @@ export const 成果物がない録画はこれまでどおり登録する: Story
     await waitFor(() => expect(queued).toEqual([['1274', false]]))
     await expect(screen.queryByRole('dialog')).toBeNull()
     await expect(
-      await canvas.findByText('エンコードを登録しました。'),
+      await canvas.findByText(saying('エンコードを登録しました。')),
     ).toBeVisible()
   },
 }
@@ -1499,7 +1502,7 @@ export const 外部プレイヤーはエンコード済みと元のままから�
 
     await expect(copied[0]).toMatch(THE_RECORDING_ITSELF_BY_TICKET)
     await expect(
-      await canvas.findByText('URL をコピーしました。'),
+      await canvas.findByText(saying('URL をコピーしました。')),
     ).toBeVisible()
   },
 }
@@ -1557,7 +1560,7 @@ export const URL_をコピーできなかったらその場で言う: Story = {
       await pressInTheHandoverMenu(canvasElement, 'URL をコピー')
       await expect(
         await within(canvasElement).findByText(
-          'URL をコピーできませんでした。',
+          saying('URL をコピーできませんでした。'),
         ),
       ).toBeVisible()
     }, false)
@@ -1676,7 +1679,7 @@ export const iPad_では外部プレイヤーのアプリで開く: Story = {
       handedTo('infuse://x-callback-url/play?url=', left[1]),
     ).toMatch(THE_RECORDING_ITSELF_NAMED_BY_ITS_TITLE)
     await expect(
-      within(canvasElement).queryByText('URL をコピーしました。'),
+      within(canvasElement).queryByText(saying('URL をコピーしました。')),
     ).toBeNull()
   },
 }

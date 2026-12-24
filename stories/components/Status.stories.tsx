@@ -20,6 +20,7 @@ import { StatusText } from '@/components/vela/status-text'
 import { RecordingInProgressChip } from '@/components/vela/recording-in-progress-chip'
 import { MarkDots, MarkPill, SignalIcon } from '@/components/vela/icons'
 import { TermTip } from '@/components/vela/term-tip'
+import { Sentences } from '@/components/vela/sentences'
 
 const meta = {
   title: 'Components/状態と知らせ/状態の表示',
@@ -48,7 +49,9 @@ export const 点と文字: Story = {
           >
             <StatusDot tone={tone as 'ok' | 'warn' | 'err' | 'off'} />
             <b className="heading w-[3.4em] shrink-0 text-ui">{label}</b>
-            <span className="min-w-0 flex-1 text-sub text-ink-2">{desc}</span>
+            <span className="min-w-0 flex-1 text-sub text-ink-2">
+              <Sentences>{desc}</Sentences>
+            </span>
             <span className="shrink-0 rounded-full bg-surface-2 px-2.5 font-code text-micro text-ink-2">
               {token}
             </span>
@@ -56,7 +59,9 @@ export const 点と文字: Story = {
         ))}
       </Surface>
       <p className="mt-[9px] text-note text-ink-2">
-        重要な状態も点滅させず、静的な色+形で示す。ドット径 7px。
+        <Sentences>
+          重要な状態も点滅させず、静的な色+形で示す。ドット径 7px。
+        </Sentences>
       </p>
     </div>
   ),
@@ -83,7 +88,9 @@ export const チップ: Story = {
         <Badge variant="mute">未計測</Badge>
       </div>
       <p className="mt-[9px] text-note text-ink-2">
-        うまくいっている状態は緑、失敗は赤、注意は琥珀、良し悪しを言わない状態は無彩。
+        <Sentences>
+          うまくいっている状態は緑、失敗は赤、注意は琥珀、良し悪しを言わない状態は無彩。
+        </Sentences>
       </p>
 
       <SectionHeading className="mt-7">
@@ -95,8 +102,10 @@ export const チップ: Story = {
         <span className="text-ui text-ink-2">データ</span>
       </div>
       <p className="mt-[9px] text-note text-ink-2">
-        区分は状態ではないため、文字は ink-2
-        のまま。彩度を抑えた面色の差だけで識別する。
+        <Sentences>
+          区分は状態ではないため、文字は ink-2
+          のまま。彩度を抑えた面色の差だけで識別する。
+        </Sentences>
       </p>
     </div>
   ),
@@ -111,7 +120,9 @@ export const 録画中: Story = {
         <RecordingInProgressChip mark="ledger" />
       </div>
       <p className="mt-[9px] text-note text-ink-2">
-        ライブラリ・予約一覧・録画詳細はこの一つを使う。録画詳細だけが台帳の印を伴う。
+        <Sentences>
+          ライブラリ・予約一覧・録画詳細はこの一つを使う。録画詳細だけが台帳の印を伴う。
+        </Sentences>
       </p>
     </div>
   ),
@@ -142,7 +153,9 @@ export const 適用例: Story = {
     <div className="mx-auto max-w-[620px] p-6">
       <SectionHeading>適用例</SectionHeading>
       <p className="mb-0.5 text-sub text-ink-2">
-        一覧の行ではドット+テキストを基本にし、チップは補助情報に限る。
+        <Sentences>
+          一覧の行ではドット+テキストを基本にし、チップは補助情報に限る。
+        </Sentences>
       </p>
       <Surface className="py-0.5">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-dashed border-line py-3 text-ui">
@@ -165,8 +178,10 @@ export const 適用例: Story = {
         </div>
       </Surface>
       <p className="mt-[9px] text-note text-ink-2">
-        チップは 11.5px / 999px 角丸。soft 面上の文字はコントラスト 4.5:1
-        以上を維持する。
+        <Sentences>
+          チップは 11.5px / 999px 角丸。soft 面上の文字はコントラスト 4.5:1
+          以上を維持する。
+        </Sentences>
       </p>
     </div>
   ),
@@ -177,7 +192,9 @@ export const 状態バッジの説明: Story = {
     <div className="mx-auto max-w-[620px] p-6">
       <SectionHeading>吹き出しの付く語</SectionHeading>
       <p className="mb-3 text-note leading-[1.7] text-ink-2">
-        ここでの意味が普段の読みより狭い語にだけ付ける。自明な語には付けない。
+        <Sentences>
+          ここでの意味が普段の読みより狭い語にだけ付ける。自明な語には付けない。
+        </Sentences>
       </p>
       <div className="flex flex-wrap items-center gap-2">
         {TIPPED.map(([key, term]) => (

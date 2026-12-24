@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs'
 
 import { Button } from '@/components/ui/button'
 import { Surface } from '@/components/vela/surface'
+import { Sentences } from '@/components/vela/sentences'
 
 const meta = {
   title: 'Foundations/面と影',
@@ -17,7 +18,7 @@ export const 一覧: Story = {
       <Surface>
         <h2 className="heading text-heading">面</h2>
         <p className="mt-1 text-body text-ink-2">
-          まとまりは面の濃淡で分け、枠も影も付けない。
+          <Sentences>まとまりは面の濃淡で分け、枠も影も付けない。</Sentences>
         </p>
       </Surface>
       <div className="flex flex-wrap items-center gap-3">
@@ -26,7 +27,9 @@ export const 一覧: Story = {
         <Button variant="tone">チューナーへ</Button>
       </div>
       <div className="w-fit rounded-lg bg-raised p-4 shadow-lift">
-        <p className="text-body">浮くものだけが影を持つ。</p>
+        <p className="text-body">
+          <Sentences>浮くものだけが影を持つ。</Sentences>
+        </p>
       </div>
     </div>
   ),

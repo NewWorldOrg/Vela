@@ -5,6 +5,7 @@ import { SectionHeading } from '@/components/vela/section-heading'
 import { Surface } from '@/components/vela/surface'
 import * as Icons from '@/components/vela/icons'
 import type { IconProps } from '@/components/vela/icons'
+import { Sentences } from '@/components/vela/sentences'
 
 const meta = {
   title: 'Foundations/アイコン',
@@ -155,7 +156,9 @@ export const 一覧: Story = {
         <SectionHeading>セクションマーク</SectionHeading>
         <IconGrid items={MARKS} />
         <p className="mt-[9px] text-note text-ink-2">
-          セクション見出しの前に置く小さなマーク。同じ形を使い回さず、区画ごとに変える。
+          <Sentences>
+            セクション見出しの前に置く小さなマーク。同じ形を使い回さず、区画ごとに変える。
+          </Sentences>
         </p>
       </section>
     </div>

@@ -7,6 +7,7 @@ import { SectionHeading } from '@/components/vela/section-heading'
 import { Surface } from '@/components/vela/surface'
 import { Button } from '@/components/ui/button'
 import { EncodeIcon, SearchIcon, TunerIcon } from '@/components/vela/icons'
+import { Sentences } from '@/components/vela/sentences'
 
 const meta = {
   title: 'Components/状態と知らせ/進み具合',
@@ -75,8 +76,10 @@ export const 信号品質のメーター: Story = {
         />
       </Surface>
       <p className="mt-[9px] text-note text-ink-2">
-        バーは高さ 4px・単色塗りのみ。CNR は 0–40 dB
-        を幅に対応させ、値は必ずテキストで併記する。
+        <Sentences>
+          バーは高さ 4px・単色塗りのみ。CNR は 0–40 dB
+          を幅に対応させ、値は必ずテキストで併記する。
+        </Sentences>
       </p>
     </div>
   ),
@@ -102,8 +105,10 @@ export const 細いバーとスピナー: Story = {
         </div>
       </Surface>
       <p className="mt-[9px] text-note text-ink-2">
-        動くのはスピナーの回転と width
-        のトランジションだけ。点滅・パルスは使わない。
+        <Sentences>
+          動くのはスピナーの回転と width
+          のトランジションだけ。点滅・パルスは使わない。
+        </Sentences>
       </p>
     </div>
   ),

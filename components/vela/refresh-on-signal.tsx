@@ -15,6 +15,7 @@ import { SignalWatch } from '@/lib/app-signals'
 import { loginHref } from '@/repository/auth'
 import type { AppEvent } from '@/repository/events'
 import { Banner } from '@/components/vela/banner'
+import { Sentences } from '@/components/vela/sentences'
 
 const Refreshing = createContext(false)
 
@@ -70,7 +71,9 @@ function SessionEndedBanner({ returnPath }: { returnPath: string }) {
         { label: 'サインインへ', href: loginHref(returnPath) as Route },
       ]}
     >
-      <b className="block font-bold">セッションが切れました。</b>
+      <b className="font-bold">
+        <Sentences>セッションが切れました。</Sentences>
+      </b>
     </Banner>
   )
 }

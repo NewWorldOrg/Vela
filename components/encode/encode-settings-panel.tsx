@@ -53,6 +53,7 @@ import { InfoIcon } from '@/components/vela/icons'
 import { InlineAlert } from '@/components/vela/inline-alert'
 import { SettingsGroup } from '@/components/vela/settings-group'
 import { TermTip } from '@/components/vela/term-tip'
+import { Sentences } from '@/components/vela/sentences'
 
 const SIGNED_OUT = signedOut('保存')
 
@@ -289,7 +290,7 @@ function ChoiceRow<V extends string>({
 function Hint({ children }: { children: ReactNode }) {
   return (
     <span data-slot="field-hint" className={HINT}>
-      {children}
+      <Sentences>{children}</Sentences>
     </span>
   )
 }

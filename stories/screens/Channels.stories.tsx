@@ -23,6 +23,7 @@ import {
   laysRowsAsCards,
   PHONE,
 } from '@/stories/rows-as-cards'
+import { saying } from '@/stories/saying'
 
 type ChannelsViewProps = ComponentProps<typeof ChannelsView>
 
@@ -141,7 +142,9 @@ export const 物理chを指定してスキャンする: Story = {
 
     await userEvent.click(start)
     await expect(
-      await canvas.findByText('物理チャンネルを半角数字で入力してください。'),
+      await canvas.findByText(
+        saying('物理チャンネルを半角数字で入力してください。'),
+      ),
     ).toBeVisible()
     await expect(widthOfTheEntry()).toBe(calm)
     await expect(args.onStart).not.toHaveBeenCalled()
@@ -149,7 +152,9 @@ export const 物理chを指定してスキャンする: Story = {
     await userEvent.type(channel, '12')
     await userEvent.click(start)
     await expect(
-      await canvas.findByText('地上波の物理チャンネルは 13 〜 62 です。'),
+      await canvas.findByText(
+        saying('地上波の物理チャンネルは 13 〜 62 です。'),
+      ),
     ).toBeVisible()
     await expect(args.onStart).not.toHaveBeenCalled()
 
@@ -213,7 +218,9 @@ export const 物理chの指定を断られたとき: Story = {
     await userEvent.type(canvas.getByLabelText(/物理チャンネル/), '27')
     await userEvent.click(canvas.getByRole('button', { name: 'スキャン開始' }))
 
-    await expect(await canvas.findByText(TUNING_NOT_TAKEN)).toBeVisible()
+    await expect(
+      await canvas.findByText(saying(TUNING_NOT_TAKEN)),
+    ).toBeVisible()
     await expect(args.onStart).toHaveBeenCalledTimes(1)
     await expect(canvas.getByLabelText(/物理チャンネル/)).toHaveValue('27')
   },

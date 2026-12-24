@@ -4,6 +4,7 @@ import * as React from 'react'
 import { Tooltip as TooltipPrimitive } from 'radix-ui'
 
 import { cn } from '@/lib/utils'
+import { Sentences } from '@/components/vela/sentences'
 
 function TooltipProvider({
   delayDuration = 0,
@@ -142,7 +143,7 @@ function TooltipContent({
         )}
         {...props}
       >
-        {children}
+        <Sentences>{children}</Sentences>
       </TooltipPrimitive.Content>
     </TooltipPrimitive.Portal>
   )

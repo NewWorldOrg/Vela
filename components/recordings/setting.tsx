@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
+import { Sentences } from '@/components/vela/sentences'
 
 const ROW = 'border-b border-dashed border-white/12 py-3.5 last:border-b-0'
 
@@ -38,9 +39,9 @@ export function Setting({
       </div>
       <p
         data-slot="gear-reason"
-        className="mt-2 w-0 min-w-full text-sub text-balance text-(--pl-ink-3) [word-break:auto-phrase]"
+        className="mt-2 w-0 min-w-full text-sub text-(--pl-ink-3)"
       >
-        {note}
+        <Sentences>{note}</Sentences>
       </p>
     </div>
   )

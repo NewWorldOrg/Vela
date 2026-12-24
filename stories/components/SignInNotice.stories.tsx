@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { LocalSignIn } from '@/components/login/local-sign-in'
+import { saying } from '@/stories/saying'
 
 const REFUSED = 'サインインに失敗しました。もう一度お試しください。'
 
@@ -39,7 +40,7 @@ function signingIn(notice: string) {
     )
     await userEvent.click(canvas.getByRole('button', { name: 'サインイン' }))
 
-    await waitFor(() => expect(canvas.getByText(notice)).toBeVisible())
+    await waitFor(() => expect(canvas.getByText(saying(notice))).toBeVisible())
   }
 }
 

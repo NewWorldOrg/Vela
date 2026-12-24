@@ -923,6 +923,21 @@
   font-feature-settings: 'palt' 1;
 }
 
+@utility breaks-at-phrases {
+  @supports (word-break: auto-phrase) {
+    word-break: auto-phrase;
+
+    & wbr {
+      display: none;
+    }
+  }
+
+  @supports not (word-break: auto-phrase) {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+}
+
 @utility tap-target {
   position: relative;
 

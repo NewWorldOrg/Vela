@@ -31,6 +31,7 @@ import {
   transmitAnswerOf,
   type Relayed,
 } from '@/repository/live-data-broadcast'
+import { Sentences } from '@/components/vela/sentences'
 
 function hand(send: SendToRuntime, module: BmlModule): void {
   const handed = moduleToHand(module)
@@ -320,7 +321,7 @@ export function DataBroadcastFace({
       >
         {says && (
           <span className="max-w-[88%] rounded-full bg-black/80 px-4 py-2 text-center text-ui font-medium text-(--pl-ink)">
-            {says}
+            <Sentences>{says}</Sentences>
           </span>
         )}
       </p>

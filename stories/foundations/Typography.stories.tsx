@@ -59,7 +59,9 @@ export const 一覧: Story = {
           key={step.spec}
           className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-hair py-4 first:border-t-0"
         >
-          <span className={step.className}>{step.sample}</span>
+          <span data-as-written className={step.className}>
+            {step.sample}
+          </span>
           <span className="font-code text-note text-ink-2">{step.spec}</span>
         </div>
       ))}

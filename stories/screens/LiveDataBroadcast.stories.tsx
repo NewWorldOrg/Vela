@@ -62,6 +62,7 @@ import {
 import { inTheApp } from '@/stories/frames'
 import { STILL_FIXTURE } from '@/stories/fixtures/stills'
 import { hearingTheSounds, type HeardSound } from '@/stories/heard-sounds'
+import { saying } from '@/stories/saying'
 
 class BroadcastSocket implements LiveSocket {
   binaryType: BinaryType = 'blob'
@@ -975,7 +976,7 @@ export const 壊れている: Story = {
     await afterTheArrival(canvasElement)
     await userEvent.click(toggle)
 
-    await expect(await canvas.findByText(SAID_FAILED)).toBeVisible()
+    await expect(await canvas.findByText(saying(SAID_FAILED))).toBeVisible()
     await expect(toggle).toHaveAttribute('aria-pressed', 'false')
     await expect(
       inThePlayer(canvasElement).getByRole('button', { name: 'データ放送' }),
@@ -1125,7 +1126,7 @@ export const スクリプトが長すぎると閉じる: Story = {
     press(player, 'Enter')
 
     await expect(
-      await canvas.findByText(SAID_FAILED, {}, { timeout: 8000 }),
+      await canvas.findByText(saying(SAID_FAILED), {}, { timeout: 8000 }),
     ).toBeVisible()
     await expect(toggle).toHaveAttribute('aria-pressed', 'false')
     await expect(canvasElement.querySelector('iframe')).toBeNull()

@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react'
 
 import { cn } from '@/lib/utils'
+import { Sentences } from '@/components/vela/sentences'
 
 export function PageHeading({
   description,
@@ -23,7 +24,9 @@ export function PageHeading({
           {children}
         </h1>
         {description && (
-          <p className="mt-px text-note text-ink-2">{description}</p>
+          <p className="mt-px text-note text-ink-2">
+            <Sentences>{description}</Sentences>
+          </p>
         )}
       </div>
       {action && (

@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { DownloadIcon } from '@/components/vela/icons'
+import { Sentences } from '@/components/vela/sentences'
 
 export const EXPORT = 'エクスポート'
 
@@ -89,7 +90,7 @@ export function LogExportMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-[calc(240rem/16)]">
         <DropdownMenuLabel className="tabular-nums">
-          {sizeSaid(reading)}
+          <Sentences>{sizeSaid(reading)}</Sentences>
           {tooLarge && (
             <span className="block font-normal text-ink">
               {EXPORT_TOO_LARGE}

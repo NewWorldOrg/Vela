@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { ChevronRightIcon, MarkStar, ListIcon } from '@/components/vela/icons'
+import { Sentences } from '@/components/vela/sentences'
 
 const meta = {
   title: 'Components/一覧と表/データの一覧',
@@ -169,9 +170,11 @@ export const 行: Story = {
           </DataListRow>
         </DataList>
         <p className="mt-[9px] text-note text-ink-2">
-          外枠で囲わない。ヘッダ行は
-          surface-2、行間は破線区切り、行のホバーは面の色 だけ。数値列は
-          tabular-nums で右揃え。
+          <Sentences>
+            外枠で囲わない。ヘッダ行は
+            surface-2、行間は破線区切り、行のホバーは面の色だけ。数値列は
+            tabular-nums で右揃え。
+          </Sentences>
         </p>
       </div>
     )
@@ -193,8 +196,8 @@ export const 空: Story = {
         </DataListHeader>
       </DataList>
       <EmptyState className="mt-2.5" action={<Button>チューナーを追加</Button>}>
-        チューナーがまだ登録されていません。デバイスを接続すると、自動検出された候補が
-        ここに表示されます。
+        チューナーがまだ登録されていません。
+        デバイスを接続すると、自動検出された候補がここに表示されます。
       </EmptyState>
     </div>
   ),

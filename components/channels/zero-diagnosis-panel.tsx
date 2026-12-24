@@ -1,6 +1,7 @@
 import type { ZeroDiagnosis } from '@/repository/services'
 import { numbered } from '@/repository/scan-failures'
 import { DangerIcon, WarningIcon } from '@/components/vela/icons'
+import { Sentences } from '@/components/vela/sentences'
 
 export function ZeroDiagnosisPanel({
   label,
@@ -67,7 +68,7 @@ export function ZeroDiagnosisPanel({
       {diagnosis.verdict && (
         <p className="mx-4 mb-4 flex items-start gap-2 border-t border-hair pt-3 text-ui text-ink">
           <WarningIcon className="mt-0.5 size-4 shrink-0 text-warn" />
-          {diagnosis.verdict}
+          <Sentences>{diagnosis.verdict}</Sentences>
         </p>
       )}
     </div>

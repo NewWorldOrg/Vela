@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { RebuildIcon, TrashIcon, WarningIcon } from '@/components/vela/icons'
 import { useToast } from '@/components/vela/toasts'
+import { Sentences } from '@/components/vela/sentences'
 
 const SIGNED_OUT = signedOut('操作')
 
@@ -69,7 +70,7 @@ export function usePickedDeletion(
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            選択した {chosen.length} 件の録画を削除します
+            <Sentences>選択した {chosen.length} 件の録画を削除します</Sentences>
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <ul className="max-h-[calc(240rem/16)] space-y-1 overflow-y-auto text-left text-ui">
@@ -84,9 +85,9 @@ export function usePickedDeletion(
             </ul>
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <p className="flex items-center gap-2 rounded-md bg-coral-soft px-3.5 py-2.5 text-ui font-medium text-coral">
-          <WarningIcon className="size-4 shrink-0" />
-          録画ファイルも削除されます。元に戻せません。
+        <p className="flex items-start gap-2 rounded-md bg-coral-soft px-3.5 py-2.5 text-ui font-medium text-coral">
+          <WarningIcon className="mt-0.5 size-4 shrink-0" />
+          <Sentences>録画ファイルも削除されます。元に戻せません。</Sentences>
         </p>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>キャンセル</AlertDialogCancel>

@@ -23,6 +23,7 @@ import { GenreDot } from '@/components/reservations/genre-dot'
 import { DisplacedNotice } from '@/components/reservations/displaced-notice'
 import { useToast } from '@/components/vela/toasts'
 import type { ReservationActions } from '@/components/reservations/reservation-row'
+import { Sentences } from '@/components/vela/sentences'
 
 function clockOf(at: string): string {
   return formatClock(new Date(at).getTime())
@@ -187,7 +188,9 @@ export function ConflictPanel({
           >
             {conflict.headline}
           </h2>
-          <p className="mt-0.5 text-sub text-ink-2">{conflict.body}</p>
+          <p className="mt-0.5 text-sub text-ink-2">
+            <Sentences>{conflict.body}</Sentences>
+          </p>
         </div>
         {!phone && tuners}
       </div>

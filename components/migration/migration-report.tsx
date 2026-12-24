@@ -25,6 +25,7 @@ import { SectionHeading } from '@/components/vela/section-heading'
 import { Surface } from '@/components/vela/surface'
 import { MigrationCountCell } from '@/components/migration/migration-count-cell'
 import { MigrationRunRow } from '@/components/migration/migration-run-row'
+import { Sentences } from '@/components/vela/sentences'
 
 const NOT_TAKEN_COLUMNS: { label: string; width: string }[] = [
   { label: '対象', width: 'calc(220rem/16)' },
@@ -162,7 +163,7 @@ export function MigrationReport({ result }: { result: MigrationResult }) {
                     </span>
                     {group.reason && (
                       <span className="text-note text-ink-2">
-                        {group.reason}
+                        <Sentences>{group.reason}</Sentences>
                       </span>
                     )}
                   </span>

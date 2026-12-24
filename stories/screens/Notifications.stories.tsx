@@ -45,6 +45,7 @@ import {
   readerOf,
   screenOfHistories,
 } from '@/stories/fixtures/notifications'
+import { saying } from '@/stories/saying'
 
 const OK: NotificationWrite = { state: 'ok' }
 
@@ -439,7 +440,7 @@ export const 切り替えを断られる: Story = {
 
     await expect(
       await screen.findByText(
-        'この通知ルールは残っていないため、変更できませんでした。',
+        saying('この通知ルールは残っていないため、変更できませんでした。'),
       ),
     ).toBeVisible()
     await waitFor(() => expect(away).not.toBeChecked())
@@ -474,7 +475,7 @@ function turnedAway(message: string) {
 }
 
 async function aToastSays(words: string) {
-  const said = await screen.findByText(words)
+  const said = await screen.findByText(saying(words))
 
   await expect(said.closest('[data-slot="toast"]')).toBeVisible()
 }
@@ -704,7 +705,7 @@ export const 送り先を追加_通知を拒否している: Story = {
   play: async ({ canvasElement }) => {
     const dialog = within(await openTheBrowserForm(canvasElement))
 
-    await expect(dialog.getByText(DENIED_HERE)).toBeVisible()
+    await expect(dialog.getByText(saying(DENIED_HERE))).toBeVisible()
     await expect(
       dialog.getByRole('button', { name: '許可して追加' }),
     ).toBeDisabled()
@@ -777,7 +778,7 @@ export const 送り先を追加_このブラウザを断られる: Story = {
 
     await expect(
       await dialog.findByText(
-        'このブラウザには送れないため、追加できませんでした。',
+        saying('このブラウザには送れないため、追加できませんでした。'),
       ),
     ).toBeVisible()
     await expect(dialog.getByLabelText('名前')).toHaveValue('Windows の Chrome')
@@ -894,7 +895,7 @@ export const 送り先の追加を断られる: Story = {
     await userEvent.click(dialog.getByRole('button', { name: '追加' }))
 
     await expect(
-      await dialog.findByText('この URL は受け付けられません。'),
+      await dialog.findByText(saying('この URL は受け付けられません。')),
     ).toBeVisible()
     await expect(dialog.getByLabelText('名前')).toHaveValue('家の Slack')
     await expect(dialog.getByLabelText('Webhook の URL')).toHaveValue(
@@ -970,7 +971,7 @@ export const 送り先の変更を断られる: Story = {
     await userEvent.click(dialog.getByRole('button', { name: '保存' }))
 
     await expect(
-      await dialog.findByText('この URL は受け付けられません。'),
+      await dialog.findByText(saying('この URL は受け付けられません。')),
     ).toBeVisible()
     await expect(dialog.getByLabelText('名前')).toHaveValue('家の Slack(居間)')
     await expect(dialog.getByLabelText('Webhook の URL')).toHaveValue(
@@ -995,7 +996,9 @@ export const 送り先の削除を断られる: Story = {
 
     await userEvent.click(asked.getByRole('button', { name: '削除する' }))
 
-    await expect(await asked.findByText(NOT_REACHED_REMOVING)).toBeVisible()
+    await expect(
+      await asked.findByText(saying(NOT_REACHED_REMOVING)),
+    ).toBeVisible()
     await expect(asked.getByRole('button', { name: '削除する' })).toBeEnabled()
 
     await userEvent.click(asked.getByRole('button', { name: 'キャンセル' }))
@@ -1022,7 +1025,7 @@ export const 送り先を削除: Story = {
     await expect(asked.getByText('この送り先を削除します')).toBeVisible()
     await expect(asked.getByText('Discord の通知部屋')).toBeVisible()
     await expect(
-      asked.getByText('通知ルール「録画の記録」も削除します。'),
+      asked.getByText(saying('通知ルール「録画の記録」も削除します。')),
     ).toBeVisible()
 
     await userEvent.click(asked.getByRole('button', { name: '削除する' }))
@@ -1077,7 +1080,7 @@ async function theToastSays(words: string) {
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
 
-  const said = await screen.findByText(words)
+  const said = await screen.findByText(saying(words))
 
   await expect(said.closest('[data-slot="toast"]')).toBeVisible()
   await expect(said.scrollWidth).toBeLessThanOrEqual(said.clientWidth)
@@ -1270,7 +1273,9 @@ export const 通知ルールの保存を断られる: Story = {
     )
     await userEvent.click(dialog.getByRole('button', { name: '保存' }))
 
-    await expect(await dialog.findByText(CHOSEN_DESTINATION_GONE)).toBeVisible()
+    await expect(
+      await dialog.findByText(saying(CHOSEN_DESTINATION_GONE)),
+    ).toBeVisible()
     await expect(dialog.getByLabelText('名前')).toHaveValue(
       '困ったときだけ(夜)',
     )
@@ -1306,7 +1311,9 @@ export const 通知ルールの削除を断られる: Story = {
 
     await userEvent.click(asked.getByRole('button', { name: '削除する' }))
 
-    await expect(await asked.findByText(RULE_SET_NOT_REMOVED)).toBeVisible()
+    await expect(
+      await asked.findByText(saying(RULE_SET_NOT_REMOVED)),
+    ).toBeVisible()
 
     await userEvent.click(asked.getByRole('button', { name: 'キャンセル' }))
 
@@ -1343,7 +1350,7 @@ export const 通知ルールの追加を断られる: Story = {
     await userEvent.click(to.getByRole('button', { name: '家の Slack' }))
     await userEvent.click(dialog.getByRole('button', { name: '保存' }))
 
-    await expect(await dialog.findByText(RULE_SETS_FULL)).toBeVisible()
+    await expect(await dialog.findByText(saying(RULE_SETS_FULL))).toBeVisible()
     await expect(dialog.getByLabelText('名前')).toHaveValue('夜中の失敗')
     await expect(
       recording.getByRole('button', { name: '失敗' }),

@@ -40,6 +40,7 @@ import {
 } from '@/components/vela/settings-group'
 import { type StatusTone } from '@/components/vela/status-dot'
 import { Part, HEAD_TONE } from '@/components/system/part'
+import { Sentences } from '@/components/vela/sentences'
 
 const API_TROUBLE: Record<Exclude<ApiHealthResult['state'], 'ok'>, string> = {
   unconfigured: 'API の接続先が設定されていません',
@@ -254,7 +255,7 @@ function DriverPart({ result }: { result: DriverStatusResult }) {
         tone="err"
         head={SYSTEM_STATE_LABELS.unreadable}
       >
-        {result.message}
+        <Sentences>{result.message}</Sentences>
       </Part>
     )
   }
@@ -266,7 +267,9 @@ function DriverPart({ result }: { result: DriverStatusResult }) {
       tone="off"
       head={SYSTEM_STATE_LABELS.unknown}
     >
-      API に接続できないため、driver が動いているかどうかも分かりません。
+      <Sentences>
+        API に接続できないため、driver が動いているかどうかも分かりません。
+      </Sentences>
     </Part>
   )
 }
@@ -295,7 +298,7 @@ function DriverReading({ status }: { status: DriverStatus }) {
           )}
         >
           <WarningIcon className="size-3.5 text-warn" />
-          driver の更新が必要です。
+          <Sentences>driver の更新が必要です。</Sentences>
         </span>
       )}
     </Part>

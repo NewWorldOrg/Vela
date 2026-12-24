@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { AnsweringUsher } from '@/components/vela/answering-usher'
 import type { UsherMood } from '@/components/vela/usher'
+import { Sentences } from '@/components/vela/sentences'
 
 export function EmptyState({
   usher = 'plain',
@@ -35,10 +36,14 @@ export function EmptyState({
           {usher && <AnsweringUsher mood={usher} className="usher-arrives" />}
           {said && (
             <div className="flex flex-col items-center gap-[calc(9rem/16)]">
-              {title && <Title className="heading text-heading">{title}</Title>}
+              {title && (
+                <Title className="heading text-heading">
+                  <Sentences>{title}</Sentences>
+                </Title>
+              )}
               {children && (
                 <p className="max-w-[calc(520rem/16)] text-ui text-ink-2">
-                  {children}
+                  <Sentences>{children}</Sentences>
                 </p>
               )}
             </div>

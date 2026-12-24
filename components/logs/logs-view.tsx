@@ -46,6 +46,7 @@ import {
   LogPeriodSelect,
 } from '@/components/logs/log-period-pick'
 import { LogList } from '@/components/logs/log-list'
+import { Sentences } from '@/components/vela/sentences'
 
 export interface LogsActions {
   onFilterChange: (next: LogFilter) => void
@@ -175,7 +176,7 @@ export function LogsView({
       <PageHeading
         description={
           <span className="upright:hidden">
-            Carina と driver のログを新しい順に並べます。
+            <Sentences>Carina と driver のログを新しい順に並べます。</Sentences>
           </span>
         }
         action={exportMenu('upright:hidden')}

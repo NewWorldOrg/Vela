@@ -227,6 +227,7 @@ import {
   useSeekEvents,
   useSkipEvents,
 } from '@/components/recordings/skip-events-seat'
+import { Sentences } from '@/components/vela/sentences'
 
 const RESTS = 3000
 
@@ -2085,7 +2086,7 @@ export function Player({
                     : 'text-(--pl-err)',
                 )}
               >
-                {barSaid.text}
+                <Sentences>{barSaid.text}</Sentences>
               </p>
             )}
             <div

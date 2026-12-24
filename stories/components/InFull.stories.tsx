@@ -3,6 +3,7 @@ import { expect, screen, userEvent, within } from 'storybook/test'
 
 import { Tile } from '@/components/vela/tile'
 import { InFull } from '@/components/vela/in-full'
+import { saying } from '@/stories/saying'
 
 const meta = {
   title: 'Components/重なり/見切れた文字の全文',
@@ -25,7 +26,7 @@ export const 見切れた文章: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const clipped = canvas.getByText(WHOLE)
+    const clipped = canvas.getByText(saying(WHOLE))
 
     await expect(clipped).toHaveAttribute('tabindex', '0')
 
@@ -51,7 +52,9 @@ export const すでに押せるもの: Story = {
     const tile = canvas.getByRole('button')
 
     await expect(tile).not.toHaveAttribute('tabindex')
-    await expect(canvas.getByText(WHOLE)).not.toHaveAttribute('tabindex')
+    await expect(canvas.getByText(saying(WHOLE))).not.toHaveAttribute(
+      'tabindex',
+    )
 
     await userEvent.tab()
 
@@ -68,7 +71,7 @@ export const 素の文字列: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const held = canvas.getByText(WHOLE)
+    const held = canvas.getByText(saying(WHOLE))
 
     await expect(held).toBeVisible()
     await expect(held).toHaveAttribute('tabindex', '0')

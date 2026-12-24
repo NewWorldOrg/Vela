@@ -4,6 +4,7 @@ import { type ComponentProps } from 'react'
 
 import { cn } from '@/lib/utils'
 import { type BannerTone, TONE_ICON } from '@/components/vela/banner'
+import { Sentences } from '@/components/vela/sentences'
 
 const ALERT_CLASS: Record<'warn' | 'danger', string> = {
   warn: 'bg-warn-soft text-warn-text',
@@ -31,7 +32,9 @@ export function InlineAlert({
       {...props}
     >
       <ToneIcon className="mt-[calc(3rem/16)] size-[calc(15rem/16)]" />
-      <div className="min-w-0">{children}</div>
+      <div className="min-w-0">
+        <Sentences>{children}</Sentences>
+      </div>
     </div>
   )
 }

@@ -14,6 +14,7 @@ import { WAITING_LABEL } from '@/components/vela/waiting-rows'
 import { WaitingWord } from '@/components/vela/waiting-word'
 import { RuleNameField } from '@/components/reservations/rules/rule-name-field'
 import { RuleKeepingFields } from '@/components/reservations/rules/rule-keeping-fields'
+import { Sentences } from '@/components/vela/sentences'
 
 const PINNED_TO_THE_FOOT =
   'sticky bottom-0 z-[1] -mx-5 -mb-5 mt-5 rounded-b-xl border-t border-hair bg-surface px-5 pt-4 pb-5'
@@ -141,7 +142,7 @@ export function RuleSaveActions({
       </div>
       {!narrowing && (
         <p id={`${id}-why`} className="text-sub text-ink-2">
-          {NOTHING_NARROWS}
+          <Sentences>{NOTHING_NARROWS}</Sentences>
         </p>
       )}
       <span aria-live="polite" className="empty:hidden">

@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { InlineAlert } from '@/components/vela/inline-alert'
 import { TrashIcon, WarningIcon } from '@/components/vela/icons'
+import { Sentences } from '@/components/vela/sentences'
 
 export interface ReservationBulkActions {
   onCancelAll: (ids: string[]) => Promise<ReservationBatch>
@@ -111,7 +112,9 @@ export function ReservationSelection({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              選択した {chosen.length} 件の予約を削除します
+              <Sentences>
+                選択した {chosen.length} 件の予約を削除します
+              </Sentences>
             </AlertDialogTitle>
             <AlertDialogDescription asChild>
               <ul className="max-h-[calc(240rem/16)] space-y-1 overflow-y-auto text-left text-ui">
@@ -128,11 +131,11 @@ export function ReservationSelection({
           </AlertDialogHeader>
           <p className="flex items-start gap-2 rounded-md bg-rec-soft px-3.5 py-2.5 text-ui font-medium text-rec-text">
             <WarningIcon className="mt-0.5 size-4 shrink-0" />
-            <span>
+            <Sentences>
               予約の記録が消えます。元に戻せません。
               {chosen.some((one) => one.standing === 'cancelled') &&
                 '取り消した記録もなくなるため、その番組はふたたびルールの対象になります。'}
-            </span>
+            </Sentences>
           </p>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={pending}>キャンセル</AlertDialogCancel>

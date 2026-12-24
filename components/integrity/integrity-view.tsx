@@ -41,6 +41,7 @@ import { DetailStat } from '@/components/recordings/detail-stat'
 import { DeleteFindingDialog } from '@/components/integrity/delete-finding-dialog'
 import { RunCheckButton } from '@/components/integrity/run-check-button'
 import { ScreenMain } from '@/components/vela/screen-main'
+import { Sentences } from '@/components/vela/sentences'
 
 const COLUMNS: {
   label: string
@@ -181,9 +182,11 @@ export function IntegrityView({
           {(check.rootsOutOfReach > 0 ||
             check.ledgerRowsInRootsOutOfReach > 0) && (
             <p className="mt-2.5 text-note leading-relaxed text-ink-2">
-              届かなかったルートが {check.rootsOutOfReach} 件あり、そこにある
-              録画の記録 {check.ledgerRowsInRootsOutOfReach}{' '}
-              行は判定していません。
+              <Sentences>
+                届かなかったルートが {check.rootsOutOfReach} 件あり、
+                そこにある録画の記録 {check.ledgerRowsInRootsOutOfReach}{' '}
+                行は判定していません。
+              </Sentences>
             </p>
           )}
         </section>
@@ -276,7 +279,7 @@ export function IntegrityView({
                       shapeFor(REASON_TONE, finding.fault, NOT_YET_KNOWN_TONE),
                     )}
                   >
-                    {finding.reason}
+                    <Sentences>{finding.reason}</Sentences>
                   </span>
                 </TableCell>
                 <TableCell

@@ -437,6 +437,130 @@ async function proveTheFooterProbeCanFail(page: Page) {
   }
 }
 
+interface UnbrokenText {
+  text: string
+  why: string
+}
+
+const RUNS_ON = 'the next sentence starts on the same line'
+const LEFT_TO_THE_BOX = 'drawn without `Sentences`'
+
+function measureSentences({
+  runsOn,
+  leftToTheBox,
+}: {
+  runsOn: string
+  leftToTheBox: string
+}): UnbrokenText[] {
+  const ANOTHER_FOLLOWS = /。[)）]*\s*(?![)）」』\s])\S/u
+  const NOT_READ = 'script, style, svg, textarea, select, [data-as-written]'
+
+  const inline = (element: Element): boolean =>
+    /^(inline|contents|ruby)/.test(getComputedStyle(element).display)
+
+  const drawn = (element: Element): boolean => {
+    const box = element.getBoundingClientRect()
+
+    return (
+      element.checkVisibility({ visibilityProperty: true }) &&
+      (box.width > 1 || box.height > 1)
+    )
+  }
+
+  const found: UnbrokenText[] = []
+  let paragraph = ''
+  let first: Element | null = null
+
+  const read = () => {
+    const text = paragraph.replace(/\s+/gu, ' ').trim()
+
+    if (ANOTHER_FOLLOWS.test(paragraph)) {
+      found.push({ text, why: runsOn })
+    } else if (
+      paragraph.includes('。') &&
+      !first?.closest('[data-slot="sentences"]')
+    ) {
+      found.push({ text, why: leftToTheBox })
+    }
+
+    paragraph = ''
+    first = null
+  }
+
+  const walk = (element: Element) => {
+    for (const node of element.childNodes) {
+      if (node instanceof Text && node.data.trim() !== '' && drawn(element)) {
+        paragraph += node.data
+        first ??= element
+      }
+
+      if (!(node instanceof Element) || node.matches(NOT_READ)) {
+        continue
+      }
+
+      const apart = node.tagName === 'BR' || !inline(node)
+
+      if (apart) {
+        read()
+      }
+
+      walk(node)
+
+      if (apart) {
+        read()
+      }
+    }
+  }
+
+  walk(document.body)
+  read()
+
+  return found
+}
+
+const SENTENCES_BAIT = 'a text to be caught'
+
+async function proveTheSentenceProbeCanFail(page: Page) {
+  await page.evaluate((bait) => {
+    const lay = (slot: string, text: string) => {
+      const line = document.createElement('p')
+
+      line.dataset.slot = slot
+      line.dataset.sentenceProbeBait = ''
+      line.textContent = `${bait}: ${text}`
+      document.body.append(line)
+    }
+
+    lay('sentences', '一つ目の文。二つ目の文。')
+    lay('plain', '一つだけの文。')
+  }, SENTENCES_BAIT)
+
+  const caught = await page.evaluate(measureSentences, {
+    runsOn: RUNS_ON,
+    leftToTheBox: LEFT_TO_THE_BOX,
+  })
+
+  await page.evaluate(() => {
+    for (const one of document.querySelectorAll('[data-sentence-probe-bait]')) {
+      one.remove()
+    }
+  })
+
+  for (const why of [RUNS_ON, LEFT_TO_THE_BOX]) {
+    if (
+      !caught.some(
+        (one) => one.text.startsWith(SENTENCES_BAIT) && one.why === why,
+      )
+    ) {
+      throw new Error(
+        `The sentence probe passed a text it has to catch (${why}), so a ` +
+          'green run no longer says that an explanation breaks where it is ' +
+          'punctuated. Fix measureSentences in .storybook/test-runner.ts.',
+      )
+    }
+  }
+}
+
 async function proveTheProbeCanFail(page: Page) {
   const named = (kind: string) => `${BAIT}: ${kind}`
 
@@ -1002,6 +1126,7 @@ const config: TestRunnerConfig = {
 
     await proveTheProbeCanFail(page)
     await proveTheFooterProbeCanFail(page)
+    await proveTheSentenceProbeCanFail(page)
   },
 
   async preVisit(left: Page, context) {
@@ -1086,6 +1211,25 @@ const config: TestRunnerConfig = {
           '`AlertDialogFooter` are the one place that is decided — a screen ' +
           'does not write a `justify` of its own. See the ダイアログ section ' +
           'of the design system.',
+      )
+    }
+
+    const unbroken = await page.evaluate(measureSentences, {
+      runsOn: RUNS_ON,
+      leftToTheBox: LEFT_TO_THE_BOX,
+    })
+
+    if (unbroken.length > 0) {
+      throw new Error(
+        `${context.id}: ${unbroken.length} text(s) do not break where they ` +
+          'are punctuated.\n' +
+          unbroken.map((one) => `  ${one.text}\n    ${one.why}`).join('\n') +
+          '\nA sentence starts on a line of its own, and one too long for its ' +
+          'line breaks after `、`. `Sentences` from ' +
+          'components/vela/sentences.tsx does both. A tooltip, a banner, an ' +
+          'alert, the description of a dialog, an empty state and the hints ' +
+          'of a field use it already. A text somebody else wrote, such as the ' +
+          'description of a programme, carries `data-as-written`.',
       )
     }
 

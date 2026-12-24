@@ -25,6 +25,7 @@ import {
 import { writtenFromNow } from '@/stories/fixtures/reservations-from-now'
 import { inTheApp } from '@/stories/frames'
 import { PHONE } from '@/stories/rows-as-cards'
+import { saying } from '@/stories/saying'
 
 const asked: string[] = []
 
@@ -398,7 +399,7 @@ export const 読み込めなかった日は再読み込みできる: Story = {
 
     const note = within(noteOf(canvasElement, 'failed')!)
 
-    await expect(note.getByText(REFUSED)).toBeVisible()
+    await expect(note.getByText(saying(REFUSED))).toBeVisible()
     await expect(
       cellsTitled(canvasElement, OVERNIGHT.title).length,
     ).toBeGreaterThan(0)

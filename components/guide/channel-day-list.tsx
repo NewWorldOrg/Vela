@@ -294,6 +294,7 @@ export function ChannelDayList({
                       {halfWidthOf(p.title)}
                     </span>
                     <span
+                      data-as-written
                       className={cn(
                         'mt-0.5 line-clamp-2 text-sub',
                         past ? 'text-ink-2' : 'text-ink-2',

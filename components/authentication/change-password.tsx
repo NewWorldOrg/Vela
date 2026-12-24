@@ -18,6 +18,7 @@ import { InlineAlert } from '@/components/vela/inline-alert'
 import { Field, FieldLabel } from '@/components/vela/field'
 import { LockIcon } from '@/components/vela/icons'
 import { PasswordInput } from '@/components/vela/password-input'
+import { Sentences } from '@/components/vela/sentences'
 import { passwordChangedHref } from '@/lib/authentication-wording'
 
 export function ChangePassword({
@@ -81,7 +82,7 @@ export function ChangePassword({
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-[calc(9rem/16)]">
               <LockIcon className="size-[calc(19rem/16)] text-rec-text" />
-              ローカルアカウントのパスワードを変更します
+              <Sentences>ローカルアカウントのパスワードを変更します</Sentences>
             </AlertDialogTitle>
             <AlertDialogDescription>
               {username && `ユーザー名 ${username} のパスワードを変更します。`}

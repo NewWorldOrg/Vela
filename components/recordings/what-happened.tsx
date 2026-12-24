@@ -2,6 +2,7 @@
 
 import { cn } from '@/lib/utils'
 import type { Said } from '@/hooks/useHandingOver'
+import { Sentences } from '@/components/vela/sentences'
 
 const SAID_INK: Record<'page' | 'player', Record<Said['tone'], string>> = {
   page: { done: 'text-ink-2', failed: 'text-coral' },
@@ -21,7 +22,7 @@ export function WhatHappened({
 
   return (
     <p role="status" className={cn('text-cap', SAID_INK[tone][said.tone])}>
-      {said.text}
+      <Sentences>{said.text}</Sentences>
     </p>
   )
 }

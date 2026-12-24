@@ -70,6 +70,7 @@ import { afterTheArrival } from '@/stories/after-the-arrival'
 import { standsOnAGround } from '@/stories/stands-on-a-ground'
 import { inTheApp } from '@/stories/frames'
 import { FROM_600, PHONE } from '@/stories/rows-as-cards'
+import { saying } from '@/stories/saying'
 
 const SEARCH_HIT_FIXTURES = hitsFromNow(HITS_AS_WRITTEN)
 const MORE_HITS_THAN_FIT = hitsFromNow(MORE_HITS_AS_WRITTEN)
@@ -2505,7 +2506,7 @@ export const ルールを読めなかったときは保存させない: Story = 
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
-    await expect(canvas.getByText(RULE_UNREAD)).toBeVisible()
+    await expect(canvas.getByText(saying(RULE_UNREAD))).toBeVisible()
     await expect(
       canvas.queryByRole('button', { name: /保存/ }),
       '読めなかったルールを新しいルールとして保存できてしまう',
@@ -2530,18 +2531,20 @@ export const 保存できない条件: Story = {
     })
 
     await expect(save).toBeDisabled()
-    await expect(column.getByText(NOTHING_NARROWS)).toBeVisible()
-    await expect(save).toHaveAccessibleDescription(NOTHING_NARROWS)
+    await expect(column.getByText(saying(NOTHING_NARROWS))).toBeVisible()
+    await expect(save).toHaveAccessibleDescription(
+      /番組マークのうち、\s*1\s*つ\s*以上を\s*指定してください。$/u,
+    )
 
     await userEvent.type(column.getByLabelText('キーワード'), '星')
 
     await expect(save).toBeEnabled()
-    await expect(column.queryByText(NOTHING_NARROWS)).toBeNull()
+    await expect(column.queryByText(saying(NOTHING_NARROWS))).toBeNull()
 
     await userEvent.clear(column.getByLabelText('キーワード'))
 
     await expect(save).toBeDisabled()
-    await expect(column.getByText(NOTHING_NARROWS)).toBeVisible()
+    await expect(column.getByText(saying(NOTHING_NARROWS))).toBeVisible()
   },
 }
 
@@ -3547,7 +3550,7 @@ export const 試算に失敗しても行は残り判定の場所で分かる: St
     const column = columnOf(canvasElement)
     const save = column.querySelector<HTMLElement>('[data-slot="rule-save"]')!
 
-    await expect(within(column).getByText(PREVIEW_UNREAD)).toBeVisible()
+    await expect(within(column).getByText(saying(PREVIEW_UNREAD))).toBeVisible()
     await expect(save).toBeEnabled()
     await expect(save).toHaveAccessibleName('67 件を録るルールを保存')
   },

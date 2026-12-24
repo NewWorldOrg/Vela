@@ -5,6 +5,7 @@ import { AlertDialog as AlertDialogPrimitive } from 'radix-ui'
 
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { Sentences } from '@/components/vela/sentences'
 
 function AlertDialog({
   ...props
@@ -107,7 +108,7 @@ function AlertDialogTitle({
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
       className={cn(
-        'heading text-heading sm:[[data-slot=alert-dialog-content][data-size=default]:has([data-slot=alert-dialog-media])_&]:col-start-2',
+        'heading text-heading text-balance breaks-at-phrases sm:[[data-slot=alert-dialog-content][data-size=default]:has([data-slot=alert-dialog-media])_&]:col-start-2',
         className,
       )}
       {...props}
@@ -117,14 +118,19 @@ function AlertDialogTitle({
 
 function AlertDialogDescription({
   className,
+  asChild,
+  children,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Description>) {
   return (
     <AlertDialogPrimitive.Description
       data-slot="alert-dialog-description"
+      asChild={asChild}
       className={cn('text-body text-ink-2', className)}
       {...props}
-    />
+    >
+      {asChild ? children : <Sentences>{children}</Sentences>}
+    </AlertDialogPrimitive.Description>
   )
 }
 

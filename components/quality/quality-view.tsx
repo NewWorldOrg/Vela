@@ -43,6 +43,7 @@ import { chosenOf, segmentsOf } from '@/lib/quality-window-segments'
 import { QualityTrendPanel } from '@/components/quality/quality-trend-panel'
 import { QualityChip } from '@/components/quality/quality-chip'
 import { QualityHealthCell } from '@/components/quality/quality-health-cell'
+import { Sentences } from '@/components/vela/sentences'
 
 const SUPPLY_GONE_QUIET = '計測の供給が途絶しています'
 
@@ -238,7 +239,7 @@ export function QualityView({
               )}
               {notesOf(stat).map((note) => (
                 <span key={note} className="text-note text-ink-2">
-                  {note}
+                  <Sentences>{note}</Sentences>
                 </span>
               ))}
             </span>

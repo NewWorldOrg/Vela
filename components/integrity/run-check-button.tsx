@@ -6,6 +6,7 @@ import type { SweepWrite } from '@/repository/integrity'
 import { Button } from '@/components/ui/button'
 import { InlineAlert } from '@/components/vela/inline-alert'
 import { SearchIcon } from '@/components/vela/icons'
+import { Sentences } from '@/components/vela/sentences'
 
 export function RunCheckButton({
   asOf,
@@ -50,7 +51,9 @@ export function RunCheckButton({
             <InlineAlert tone="warn">{refusal}</InlineAlert>
           ) : (
             <span className="block text-note leading-relaxed text-mint">
-              整合性チェックが終わりました。{found} 件見つかっています。
+              <Sentences>
+                整合性チェックが終わりました。{found} 件見つかっています。
+              </Sentences>
             </span>
           )}
         </span>

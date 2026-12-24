@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { FieldError } from '@/components/vela/field'
 import type { RowOutcome } from '@/components/quality/threshold-panel'
+import { Sentences } from '@/components/vela/sentences'
 
 export const SAVED = '保存しました。'
 
@@ -126,7 +127,9 @@ export function ThresholdRow({
               </FieldError>
             )}
             {outcome?.state === 'saved' && (
-              <span className="mt-1.5 block text-note text-ink">{SAVED}</span>
+              <span className="mt-1.5 block text-note text-ink">
+                <Sentences>{SAVED}</Sentences>
+              </span>
             )}
           </span>
         </>
