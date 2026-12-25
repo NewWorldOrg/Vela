@@ -2041,6 +2041,44 @@ export const 途中から開いた録画は読み込みを見逃しても頭出�
   },
 }
 
+export const 再生した位置が全体の長さを越えたら長さも伸びる: Story = {
+  args: {
+    detail: { ...detail('1266'), lengthSec: 1807 },
+    plan: HANDED_OVER,
+    startAt: 1800,
+    pictureHref: carrying,
+  },
+  play: async ({ canvasElement, mount }) => {
+    const asItWas = aPictureAlreadyRead()
+
+    try {
+      await mount()
+
+      const canvas = within(canvasElement)
+      const picture = canvasElement.querySelector('video') as HTMLVideoElement
+      const reach = (second: number) => {
+        picture.currentTime = second
+        picture.dispatchEvent(new Event('timeupdate'))
+      }
+
+      await waitFor(() => expect(picture.currentTime).toBe(1800))
+      await expect(canvas.getByText('30:00 / 30:07')).toBeVisible()
+
+      reach(1809.4)
+      await waitFor(() =>
+        expect(canvas.getByText('30:09 / 30:09')).toBeVisible(),
+      )
+
+      reach(1790)
+      await waitFor(() =>
+        expect(canvas.getByText('29:50 / 30:09')).toBeVisible(),
+      )
+    } finally {
+      asItWas()
+    }
+  },
+}
+
 export const 途中から観ている録画は音声を替えても位置を保つ: Story = {
   args: {
     detail: detail('1266'),
