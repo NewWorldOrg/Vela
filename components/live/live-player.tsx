@@ -174,6 +174,7 @@ import {
 } from '@/components/recordings/player-dock'
 import { PlayerStrip } from '@/components/recordings/player-strip'
 import { LiveStartupSteps } from '@/components/live/live-startup-steps'
+import { Sentences } from '@/components/vela/sentences'
 
 const RESTS = 3000
 
@@ -1676,7 +1677,7 @@ export function LivePlayer({
                     : 'text-(--pl-err)',
                 )}
               >
-                {barSaid.text}
+                <Sentences>{barSaid.text}</Sentences>
               </p>
             )}
             <div

@@ -7,7 +7,6 @@ import {
   formatCalendarDate,
   formatClock,
   formatDate,
-  formatHours,
   formatLength,
   formatMoment,
   formatMomentSpan,
@@ -16,8 +15,6 @@ import {
   formatPlayerTime,
   formatSpan,
   formatSpanToTheMillisecond,
-  formatSpokenHour,
-  formatSpokenMoment,
   formatRecentMoment,
 } from '@/lib/format'
 
@@ -255,17 +252,6 @@ test('formatSpan spells an elapsed span in Japanese', () => {
   assert.equal(formatSpan(392), '6 分 32 秒')
 })
 
-test('formatHours spells a total in hours, and in minutes or seconds while it is short', () => {
-  assert.equal(formatHours(0), '0 時間')
-  assert.equal(formatHours(42), '42 秒')
-  assert.equal(formatHours(2_730), '45 分')
-  assert.equal(formatHours(3_600), '1 時間')
-  assert.equal(formatHours(5_400), '1 時間 30 分')
-  assert.equal(formatHours(35_999), '9 時間 59 分')
-  assert.equal(formatHours(36_000), '10 時間')
-  assert.equal(formatHours(674_100), '187 時間')
-})
-
 inEveryZone(
   'formatCalendarDate spells a calendar date as it is written',
   () => {
@@ -275,15 +261,6 @@ inEveryZone(
       formatCalendarDate('2027-01-10', A_DAY_IN_2026),
       '2027/01/10(日)',
     )
-  },
-)
-
-inEveryZone(
-  'a moment said in a sentence names the month and day in Japanese, the hour without a leading zero',
-  () => {
-    assert.equal(formatSpokenMoment('2026-10-19T18:06:00Z'), '10月20日 3:06')
-    assert.equal(formatSpokenMoment('2026-12-31T14:59:00Z'), '12月31日 23:59')
-    assert.equal(formatSpokenHour('2026-10-20T18:00:00Z'), '10月21日 3時')
   },
 )
 

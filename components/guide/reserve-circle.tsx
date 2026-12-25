@@ -78,7 +78,8 @@ export function useOneTapReserve({
       const made = written.reservationId
 
       say({
-        text: `予約しました　${title}`,
+        text: '予約しました',
+        title,
         action: made
           ? { label: '取り消す', onPress: () => void onCancel(made) }
           : undefined,
@@ -99,7 +100,8 @@ export function useOneTapReserve({
       }
 
       say({
-        text: `予約を取り消しました　${title}`,
+        text: '予約を取り消しました',
+        title,
         action: onRestore
           ? { label: '元に戻す', onPress: () => void onRestore(id) }
           : undefined,

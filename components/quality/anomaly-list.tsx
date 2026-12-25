@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/vela/empty-state'
 import { MarkDoubleCircle } from '@/components/vela/icons'
 import { SectionHeading } from '@/components/vela/section-heading'
+import { Sentences } from '@/components/vela/sentences'
 import { Surface } from '@/components/vela/surface'
 import { QualityChip } from '@/components/quality/quality-chip'
 
@@ -31,8 +32,10 @@ function AnomalyRow({ anomaly }: { anomaly: QualityAnomaly }) {
         )}
       </span>
       <span className="mt-0.5 block text-note text-ink-2">
-        {anomaly.subject} · {anomaly.observed}
-        {anomaly.applied ? ` / ${anomaly.applied}` : ''}
+        <Sentences>
+          {anomaly.subject} · {anomaly.observed}
+          {anomaly.applied ? ` / ${anomaly.applied}` : ''}
+        </Sentences>
       </span>
       {anomaly.classification && (
         <span className="block text-note text-ink-2">

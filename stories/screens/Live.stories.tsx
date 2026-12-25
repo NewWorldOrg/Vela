@@ -85,6 +85,7 @@ import {
   noNameStaysAfterTheFaceCloses,
   tabNamesTheGear,
 } from '@/stories/names-after-a-face'
+import { saying } from '@/stories/saying'
 
 class ScriptedSocket implements LiveSocket {
   binaryType: BinaryType = 'blob'
@@ -3442,7 +3443,9 @@ export const キャプチャは画面のとおり字幕ごと: Story = {
 
     await expect(laid[0].name).toMatch(CAPTURED_NAME)
     await expect(laid[0].lit).toBeGreaterThan(0)
-    await expect(canvas.getByText('キャプチャを保存しました。')).toBeVisible()
+    await expect(
+      canvas.getByText(saying('キャプチャを保存しました。')),
+    ).toBeVisible()
   },
 }
 
@@ -3708,7 +3711,7 @@ export const 外部プレイヤーへ渡す: Story = {
 
     await expect(copied[0]).toMatch(THE_CHANNEL_BY_TICKET)
     await expect(
-      await within(canvasElement).findByText('URL をコピーしました。'),
+      await within(canvasElement).findByText(saying('URL をコピーしました。')),
     ).toBeVisible()
   },
 }
@@ -3720,14 +3723,18 @@ export const 外部プレイヤーの札を断られたらその場で言う: St
       await pressInTheHandoverMenu(canvasElement, 'URL をコピー')
       await expect(
         await within(canvasElement).findByText(
-          'このチャンネルは一覧にないため、外部プレイヤーの札を発行できませんでした。',
+          saying(
+            'このチャンネルは一覧にないため、外部プレイヤーの札を発行できませんでした。',
+          ),
         ),
       ).toBeVisible()
     })
 
     await expect(copied).toEqual([])
     await expect(
-      within(canvasElement).queryByText('URL をコピーできませんでした。'),
+      within(canvasElement).queryByText(
+        saying('URL をコピーできませんでした。'),
+      ),
     ).toBeNull()
   },
 }
@@ -3740,7 +3747,9 @@ export const アプリで開く前に札を断られたらその場で言う: St
       await pressInTheHandoverMenu(canvasElement, 'VLC で再生')
       await expect(
         await within(canvasElement).findByText(
-          'このチャンネルは一覧にないため、外部プレイヤーの札を発行できませんでした。',
+          saying(
+            'このチャンネルは一覧にないため、外部プレイヤーの札を発行できませんでした。',
+          ),
         ),
       ).toBeVisible()
     })
@@ -3756,7 +3765,9 @@ export const 札を頼んだらサインインが切れていた: Story = {
       await pressInTheHandoverMenu(canvasElement, 'URL をコピー')
       await expect(
         await within(canvasElement).findByText(
-          'サインインが切れているため、外部プレイヤーの札を発行できませんでした。',
+          saying(
+            'サインインが切れているため、外部プレイヤーの札を発行できませんでした。',
+          ),
         ),
       ).toBeVisible()
     })
@@ -3770,7 +3781,9 @@ export const 札を頼む通信が落ちたらその場で言う: Story = {
       await pressInTheHandoverMenu(canvasElement, 'URL をコピー')
       await expect(
         await within(canvasElement).findByText(
-          '外部プレイヤーの札を発行できませんでした。時間をおいてからもう一度お試しください。',
+          saying(
+            '外部プレイヤーの札を発行できませんでした。時間をおいてからもう一度お試しください。',
+          ),
         ),
       ).toBeVisible()
     })

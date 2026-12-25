@@ -1,3 +1,1 @@
-export const SKIP_THRESHOLD_SLOT = 'skip-threshold'
-
-export const VERSIONS_HEADING = 'モデルのバージョンの履歴'
+export const THEME_LEARNING_SLOT = 'theme-learning'

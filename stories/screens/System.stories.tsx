@@ -9,6 +9,7 @@ import {
 import { SystemView } from '@/components/system/system-view'
 import { afterTheArrival } from '@/stories/after-the-arrival'
 import { inTheSettings } from '@/stories/frames'
+import { saying } from '@/stories/saying'
 
 const meta = {
   title: 'Screens/設定/システム',
@@ -148,7 +149,7 @@ export const 機能が足りない: Story = {
     const driver = tileNamed(canvasElement, 'driver')
 
     await expect(
-      within(driver).getByText('driver の更新が必要です。'),
+      within(driver).getByText(saying('driver の更新が必要です。')),
     ).toBeVisible()
     await expect(driver.querySelectorAll('[data-slot="badge"]')).toHaveLength(2)
   },

@@ -23,6 +23,7 @@ import { OutcomeChip } from '@/components/recordings/outcome-chip'
 import { QualityChip } from '@/components/recordings/quality-chip'
 import { WHEN_LABELS } from '@/lib/when-terms'
 import { useHeldWhileClosing } from '@/hooks/useHeldWhileClosing'
+import { Sentences } from '@/components/vela/sentences'
 
 function observationOf(recording: Recording): string | undefined {
   return recording.fileMissing ? '実ファイルなし' : recording.sizeObservedAt
@@ -97,9 +98,9 @@ export function DeleteRecordingDialog({
             </AlertDialogDescription>
           )}
         </AlertDialogHeader>
-        <p className="flex items-center gap-2 rounded-md bg-coral-soft px-3.5 py-2.5 text-ui font-medium text-coral">
-          <WarningIcon className="size-4 shrink-0" />
-          録画ファイルも削除されます。元に戻せません。
+        <p className="flex items-start gap-2 rounded-md bg-coral-soft px-3.5 py-2.5 text-ui font-medium text-coral">
+          <WarningIcon className="mt-0.5 size-4 shrink-0" />
+          <Sentences>録画ファイルも削除されます。元に戻せません。</Sentences>
         </p>
         <span aria-live="polite">
           {refusal && <InlineAlert tone="warn">{refusal}</InlineAlert>}

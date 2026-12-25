@@ -46,6 +46,7 @@ import { RuleKeepingDialogs } from '@/components/reservations/rules/rule-keeping
 import { RuleKeepingFields } from '@/components/reservations/rules/rule-keeping-fields'
 import { RuleNameField } from '@/components/reservations/rules/rule-name-field'
 import { RuleTermsFields } from '@/components/reservations/rules/rule-terms-fields'
+import { Sentences } from '@/components/vela/sentences'
 
 const MATCHES_SETTLE_MS = 500
 
@@ -274,8 +275,10 @@ export function RuleEditor({
                 </ul>
                 {takes.length > RULE_TAKES_SHOWN && (
                   <p className="text-note text-ink-2">
-                    先の <Count value={RULE_TAKES_SHOWN} />{' '}
-                    件だけを載せています。
+                    <Sentences>
+                      先の <Count value={RULE_TAKES_SHOWN} />{' '}
+                      件だけを載せています。
+                    </Sentences>
                   </p>
                 )}
               </>

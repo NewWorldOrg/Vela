@@ -20,6 +20,7 @@ import {
   laysRowsAsCards,
   PHONE,
 } from '@/stories/rows-as-cards'
+import { saying } from '@/stories/saying'
 
 const swept = async (): Promise<SweepWrite> => ({ state: 'ok', findings: 5 })
 
@@ -123,7 +124,9 @@ export const 削除を断られたとき: Story = {
     await afterTheArrival(canvasElement)
 
     await userEvent.click(dialog.getByRole('button', { name: '削除する' }))
-    await expect(await dialog.findByText(STILL_BEING_WRITTEN)).toBeVisible()
+    await expect(
+      await dialog.findByText(saying(STILL_BEING_WRITTEN)),
+    ).toBeVisible()
     await expect(screen.getByRole('alertdialog')).toBeVisible()
   },
 }
@@ -202,7 +205,7 @@ export const 断りは片付いたあとまで残らない: Story = {
     await userEvent.click(
       canvas.getByRole('button', { name: '整合性チェックを実行' }),
     )
-    await expect(await canvas.findByText(TOO_SOON)).toBeVisible()
+    await expect(await canvas.findByText(saying(TOO_SOON))).toBeVisible()
 
     await userEvent.click(canvas.getByRole('button', { name: '削除' }))
 
@@ -212,9 +215,9 @@ export const 断りは片付いたあとまで残らない: Story = {
 
     await userEvent.click(dialog.getByRole('button', { name: '削除する' }))
 
-    await waitFor(() => expect(canvas.queryByText(TOO_SOON)).toBeNull())
+    await waitFor(() => expect(canvas.queryByText(saying(TOO_SOON))).toBeNull())
     await expect(
-      canvas.getByText(`${STRAY.path} を削除しました。`),
+      canvas.getByText(saying(`${STRAY.path} を削除しました。`)),
     ).toBeVisible()
   },
 }
@@ -249,7 +252,7 @@ export const サムネイルが無い: Story = {
     await waitFor(() => expect(redrawnFor).toEqual(['4755']))
     await expect(
       await canvas.findByText(
-        'recording-4755.jpg のサムネイルを再生成しました。',
+        saying('recording-4755.jpg のサムネイルを再生成しました。'),
       ),
     ).toBeVisible()
   },
@@ -269,7 +272,9 @@ export const サムネイルを作り直せなかったとき: Story = {
     await userEvent.click(canvas.getByRole('button', { name: '再生成' }))
     await expect(
       await canvas.findByText(
-        '録画ファイルに到達できないため、サムネイルを再生成できませんでした。',
+        saying(
+          '録画ファイルに到達できないため、サムネイルを再生成できませんでした。',
+        ),
       ),
     ).toBeVisible()
   },

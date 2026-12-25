@@ -12,6 +12,7 @@ import {
   RebuildIcon,
   TrashIcon,
 } from '@/components/vela/icons'
+import { Sentences } from '@/components/vela/sentences'
 
 function hold(event: React.MouseEvent) {
   event.preventDefault()
@@ -99,7 +100,9 @@ export const 録画の操作: Story = {
         </Button>
       </div>
       <p className="mt-[9px] text-note text-ink-2">
-        再生は緑、変換と処理は青、やり直しは琥珀、削除は赤。青はエンコードにだけ使う。
+        <Sentences>
+          再生は緑、変換と処理は青、やり直しは琥珀、削除は赤。青はエンコードにだけ使う。
+        </Sentences>
       </p>
     </Surface>
   ),

@@ -23,6 +23,7 @@ import { scrollsInsideWithItsHeaderHeld } from '@/stories/scrolls-inside'
 import { inTheApp } from '@/stories/frames'
 import { LIBRARY_SHELF } from '@/stories/fixtures/library-shelf'
 import { FROM_600, NARROW_PHONE, PHONE } from '@/stories/rows-as-cards'
+import { saying } from '@/stories/saying'
 
 const asked: string[] = []
 
@@ -282,7 +283,7 @@ export const 削除を断られたとき: Story = {
     await afterTheArrival(canvasElement)
 
     await userEvent.click(dialog.getByRole('button', { name: '削除する' }))
-    await expect(await dialog.findByText(STILL_RECORDING)).toBeVisible()
+    await expect(await dialog.findByText(saying(STILL_RECORDING))).toBeVisible()
     await expect(screen.getByRole('alertdialog')).toBeVisible()
   },
 }
@@ -307,7 +308,7 @@ export const 閉じる途中も削除の対象を描く: Story = {
     await userEvent.click(
       within(face).getByRole('button', { name: '削除する' }),
     )
-    await within(face).findByText(STILL_RECORDING)
+    await within(face).findByText(saying(STILL_RECORDING))
     await userEvent.click(
       within(face).getByRole('button', { name: 'キャンセル' }),
     )
@@ -930,14 +931,16 @@ export const 複数を選んでサムネイルを再生成する: Story = {
     await waitFor(() => expect(remade).toEqual([[first.id, second.id]]))
     await expect(
       await screen.findByText(
-        '1 件のサムネイルを作り直します、1 件はできませんでした。',
+        saying('1 件のサムネイルを作り直します、1 件はできませんでした。'),
       ),
     ).toBeVisible()
     await expect(pickingRow(canvasElement)).toHaveTextContent('1 件を選択')
     await expect(pickOf(canvasElement, first)).not.toBeChecked()
     await expect(pickOf(canvasElement, second)).toBeChecked()
     await expect(
-      within(placeOf(canvasElement, second)).getByText(STILL_RECORDING_SAID),
+      within(placeOf(canvasElement, second)).getByText(
+        saying(STILL_RECORDING_SAID),
+      ),
     ).toBeVisible()
     await expect(
       within(placeOf(canvasElement, first)).queryByRole('status'),
@@ -963,7 +966,7 @@ export const サムネイルがすべて再生成に回ると選ぶのをやめ�
 
     await waitFor(() => expect(remade).toEqual([[first.id]]))
     await expect(
-      await screen.findByText('1 件のサムネイルを作り直します。'),
+      await screen.findByText(saying('1 件のサムネイルを作り直します。')),
     ).toBeVisible()
     await stopsChoosing(canvasElement)
   },

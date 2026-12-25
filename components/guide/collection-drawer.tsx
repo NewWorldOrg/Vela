@@ -43,6 +43,7 @@ import { RebuildEpgDialog } from '@/components/guide/rebuild-epg-dialog'
 import { Figure } from '@/components/guide/figure'
 import { LatestVisit } from '@/components/guide/latest-visit'
 import { VisitDetail } from '@/components/guide/visit-detail'
+import { Sentences } from '@/components/vela/sentences'
 
 type CollectRange = 'all' | 'stream' | 'service'
 
@@ -120,50 +121,52 @@ function whyNotStarted(
 ) {
   if (outcome.state === 'running') {
     return (
-      <span>
-        <b className="block font-bold">
+      <b className="font-bold">
+        <Sentences>
           実行中の即時収集があるため、受け付けられませんでした(同時に 1
           本まで)。
-        </b>
-      </span>
+        </Sentences>
+      </b>
     )
   }
 
   if (outcome.state === 'cooldown') {
     return (
-      <span>
-        <b className="block font-bold">
-          前回の即時収集から間隔が空いていないため、受け付けられませんでした。
+      <>
+        <b className="font-bold">
+          <Sentences>
+            前回の即時収集から間隔が空いていないため、受け付けられませんでした。
+          </Sentences>
         </b>
         {outcome.notBeforeLabel ? (
-          <>
+          <Sentences>
             <span className="font-code tabular-nums">
               {outcome.notBeforeLabel}
             </span>{' '}
             以降にもう一度お試しください。
-          </>
+          </Sentences>
         ) : (
-          '時間をおいてからもう一度お試しください。'
+          <Sentences>時間をおいてからもう一度お試しください。</Sentences>
         )}
-      </span>
+      </>
     )
   }
 
   if (outcome.state === 'missing') {
     return (
-      <span>
-        <b className="block font-bold">
+      <b className="font-bold">
+        <Sentences>
           指定した対象は巡回の対象にないため、受け付けられませんでした。
-        </b>
-      </span>
+        </Sentences>
+      </b>
     )
   }
 
   if (outcome.state === 'unauthenticated') {
-    return <span>{signedOut('受け付け')}</span>
+    return <Sentences>{signedOut('受け付け')}</Sentences>
   }
 
-  return <span>{outcome.message}</span>
+  return <Sentences>{outcome.message}</Sentences>
 }
 
 function CollectOutcomeLine({ outcome }: { outcome: CollectNowResult }) {
@@ -171,10 +174,10 @@ function CollectOutcomeLine({ outcome }: { outcome: CollectNowResult }) {
     return (
       <p className="mt-2 flex items-start gap-2 text-sub leading-[1.7] text-mint">
         <SuccessIcon className="mt-[calc(3rem/16)] size-[calc(15rem/16)] shrink-0" />
-        <span>
+        <Sentences>
           即時収集を受け付けました(
           <Figure>{outcome.streams}</Figure> TS)。
-        </span>
+        </Sentences>
       </p>
     )
   }
@@ -356,7 +359,9 @@ export function CollectionDrawer({
             </Button>
             {coolingDown && (
               <p className="min-w-[calc(180rem/16)] flex-1 text-note leading-[1.7] text-ink-2">
-                終わってから、間隔をおいてもう一度押せます。
+                <Sentences>
+                  終わってから、間隔をおいてもう一度押せます。
+                </Sentences>
               </p>
             )}
           </div>
@@ -400,16 +405,16 @@ export function CollectionDrawer({
           {status.zeroServiceKinds.length > 0 && (
             <div className="mt-3 flex items-start gap-[calc(9rem/16)] text-sub leading-[1.7] text-ink-2">
               <WarningIcon className="mt-[calc(3rem/16)] size-[calc(15rem/16)] shrink-0 text-lemon" />
-              <div>
+              <Sentences>
                 {status.zeroServiceKinds.map((kind) => kind.label).join(' / ')}{' '}
-                — サービス <Figure>0</Figure> 件。{' '}
+                — サービス <Figure>0</Figure> 件。
                 <Link
                   href="/settings/tuners"
                   className="tap-target font-bold whitespace-nowrap underline underline-offset-[3px]"
                 >
                   チューナーへ
                 </Link>
-              </div>
+              </Sentences>
             </div>
           )}
 
@@ -427,10 +432,10 @@ export function CollectionDrawer({
             {discarded !== undefined && (
               <p className="mt-2 flex items-start gap-2 text-sub leading-[1.7] text-mint">
                 <SuccessIcon className="mt-[calc(3rem/16)] size-[calc(15rem/16)] shrink-0" />
-                <span>
+                <Sentences>
                   番組表のデータを削除しました(
                   <Figure>{discarded}</Figure> 件)。
-                </span>
+                </Sentences>
               </p>
             )}
           </span>

@@ -96,7 +96,7 @@ export const ProgramCell = memo(function ProgramCell({
             {halfWidthOf(p.title)}
           </span>
           {piece.head && (p.endUndecided || p.description) && (
-            <span className="guide-cell-desc">
+            <span data-as-written className="guide-cell-desc">
               {p.endUndecided && '終了未定 '}
               {p.description && halfWidthOf(p.description)}
             </span>

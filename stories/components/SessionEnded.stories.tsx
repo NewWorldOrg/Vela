@@ -4,6 +4,7 @@ import { expect, waitFor, within } from 'storybook/test'
 import { RECONNECT_MS } from '@/lib/app-signals'
 import { EPG_COLLECTION_EVENT, PROGRAMS_EVENT } from '@/repository/events'
 import { RefreshOnSignal } from '@/components/vela/refresh-on-signal'
+import { saying } from '@/stories/saying'
 
 const ENDED = 'セッションが切れました。'
 
@@ -106,7 +107,7 @@ export const 番組表: Story = {
 
     stream.drop()
 
-    await waitFor(() => canvas.getByText(ENDED))
+    await waitFor(() => canvas.getByText(saying(ENDED)))
 
     await expect(stream.closed).toBe(true)
     await expect(retries).toHaveLength(0)
@@ -134,7 +135,7 @@ export const 絞り込んだ番組表: Story = {
 
     stream.drop()
 
-    await waitFor(() => canvas.getByText(ENDED))
+    await waitFor(() => canvas.getByText(saying(ENDED)))
 
     await expect(
       canvas.getByRole('link', { name: 'サインインへ' }),
@@ -159,6 +160,6 @@ export const 瞬断: Story = {
 
     await waitFor(() => expect(streams).toHaveLength(2))
 
-    await expect(canvas.queryByText(ENDED)).toBeNull()
+    await expect(canvas.queryByText(saying(ENDED))).toBeNull()
   },
 }

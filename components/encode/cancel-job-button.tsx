@@ -83,7 +83,7 @@ export function CancelJobButton({
             <AlertDialogHeader>
               <AlertDialogTitle>このエンコードを中止します</AlertDialogTitle>
               <AlertDialogDescription>
-                <b className="font-bold text-ink">
+                <b data-as-written className="font-bold text-ink">
                   {job.title ?? RECORDING_REMOVED_LABEL}
                 </b>{' '}
                 のエンコードを途中で止めます。

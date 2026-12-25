@@ -141,7 +141,10 @@ export function PhoneSearchHits({
                       className="mt-1 block text-note"
                     />
                     {hit.description && (
-                      <span className="mt-0.5 line-clamp-2 text-note text-ink-2">
+                      <span
+                        data-as-written
+                        className="mt-0.5 line-clamp-2 text-note text-ink-2"
+                      >
                         <span
                           aria-hidden="true"
                           className={cn(

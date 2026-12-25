@@ -24,7 +24,7 @@ export type SignInNotice =
 export function SignInNoticeAlert({ notice }: { notice: SignInNotice }) {
   if (notice.kind === 'rate-limited') {
     return (
-      <InlineAlert tone="warn" className="text-balance">
+      <InlineAlert tone="warn">
         サインインの試行が多すぎます。{formatClock(notice.retryAt)}{' '}
         以降にもう一度お試しください。
       </InlineAlert>
@@ -33,14 +33,14 @@ export function SignInNoticeAlert({ notice }: { notice: SignInNotice }) {
 
   if (notice.kind === 'unavailable') {
     return (
-      <InlineAlert tone="warn" className="text-balance">
+      <InlineAlert tone="warn">
         サインインの要求が届きませんでした。時間をおいてからもう一度お試しください。
       </InlineAlert>
     )
   }
 
   return (
-    <InlineAlert tone="danger" className="text-balance">
+    <InlineAlert tone="danger">
       サインインに失敗しました。もう一度お試しください。
     </InlineAlert>
   )

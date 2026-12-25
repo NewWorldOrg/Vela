@@ -7,6 +7,7 @@ import { Surface } from '@/components/vela/surface'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
 import { MarkPanel, MarkSlashes } from '@/components/vela/icons'
+import { Sentences } from '@/components/vela/sentences'
 
 const meta = {
   title: 'Components/状態と知らせ/バナー',
@@ -62,8 +63,11 @@ export const 色の種類: Story = {
         </Banner>
       </div>
       <p className="mt-[9px] text-note text-ink-2">
-        ページ先頭のバナーは1枚まで。重要でも点滅・グローは使わず、色+アイコンで静的に
-        示す。進行中の表示も点滅させず、割合の数値と静的なバーで伝える。
+        <Sentences>
+          ページ先頭のバナーは1枚まで。
+          重要でも点滅・グローは使わず、色+アイコンで静的に示す。
+          進行中の表示も点滅させず、割合の数値と静的なバーで伝える。
+        </Sentences>
       </p>
     </div>
   ),
@@ -112,12 +116,13 @@ export const 導線つき: Story = {
         </Banner>
       </div>
       <p className="mt-[9px] text-note text-ink-2">
-        見に行く導線は帯の色のままの太字+下線のテキストリンク。状態を変える操作は
-        Button
-        のまま帯に載る(1枚に1個まで。色面の規則は帯に掛かるのであって、導線
-        スロットのコントロールには掛からない)。押せないあいだも Button
-        は消さず、帯の soft / line
-        トークンで無効にし、理由といつ押せるようになるかを本文で言う。
+        <Sentences>
+          見に行く導線は帯の色のままの太字+下線のテキストリンク。状態を変える操作は
+          Button のまま帯に載る(1枚に1個まで。色面の規則は帯に掛かるのであって、
+          導線スロットのコントロールには掛からない)。押せないあいだも Button
+          は消さず、帯の soft / line
+          トークンで無効にし、理由といつ押せるようになるかを本文で言う。
+        </Sentences>
       </p>
     </div>
   ),
@@ -140,7 +145,9 @@ export const インラインの小型: Story = {
       <Surface>
         <h3 className="heading mb-0.5 text-ui">適用例</h3>
         <p className="mb-[11px] text-sub text-ink-2">
-          インライン型は対象フィールドの直下に置き、ページ全体のバナーとは併用しない。
+          <Sentences>
+            インライン型は対象フィールドの直下に置き、ページ全体のバナーとは併用しない。
+          </Sentences>
         </p>
         <div className="flex items-center justify-between gap-3 pt-0.5 pb-3">
           <div>
@@ -156,7 +163,9 @@ export const インラインの小型: Story = {
         </InlineAlert>
       </Surface>
       <p className="mt-[9px] text-note text-ink-2">
-        複数の事象が同時に起きた場合は、重大度が最も高い1件へ集約し、残りは件数で示す。
+        <Sentences>
+          複数の事象が同時に起きた場合は、重大度が最も高い1件へ集約し、残りは件数で示す。
+        </Sentences>
       </p>
     </div>
   ),

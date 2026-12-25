@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
 import { DangerIcon } from '@/components/vela/icons'
 import { Label } from '@/components/ui/label'
+import { Sentences } from '@/components/vela/sentences'
 
 export function Field({ className, ...props }: ComponentProps<'div'>) {
   return (
@@ -44,13 +45,19 @@ export function RequiredMark({ className, ...props }: ComponentProps<'span'>) {
   )
 }
 
-export function FieldHint({ className, ...props }: ComponentProps<'p'>) {
+export function FieldHint({
+  className,
+  children,
+  ...props
+}: ComponentProps<'p'>) {
   return (
     <p
       data-slot="field-hint"
       className={cn('text-note text-ink-2', className)}
       {...props}
-    />
+    >
+      <Sentences>{children}</Sentences>
+    </p>
   )
 }
 
@@ -66,7 +73,9 @@ export function FieldError({
       {...props}
     >
       <DangerIcon className="mt-[calc(3rem/16)] size-3.5" />
-      <span>{children}</span>
+      <span className="min-w-0">
+        <Sentences>{children}</Sentences>
+      </span>
     </p>
   )
 }

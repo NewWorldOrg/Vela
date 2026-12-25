@@ -24,6 +24,7 @@ import {
   SystemIcon,
   TunerIcon,
 } from '@/components/vela/icons'
+import { Sentences } from '@/components/vela/sentences'
 
 const meta = {
   title: 'Components/枠組み/アプリの枠',
@@ -63,11 +64,15 @@ export const サービスの画面: Story = {
       <AppShell>
         <ServiceTopBar />
         <p className="px-[18px] py-[26px] text-center text-sub text-ink-2">
-          コンテンツ最大化(番組表グリッド等)。ページ見出しは持たない
+          <Sentences>
+            コンテンツ最大化(番組表グリッド等)。ページ見出しは持たない
+          </Sentences>
         </p>
       </AppShell>
       <p className="mt-[9px] text-note text-ink-2">
-        毎日使うサービス系(番組表・ライブ・ライブラリ・録画)はトップナビ。
+        <Sentences>
+          毎日使うサービス系(番組表・ライブ・ライブラリ・録画)はトップナビ。
+        </Sentences>
       </p>
     </div>
   ),
@@ -124,8 +129,11 @@ export const 設定の画面: Story = {
         </AdminBody>
       </AppShell>
       <p className="mt-[9px] text-note text-ink-2">
-        たまに触る管理系は「設定」から入る別エリアで、左サイドナビ+ページ見出しと説明文
-        を持つ落ち着いた構成。サービス系との行き来はトップバーで常に可能。
+        <Sentences>
+          たまに触る管理系は「設定」から入る別エリアで、
+          左サイドナビ+ページ見出しと説明文を持つ落ち着いた構成。
+          サービス系との行き来はトップバーで常に可能。
+        </Sentences>
       </p>
     </div>
   ),
@@ -173,7 +181,9 @@ export const ナビをリンクで組む: Story = {
         </AdminBody>
       </AppShell>
       <p className="mt-[9px] text-note text-ink-2">
-        アプリ本体はこの形でルーティングのリンクを差し込む。
+        <Sentences>
+          アプリ本体はこの形でルーティングのリンクを差し込む。
+        </Sentences>
       </p>
     </div>
   ),

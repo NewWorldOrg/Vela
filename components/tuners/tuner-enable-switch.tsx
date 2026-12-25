@@ -6,6 +6,7 @@ import type { TunerToggleResult } from '@/repository/tuners'
 import { signedOut } from '@/lib/signed-out'
 import { cn } from '@/lib/utils'
 import { Switch } from '@/components/ui/switch'
+import { Sentences } from '@/components/vela/sentences'
 
 interface Outcome {
   failed: boolean
@@ -78,7 +79,7 @@ export function TunerEnableSwitch({
             : 'sr-only',
         )}
       >
-        {outcome?.text}
+        <Sentences>{outcome?.text}</Sentences>
       </span>
     </>
   )

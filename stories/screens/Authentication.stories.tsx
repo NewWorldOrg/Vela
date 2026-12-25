@@ -26,6 +26,7 @@ import {
   PHONE,
 } from '@/stories/rows-as-cards'
 import { formatMoment } from '@/lib/format'
+import { saying } from '@/stories/saying'
 
 const meta = {
   title: 'Screens/設定/管理/認証',
@@ -153,7 +154,7 @@ export const ClientSecretを読めない: Story = {
 
     await expect(
       canvas.getByText(
-        'client secret を読めなくなりました。入れ直してください。',
+        saying('client secret を読めなくなりました。入れ直してください。'),
       ),
     ).toBeVisible()
   },

@@ -16,6 +16,7 @@ import { SectionHeading } from '@/components/vela/section-heading'
 import { EmptyState } from '@/components/vela/empty-state'
 import { Button } from '@/components/ui/button'
 import { ListIcon, MarkStar } from '@/components/vela/icons'
+import { Sentences } from '@/components/vela/sentences'
 
 const meta = {
   title: 'Components/一覧と表/表',
@@ -111,8 +112,10 @@ export const 通常: Story = {
         </TableFooter>
       </Table>
       <p className="mt-[9px] text-note text-ink-2">
-        ヘッダ行は surface-2
-        の帯で、外枠は付けない。行間は破線、ホバーは面の色だけ。
+        <Sentences>
+          ヘッダ行は surface-2
+          の帯で、外枠は付けない。行間は破線、ホバーは面の色だけ。
+        </Sentences>
       </p>
     </div>
   ),

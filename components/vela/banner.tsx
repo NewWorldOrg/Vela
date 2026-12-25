@@ -13,6 +13,7 @@ import {
   SuccessIcon,
   WarningIcon,
 } from '@/components/vela/icons'
+import { Sentences } from '@/components/vela/sentences'
 
 export type BannerTone = 'info' | 'warn' | 'danger' | 'success'
 
@@ -117,24 +118,29 @@ export function Banner({
       data-tone={tone}
       role={tone === 'danger' ? 'alert' : 'status'}
       className={cn(
-        'flex items-start gap-3 rounded-lg bg-surface px-4 py-3.5 text-body text-ink',
+        'flex flex-wrap items-start gap-x-3 gap-y-2.5 rounded-lg bg-surface px-4 py-3.5 text-body text-ink',
         className,
       )}
       {...props}
     >
-      <ToneIcon
-        className={cn('mt-0.5 size-[calc(17rem/16)] shrink-0', TONE_SIGN[tone])}
-      />
-      <div id={bodyId} className="min-w-0 flex-1">
-        {children}
-        {progress !== undefined && (
-          <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-surface-2">
-            <div
-              className="h-full rounded-full bg-accent transition-[width] duration-150 ease-out"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-        )}
+      <div className="flex min-w-0 flex-1 basis-[calc(260rem/16)] items-[inherit] gap-3">
+        <ToneIcon
+          className={cn(
+            'mt-0.5 size-[calc(17rem/16)] shrink-0',
+            TONE_SIGN[tone],
+          )}
+        />
+        <div id={bodyId} className="min-w-0 flex-1">
+          <Sentences>{children}</Sentences>
+          {progress !== undefined && (
+            <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-surface-2">
+              <div
+                className="h-full rounded-full bg-accent transition-[width] duration-150 ease-out"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          )}
+        </div>
       </div>
       {actions && (
         <div className="ml-auto flex shrink-0 items-center gap-3.5 self-center pl-3.5 text-ui">

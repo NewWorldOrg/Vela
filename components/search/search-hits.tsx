@@ -118,7 +118,10 @@ export function SearchHits({
                     />
                     {marked(hit.title, words)}
                   </Link>
-                  <span className="mt-0.5 line-clamp-1 text-sub text-ink-2">
+                  <span
+                    data-as-written
+                    className="mt-0.5 line-clamp-1 text-sub text-ink-2"
+                  >
                     <span className="hidden max-[1000px]:inline">
                       {hit.channelName}
                       {(hit.description ?? '') !== '' && '　'}

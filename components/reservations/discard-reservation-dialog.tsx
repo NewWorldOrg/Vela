@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { TrashIcon, WarningIcon } from '@/components/vela/icons'
 import { WHEN_LABELS } from '@/lib/when-terms'
+import { Sentences } from '@/components/vela/sentences'
 
 export function DiscardReservationDialog({
   reservation,
@@ -45,11 +46,11 @@ export function DiscardReservationDialog({
         </AlertDialogHeader>
         <p className="flex items-start gap-2 rounded-md bg-rec-soft px-3.5 py-2.5 text-ui font-medium text-rec-text">
           <WarningIcon className="mt-0.5 size-4 shrink-0" />
-          <span>
+          <Sentences>
             予約の記録が消えます。元に戻せません。
             {reservation.standing === 'cancelled' &&
               '取り消した記録もなくなるため、この番組はふたたびルールの対象になります。'}
-          </span>
+          </Sentences>
         </p>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>キャンセル</AlertDialogCancel>

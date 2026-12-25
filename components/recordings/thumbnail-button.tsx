@@ -16,6 +16,7 @@ import type {
 import { Button } from '@/components/ui/button'
 import { RebuildIcon } from '@/components/vela/icons'
 import { Spinner } from '@/components/vela/spinner'
+import { Sentences } from '@/components/vela/sentences'
 
 const DREW: Record<ThumbnailRemake, { drew: boolean; text: string }> = {
   drawn: { drew: true, text: 'サムネイルを再生成しました。' },
@@ -115,7 +116,7 @@ export function ThumbnailButton({
           role="status"
           className={cn('text-note', notice.drew ? 'text-mint' : 'text-coral')}
         >
-          {notice.text}
+          <Sentences>{notice.text}</Sentences>
         </p>
       )}
     </div>

@@ -19,11 +19,13 @@ interface Tipped {
 
 export function InFull({
   says,
+  asWritten = false,
   alreadyFocusable = false,
   wraps,
   children,
 }: {
   says: ReactNode
+  asWritten?: boolean
   alreadyFocusable?: boolean
   wraps?: string
   children: ReactNode
@@ -48,7 +50,7 @@ export function InFull({
           data-slot="in-full"
           className="whitespace-pre-wrap [overflow-wrap:anywhere]"
         >
-          {says}
+          {asWritten ? <span data-as-written>{says}</span> : says}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

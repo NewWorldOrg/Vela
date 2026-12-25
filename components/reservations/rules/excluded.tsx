@@ -3,6 +3,7 @@
 import { exclusionPartsOf } from '@/lib/rules'
 import type { RuleExclusion } from '@/repository/rules'
 import { Count } from '@/components/reservations/rules/count'
+import { Sentences } from '@/components/vela/sentences'
 
 export function Excluded({
   excluded,
@@ -19,15 +20,16 @@ export function Excluded({
 
   return (
     <Tag data-excluded="" className="text-note text-ink-2">
-      <Count value={parts.reduce((sum, part) => sum + part.count, 0)} />{' '}
-      件は除外されました(
-      {parts.map((part, at) => (
-        <span key={part.label}>
-          {at > 0 && '、'}
-          {part.label} <Count value={part.count} /> 件
-        </span>
-      ))}
-      )。
+      <Sentences>
+        <Count value={parts.reduce((sum, part) => sum + part.count, 0)} />{' '}
+        件は除外されました(
+        {parts.flatMap((part, at) => [
+          `${at > 0 ? '、' : ''}${part.label} `,
+          <Count key={part.label} value={part.count} />,
+          ' 件',
+        ])}
+        )。
+      </Sentences>
     </Tag>
   )
 }

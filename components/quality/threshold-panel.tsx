@@ -21,6 +21,7 @@ import { InlineAlert } from '@/components/vela/inline-alert'
 import { SectionHeading } from '@/components/vela/section-heading'
 import { Surface } from '@/components/vela/surface'
 import { ThresholdRow, SAVED } from '@/components/quality/threshold-row'
+import { Sentences } from '@/components/vela/sentences'
 
 export type QualitySaveThresholds = (
   writes: QualityThresholdWrite[],
@@ -166,7 +167,9 @@ export function ThresholdPanel({
           <div className="mt-3 flex flex-wrap items-center justify-end gap-2.5 border-t border-hair pt-3">
             <span aria-live="polite" className="mr-auto min-w-0">
               {!editing && saved && (
-                <span className="text-note text-ink">{SAVED}</span>
+                <span className="text-note text-ink">
+                  <Sentences>{SAVED}</Sentences>
+                </span>
               )}
               {editing && refusal && (
                 <InlineAlert tone="warn">{refusal}</InlineAlert>

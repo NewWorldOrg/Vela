@@ -1,5 +1,6 @@
 import { CloseIcon } from '@/components/vela/icons'
 import { cn } from '@/lib/utils'
+import { Sentences } from '@/components/vela/sentences'
 
 export function ReservationSaid({
   said,
@@ -25,7 +26,9 @@ export function ReservationSaid({
         className="mt-[calc(3rem/16)] size-3 shrink-0"
         strokeWidth={3}
       />
-      <span className="min-w-0">{said}</span>
+      <span className="min-w-0">
+        <Sentences>{said}</Sentences>
+      </span>
     </span>
   )
 }

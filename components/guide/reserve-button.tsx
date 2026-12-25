@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { InlineAlert } from '@/components/vela/inline-alert'
 import { programmeHrefAlong } from '@/lib/way-back'
 import { useWayBack } from '@/components/vela/way-back'
+import { Sentences } from '@/components/vela/sentences'
 
 const SIGNED_OUT = signedOut('予約')
 
@@ -94,7 +95,7 @@ export function ReserveButton({
               {notice.movedTo && (
                 <Link
                   href={programmeHrefAlong(way, notice.movedTo)}
-                  className="tap-target ml-[calc(9rem/16)] font-bold whitespace-nowrap underline underline-offset-[3px]"
+                  className="tap-target font-bold whitespace-nowrap underline underline-offset-[3px]"
                 >
                   移動先へ
                 </Link>
@@ -102,7 +103,7 @@ export function ReserveButton({
             </InlineAlert>
           ) : (
             <span className="block text-note leading-relaxed text-mint">
-              {RESERVED}
+              <Sentences>{RESERVED}</Sentences>
             </span>
           )}
         </span>

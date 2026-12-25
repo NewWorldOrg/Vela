@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { InlineAlert } from '@/components/vela/inline-alert'
 import { DetectionSave } from '@/components/tuners/detection-save'
+import { Sentences } from '@/components/vela/sentences'
 
 const TUNERS_HREF = '/settings/tuners' as Route
 
@@ -79,7 +80,9 @@ export function DetectionPanel({
     return (
       <DetectionCard footer={<CancelDetection />}>
         <p className="px-4 py-3 text-ui text-ink-2">
-          検出したデバイスは一覧と一致しています。変更はありません。
+          <Sentences>
+            検出したデバイスは一覧と一致しています。変更はありません。
+          </Sentences>
         </p>
       </DetectionCard>
     )
@@ -126,7 +129,7 @@ export function DetectionPanel({
         ))}
       </div>
       <p className="px-4 text-note leading-[1.7] text-ink-2">
-        {notes.filter(Boolean).join('')}
+        <Sentences>{notes.filter(Boolean).join('')}</Sentences>
       </p>
     </DetectionCard>
   )

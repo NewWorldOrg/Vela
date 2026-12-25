@@ -9,6 +9,7 @@ import {
   type AuthMethod,
 } from '@/repository/auth'
 import { Button } from '@/components/ui/button'
+import { Sentences } from '@/components/vela/sentences'
 
 export function SignOut({ method }: { method: AuthMethod }) {
   const [pending, setPending] = useState(false)
@@ -41,7 +42,9 @@ export function SignOut({ method }: { method: AuthMethod }) {
       <span aria-live="polite">
         {refused && (
           <small className="mt-1 block text-cap text-rec-text">
-            サインアウトの要求が届きませんでした。もう一度お試しください。
+            <Sentences>
+              サインアウトの要求が届きませんでした。もう一度お試しください。
+            </Sentences>
           </small>
         )}
       </span>

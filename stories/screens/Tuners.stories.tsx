@@ -14,6 +14,7 @@ import { TunersView } from '@/components/tuners/tuners-view'
 import { tipIn } from '@/stories/pills-in-a-column'
 import { inTheSettings } from '@/stories/frames'
 import { PHONE } from '@/stories/rows-as-cards'
+import { saying } from '@/stories/saying'
 
 const WIDE = { width: 1440, height: 900 }
 
@@ -303,7 +304,9 @@ export const LNB給電をオンにするときは確かめてから保存する:
       within(asked).getByText('LNB 給電をオンにします'),
     ).toBeVisible()
     await expect(
-      within(asked).getByText(`${SATELLITE} からアンテナ線へ給電します。`),
+      within(asked).getByText(
+        saying(`${SATELLITE} からアンテナ線へ給電します。`),
+      ),
     ).toBeVisible()
 
     await userEvent.click(
@@ -355,7 +358,9 @@ export const LNB給電の確認で断られたら閉じずに理由を出す: St
 
     await expect(
       await within(asked).findByText(
-        'driver に接続できないため、保存できませんでした。接続が戻ってからもう一度お試しください。',
+        saying(
+          'driver に接続できないため、保存できませんでした。接続が戻ってからもう一度お試しください。',
+        ),
       ),
     ).toBeVisible()
     await expect(screen.getByRole('alertdialog')).toBeVisible()
@@ -449,7 +454,9 @@ export const サービスが0件の種別を最上部で言う: Story = {
     const canvas = within(canvasElement)
 
     await afterTheArrival(canvasElement)
-    await expect(canvas.getByText('BSのサービスが 0 件です。')).toBeVisible()
+    await expect(
+      canvas.getByText(saying('BSのサービスが 0 件です。')),
+    ).toBeVisible()
     await expect(
       canvas.getAllByRole('link', { name: 'チャンネルへ' })[0],
     ).toHaveAttribute('href', '/settings/channels#system-isdbSBs')

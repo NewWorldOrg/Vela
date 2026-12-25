@@ -23,6 +23,7 @@ import { NOTIFY_START, STOP_NOTIFYING } from '@/lib/notifications-wording'
 import { inTheApp } from '@/stories/frames'
 import { NARROW_PHONE, PHONE } from '@/stories/rows-as-cards'
 import { standsOnAGround } from '@/stories/stands-on-a-ground'
+import { saying } from '@/stories/saying'
 
 const meta = {
   title: 'Screens/番組表/番組詳細',
@@ -549,11 +550,13 @@ export const 予約して競合になった予約を示す: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
-    await expect(canvas.queryByText('次の予約が競合になりました。')).toBeNull()
+    await expect(
+      canvas.queryByText(saying('次の予約が競合になりました。')),
+    ).toBeNull()
     await userEvent.click(canvas.getByRole('button', { name: '録画予約' }))
 
     const notice = (
-      await canvas.findByText('次の予約が競合になりました。')
+      await canvas.findByText(saying('次の予約が競合になりました。'))
     ).closest('[data-slot="displaced"]') as HTMLElement
 
     await expect(notice).toHaveTextContent('夜ふかしラジオ倶楽部')
@@ -582,7 +585,7 @@ export const 予約済みの編集で競合になった予約を示す: Story = 
     await userEvent.click(dialog.getByRole('button', { name: '保存する' }))
 
     await expect(
-      await canvas.findByText('次の予約が競合になりました。'),
+      await canvas.findByText(saying('次の予約が競合になりました。')),
     ).toBeVisible()
     await expect(canvas.getByText('確保済み')).toBeVisible()
   },
@@ -619,7 +622,7 @@ export const 取り消しを断られたとき: Story = {
       canvas.getByRole('button', { name: '予約を取り消し' }),
     )
 
-    await expect(await canvas.findByText(HELD_BY_ANOTHER)).toBeVisible()
+    await expect(await canvas.findByText(saying(HELD_BY_ANOTHER))).toBeVisible()
     await expect(canvas.getByText('確保済み')).toBeVisible()
   },
 }
@@ -800,7 +803,7 @@ export const 視聴予約の取り消しを断られるとボタンは取り消�
 
     await userEvent.click(canvas.getByRole('button', { name: STOP_NOTIFYING }))
 
-    const said = await screen.findByText(NOTICE_GONE)
+    const said = await screen.findByText(saying(NOTICE_GONE))
 
     await expect(said.closest('[data-slot="toast"]')).toBeVisible()
     await waitFor(() =>

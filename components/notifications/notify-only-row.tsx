@@ -13,7 +13,7 @@ import { delayOf, rowArrivesIn, rowDelayMs } from '@/lib/arrival'
 import { Badge } from '@/components/ui/badge'
 import { IconButton } from '@/components/vela/icon-button'
 import { CloseIcon } from '@/components/vela/icons'
-import { useToast } from '@/components/vela/toasts'
+import { useToast, type Toast } from '@/components/vela/toasts'
 import {
   PICKING_GRID,
   ROW_GRID,
@@ -29,15 +29,17 @@ export const NOTIFY_ONLY = '視聴予約'
 
 const SIGNED_OUT = signedOut('操作')
 
-export function takenBackWords(
+export function takenBackToast(
   result: NotificationWrite,
   title: string,
-): string {
+): Toast {
   if (result.state === 'ok') {
-    return `視聴予約を取り消しました　${title}`
+    return { text: '視聴予約を取り消しました', title }
   }
 
-  return result.state === 'unauthenticated' ? SIGNED_OUT : result.message
+  return {
+    text: result.state === 'unauthenticated' ? SIGNED_OUT : result.message,
+  }
 }
 
 export function NotifyOnlyRow({
@@ -92,9 +94,7 @@ export function NotifyOnlyRow({
             disabled={pending}
             onClick={() =>
               startTransition(async () => {
-                say({
-                  text: takenBackWords(await onCancel(watch.id), watch.title),
-                })
+                say(takenBackToast(await onCancel(watch.id), watch.title))
               })
             }
           >

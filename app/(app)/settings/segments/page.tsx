@@ -2,11 +2,7 @@ import type { Metadata } from 'next'
 
 import { getSegmentStatus } from '@/repository/segment-status'
 import { SegmentsView } from '@/components/segments/segments-view'
-import {
-  chooseTheVersion,
-  leaveTheVersionToLearning,
-  settleTheSkipThreshold,
-} from './actions'
+import { settleTheSkipThreshold } from './actions'
 
 export const metadata: Metadata = { title: 'CM・OP・ED の検出' }
 
@@ -16,11 +12,7 @@ export default async function Page() {
   return (
     <SegmentsView
       status={status}
-      actions={{
-        onChooseVersion: chooseTheVersion,
-        onLeaveVersionToLearning: leaveTheVersionToLearning,
-        onSettleSkipThreshold: settleTheSkipThreshold,
-      }}
+      actions={{ onSettleSkipThreshold: settleTheSkipThreshold }}
     />
   )
 }

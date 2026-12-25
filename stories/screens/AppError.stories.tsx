@@ -4,6 +4,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import AppError from '@/app/(app)/error'
 import { inTheApp } from '@/stories/frames'
+import { called } from '@/stories/saying'
 
 const meta = {
   title: 'Screens/エラー/表示できなかった画面',
@@ -29,7 +30,7 @@ export const 通常: Story = {
     await expect(
       canvas.getByRole('heading', {
         level: 2,
-        name: '画面を表示できませんでした',
+        name: called('画面を表示できませんでした'),
       }),
     ).toBeVisible()
     await expect(canvas.getByRole('button', { name: '再試行' })).toBeVisible()

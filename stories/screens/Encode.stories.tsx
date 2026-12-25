@@ -69,6 +69,7 @@ import {
   laysRowsAsCards,
   PHONE,
 } from '@/stories/rows-as-cards'
+import { saying } from '@/stories/saying'
 
 const callOff = fn(async () => ({ state: 'ok' }) as const)
 
@@ -326,7 +327,7 @@ export const 実行中の中止を断られる: Story = {
 
     await expect(
       await within(dialog).findByText(
-        'このジョブはすでに終わっているため、中止できませんでした。',
+        saying('このジョブはすでに終わっているため、中止できませんでした。'),
       ),
     ).toBeVisible()
   },
@@ -362,7 +363,9 @@ export const 中止が入れ違う: Story = {
 
     await expect(
       await within(dialog).findByText(
-        'このジョブは中止の途中で状態が変わったため、中止できませんでした。',
+        saying(
+          'このジョブは中止の途中で状態が変わったため、中止できませんでした。',
+        ),
       ),
     ).toBeVisible()
   },
@@ -657,7 +660,7 @@ export const 所要がまだ言えない: Story = {
     const spells = spellsLine(canvasElement)
 
     await expect(
-      spells.getByText('完了 2 件。まだ 3 件に届いていません'),
+      spells.getByText(saying('完了 2 件。まだ 3 件に届いていません')),
     ).toBeVisible()
   },
 }
@@ -668,7 +671,7 @@ export const 完了したジョブがない: Story = {
     const spells = spellsLine(canvasElement)
 
     await expect(
-      spells.getByText('完了 0 件。まだ 3 件に届いていません'),
+      spells.getByText(saying('完了 0 件。まだ 3 件に届いていません')),
     ).toBeVisible()
     await expect(spells.queryByText(/〜/)).toBeNull()
   },
@@ -1463,7 +1466,9 @@ export const 再測定を断られる: Story = {
       settingsPanel(canvasElement).getByRole('button', { name: '再測定' }),
     )
 
-    await expect(await canvas.findByText(MEASURING_REFUSED)).toBeVisible()
+    await expect(
+      await canvas.findByText(saying(MEASURING_REFUSED)),
+    ).toBeVisible()
     await waitFor(() =>
       expect(slotIn(canvasElement, 'quality-standing')).toHaveTextContent(
         /^2026\/08\/09 03:12 測定$/,
@@ -1674,7 +1679,7 @@ export const 設定の保存の失敗: Story = {
 
     await choose(canvasElement, 'コーデック', 'H.264')
 
-    await expect(await canvas.findByText(CODEC_REFUSED)).toBeVisible()
+    await expect(await canvas.findByText(saying(CODEC_REFUSED))).toBeVisible()
     await afterTheArrival(canvasElement)
     await waitFor(() =>
       expect(
@@ -1791,7 +1796,9 @@ export const 自動実行の保存を断られる: Story = {
 
     await expect(
       await canvas.findByText(
-        '使用コア数の上限がこの機械のコア数の範囲にないため、保存できませんでした。',
+        saying(
+          '使用コア数の上限がこの機械のコア数の範囲にないため、保存できませんでした。',
+        ),
       ),
     ).toBeVisible()
     await afterTheArrival(canvasElement)
@@ -1815,7 +1822,7 @@ export const 自動実行の保存でサインインが切れている: Story = 
 
     await expect(
       await canvas.findByText(
-        'サインインが切れているため、保存できませんでした。',
+        saying('サインインが切れているため、保存できませんでした。'),
       ),
     ).toBeVisible()
     await expect(canvas.getByRole('switch', { name: '自動実行' })).toBeChecked()
@@ -1840,7 +1847,7 @@ export const 自動実行の入切を断られる: Story = {
 
     await expect(
       await canvas.findByText(
-        '自動実行の指定が入っていないため、保存できませんでした。',
+        saying('自動実行の指定が入っていないため、保存できませんでした。'),
       ),
     ).toBeVisible()
     await expect(canvas.getByRole('switch', { name: '自動実行' })).toBeChecked()
@@ -2085,7 +2092,9 @@ export const 選んだ失敗をまとめて再実行する: Story = {
       ),
     )
     await expect(
-      await screen.findByText('1 件を再実行、2 件は再実行できませんでした。'),
+      await screen.findByText(
+        saying('1 件を再実行、2 件は再実行できませんでした。'),
+      ),
     ).toBeVisible()
     await stopsChoosing(canvasElement)
 
@@ -2096,12 +2105,12 @@ export const 選んだ失敗をまとめて再実行する: Story = {
     )
     await expect(
       within(rowOf(canvasElement, FAILED_FOR_ROOM_JOB)).getByText(
-        'このジョブは残っていないため、再実行できませんでした。',
+        saying('このジョブは残っていないため、再実行できませんでした。'),
       ),
     ).toBeVisible()
     await expect(
       within(rowOf(canvasElement, FAILED_WITHOUT_A_SOURCE_JOB)).getByText(
-        'この録画は残っていないため、再実行できませんでした。',
+        saying('この録画は残っていないため、再実行できませんでした。'),
       ),
     ).toBeVisible()
   },
@@ -2130,7 +2139,7 @@ export const 選んだ失敗がすべて再実行できた: Story = {
       ]),
     )
     await expect(
-      await screen.findByText('2 件を再実行しました。'),
+      await screen.findByText(saying('2 件を再実行しました。')),
     ).toBeVisible()
     await stopsChoosing(canvasElement)
     await waitFor(() =>
@@ -2158,7 +2167,7 @@ export const まとめて再実行を断られる: Story = {
     await userEvent.click(pickOf(canvasElement, FAILED_JOB))
     await userEvent.click(bar.getByRole('button', { name: 'まとめて再実行' }))
 
-    await expect(await screen.findByText(RERUN_REFUSED)).toBeVisible()
+    await expect(await screen.findByText(saying(RERUN_REFUSED))).toBeVisible()
     await expect(pickingRow(canvasElement)).toHaveTextContent('1 件を選択')
     await expect(rowsOfTheTableHeaded(canvasElement, '番組')).toHaveLength(
       FAILED_JOBS.length,

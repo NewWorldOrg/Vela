@@ -327,7 +327,9 @@ export function EditReservationDialog({
       <DialogContent onInteractOutside={(event) => event.preventDefault()}>
         <DialogHeader>
           <DialogTitle>予約を変更</DialogTitle>
-          <DialogDescription>{booking.title}</DialogDescription>
+          <DialogDescription>
+            <span data-as-written>{booking.title}</span>
+          </DialogDescription>
         </DialogHeader>
         {fields}
         <DialogFooter>{choices}</DialogFooter>

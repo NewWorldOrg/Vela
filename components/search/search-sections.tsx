@@ -229,7 +229,8 @@ function ReservationLine({
 
       setGone(true)
       say({
-        text: `予約を取り消しました　${reservation.title}`,
+        text: '予約を取り消しました',
+        title: reservation.title,
         action: onRestore
           ? {
               label: '元に戻す',

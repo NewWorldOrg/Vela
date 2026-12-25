@@ -20,6 +20,7 @@ import {
   MarkPanel,
 } from '@/components/vela/icons'
 import { cn } from '@/lib/utils'
+import { Sentences } from '@/components/vela/sentences'
 
 const meta = {
   title: 'Components/ナビゲーション/タブと日付送り',
@@ -56,7 +57,9 @@ export const 下線のタブ: Story = {
         </Tabs>
       </Surface>
       <p className="mt-[9px] text-note text-ink-2">
-        アクティブタブは主役色の下線 2px + 淡い面。非アクティブは ink-2。
+        <Sentences>
+          アクティブタブは主役色の下線 2px + 淡い面。非アクティブは ink-2。
+        </Sentences>
       </p>
     </div>
   ),
@@ -93,7 +96,10 @@ export const セグメント: Story = {
             ]}
           />
           <p className="mt-3 text-note text-ink-2">
-            変更を受け付けない間は disabled。全体を淡くし、タブ移動からも外す。
+            <Sentences>
+              変更を受け付けない間は
+              disabled。全体を淡くし、タブ移動からも外す。
+            </Sentences>
           </p>
           <SegmentedControl
             aria-label="チューナー種別で絞り込み(変更不可)"
@@ -122,7 +128,7 @@ export const 日付送り: StoryObj<typeof meta> = {
         <DatePager label="8/14(木)" onPrev={() => {}} onToday={() => {}} />
       </div>
       <p className="mt-[9px] text-note text-ink-2">
-        日付・ch 番号は tabular-nums で桁を揃える。
+        <Sentences>日付・ch 番号は tabular-nums で桁を揃える。</Sentences>
       </p>
     </div>
   ),
@@ -151,8 +157,10 @@ export const アイコンボタン: Story = {
           </IconButton>
         </div>
         <p className="mt-[11px] text-cap text-ink-2">
-          pop は押せるものとして浮かせ、quiet
-          はバーやパネルの中で触れると少し傾く。
+          <Sentences>
+            pop は押せるものとして浮かせ、quiet
+            はバーやパネルの中で触れると少し傾く。
+          </Sentences>
         </p>
       </Surface>
     </div>

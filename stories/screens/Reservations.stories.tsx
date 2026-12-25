@@ -43,6 +43,7 @@ import {
   daysFromNow,
   shiftedBy,
 } from '@/stories/fixtures/reservations-from-now'
+import { called, saying } from '@/stories/saying'
 
 const EPG_DRIFT_FIXTURES = reservationsFromNow(EPG_DRIFT_AS_WRITTEN)
 const RELAY_FIXTURES = reservationsFromNow(RELAY_AS_WRITTEN)
@@ -400,7 +401,9 @@ export const 優先度を上げて競合になった予約を示す: Story = {
     const canvas = within(canvasElement)
 
     await afterTheArrival(canvasElement)
-    await expect(canvas.queryByText('次の予約が競合になりました。')).toBeNull()
+    await expect(
+      canvas.queryByText(saying('次の予約が競合になりました。')),
+    ).toBeNull()
 
     const panel = within(conflictPanel(canvasElement))
 
@@ -413,7 +416,7 @@ export const 優先度を上げて競合になった予約を示す: Story = {
     await userEvent.click(panel.getByRole('button', { name: 'こちらを録る' }))
 
     const notice = (
-      await panel.findByText('次の予約が競合になりました。')
+      await panel.findByText(saying('次の予約が競合になりました。'))
     ).closest('[data-slot="displaced"]') as HTMLElement
 
     await expect(notice).toHaveTextContent('夜ふかしラジオ倶楽部')
@@ -440,7 +443,9 @@ export const 優先度を上げても何も落ちなければ何も言わない:
     await waitFor(() =>
       expect(panel.getByRole('button', { name: 'こちらを録る' })).toBeEnabled(),
     )
-    await expect(canvas.queryByText('次の予約が競合になりました。')).toBeNull()
+    await expect(
+      canvas.queryByText(saying('次の予約が競合になりました。')),
+    ).toBeNull()
   },
 }
 
@@ -533,7 +538,7 @@ export const 編集で競合になった予約を示す: Story = {
     await userEvent.click(change.getByRole('button', { name: '保存する' }))
 
     await expect(
-      await canvas.findByText('次の予約が競合になりました。'),
+      await canvas.findByText(saying('次の予約が競合になりました。')),
     ).toBeVisible()
     await afterTheFold(canvasElement)
   },
@@ -740,9 +745,9 @@ export const 予約の削除を断られたとき: Story = {
       }),
     )
 
-    await canvas.findByText(STILL_TO_BE_RECORDED)
+    await canvas.findByText(saying(STILL_TO_BE_RECORDED))
     await afterTheArrival(canvasElement)
-    await expect(canvas.getByText(STILL_TO_BE_RECORDED)).toBeVisible()
+    await expect(canvas.getByText(saying(STILL_TO_BE_RECORDED))).toBeVisible()
     await expect(rowOf(canvas, '朝のニュース')).toBeVisible()
   },
 }
@@ -845,7 +850,7 @@ export const 未完了が一件も無い: Story = {
     const canvas = within(canvasElement)
 
     await expect(
-      canvas.getByRole('heading', { name: '未完了の予約がありません' }),
+      canvas.getByRole('heading', { name: called('未完了の予約がありません') }),
     ).toBeVisible()
     await expect(
       canvas.getByRole('button', { name: '条件を解除' }),
@@ -1206,7 +1211,7 @@ export const 必須の欄は印が付いていて空では保存できない: St
     await userEvent.click(save)
 
     await expect(
-      change.getByText('優先度は 1 〜 99 の半角数字です。'),
+      change.getByText(saying('優先度は 1 〜 99 の半角数字です。')),
     ).toBeVisible()
 
     await userEvent.type(priority, '10')
@@ -1214,7 +1219,7 @@ export const 必須の欄は印が付いていて空では保存できない: St
     await userEvent.click(save)
 
     await expect(
-      change.getByText('マージンは 0 〜 3600 秒の半角数字です。'),
+      change.getByText(saying('マージンは 0 〜 3600 秒の半角数字です。')),
     ).toBeVisible()
 
     await userEvent.type(before, '10')
@@ -1222,7 +1227,7 @@ export const 必須の欄は印が付いていて空では保存できない: St
     await userEvent.click(save)
 
     await expect(
-      change.getByText('マージンは 0 〜 3600 秒の半角数字です。'),
+      change.getByText(saying('マージンは 0 〜 3600 秒の半角数字です。')),
     ).toBeVisible()
 
     await expect(revised).toEqual([])
@@ -1771,7 +1776,9 @@ export const 視聴予約は行のばつで取り消す: Story = {
 
     await waitFor(() => expect(takenBack).toHaveBeenCalledWith(BAY_CUP.id))
     await expect(
-      await screen.findByText(`視聴予約を取り消しました ${BAY_CUP.title}`),
+      await screen.findByText(
+        saying(`視聴予約を取り消しました ${BAY_CUP.title}`),
+      ),
     ).toBeVisible()
   },
 }
@@ -1800,7 +1807,7 @@ export const 視聴予約の取り消しを断られる: Story = {
 
     await userEvent.click(cancel)
 
-    const said = await screen.findByText(NOTICE_ALREADY_SENT)
+    const said = await screen.findByText(saying(NOTICE_ALREADY_SENT))
 
     await expect(said.closest('[data-slot="toast"]')).toBeVisible()
     await waitFor(() => expect(cancel).toBeEnabled())
@@ -2427,7 +2434,7 @@ export const 未完了の予約も録画も無い: Story = {
     const canvas = within(canvasElement)
 
     await expect(
-      canvas.getByRole('heading', { name: '未完了の予約がありません' }),
+      canvas.getByRole('heading', { name: called('未完了の予約がありません') }),
     ).toBeVisible()
     await expect(
       canvas.getByRole('button', { name: '条件を解除' }),

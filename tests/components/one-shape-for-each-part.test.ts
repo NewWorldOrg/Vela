@@ -201,7 +201,7 @@ test('a row of actions keeps the one gap it is given', async () => {
     }
   }
 
-  assert.ok(rows.length > 6, `only ${rows.length} rows of actions were read`)
+  assert.ok(rows.length > 5, `only ${rows.length} rows of actions were read`)
 })
 
 function keysOf(source: string, group: string): string[] {

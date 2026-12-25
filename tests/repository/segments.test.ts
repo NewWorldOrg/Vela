@@ -70,11 +70,7 @@ mock.module('@/repository/client/carina', {
   namedExports: { carinaClient: client, revalidatingCarinaClient: client },
 })
 
-const {
-  chooseSegmentVersion,
-  leaveSegmentVersionToLearning,
-  settleSkipThreshold,
-} = await import('@/repository/segments')
+const { settleSkipThreshold } = await import('@/repository/segments')
 
 beforeEach(() => {
   sent.length = 0
@@ -93,10 +89,10 @@ test('the threshold of the skip button is sent alone, as the value given', async
   ])
 })
 
-test('a threshold the API refuses says whether it was the range or the session', async () => {
+test('a threshold that was not kept says whether it was for the session', async () => {
   store.status = 400
 
-  assert.deepEqual(await settleSkipThreshold(0.97), { state: 'outOfRange' })
+  assert.deepEqual(await settleSkipThreshold(0.7), { state: 'notSaved' })
 
   store.status = 401
 
@@ -112,38 +108,4 @@ test('a threshold the API refuses says whether it was the range or the session',
   store.throwing = true
 
   assert.deepEqual(await settleSkipThreshold(0.7), { state: 'notSaved' })
-})
-
-test('choosing a version names its number, and leaving it to learning says only that', async () => {
-  assert.deepEqual(await chooseSegmentVersion(2), { state: 'ok' })
-  assert.deepEqual(await leaveSegmentVersionToLearning(), { state: 'ok' })
-  assert.deepEqual(sent, [
-    { method: 'PATCH', path: '/api/segments/version', body: { number: 2 } },
-    {
-      method: 'PATCH',
-      path: '/api/segments/version',
-      body: { byHand: false },
-    },
-  ])
-})
-
-test('a version change refused without a session says so, apart from the rest', async () => {
-  store.status = 401
-
-  assert.deepEqual(await chooseSegmentVersion(2), {
-    state: 'unauthenticated',
-  })
-
-  for (const status of [400, 404, 409, 500]) {
-    store.status = status
-
-    assert.deepEqual(await chooseSegmentVersion(9), { state: 'notSaved' })
-  }
-
-  store.status = 200
-  store.throwing = true
-
-  assert.deepEqual(await leaveSegmentVersionToLearning(), {
-    state: 'notSaved',
-  })
 })

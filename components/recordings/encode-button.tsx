@@ -26,6 +26,7 @@ import { Button } from '@/components/ui/button'
 import { InlineAlert } from '@/components/vela/inline-alert'
 import { EncodeIcon } from '@/components/vela/icons'
 import { Spinner } from '@/components/vela/spinner'
+import { Sentences } from '@/components/vela/sentences'
 
 export type QueueEncode = (
   recordingId: string,
@@ -148,7 +149,7 @@ export function EncodeButton({
             notice.queued ? 'text-mint' : 'text-coral',
           )}
         >
-          {notice.text}
+          <Sentences>{notice.text}</Sentences>
         </p>
       )}
 

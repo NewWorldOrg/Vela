@@ -12,11 +12,13 @@ import {
 
 import { cn } from '@/lib/utils'
 import { pressable } from '@/lib/tactile'
+import { Sentences } from '@/components/vela/sentences'
 
 export const TOAST_MS = 5_000
 
 export interface Toast {
   text: string
+  title?: string
   action?: { label: string; onPress: () => void }
   onExpire?: () => void
 }
@@ -69,6 +71,8 @@ export function Toasts({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer)
   }, [shown, leave])
 
+  const explains = shown?.text.includes('。')
+
   return (
     <Say.Provider value={say}>
       {children}
@@ -85,10 +89,16 @@ export function Toasts({ children }: { children: ReactNode }) {
             key={shown.key}
             data-slot="toast"
             className={cn(
-              'appears pointer-events-auto flex h-12 w-fit max-w-[calc(480rem/16)] min-w-0 phone:h-[calc(52rem/16)] phone:w-full items-center gap-4 rounded-[calc(14*var(--px))] bg-toast pr-2 pl-[calc(18*var(--px))] text-body text-on-toast shadow-[0_10px_30px_rgba(0,0,0,0.25)]',
+              'appears pointer-events-auto flex min-h-12 w-fit max-w-[calc(480rem/16)] min-w-0 phone:min-h-[calc(52rem/16)] phone:w-full items-center gap-4 rounded-[calc(14*var(--px))] bg-toast pl-[calc(18*var(--px))] text-body text-on-toast shadow-[0_10px_30px_rgba(0,0,0,0.25)]',
+              shown.action ? 'pr-2' : 'pr-[calc(18*var(--px))]',
             )}
           >
-            <span className="min-w-0 flex-1 truncate">{shown.text}</span>
+            <span
+              className={cn('min-w-0 flex-1', explains ? 'py-2.5' : 'truncate')}
+            >
+              {explains ? <Sentences>{shown.text}</Sentences> : shown.text}
+              {shown.title && <span data-as-written>{`　${shown.title}`}</span>}
+            </span>
             {shown.action && (
               <button
                 type="button"

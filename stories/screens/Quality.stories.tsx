@@ -28,6 +28,7 @@ import {
   laysRowsAsCards,
   PHONE,
 } from '@/stories/rows-as-cards'
+import { saying } from '@/stories/saying'
 
 const REFUSED =
   '警告水準が視聴不可の恐れを越えてしまうため、変更できませんでした。'
@@ -133,16 +134,16 @@ export const 何も計測されていない: Story = {
     const canvas = within(canvasElement)
 
     await expect(
-      canvas.getByText('解消していない異常はありません。'),
+      canvas.getByText(saying('解消していない異常はありません。')),
     ).toBeVisible()
     await expect(
-      canvas.getByText('期間内に地上波の録画がありません。'),
+      canvas.getByText(saying('期間内に地上波の録画がありません。')),
     ).toBeVisible()
     await expect(
-      canvas.getByText('期間内に BS / CS の録画がありません。'),
+      canvas.getByText(saying('期間内に BS / CS の録画がありません。')),
     ).toBeVisible()
     await expect(
-      canvas.getByText('期間内に録画したチューナーがありません。'),
+      canvas.getByText(saying('期間内に録画したチューナーがありません。')),
     ).toBeVisible()
 
     const moods = [
@@ -193,7 +194,7 @@ export const 移行直後で全面未計測: Story = {
 
     await expect(canvas.getAllByRole('row').length).toBe(5)
     await expect(
-      canvas.queryByText('期間内に録画したチューナーがありません。'),
+      canvas.queryByText(saying('期間内に録画したチューナーがありません。')),
     ).toBeNull()
 
     const whole = canvas.getByRole('img', { name: '全体の推移' })
@@ -251,7 +252,7 @@ export const 閾値をまとめて変更: Story = {
     await waitFor(() =>
       expect(canvas.getByRole('button', { name: '変更' })).toHaveFocus(),
     )
-    await expect(canvas.getByText('保存しました。')).toBeVisible()
+    await expect(canvas.getByText(saying('保存しました。'))).toBeVisible()
     await expect(canvas.queryAllByRole('textbox')).toHaveLength(0)
   },
 }
@@ -268,20 +269,26 @@ export const 閾値の誤りは行ごとに出る: Story = {
 
     await retyped(lock, '101')
     await retyped(warning, '0.5')
-    await expect(rowOf(lock).queryByText('値は 0 〜 100% です。')).toBeNull()
+    await expect(
+      rowOf(lock).queryByText(saying('値は 0 〜 100% です。')),
+    ).toBeNull()
     await userEvent.click(canvas.getByRole('button', { name: '保存' }))
 
-    await expect(rowOf(lock).getByText('値は 0 〜 100% です。')).toBeVisible()
+    await expect(
+      rowOf(lock).getByText(saying('値は 0 〜 100% です。')),
+    ).toBeVisible()
     await expect(lock).toHaveAttribute('aria-invalid', 'true')
     await expect(
       rowOf(warning).getByText(
-        '値は ドロップ率の視聴不可の恐れ(0.1%)以下です。',
+        saying('値は ドロップ率の視聴不可の恐れ(0.1%)以下です。'),
       ),
     ).toBeVisible()
     await expect(args.onSaveThresholds).not.toHaveBeenCalled()
 
     await retyped(lock, '98')
-    await expect(rowOf(lock).queryByText('値は 0 〜 100% です。')).toBeNull()
+    await expect(
+      rowOf(lock).queryByText(saying('値は 0 〜 100% です。')),
+    ).toBeNull()
   },
 }
 
@@ -299,8 +306,12 @@ export const 閾値の一部を断られる: Story = {
     await retyped(lock, '95')
     await userEvent.click(canvas.getByRole('button', { name: '保存' }))
 
-    await waitFor(() => expect(rowOf(lock).getByText(REFUSED)).toBeVisible())
-    await expect(rowOf(overflows).getByText('保存しました。')).toBeVisible()
+    await waitFor(() =>
+      expect(rowOf(lock).getByText(saying(REFUSED))).toBeVisible(),
+    )
+    await expect(
+      rowOf(overflows).getByText(saying('保存しました。')),
+    ).toBeVisible()
     await expect(lock).toHaveValue('95')
     await expect(canvas.getByRole('button', { name: '保存' })).toHaveFocus()
   },
@@ -317,7 +328,9 @@ export const 閾値の保存でサインインが切れる: Story = {
 
     await waitFor(() =>
       expect(
-        canvas.getByText('サインインが切れているため、保存できませんでした。'),
+        canvas.getByText(
+          saying('サインインが切れているため、保存できませんでした。'),
+        ),
       ).toBeVisible(),
     )
   },

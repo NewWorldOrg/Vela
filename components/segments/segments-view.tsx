@@ -1,41 +1,37 @@
+import {
+  LEARNING_EXPLAINED,
+  SKIPPABLE_EXPLAINED,
+} from '@/lib/segment-detection'
+import { THEME_LEARNING_SLOT } from '@/lib/segments-wording'
 import type { SegmentStatus } from '@/repository/segment-status'
 import type { Reading } from '@/repository/system'
 import { Crumb, CrumbCurrent } from '@/components/vela/crumb'
-import {
-  MarkAxis,
-  MarkDots,
-  MarkPill,
-  MarkRuler,
-} from '@/components/vela/icons'
 import { PageHeading } from '@/components/vela/page-heading'
+import { RowTip } from '@/components/vela/row-tip'
 import { SectionHeading } from '@/components/vela/section-heading'
 import {
-  LEARNING_DATA_SLOT,
-  LearningDataPanel,
-} from '@/components/segments/learning-data-panel'
+  SKIPPABLE_RECORDINGS_SLOT,
+  SkippableRecordingsPanel,
+} from '@/components/segments/skippable-recordings-panel'
 import {
-  PRECISION_SLOT,
-  PrecisionPanel,
-} from '@/components/segments/precision-panel'
-import type { SettleSkipThreshold } from '@/components/segments/skip-threshold-panel'
-import { SkipThresholdPanel } from '@/components/segments/skip-threshold-panel'
+  ThemeLearningPanel,
+  type SettleSkipThreshold,
+} from '@/components/segments/theme-learning-panel'
 import { UnreadSurface } from '@/components/segments/unread-surface'
-import type {
-  ChooseSegmentVersion,
-  LeaveSegmentVersionToLearning,
-} from '@/components/segments/version-history'
-import { VersionHistory } from '@/components/segments/version-history'
-import { SKIP_THRESHOLD_SLOT, VERSIONS_HEADING } from '@/lib/segments-wording'
 
 const SEGMENTS = 'CM・OP・ED の検出'
 
-const VERSIONS_SLOT = 'segment-versions'
+const SKIPPABLE = '飛ばすボタンが出る録画'
+
+const SKIPPABLE_NAME = 'skippable-recordings-name'
+
+const LEARNING = 'アニメの OP・ED の自動学習'
+
+const LEARNING_NAME = 'theme-learning-name'
 
 const LATER = 'mt-[calc(26rem/16)]'
 
 export interface SegmentsActions {
-  onChooseVersion: ChooseSegmentVersion
-  onLeaveVersionToLearning: LeaveSegmentVersionToLearning
   onSettleSkipThreshold: SettleSkipThreshold
 }
 
@@ -52,84 +48,33 @@ export function SegmentsView({
         設定 / <CrumbCurrent>{SEGMENTS}</CrumbCurrent>
       </Crumb>
       <PageHeading>{SEGMENTS}</PageHeading>
-      {status.state === 'ok' ? (
-        <Read status={status.value} actions={actions} />
-      ) : (
-        <Unread reading={status} />
-      )}
-    </>
-  )
-}
 
-function Read({
-  status,
-  actions,
-}: {
-  status: SegmentStatus
-  actions: SegmentsActions
-}) {
-  return (
-    <>
       <section className="mt-5">
-        <SectionHeading>精度</SectionHeading>
-        <PrecisionPanel status={status} />
-      </section>
-
-      <section data-slot={VERSIONS_SLOT} className={LATER}>
-        <VersionHistory
-          versions={status.versions}
-          byHand={status.version.byHand}
-          lastRound={status.lastRound}
-          nextRound={status.nextRound}
-          onChoose={actions.onChooseVersion}
-          onLeaveToLearning={actions.onLeaveVersionToLearning}
-        />
+        <SectionHeading aria-labelledby={SKIPPABLE_NAME}>
+          <span id={SKIPPABLE_NAME}>{SKIPPABLE}</span>
+          <RowTip name={SKIPPABLE}>{SKIPPABLE_EXPLAINED}</RowTip>
+        </SectionHeading>
+        {status.state === 'ok' ? (
+          <SkippableRecordingsPanel skippable={status.value.skippable} />
+        ) : (
+          <UnreadSurface slot={SKIPPABLE_RECORDINGS_SLOT} reading={status} />
+        )}
       </section>
 
       <section className={LATER}>
-        <SectionHeading>飛ばすボタン</SectionHeading>
-        <SkipThresholdPanel
-          threshold={status.skipThreshold}
-          onSettle={actions.onSettleSkipThreshold}
-        />
-      </section>
-
-      <section className={LATER}>
-        <SectionHeading>学習に使うデータ</SectionHeading>
-        <LearningDataPanel
-          data={status.learningData}
-          catalog={status.catalog}
-        />
-      </section>
-    </>
-  )
-}
-
-function Unread({
-  reading,
-}: {
-  reading: Exclude<Reading<SegmentStatus>, { state: 'ok' }>
-}) {
-  return (
-    <>
-      <section className="mt-5">
-        <SectionHeading>精度</SectionHeading>
-        <UnreadSurface slot={PRECISION_SLOT} reading={reading} />
-      </section>
-
-      <section data-slot={VERSIONS_SLOT} className={LATER}>
-        <SectionHeading>{VERSIONS_HEADING}</SectionHeading>
-        <UnreadSurface slot="segment-version-table" reading={reading} />
-      </section>
-
-      <section className={LATER}>
-        <SectionHeading>飛ばすボタン</SectionHeading>
-        <UnreadSurface slot={SKIP_THRESHOLD_SLOT} reading={reading} />
-      </section>
-
-      <section className={LATER}>
-        <SectionHeading>学習に使うデータ</SectionHeading>
-        <UnreadSurface slot={LEARNING_DATA_SLOT} reading={reading} />
+        <SectionHeading aria-labelledby={LEARNING_NAME}>
+          <span id={LEARNING_NAME}>{LEARNING}</span>
+          <RowTip name={LEARNING}>{LEARNING_EXPLAINED}</RowTip>
+        </SectionHeading>
+        {status.state === 'ok' ? (
+          <ThemeLearningPanel
+            learning={status.value.learning}
+            skipThreshold={status.value.skipThreshold}
+            onSettleSkipThreshold={actions.onSettleSkipThreshold}
+          />
+        ) : (
+          <UnreadSurface slot={THEME_LEARNING_SLOT} reading={status} />
+        )}
       </section>
     </>
   )

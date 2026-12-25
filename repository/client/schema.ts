@@ -429,22 +429,6 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/api/segments/version': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch: operations['patchSegmentVersion']
-    trace?: never
-  }
   '/api/tuners/scan/{scanId}/apply': {
     parameters: {
       query?: never
@@ -1947,15 +1931,6 @@ export interface components {
       modelVersion?: null | number | string
     }
     /** @enum {null|string} */
-    AdoptionVerdict:
-      | 'adopted'
-      | 'chosenByHand'
-      | 'tooLittleEvidence'
-      | 'noBetterAtBoundaries'
-      | 'heldAfterRollback'
-      | 'losesOpeningsOrEndings'
-      | null
-    /** @enum {null|string} */
     AllocationVerdict: 'secured' | 'contended' | 'pinned' | 'unreachable' | null
     ArchiveForgottenResponder: {
       /** Format: int32 */
@@ -2477,11 +2452,6 @@ export interface components {
       message: string
       data: null | components['schemas']['SegmentStatusResponder']
     }
-    BaseResponderOfSegmentVersionResponder: {
-      status: boolean
-      message: string
-      data: null | components['schemas']['SegmentVersionResponder']
-    }
     BaseResponderOfServiceReachSettingsResponder: {
       status: boolean
       message: string
@@ -2673,20 +2643,6 @@ export interface components {
       | 'borrowed'
       | 'noReader'
       | 'notUsed'
-    CatalogResponder: {
-      /** Format: int32 */
-      cm: number | string
-      /** Format: int32 */
-      opening: number | string
-      /** Format: int32 */
-      ending: number | string
-      /** Format: int32 */
-      programmeFixture: number | string
-      /** Format: int32 */
-      stationFixture: number | string
-      /** Format: int32 */
-      unknown: number | string
-    }
     ChangePasswordRequest: {
       currentPassword?: null | string
       newPassword?: null | string
@@ -3273,16 +3229,13 @@ export interface components {
       /** Format: int32 */
       findings: number | string
     }
-    LearningDataResponder: {
-      /** Format: int32 */
-      recordings: number | string
-      /** Format: int64 */
-      seconds: number | string
-      /** Format: int64 */
-      bytes: number | string
-      /** Format: int32 */
-      waiting: number | string
+    LearnedThemeResponder: {
+      use: components['schemas']['LearnedUse']
+      /** Format: double */
+      progress: number | string
     }
+    /** @enum {string} */
+    LearnedUse: 'preparing' | 'inUse' | 'paused'
     /** @enum {string} */
     LiveChannelField: 'tuning' | 'sessions'
     LiveChannelListResponder: {
@@ -3765,11 +3718,6 @@ export interface components {
     PatchSegmentSettingsRequest: {
       /** Format: double */
       skipThreshold?: null | number | string
-    }
-    PatchSegmentVersionRequest: {
-      /** Format: int32 */
-      number?: null | number | string
-      byHand?: null | boolean
     }
     PcrReanchorResponder: {
       /** Format: int32 */
@@ -5167,70 +5115,8 @@ export interface components {
     }
     /** @enum {string} */
     SeekMeans: 'bar' | 'step' | 'chapter' | 'key'
-    SegmentEvidenceResponder: {
-      /** Format: int32 */
-      recordings: number | string
-      /** Format: int32 */
-      boundaries: number | string
-      enough: boolean
-      /** Format: int32 */
-      recordingsNeeded: number | string
-      /** Format: int32 */
-      boundariesNeeded: number | string
-    }
     /** @enum {string} */
     SegmentKind: 'programme' | 'break' | 'opening' | 'ending'
-    SegmentKindMetricsResponder: {
-      kind: components['schemas']['SegmentKind']
-      /** Format: double */
-      recall: null | number | string
-    }
-    SegmentLearningRoundResponder: {
-      /** Format: date */
-      day: string
-      /** Format: date-time */
-      takenAt: string
-      outcome: components['schemas']['SegmentTrainingOutcome']
-      /** Format: int32 */
-      candidate: null | number | string
-      verdict: null | components['schemas']['AdoptionVerdict']
-      inUse: null | components['schemas']['SegmentRoundMetricsResponder']
-      evidence: null | components['schemas']['SegmentEvidenceResponder']
-      metrics: null | components['schemas']['SegmentRoundMetricsResponder']
-    }
-    SegmentMetricsResponder: {
-      /** Format: double */
-      boundaryRecallWithin2s: null | number | string
-      /** Format: double */
-      boundaryRecallWithin1s: null | number | string
-      kinds: components['schemas']['SegmentKindMetricsResponder'][]
-      /** Format: double */
-      returnedAfterSkipShare: null | number | string
-      /** Format: int32 */
-      skips: number | string
-    }
-    SegmentMetricsSummaryResponder: {
-      /** Format: double */
-      boundaryRecallWithin2s: null | number | string
-    }
-    /** @enum {string} */
-    SegmentModelVersionState: 'candidate' | 'active' | 'retired'
-    SegmentRolledBackResponder: {
-      /** Format: date-time */
-      at: string
-      /** Format: double */
-      returnedAfterSkipShare: number | string
-      /** Format: double */
-      previousShare: number | string
-      /** Format: int32 */
-      skips: number | string
-    }
-    SegmentRoundMetricsResponder: {
-      /** Format: double */
-      boundaryRecallWithin2s: null | number | string
-      /** Format: double */
-      breakRecall: null | number | string
-    }
     SegmentSettingsResponder: {
       /** Format: double */
       skipThreshold: number | string
@@ -5241,61 +5127,10 @@ export interface components {
     SegmentSource: 'none' | 'detected'
     /** @enum {string} */
     SegmentStandingState: 'none' | 'marked' | 'nothingFound' | 'discarded'
-    SegmentStationResponder: {
-      /** Format: int32 */
-      networkId: number | string
-      /** Format: int32 */
-      serviceId: number | string
-      /** Format: int32 */
-      recordings: number | string
-      metrics: components['schemas']['SegmentMetricsSummaryResponder']
-    }
     SegmentStatusResponder: {
-      learningData: components['schemas']['LearningDataResponder']
-      catalog: components['schemas']['CatalogResponder']
-      version: components['schemas']['SegmentVersionResponder']
-      evidence: components['schemas']['SegmentEvidenceResponder']
-      metrics: null | components['schemas']['SegmentMetricsResponder']
-      stations: components['schemas']['SegmentStationResponder'][]
-      versions: components['schemas']['SegmentVersionHistoryResponder'][]
+      skippable: components['schemas']['SkippableResponder']
+      learning: components['schemas']['ThemeLearningResponder']
       skipThreshold: components['schemas']['SkipThresholdResponder']
-      lastRound: null | components['schemas']['SegmentLearningRoundResponder']
-      /** Format: date-time */
-      nextRoundNotBefore: string
-    }
-    /** @enum {string} */
-    SegmentTrainingOutcome:
-      | 'nothingToLearnFrom'
-      | 'kept'
-      | 'adopted'
-      | 'stopped'
-      | 'inUseChangedMeanwhile'
-      | 'nothingNew'
-      | 'heldAfterRollback'
-      | 'failed'
-    SegmentVersionHistoryResponder: {
-      /** Format: int32 */
-      number: number | string
-      state: components['schemas']['SegmentModelVersionState']
-      byHand: boolean
-      /** Format: date-time */
-      trainedAt: string
-      /** Format: date-time */
-      adoptedAt: null | string
-      /** Format: date-time */
-      retiredAt: null | string
-      rolledBack: null | components['schemas']['SegmentRolledBackResponder']
-      metrics: null | components['schemas']['SegmentMetricsSummaryResponder']
-    }
-    SegmentVersionResponder: {
-      /** Format: int32 */
-      number: number | string
-      state: components['schemas']['SegmentModelVersionState']
-      byHand: boolean
-      /** Format: date-time */
-      trainedAt: string
-      /** Format: date-time */
-      adoptedAt: null | string
     }
     SelectedChannelRequest: {
       /** Format: uuid */
@@ -5362,6 +5197,20 @@ export interface components {
       toSec: number | string
       /** Format: int32 */
       modelVersion: null | number | string
+    }
+    SkippableResponder: {
+      /** Format: int32 */
+      recordings: number | string
+      /** Format: int32 */
+      cm: number | string
+      opening: components['schemas']['SkippableThemeResponder']
+      ending: components['schemas']['SkippableThemeResponder']
+    }
+    SkippableThemeResponder: {
+      /** Format: int32 */
+      recordings: number | string
+      /** Format: int32 */
+      byLearning: number | string
     }
     SkipThresholdResponder: {
       /** Format: double */
@@ -5470,6 +5319,10 @@ export interface components {
       services: number | string
       /** Format: date-time */
       lastSeenAt: null | string
+    }
+    ThemeLearningResponder: {
+      opening: components['schemas']['LearnedThemeResponder']
+      ending: components['schemas']['LearnedThemeResponder']
     }
     /** @enum {string} */
     ThresholdSense: 'ceiling' | 'floor'
@@ -7212,67 +7065,6 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['BaseResponderOfSegmentStatusResponder']
-        }
-      }
-    }
-  }
-  patchSegmentVersion: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: {
-      content: {
-        'application/json':
-          null | components['schemas']['PatchSegmentVersionRequest']
-        'application/*+json':
-          null | components['schemas']['PatchSegmentVersionRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfSegmentVersionResponder']
-        }
-      }
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfSegmentVersionResponder']
-        }
-      }
-      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfSegmentVersionResponder']
-        }
-      }
-      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BaseResponderOfSegmentVersionResponder']
         }
       }
     }

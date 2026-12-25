@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
+import { Sentences } from '@/components/vela/sentences'
 
 const TONES = {
   gone: 'border-(--pl-err)/45 bg-(--pl-err)/12 text-(--pl-err)',
@@ -43,7 +44,7 @@ export function PlaybackNotice({
       </b>
       {body && (
         <p className="mx-auto mt-[calc(5rem/16)] max-w-[46em] text-sub leading-relaxed text-(--pl-ink-2)">
-          {body}
+          <Sentences>{body}</Sentences>
         </p>
       )}
       {children && (

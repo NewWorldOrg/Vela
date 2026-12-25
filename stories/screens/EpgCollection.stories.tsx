@@ -8,6 +8,7 @@ import {
   COLLECTION_TROUBLED as COLLECTION_TROUBLED_AS_WRITTEN,
 } from '@/repository/collection.fixtures'
 import { writtenFromNow } from '@/stories/fixtures/reservations-from-now'
+import { called } from '@/stories/saying'
 import { CollectionDrawer } from '@/components/guide/collection-drawer'
 import { RebuildEpgDialog } from '@/components/guide/rebuild-epg-dialog'
 
@@ -158,7 +159,7 @@ export const 訪問の記録がひとつも無い: Story = {
     const canvas = within(canvasElement)
 
     await expect(
-      canvas.getByRole('heading', { name: 'まだ訪問記録がありません' }),
+      canvas.getByRole('heading', { name: called('まだ訪問記録がありません') }),
     ).toBeVisible()
   },
 }

@@ -114,22 +114,6 @@ export function formatDate(at: Moment) {
   return `${moment.month}/${moment.day}`
 }
 
-function spokenDayOf(moment: Stamp): string {
-  return `${Number(moment.month)}月${Number(moment.day)}日`
-}
-
-export function formatSpokenMoment(at: Moment) {
-  const moment = stampOf(at)
-
-  return `${spokenDayOf(moment)} ${Number(moment.hour)}:${moment.minute}`
-}
-
-export function formatSpokenHour(at: Moment) {
-  const moment = stampOf(at)
-
-  return `${spokenDayOf(moment)} ${Number(moment.hour)}時`
-}
-
 export function formatCalendarDate(date: string, now: Moment = Date.now()) {
   const [year, month, day] = date.split('-')
   const weekday = WEEKDAY_OF_CALENDAR.format(new Date(`${date}T00:00:00Z`))
@@ -175,28 +159,6 @@ export function formatSpan(sec: number) {
   const s = Math.round(sec % 60)
 
   return m > 0 ? `${m} 分 ${s} 秒` : `${s} 秒`
-}
-
-const HOURS_WITHOUT_MINUTES = 10
-
-export function formatHours(sec: number) {
-  const whole = Math.max(0, Math.floor(sec))
-  const h = Math.floor(whole / 3600)
-  const m = Math.floor((whole % 3600) / 60)
-
-  if (whole === 0) {
-    return '0 時間'
-  }
-
-  if (h >= HOURS_WITHOUT_MINUTES || (h > 0 && m === 0)) {
-    return `${h} 時間`
-  }
-
-  if (h > 0) {
-    return `${h} 時間 ${m} 分`
-  }
-
-  return m > 0 ? `${m} 分` : `${whole} 秒`
 }
 
 export function formatSpanToTheMillisecond(ms: number) {

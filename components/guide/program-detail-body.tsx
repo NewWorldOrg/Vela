@@ -38,6 +38,7 @@ import { InlineAlert } from '@/components/vela/inline-alert'
 import { WAITING_LABEL, WaitingRows } from '@/components/vela/waiting-rows'
 import { FROM_THE_GUIDE, programmeHrefAlong } from '@/lib/way-back'
 import type { WayBack } from '@/lib/way-back'
+import { Sentences } from '@/components/vela/sentences'
 
 const RELATION_WORDING: Record<
   RelationKind,
@@ -277,7 +278,7 @@ function RelatedNotice({
     <div className="mb-[calc(22rem/16)] flex items-start gap-[calc(11rem/16)] rounded-lg bg-sky-soft px-4 py-[calc(13rem/16)] text-ui leading-[1.75] text-sky max-[700px]:flex-wrap">
       <RelayIcon className="mt-[calc(3rem/16)] size-[calc(17rem/16)] shrink-0" />
       <p className="min-w-0 flex-1 font-bold">
-        {wording.lead(related.channelLabel)}
+        <Sentences>{wording.lead(related.channelLabel)}</Sentences>
       </p>
       {href !== undefined && (
         <Link

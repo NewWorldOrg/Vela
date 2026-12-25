@@ -2,6 +2,7 @@ import { unfinishedDeletionShapeOf } from '@/lib/recordings'
 import type { Recording } from '@/repository/recordings'
 import { Badge } from '@/components/ui/badge'
 import { ChipDot } from '@/components/vela/chip-dot'
+import { Sentences } from '@/components/vela/sentences'
 
 export function UnfinishedDeletionChip({
   recording,
@@ -22,7 +23,7 @@ export function UnfinishedDeletionChip({
       </Badge>
       {shape.detail && (
         <span className="mt-1 block text-micro leading-relaxed text-ink-2">
-          {shape.detail}
+          <Sentences>{shape.detail}</Sentences>
         </span>
       )}
     </>

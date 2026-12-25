@@ -16,7 +16,7 @@ export function MigrationView({ result }: { result: MigrationResult | null }) {
         <EmptyState
           title="移行の記録がありません"
           titleLevel={2}
-          className="mt-3.5 [word-break:auto-phrase]"
+          className="mt-3.5"
         >
           移行はまだ一度も実行されていません。
         </EmptyState>

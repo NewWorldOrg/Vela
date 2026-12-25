@@ -7,7 +7,7 @@ export function ProgramExtended({ item }: { item: ProgramItem }) {
     : ListIcon
 
   return (
-    <section data-slot="program-extended" className="mb-5">
+    <section data-slot="program-extended" data-as-written className="mb-5">
       {item.heading && (
         <h2 className="heading mb-[calc(7rem/16)] flex items-center gap-[calc(7rem/16)] text-[calc(13rem/16)]">
           <HeadingIcon className="size-[calc(15rem/16)] shrink-0 text-brand" />

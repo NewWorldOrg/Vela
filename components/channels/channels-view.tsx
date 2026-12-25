@@ -21,6 +21,7 @@ import { ScanBar } from '@/components/channels/scan-bar'
 import { ScanRunPanel } from '@/components/scan/scan-run-panel'
 import { ZeroDiagnosisPanel } from '@/components/channels/zero-diagnosis-panel'
 import { ScanHistory } from '@/components/channels/scan-history'
+import { Sentences } from '@/components/vela/sentences'
 
 function GroupHeading({ title, stat }: { title: string; stat: string }) {
   return (
@@ -143,8 +144,8 @@ export function ChannelsView({
             },
           ]}
         >
-          <b className="block font-bold">
-            {zero.label} のサービスが 0 件です。
+          <b className="font-bold">
+            <Sentences>{zero.label} のサービスが 0 件です。</Sentences>
           </b>
         </Banner>
       )}

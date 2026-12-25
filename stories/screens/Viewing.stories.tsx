@@ -28,6 +28,8 @@ import {
 import { ViewingView } from '@/components/viewing/viewing-view'
 import { inTheSettings } from '@/stories/frames'
 import { afterTheArrival } from '@/stories/after-the-arrival'
+import { PHONE } from '@/stories/rows-as-cards'
+import { linesTaken, saying } from '@/stories/saying'
 
 const meta = {
   title: 'Screens/設定/観る/視聴',
@@ -295,7 +297,9 @@ export const 切り替えを保存できない: Story = {
     })
     await expect(
       await canvas.findByText(
-        '保存できませんでした。時間をおいてからもう一度お試しください。',
+        saying(
+          '保存できませんでした。時間をおいてからもう一度お試しください。',
+        ),
       ),
     ).toBeVisible()
     await waitFor(() => expect(autoOpen).not.toBeChecked())
@@ -318,7 +322,7 @@ export const 切り替えを保存できない_サインインが切れている
 
     await expect(
       await canvas.findByText(
-        'サインインが切れているため、保存できませんでした。',
+        saying('サインインが切れているため、保存できませんでした。'),
       ),
     ).toBeVisible()
     await waitFor(() => expect(line).toBeChecked())
@@ -353,12 +357,14 @@ export const 保存が失敗したあと次の保存が通る: Story = {
 
     await userEvent.click(autoOpen)
 
-    await expect(await canvas.findByText(NOT_SAVED)).toBeVisible()
+    await expect(await canvas.findByText(saying(NOT_SAVED))).toBeVisible()
     await waitFor(() => expect(autoOpen).not.toBeChecked())
 
     await userEvent.click(autoOpen)
 
-    await waitFor(() => expect(canvas.queryByText(NOT_SAVED)).toBeNull())
+    await waitFor(() =>
+      expect(canvas.queryByText(saying(NOT_SAVED))).toBeNull(),
+    )
     await expect(autoOpen).toBeChecked()
     await expect(args.onSwitch).toHaveBeenCalledTimes(2)
   },
@@ -389,7 +395,7 @@ export const 先の保存が遅れて失敗すると後で別の切り替えが�
       })
 
       await expect(
-        await canvas.findByText(NOT_SAVED, {}, { timeout: 3000 }),
+        await canvas.findByText(saying(NOT_SAVED), {}, { timeout: 3000 }),
       ).toBeVisible()
       await waitFor(() => expect(autoOpen).not.toBeChecked())
       await expect(sounds).not.toBeChecked()
@@ -420,7 +426,7 @@ export const 同じ切り替えの先の保存が遅れて失敗しても後の�
       })
       await new Promise((resolve) => setTimeout(resolve, 1200))
 
-      await expect(canvas.queryByText(NOT_SAVED)).toBeNull()
+      await expect(canvas.queryByText(saying(NOT_SAVED))).toBeNull()
       await expect(autoOpen).not.toBeChecked()
     },
   }
@@ -461,7 +467,7 @@ export const 通信を切る保存が遅れて失敗し_識別子を変え直し
       })
 
       await expect(
-        await canvas.findByText(NOT_SAVED, {}, { timeout: 3000 }),
+        await canvas.findByText(saying(NOT_SAVED), {}, { timeout: 3000 }),
       ).toBeVisible()
       await waitFor(() => expect(receiverId).toBeChecked())
       await expect(line).toBeChecked()
@@ -501,7 +507,7 @@ export const 通信を切る保存が遅れて失敗しても_3つとも変え�
       })
       await new Promise((resolve) => setTimeout(resolve, 1200))
 
-      await expect(canvas.queryByText(NOT_SAVED)).toBeNull()
+      await expect(canvas.queryByText(saying(NOT_SAVED))).toBeNull()
       await expect(line).toBeChecked()
       await expect(receiverId).toBeChecked()
       await expect(hybridcast).toBeChecked()
@@ -541,7 +547,7 @@ export const 通信を素早く切って入れる: Story = {
     await expect(receiverId).not.toBeChecked()
     await expect(receiverId).toBeEnabled()
     await expect(hybridcast).not.toBeChecked()
-    await expect(canvas.queryByText(NOT_SAVED)).toBeNull()
+    await expect(canvas.queryByText(saying(NOT_SAVED))).toBeNull()
   },
 }
 
@@ -798,7 +804,7 @@ export const 設置場所_郵便番号の誤り: Story = {
     await userEvent.type(postalCode, '000-000')
     await userEvent.click(panel.getByRole('button', { name: '保存する' }))
 
-    await expect(panel.getByText(POSTAL_CODE_PROBLEM)).toBeVisible()
+    await expect(panel.getByText(saying(POSTAL_CODE_PROBLEM))).toBeVisible()
     await expect(postalCode).toHaveAttribute('aria-invalid', 'true')
     await expect(args.onSettleResidence).not.toHaveBeenCalled()
 
@@ -826,12 +832,37 @@ export const 設置場所_保存できない: Story = {
 
     await expect(
       await panel.findByText(
-        '保存できませんでした。時間をおいてからもう一度お試しください。',
+        saying(
+          '保存できませんでした。時間をおいてからもう一度お試しください。',
+        ),
       ),
     ).toBeVisible()
     await expect(
       panel.getByRole('textbox', { name: POSTAL_CODE_LABEL }),
     ).toHaveValue('0000000')
+  },
+}
+
+export const 設置場所_保存できない_電話の幅: Story = {
+  ...設置場所_保存できない,
+  parameters: { screen: PHONE },
+  play: async (context) => {
+    await 設置場所_保存できない.play?.(context)
+
+    const reason = context.canvasElement.querySelector(
+      '[data-slot="field-error"] [data-slot="sentences"]',
+    )
+
+    await expect(linesTaken(reason)).toEqual([1, 1])
+    await expect(
+      context.canvasElement
+        .querySelector('[data-slot="field-error"]')!
+        .getBoundingClientRect().bottom,
+    ).toBeLessThanOrEqual(
+      within(context.canvasElement)
+        .getByRole('button', { name: '保存する' })
+        .getBoundingClientRect().top,
+    )
   },
 }
 

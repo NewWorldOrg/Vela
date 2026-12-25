@@ -84,6 +84,7 @@ import {
   noNameStaysAfterTheFaceCloses,
   tabNamesTheGear,
 } from '@/stories/names-after-a-face'
+import { saying } from '@/stories/saying'
 
 function detail(id: string) {
   const found = RECORDING_DETAIL_FIXTURES.find((r) => r.id === id)
@@ -638,7 +639,7 @@ export const 再生できない_トランスコード失敗: Story = {
       expect(canvas.getByText('再生を開始できませんでした')).toBeVisible(),
     )
     await expect(
-      canvas.getByText('元 TS からのトランスコードに失敗しました。'),
+      canvas.getByText(saying('元 TS からのトランスコードに失敗しました。')),
     ).toBeVisible()
   },
 }
@@ -771,11 +772,15 @@ export const 変換した映像をブラウザが再生できなかったら_変
       )
       await expect(
         canvas.getByText(
-          'トランスコードした映像をこのブラウザーが再生できませんでした。',
+          saying(
+            'トランスコードした映像をこのブラウザーが再生できませんでした。',
+          ),
         ),
       ).toBeVisible()
       await expect(
-        canvas.queryByText('元 TS からのトランスコードに失敗しました。'),
+        canvas.queryByText(
+          saying('元 TS からのトランスコードに失敗しました。'),
+        ),
       ).toBeNull()
       await expect(canvas.queryByRole('button', { name: '再試行' })).toBeNull()
     },
@@ -978,7 +983,7 @@ export const オンザフライでない録画の画質は押せない: Story = 
 
     await expect(
       within(settings).getByText(
-        'エンコード版を再生中のため、画質は選べません。',
+        saying('エンコード版を再生中のため、画質は選べません。'),
       ),
     ).toBeVisible()
     await expect(
@@ -1102,7 +1107,7 @@ export const エンコード版の再生中は画質と形式を押せず理由�
 
     await expect(
       within(settings).getByText(
-        'エンコード版を再生中のため、画質と形式は選べません。',
+        saying('エンコード版を再生中のため、画質と形式は選べません。'),
       ),
     ).toBeVisible()
     await expect(
@@ -1281,7 +1286,9 @@ export const 素材に届かない録画は副音声を諦めて主音声に戻�
     await waitFor(() =>
       expect(screen.queryByRole('group', { name: '音声' })).toBeNull(),
     )
-    await expect(canvas.getByText(THE_SOUNDS_COULD_NOT_BE_READ)).toBeVisible()
+    await expect(
+      canvas.getByText(saying(THE_SOUNDS_COULD_NOT_BE_READ)),
+    ).toBeVisible()
     await expect(asked).toEqual([])
   },
 }
@@ -2096,7 +2103,9 @@ export const 音声は諦めても経路が変わったら開き直す: Story = 
 
     await waitFor(() => expect(reasked).toEqual(['secondary']))
     await waitFor(() => expect(asked).toEqual(['0/—/—']))
-    await expect(canvas.getByText(THE_SOUNDS_COULD_NOT_BE_READ)).toBeVisible()
+    await expect(
+      canvas.getByText(saying(THE_SOUNDS_COULD_NOT_BE_READ)),
+    ).toBeVisible()
     await expect(canvas.getByText('20:00 / 4:12:38')).toBeVisible()
     await waitFor(() =>
       expect(screen.queryByRole('group', { name: '音声' })).toBeNull(),
@@ -2128,7 +2137,9 @@ export const 音声を訊き直せなかったら断りを出す: Story = {
 
     await waitFor(() => expect(reasked).toEqual(['secondary']))
     await waitFor(() =>
-      expect(canvas.getByText(THE_SOUNDS_COULD_NOT_BE_READ)).toBeVisible(),
+      expect(
+        canvas.getByText(saying(THE_SOUNDS_COULD_NOT_BE_READ)),
+      ).toBeVisible(),
     )
     await expect(asked).toEqual([])
     await waitFor(() =>
@@ -2779,7 +2790,9 @@ export const 立て直しに失敗したらコマごと断りに変わる: Story
     await waitFor(
       () =>
         expect(
-          canvas.getByText('元 TS からのトランスコードに失敗しました。'),
+          canvas.getByText(
+            saying('元 TS からのトランスコードに失敗しました。'),
+          ),
         ).toBeVisible(),
       { timeout: 10000 },
     )
@@ -2860,7 +2873,9 @@ export const キャプチャ: Story = {
       height: 360,
     })
     await expect(await litIn(got.blob as Blob)).toBeGreaterThan(0.1)
-    await expect(canvas.getByText('キャプチャを保存しました。')).toBeVisible()
+    await expect(
+      canvas.getByText(saying('キャプチャを保存しました。')),
+    ).toBeVisible()
   },
 }
 
@@ -3057,6 +3072,16 @@ function capsOn(said: HTMLElement): string[] {
   return [...said.querySelectorAll('kbd')].map((cap) => cap.textContent ?? '')
 }
 
+function gapBeforeTheCap(said: HTMLElement): number {
+  const cap = said.querySelector('kbd') as HTMLElement
+  const name = document.createRange()
+
+  name.setStart(said, 0)
+  name.setEndBefore(cap)
+
+  return cap.getBoundingClientRect().left - name.getBoundingClientRect().right
+}
+
 async function restOn(canvasElement: HTMLElement, name: string | RegExp) {
   await userEvent.hover(tipOf(canvasElement, name))
   await waitFor(() => expect(named(canvasElement)).not.toBeNull(), {
@@ -3091,6 +3116,7 @@ export const 操作子の名前は待ってから出る: Story = {
 
     await expect(said).toHaveTextContent('再生')
     await expect(capsOn(said)).toEqual(['Space'])
+    await expect(gapBeforeTheCap(said)).toBeCloseTo(8, 0)
 
     const bubble = said.getBoundingClientRect()
     const on = tipOf(canvasElement, '再生').getBoundingClientRect()
@@ -5713,7 +5739,7 @@ export const HLS_を断られたら変換の失敗と言い_再試行で同じ�
         await canvas.findByText('再生を開始できませんでした'),
       ).toBeVisible()
       await expect(
-        canvas.getByText('元 TS からのトランスコードに失敗しました。'),
+        canvas.getByText(saying('元 TS からのトランスコードに失敗しました。')),
       ).toBeVisible()
       await expect(reasonsAsked).toEqual([])
 
@@ -5738,7 +5764,9 @@ export const HLS_の映像を復号できなければこのブラウザーでは
       ).toBeVisible()
       await expect(
         canvas.getByText(
-          'トランスコードした映像をこのブラウザーが再生できませんでした。',
+          saying(
+            'トランスコードした映像をこのブラウザーが再生できませんでした。',
+          ),
         ),
       ).toBeVisible()
       await expect(canvas.queryByRole('button', { name: '再試行' })).toBeNull()

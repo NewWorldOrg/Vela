@@ -419,46 +419,6 @@ const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
       'the screen names only what the driver lacks, which arrives as the missing list, so the list of everything the driver can do is not drawn',
     fields: ['DriverHelloResponder.capabilities'],
   },
-  {
-    because:
-      "the repeated sounds are said as CM and the programme's fixed parts; OP and ED join that row with the stage that finds them, and a station's own fixed parts and the sounds not yet told apart are not among what the row names",
-    fields: [
-      'CatalogResponder.ending',
-      'CatalogResponder.opening',
-      'CatalogResponder.stationFixture',
-      'CatalogResponder.unknown',
-    ],
-  },
-  {
-    because:
-      'the precision panel says how often a skip was followed by a return, not how many skips that was taken over',
-    fields: ['SegmentMetricsResponder.skips'],
-  },
-  {
-    because:
-      'the latest round is said by when it was taken; the day it was for is how the backend counts one round a day',
-    fields: ['SegmentLearningRoundResponder.day'],
-  },
-  {
-    because:
-      'a version put back says that it was put back and when; the shares and the count that moved it are how the backend decided, which the history does not report',
-    fields: [
-      'SegmentRolledBackResponder.previousShare',
-      'SegmentRolledBackResponder.returnedAfterSkipShare',
-      'SegmentRolledBackResponder.skips',
-    ],
-  },
-  {
-    because:
-      'the history names each version by when it was made and where it stands; when the version in use came into use, and whether it was chosen by hand, are said of it alone, above the history, and the one in use is the active one by what it is',
-    fields: [
-      'SegmentVersionHistoryResponder.adoptedAt',
-      'SegmentVersionHistoryResponder.byHand',
-      'SegmentVersionHistoryResponder.retiredAt',
-      'SegmentVersionResponder.state',
-      'SegmentVersionResponder.trainedAt',
-    ],
-  },
 ]
 
 const NOT_ASKED_FOR_ON_PURPOSE: { because: string; routes: string[] }[] = [

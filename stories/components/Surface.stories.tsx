@@ -8,6 +8,7 @@ import { SectionHeading } from '@/components/vela/section-heading'
 import { EmptyState } from '@/components/vela/empty-state'
 import { Button } from '@/components/ui/button'
 import { MarkCup, MarkPanel, MarkStar } from '@/components/vela/icons'
+import { Sentences } from '@/components/vela/sentences'
 
 const meta = {
   title: 'Components/枠組み/面と空状態',
@@ -24,7 +25,7 @@ export const 面: Story = {
       <Surface>
         <h3 className="heading mb-0.5 text-ui">枠で囲わない情報のまとまり</h3>
         <p className="text-sub text-ink-2">
-          ただの情報は面を敷くだけ。線も影も与えない。
+          <Sentences>ただの情報は面を敷くだけ。線も影も与えない。</Sentences>
         </p>
       </Surface>
 
@@ -44,8 +45,10 @@ export const 面: Story = {
         </Tile>
       </div>
       <p className="mt-[9px] text-note text-ink-2">
-        線と影を持つのは押せるものだけ。ポインタを載せると 1px
-        持ち上がり、押すと沈む。
+        <Sentences>
+          線と影を持つのは押せるものだけ。ポインタを載せると 1px
+          持ち上がり、押すと沈む。
+        </Sentences>
       </p>
 
       <SectionHeading className="mt-7">TintPanel(パステルの面)</SectionHeading>
@@ -71,8 +74,8 @@ export const 空状態: Story = {
         データがありません
       </EmptyState>
       <EmptyState action={<Button>チューナーを追加</Button>}>
-        チューナーがまだ登録されていません。デバイスを接続すると、自動検出された候補が
-        ここに表示されます。
+        チューナーがまだ登録されていません。
+        デバイスを接続すると、自動検出された候補がここに表示されます。
       </EmptyState>
       <EmptyState>条件に一致する録画はありません。</EmptyState>
       <EmptyState>予約はまだありません。</EmptyState>
