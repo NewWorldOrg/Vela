@@ -426,6 +426,7 @@ export function Player({
   const [from, setFrom] = useState(opensPlaying ? opening.from : 0)
   const fromNow = useRef(from)
   const [position, setPosition] = useState(startAt ?? 0)
+  const [furthestPlayed, setFurthestPlayed] = useState(0)
   const onTheFly = plan.transcodes
   const [streamed, setStreamed] = useState(opened.transcodes)
   const carriage = useRecordingCarriage()
@@ -581,7 +582,7 @@ export function Player({
   )
 
   const pip = usePictureInPicture(video)
-  const duration = d.lengthSec ?? 0
+  const duration = d.lengthSec ? Math.max(d.lengthSec, furthestPlayed) : 0
   const drops = d.qualitySpots?.map((spot) => spot.second)
   const chapters = chaptersToDraw(plan.chapters)
   const nextChapterAt = nextBoundaryAfter(position, chapters)
@@ -1875,6 +1876,7 @@ export function Player({
                     landing.current = null
                     wanted.current = null
                     setPosition(from + at)
+                    setFurthestPlayed((was) => Math.max(was, from + at))
                     standsAs({ position: from + at })
                   }}
                   className={cn(PLAYER_PICTURE, '[[data-full]_&]:max-w-none')}
