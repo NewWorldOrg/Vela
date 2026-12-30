@@ -24,6 +24,7 @@ import { inTheApp } from '@/stories/frames'
 import { NARROW_PHONE, PHONE } from '@/stories/rows-as-cards'
 import { standsOnAGround } from '@/stories/stands-on-a-ground'
 import { saying } from '@/stories/saying'
+import { stopping } from '@/stories/fixtures/stopping-a-recording'
 
 const meta = {
   title: 'Screens/番組表/番組詳細',
@@ -39,6 +40,7 @@ const meta = {
     onReserve: async (): Promise<ReservationWrite> => ({ state: 'ok' }),
     onCancel: fn(async (): Promise<ReservationWrite> => ({ state: 'ok' })),
     onRevise: fn(async (): Promise<ReservationWrite> => ({ state: 'ok' })),
+    onStop: stopping,
   },
   decorators: [inTheApp],
 } satisfies Meta<typeof ProgramDetailView>

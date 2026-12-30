@@ -597,6 +597,23 @@ export function RecordIcon(props: IconProps) {
   )
 }
 
+export function StopIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="8.3" />
+      <rect
+        x="9"
+        y="9"
+        width="6"
+        height="6"
+        rx="1"
+        fill="currentColor"
+        stroke="none"
+      />
+    </Icon>
+  )
+}
+
 export function RelayIcon(props: IconProps) {
   return (
     <Icon {...props}>

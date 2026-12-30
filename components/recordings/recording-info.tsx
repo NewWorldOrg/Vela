@@ -10,6 +10,7 @@ import { recordingLogsHref } from '@/lib/logs'
 import type {
   RecordingDetail,
   RecordingDiscarded,
+  RecordingStopped,
   ThumbnailWrite,
 } from '@/repository/recordings'
 import type { PlaybackRead } from '@/repository/videos'
@@ -47,6 +48,7 @@ export function RecordingInfo({
   detail: d,
   playback,
   laid,
+  onStop,
   onDelete,
   onRemakeThumbnail,
   onTakeTicket,
@@ -61,6 +63,7 @@ export function RecordingInfo({
   playback: PlaybackRead
   laid: InfoLaid
   way?: WayBack
+  onStop: (id: string) => Promise<RecordingStopped>
   onDelete: (id: string) => Promise<RecordingDiscarded>
   onRemakeThumbnail: (id: string) => Promise<ThumbnailWrite>
   onTakeTicket: (id: string) => Promise<TicketWrite>
@@ -204,6 +207,7 @@ export function RecordingInfo({
           <RecordingActions
             recording={d}
             way={way}
+            onStop={onStop}
             onDelete={onDelete}
             onRemakeThumbnail={onRemakeThumbnail}
             onTakeTicket={onTakeTicket}
@@ -266,6 +270,7 @@ export function RecordingInfo({
           <RecordingActions
             recording={d}
             way={way}
+            onStop={onStop}
             onDelete={onDelete}
             onRemakeThumbnail={onRemakeThumbnail}
             onTakeTicket={onTakeTicket}

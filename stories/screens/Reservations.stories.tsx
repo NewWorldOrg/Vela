@@ -44,6 +44,7 @@ import {
   shiftedBy,
 } from '@/stories/fixtures/reservations-from-now'
 import { called, saying } from '@/stories/saying'
+import { stopping, stopsAsked } from '@/stories/fixtures/stopping-a-recording'
 
 const EPG_DRIFT_FIXTURES = reservationsFromNow(EPG_DRIFT_AS_WRITTEN)
 const RELAY_FIXTURES = reservationsFromNow(RELAY_AS_WRITTEN)
@@ -254,6 +255,7 @@ const meta = {
       onRaise: accept,
       onRevise: accept,
       onDiscard: throwing,
+      onStop: stopping,
     },
     bulk: { onCancelAll: acceptAll, onDiscardAll: acceptAll },
     tuners: TUNERS.rows,
@@ -395,6 +397,7 @@ export const 優先度を上げて競合になった予約を示す: Story = {
       onRaise: pushingOut,
       onRevise: accept,
       onDiscard: throwing,
+      onStop: stopping,
     },
   },
   play: async ({ canvasElement }) => {
@@ -462,6 +465,7 @@ export const 競合の予約は行のばつで取り消す: Story = {
       onRaise: accept,
       onRevise: accept,
       onDiscard: throwing,
+      onStop: stopping,
     },
   },
   beforeEach: () => {
@@ -523,6 +527,7 @@ export const 編集で競合になった予約を示す: Story = {
       onRaise: accept,
       onRevise: pushingOut,
       onDiscard: throwing,
+      onStop: stopping,
     },
   },
   play: async ({ canvasElement }) => {
@@ -724,6 +729,7 @@ export const 予約の削除を断られたとき: Story = {
         state: 'rejected',
         message: STILL_TO_BE_RECORDED,
       }),
+      onStop: stopping,
     },
   },
   play: async ({ canvasElement }) => {
@@ -1086,6 +1092,7 @@ export const 予約ごとにエンコードを切り替える: Story = {
       onRaise: accept,
       onRevise: revising,
       onDiscard: throwing,
+      onStop: stopping,
     },
   },
   play: async ({ canvasElement }) => {
@@ -1133,6 +1140,7 @@ export const 前後のマージンは増やすと減らすで変える: Story = 
       onRaise: accept,
       onRevise: revising,
       onDiscard: throwing,
+      onStop: stopping,
     },
   },
   play: async ({ canvasElement }) => {
@@ -1189,6 +1197,7 @@ export const 必須の欄は印が付いていて空では保存できない: St
       onRaise: accept,
       onRevise: revising,
       onDiscard: throwing,
+      onStop: stopping,
     },
   },
   play: async ({ canvasElement }) => {
@@ -1511,6 +1520,7 @@ export const 電話の幅で競合を解く: Story = {
       },
       onRevise: accept,
       onDiscard: throwing,
+      onStop: stopping,
     },
   },
   parameters: { screen: NARROW_PHONE },
@@ -1564,6 +1574,7 @@ export const 電話の幅で行を開いて取り消し知らせで元に戻す:
       onRaise: accept,
       onRevise: accept,
       onDiscard: throwing,
+      onStop: stopping,
     },
   },
   parameters: { screen: NARROW_PHONE },
@@ -2018,6 +2029,22 @@ export const 予約と録画: Story = {
       within(going).getByRole('link', { name: '夜ふかしラジオ倶楽部' }),
     ).toHaveAttribute('href', '/reservations/recordings/1291')
     await expect(going).not.toHaveTextContent('未視聴')
+
+    stopsAsked.length = 0
+    await userEvent.hover(going)
+    await userEvent.click(
+      within(going).getByRole('button', { name: '録画を停止' }),
+    )
+
+    const dialog = within(await screen.findByRole('alertdialog'))
+
+    await expect(dialog.getByText('夜ふかしラジオ倶楽部')).toBeVisible()
+    await userEvent.click(dialog.getByRole('button', { name: '停止する' }))
+    await waitFor(() => expect(stopsAsked).toEqual(['1291']))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    await expect(
+      list.querySelectorAll('button[aria-label="録画を停止"]'),
+    ).toHaveLength(1)
     await expect(canvas.queryByText('ライブラリで観る')).toBeNull()
 
     for (const [id, from] of [

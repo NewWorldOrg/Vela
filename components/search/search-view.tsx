@@ -10,7 +10,7 @@ import {
   type SearchWeighing,
 } from '@/lib/search-preview'
 import type { Rule, RuleApplication, RuleWrite } from '@/repository/rules'
-import type { Recording } from '@/repository/recordings'
+import type { Recording, RecordingStopped } from '@/repository/recordings'
 import type { SearchResult } from '@/repository/search'
 import { searchTermsQueryOf } from '@/repository/search-options'
 import type { Reservation, ReservationWrite } from '@/repository/reservations'
@@ -20,6 +20,7 @@ export interface Reserving {
   onReserve?: (programmeId: string) => Promise<ReservationWrite>
   onCancel?: (id: string) => Promise<ReservationWrite>
   onRestore?: (id: string) => Promise<ReservationWrite>
+  onStop?: (id: string) => Promise<RecordingStopped>
   noticing?: Noticing
 }
 

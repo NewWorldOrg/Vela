@@ -22,6 +22,7 @@ import { seekNoted } from '@/stories/noted-seeks'
 import { RECORDING_DETAIL_FIXTURES } from '@/stories/fixtures/recording-details'
 import { drawnFrame } from '@/stories/fixtures/frames'
 import { inTheApp } from '@/stories/frames'
+import { stopping } from '@/stories/fixtures/stopping-a-recording'
 
 const LENGTH = 30 * 60 + 4
 
@@ -156,6 +157,7 @@ const meta = {
     startAt: 420,
     unaskedProfile: '1080p60',
     onRemakeThumbnail: remade,
+    onStop: stopping,
     onDelete: deleted,
     onTakeTicket: ticketed,
     onAskForTheSound: plannedAgain,

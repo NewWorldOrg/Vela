@@ -507,6 +507,67 @@ export async function discardRecording(
   }
 }
 
+export type RecordingStopped =
+  | { state: 'ok' }
+  | { state: 'unauthenticated' }
+  | { state: 'rejected'; message: string }
+
+const STOPPED_FROM_THE_SCREEN = '画面から停止'
+
+const CANNOT_STOP = '録画を停止できませんでした'
+
+const ALREADY_ENDED =
+  'この録画はすでに終わっているため、停止できませんでした。最新の状態を読み直してください。'
+
+const STOP_REFUSAL: Partial<Record<number, string>> = {
+  404: 'この録画は残っていないため、停止できませんでした。',
+  409: ALREADY_ENDED,
+  502: 'driver に断られたため、停止できませんでした。録画は続いています。',
+  503: 'driver に接続できないため、停止できませんでした。接続が戻ってからもう一度お試しください。',
+}
+
+export async function stopRecording(id: string): Promise<RecordingStopped> {
+  const { response } = await carinaClient().POST('/api/recordings/{id}/stop', {
+    params: { path: { id } },
+    body: { reason: STOPPED_FROM_THE_SCREEN },
+  })
+
+  if (response.status === 401) {
+    return { state: 'unauthenticated' }
+  }
+
+  return response.ok
+    ? { state: 'ok' }
+    : {
+        state: 'rejected',
+        message: STOP_REFUSAL[response.status] ?? couldNot(CANNOT_STOP),
+      }
+}
+
+export async function stopRecordingOf(
+  reservationId: string,
+): Promise<RecordingStopped> {
+  const { data, response } = await carinaClient().GET('/api/recordings', {
+    params: { query: { standing: 'inFlight', perPage: MOST_PER_PAGE } },
+  })
+
+  if (response.status === 401) {
+    return { state: 'unauthenticated' }
+  }
+
+  if (!data?.data) {
+    return { state: 'rejected', message: couldNot(CANNOT_STOP) }
+  }
+
+  const writing = data.data.items.find(
+    (one) => one.reservationId === reservationId,
+  )
+
+  return writing
+    ? stopRecording(writing.id)
+    : { state: 'rejected', message: ALREADY_ENDED }
+}
+
 const MOST_PER_PAGE = 200
 
 interface EveryRecording {

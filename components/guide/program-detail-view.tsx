@@ -19,6 +19,7 @@ export function ProgramDetailView({
   onReserve,
   onCancel,
   onRevise,
+  onStop,
   noticing,
   way = FROM_THE_GUIDE,
 }: {
@@ -62,6 +63,7 @@ export function ProgramDetailView({
                     channel={channel}
                     onCancel={onCancel}
                     onRevise={onRevise}
+                    onStop={onStop}
                   />
                 )
               }

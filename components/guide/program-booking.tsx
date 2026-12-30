@@ -7,6 +7,7 @@ import { RECORDING_IN_PROGRESS_TERM } from '@/lib/state-terms'
 import type { Channel } from '@/repository/channels'
 import { CHANNEL_KIND_LABEL } from '@/repository/channels'
 import type { ProgramBooking as Booking } from '@/repository/programs'
+import type { RecordingStopped } from '@/repository/recordings'
 import type {
   ReservationRevision,
   ReservationWrite,
@@ -20,6 +21,7 @@ import {
 } from '@/components/vela/icons'
 import { ActionRow } from '@/components/vela/action-row'
 import { InlineAlert } from '@/components/vela/inline-alert'
+import { StopRecording } from '@/components/recordings/stop-recording'
 import { EditReservationDialog } from '@/components/reservations/edit-reservation-dialog'
 import { useTellDisplaced } from '@/components/guide/reservation-area'
 
@@ -31,6 +33,7 @@ export interface ProgramBookingActions {
     id: string,
     revision: ReservationRevision,
   ) => Promise<ReservationWrite>
+  onStop: (id: string) => Promise<RecordingStopped>
 }
 
 export function ProgramBooking({
@@ -39,6 +42,7 @@ export function ProgramBooking({
   channel,
   onCancel,
   onRevise,
+  onStop,
 }: {
   booking: Booking
   title: string
@@ -91,6 +95,13 @@ export function ProgramBooking({
           {RECORDING_IN_PROGRESS_TERM.label}
         </div>
         <TunerTaken channel={channel} />
+        <div className="mt-2.5">
+          <StopRecording
+            title={title}
+            size="sm"
+            onStop={() => onStop(booking.id)}
+          />
+        </div>
       </div>
     )
   }

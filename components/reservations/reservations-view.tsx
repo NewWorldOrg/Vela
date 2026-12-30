@@ -339,6 +339,7 @@ export function ReservationsView({
           reservation={row.reservation}
           nth={nth}
           picking={picking}
+          onStop={actions.onStop}
         />
       )
     }

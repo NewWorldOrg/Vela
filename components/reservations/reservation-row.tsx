@@ -11,6 +11,7 @@ import type {
   ReservationRevision,
   ReservationWrite,
 } from '@/repository/reservations'
+import type { RecordingStopped } from '@/repository/recordings'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { InlineAlert } from '@/components/vela/inline-alert'
@@ -42,6 +43,7 @@ export interface ReservationActions {
     revision: ReservationRevision,
   ) => Promise<ReservationWrite>
   onDiscard: (id: string) => Promise<ReservationWrite>
+  onStop: (recordingId: string) => Promise<RecordingStopped>
 }
 
 const SIGNED_OUT = signedOut('操作')

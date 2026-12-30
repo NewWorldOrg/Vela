@@ -5,12 +5,15 @@ import { revalidatePath } from 'next/cache'
 import type {
   RecordingBatch,
   RecordingDiscarded,
+  RecordingStopped,
   ThumbnailRemakes,
 } from '@/repository/recordings'
 import {
   discardRecording,
   discardRecordings,
   remakeThumbnails,
+  stopRecording,
+  stopRecordingOf,
 } from '@/repository/recordings'
 
 const LIBRARY = '/library'
@@ -26,6 +29,31 @@ export async function throwRecordingAway(
   }
 
   return result
+}
+
+export async function stopTheRecording(id: string): Promise<RecordingStopped> {
+  const result = await stopRecording(id)
+
+  showItStopped()
+  revalidatePath(`/recordings/${id}`)
+
+  return result
+}
+
+export async function stopTheRecordingOf(
+  reservationId: string,
+): Promise<RecordingStopped> {
+  const result = await stopRecordingOf(reservationId)
+
+  showItStopped()
+
+  return result
+}
+
+function showItStopped(): void {
+  for (const path of [LIBRARY, '/reservations', '/guide', '/search']) {
+    revalidatePath(path)
+  }
 }
 
 export async function throwRecordingsAway(

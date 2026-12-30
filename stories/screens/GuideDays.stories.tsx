@@ -26,6 +26,7 @@ import { writtenFromNow } from '@/stories/fixtures/reservations-from-now'
 import { inTheApp } from '@/stories/frames'
 import { PHONE } from '@/stories/rows-as-cards'
 import { saying } from '@/stories/saying'
+import { stopping } from '@/stories/fixtures/stopping-a-recording'
 
 const asked: string[] = []
 
@@ -63,6 +64,7 @@ const meta = {
     onReserve: async (): Promise<ReservationWrite> => ({ state: 'ok' }),
     onCancel: async (): Promise<ReservationWrite> => ({ state: 'ok' }),
     onRevise: async (): Promise<ReservationWrite> => ({ state: 'ok' }),
+    onStop: stopping,
     onReadExtras: async (...of: string[]) => {
       extrasAsked.push(of)
 

@@ -42,6 +42,7 @@ import type {
   ReservationRevision,
   ReservationWrite,
 } from '@/repository/reservations'
+import type { RecordingStopped } from '@/repository/recordings'
 import { Button } from '@/components/ui/button'
 import { Banner } from '@/components/vela/banner'
 import { EmptyState } from '@/components/vela/empty-state'
@@ -89,6 +90,7 @@ export function GuideView({
   onCancel,
   onRestore,
   onRevise,
+  onStop,
   onReadExtras,
   onReadDay,
   partial = false,
@@ -106,6 +108,7 @@ export function GuideView({
     id: string,
     revision: ReservationRevision,
   ) => Promise<ReservationWrite>
+  onStop: (id: string) => Promise<RecordingStopped>
   onReadExtras: (
     kind: string,
     date: string,
@@ -291,6 +294,7 @@ export function GuideView({
       onReserve={onReserve}
       onCancel={onCancel}
       onRestore={onRestore}
+      onStop={onStop}
     />
   )
   const today = guide.days.find((one) => one.isToday)
@@ -319,6 +323,7 @@ export function GuideView({
               channel={listed}
               onCancel={onCancel}
               onRevise={onRevise}
+              onStop={onStop}
             />
           )
         }
@@ -658,6 +663,7 @@ export function GuideView({
               onReserve={onReserve}
               onCancel={onCancel}
               onRevise={onRevise}
+              onStop={onStop}
             />
           )}
         </>

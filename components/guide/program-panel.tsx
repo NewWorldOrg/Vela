@@ -26,6 +26,7 @@ export function ProgramPanel({
   onReserve,
   onCancel,
   onRevise,
+  onStop,
   extras,
 }: {
   program: Program
@@ -74,6 +75,7 @@ export function ProgramPanel({
                   channel={channel}
                   onCancel={onCancel}
                   onRevise={onRevise}
+                  onStop={onStop}
                 />
               )
             }

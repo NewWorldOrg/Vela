@@ -1,6 +1,6 @@
 import { useState, type ComponentProps } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs'
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import { relationDestinationOf } from '@/lib/guide'
 import { CHANNEL_FIXTURES } from '@/repository/channels.fixtures'
@@ -15,6 +15,12 @@ import {
 import { ProgramDetailView } from '@/components/guide/program-detail-view'
 import { ProgramPanel } from '@/components/guide/program-panel'
 import { afterTheArrival } from '@/stories/after-the-arrival'
+import {
+  STILL_GOING,
+  refusingToStop,
+  stopping,
+  stopsAsked,
+} from '@/stories/fixtures/stopping-a-recording'
 
 const standard = PROGRAM_DETAIL_FIXTURES.standard.program
 const relayed = PROGRAM_DETAIL_FIXTURES.relayed.program
@@ -67,6 +73,7 @@ const meta = {
     onReserve: async (): Promise<ReservationWrite> => ({ state: 'ok' }),
     onCancel: async (): Promise<ReservationWrite> => ({ state: 'ok' }),
     onRevise: async (): Promise<ReservationWrite> => ({ state: 'ok' }),
+    onStop: stopping,
   },
 } satisfies Meta<typeof ProgramPanel>
 
@@ -288,6 +295,35 @@ export const 録画中: Story = {
     ).toBeNull()
     await expect(shown.queryByRole('button', { name: '予約を変更' })).toBeNull()
     await expect(shown.queryByRole('button', { name: '録画予約' })).toBeNull()
+
+    stopsAsked.length = 0
+    await userEvent.click(shown.getByRole('button', { name: '録画を停止' }))
+
+    const dialog = within(await screen.findByRole('alertdialog'))
+
+    await expect(dialog.getByText(beingRecorded.title)).toBeVisible()
+    await userEvent.click(dialog.getByRole('button', { name: '停止する' }))
+    await waitFor(() => expect(stopsAsked).toEqual([beingRecorded.booking!.id]))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    await expect(shown.getByText('録画中')).toBeVisible()
+  },
+}
+
+export const 録画中に停止できない: Story = {
+  args: {
+    program: beingRecorded,
+    channel: channelOf(beingRecorded.channelId),
+    onStop: refusingToStop,
+  },
+  play: async ({ canvasElement }) => {
+    const shown = within(await opened(canvasElement))
+
+    await userEvent.click(shown.getByRole('button', { name: '録画を停止' }))
+
+    const dialog = within(await screen.findByRole('alertdialog'))
+
+    await userEvent.click(dialog.getByRole('button', { name: '停止する' }))
+    await expect(await dialog.findByText(STILL_GOING)).toBeVisible()
   },
 }
 
@@ -342,6 +378,7 @@ export const 別ページと同じ中身: Story = {
         onReserve={args.onReserve}
         onCancel={args.onCancel}
         onRevise={args.onRevise}
+        onStop={args.onStop}
       />
       <ProgramPanel {...args} />
     </>

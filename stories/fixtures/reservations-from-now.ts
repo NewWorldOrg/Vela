@@ -3,6 +3,7 @@ import type { Recording } from '@/repository/recordings'
 import type { SearchHit } from '@/repository/search'
 import type { Reservation, ReservationWrite } from '@/repository/reservations'
 import type { ReservationActions } from '@/components/reservations/reservation-row'
+import { stopping } from '@/stories/fixtures/stopping-a-recording'
 
 const HOUR = 60 * 60 * 1000
 
@@ -256,6 +257,7 @@ export const ASKING_ACTIONS: ReservationActions = {
     return done()
   },
   onRevise: async () => done(),
+  onStop: stopping,
   onDiscard: async (id) => {
     reservationsAsked.push(`discard:${id}`)
 

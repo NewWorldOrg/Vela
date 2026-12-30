@@ -38,6 +38,7 @@ const NAVIGATION: [string, ComponentType<IconProps>][] = [
   ['CaptureIcon', Icons.CaptureIcon],
   ['PictureInPictureIcon', Icons.PictureInPictureIcon],
   ['RecordIcon', Icons.RecordIcon],
+  ['StopIcon', Icons.StopIcon],
   ['RelayIcon', Icons.RelayIcon],
   ['OutcomeTruncatedIcon', Icons.OutcomeTruncatedIcon],
   ['OutcomeFailedIcon', Icons.OutcomeFailedIcon],

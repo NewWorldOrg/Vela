@@ -9,6 +9,7 @@ import { Unfold } from '@/components/vela/unfold'
 import { GENRE_MARK_CLASS } from '@/lib/guide-metrics'
 import type { SearchHit } from '@/repository/search'
 import type { ReservationWrite } from '@/repository/reservations'
+import type { RecordingStopped } from '@/repository/recordings'
 import { ChannelMark } from '@/components/vela/channel-mark'
 import { useOneTapReserve } from '@/components/guide/reserve-circle'
 import { BookingPill } from '@/components/search/booking-pill'
@@ -24,19 +25,22 @@ function PhoneReservePill({
   onReserve,
   onCancel,
   onRestore,
+  onStop,
 }: {
   hit: SearchHit
   onReserve: (programmeId: string) => Promise<ReservationWrite>
   onCancel: (id: string) => Promise<ReservationWrite>
   onRestore?: (id: string) => Promise<ReservationWrite>
+  onStop?: (id: string) => Promise<RecordingStopped>
 }) {
-  const { mark, press } = useOneTapReserve({
+  const { mark, press, stopping } = useOneTapReserve({
     programmeId: hit.id,
     title: hit.title,
     booking: hit.booking,
     onReserve,
     onCancel,
     onRestore,
+    onStop,
   })
 
   return (
@@ -47,6 +51,7 @@ function PhoneReservePill({
         stays
         className={mark === 'none' ? 'bg-surface-2' : undefined}
       />
+      {stopping}
     </span>
   )
 }
@@ -59,6 +64,7 @@ export function PhoneSearchHits({
   onReserve,
   onCancel,
   onRestore,
+  onStop,
   chosenId,
   onChoose,
   className,
@@ -75,6 +81,7 @@ export function PhoneSearchHits({
   onReserve?: (programmeId: string) => Promise<ReservationWrite>
   onCancel?: (id: string) => Promise<ReservationWrite>
   onRestore?: (id: string) => Promise<ReservationWrite>
+  onStop?: (id: string) => Promise<RecordingStopped>
 }) {
   const { first, rest } = foldedDays(hits, unfolded)
 
@@ -163,6 +170,7 @@ export function PhoneSearchHits({
                     onReserve={onReserve}
                     onCancel={onCancel}
                     onRestore={onRestore}
+                    onStop={onStop}
                   />
                 ) : (
                   hit.booked && (

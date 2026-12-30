@@ -27,6 +27,7 @@ import {
   unwatchProgramme,
   watchProgramme,
 } from '../guide/actions'
+import { stopTheRecordingOf } from '../library/actions'
 import { applyRules, dropRule, saveRule, weighRule } from './actions'
 import { SearchView } from '@/components/search/search-view'
 
@@ -66,6 +67,7 @@ export default async function Page({
         onReserve={reserveProgramme}
         onCancel={dropProgrammeReservation}
         onRestore={restoreProgrammeReservation}
+        onStop={stopTheRecordingOf}
         noticing={{
           offer,
           onWatch: watchProgramme,

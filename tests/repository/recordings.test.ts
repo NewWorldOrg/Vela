@@ -22,6 +22,7 @@ const store: {
   remakeStatus: number
   discarded: unknown
   discardStatus: number
+  stopStatus: number
 } = {
   services: [],
   pages: [],
@@ -35,6 +36,7 @@ const store: {
   remakeStatus: 200,
   discarded: { recordingId: '7e7a14cf', filesRemoved: 2 },
   discardStatus: 200,
+  stopStatus: 202,
 }
 
 const service = (
@@ -225,9 +227,27 @@ mock.module('@/repository/client/carina', {
         path: string,
         init?: {
           params?: { path?: { id: string } }
-          body?: { ids?: string[] }
+          body?: { ids?: string[]; reason?: string }
         },
       ) => {
+        if (path === '/api/recordings/{id}/stop') {
+          asked.push({
+            path,
+            query: {
+              id: init?.params?.path?.id ?? '',
+              reason: init?.body?.reason,
+            },
+          })
+
+          const ok = store.stopStatus < 400
+          const body = { status: ok, message: '', data: null }
+
+          return {
+            ...(ok ? { data: body } : { error: body }),
+            response: { status: store.stopStatus, ok },
+          }
+        }
+
         asked.push({
           path,
           query: {
@@ -283,6 +303,8 @@ mock.module('@/repository/client/carina', {
 const {
   discardRecording,
   discardRecordings,
+  stopRecording,
+  stopRecordingOf,
   getRecording,
   listRecordings,
   byReservationOf,
@@ -1539,6 +1561,103 @@ test('a status the endpoint does not name asks to try again later', async () => 
   assert.match(
     result.state === 'rejected' ? result.message : '',
     /時間をおいてからもう一度お試しください。$/,
+  )
+})
+
+test('stopping a recording names it and says where the stop came from', async () => {
+  store.stopStatus = 202
+
+  assert.deepEqual(await stopRecording('7e7a14cf'), { state: 'ok' })
+  assert.deepEqual(asked.at(-1), {
+    path: '/api/recordings/{id}/stop',
+    query: { id: '7e7a14cf', reason: '画面から停止' },
+  })
+})
+
+test('a stop that is refused says why, and never that it was stopped', async () => {
+  const said: Record<number, RegExp> = {
+    404: /残っていないため、停止できませんでした/,
+    409: /すでに終わっているため、停止できませんでした/,
+    502: /driver に断られたため、停止できませんでした/,
+    503: /driver に接続できないため、停止できませんでした/,
+    500: /録画を停止できませんでした/,
+  }
+
+  for (const [status, words] of Object.entries(said)) {
+    store.stopStatus = Number(status)
+
+    const result = await stopRecording('7e7a14cf')
+
+    assert.match(result.state === 'rejected' ? result.message : '', words)
+  }
+
+  store.stopStatus = 401
+  assert.deepEqual(await stopRecording('7e7a14cf'), {
+    state: 'unauthenticated',
+  })
+  store.stopStatus = 202
+})
+
+test('a reservation being recorded is stopped through its own recording, asked for among those in flight', async () => {
+  store.stopStatus = 202
+  store.pages = [
+    {
+      items: [
+        recording({ id: 'other', reservationId: 'rv-1', outcome: null }),
+        recording({ id: 'mine', reservationId: 'rv-2', outcome: null }),
+      ],
+      total: 2,
+      lastPage: 1,
+      next: null,
+    },
+  ]
+
+  const before = asked.length
+
+  assert.deepEqual(await stopRecordingOf('rv-2'), { state: 'ok' })
+
+  const since = asked.slice(before)
+
+  assert.equal(since[0]?.query.standing, 'inFlight')
+  assert.deepEqual(since.at(-1), {
+    path: '/api/recordings/{id}/stop',
+    query: { id: 'mine', reason: '画面から停止' },
+  })
+})
+
+test('a reservation whose recording has already ended stops nothing', async () => {
+  store.pages = [{ items: [], total: 0, lastPage: 1, next: null }]
+
+  const before = asked.length
+  const result = await stopRecordingOf('rv-2')
+
+  assert.match(
+    result.state === 'rejected' ? result.message : '',
+    /すでに終わっているため、停止できませんでした/,
+  )
+  assert.ok(
+    asked
+      .slice(before)
+      .every((one) => one.path !== '/api/recordings/{id}/stop'),
+  )
+})
+
+test('recordings in flight that cannot be read stop nothing', async () => {
+  store.listingStatus = 503
+
+  const before = asked.length
+  const result = await stopRecordingOf('rv-2')
+
+  store.listingStatus = 200
+
+  assert.match(
+    result.state === 'rejected' ? result.message : '',
+    /録画を停止できませんでした/,
+  )
+  assert.ok(
+    asked
+      .slice(before)
+      .every((one) => one.path !== '/api/recordings/{id}/stop'),
   )
 })
 
