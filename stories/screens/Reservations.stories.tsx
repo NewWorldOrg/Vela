@@ -2031,7 +2031,6 @@ export const 予約と録画: Story = {
     await expect(going).not.toHaveTextContent('未視聴')
 
     stopsAsked.length = 0
-    await userEvent.hover(going)
     await userEvent.click(
       within(going).getByRole('button', { name: '録画を停止' }),
     )
@@ -2043,7 +2042,7 @@ export const 予約と録画: Story = {
     await waitFor(() => expect(stopsAsked).toEqual(['1291']))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     await expect(
-      list.querySelectorAll('button[aria-label="録画を停止"]'),
+      within(list).getAllByRole('button', { name: '録画を停止' }),
     ).toHaveLength(1)
     await expect(canvas.queryByText('ライブラリで観る')).toBeNull()
 

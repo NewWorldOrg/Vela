@@ -21,8 +21,6 @@ import {
   ROW_LINE,
   COVERS_THE_ROW,
   RowGoes,
-  SHOWN_ON_THE_ROW,
-  TAKES_AWAY,
   whereFrom,
 } from '@/components/reservations/reservation-row'
 import { RowTimes } from '@/components/reservations/row-times'
@@ -102,17 +100,16 @@ export function RecordingResultRow({
         </span>
         <span className="flex min-w-0 items-center justify-end gap-2">
           {recording.outcome === 'recording' && (
-            <span className="relative z-[2] flex items-center gap-2">
+            <span className="relative z-[2] flex items-center gap-2.5">
               <OutcomeChip
                 recording={recording}
                 also={[recording.outcomeDetail]}
               />
               {!picking && (
                 <StopRecording
-                  look="row"
                   title={reservation?.title ?? recording.title}
+                  size="sm"
                   onStop={() => onStop(recording.id)}
-                  className={cn(TAKES_AWAY, SHOWN_ON_THE_ROW)}
                 />
               )}
             </span>

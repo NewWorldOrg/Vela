@@ -15,7 +15,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { IconButton } from '@/components/vela/icon-button'
 import { StopIcon } from '@/components/vela/icons'
 import { InlineAlert } from '@/components/vela/inline-alert'
 import { Sentences } from '@/components/vela/sentences'
@@ -103,40 +102,20 @@ export function StopRecordingDialog({
 export function StopRecording({
   title,
   onStop,
-  look = 'button',
   size,
-  className,
 }: {
   title: string
   onStop: () => Promise<RecordingStopped>
-  look?: 'button' | 'row'
   size?: 'sm'
-  className?: string
 }) {
   const [asking, setAsking] = useState(false)
 
   return (
     <>
-      {look === 'row' ? (
-        <IconButton
-          variant="quiet"
-          aria-label="録画を停止"
-          className={className}
-          onClick={() => setAsking(true)}
-        >
-          <StopIcon />
-        </IconButton>
-      ) : (
-        <Button
-          variant="danger"
-          size={size}
-          className={className}
-          onClick={() => setAsking(true)}
-        >
-          <StopIcon />
-          録画を停止
-        </Button>
-      )}
+      <Button variant="danger" size={size} onClick={() => setAsking(true)}>
+        <StopIcon />
+        録画を停止
+      </Button>
       <StopRecordingDialog
         title={title}
         open={asking}
