@@ -72,7 +72,7 @@ export function StopRecordingDialog({
                 {title}
               </b>
               <Sentences>
-                ここまでの録画は残ります。停止したあとの放送は録画されません。
+                ここまでの録画は残ります。停止すると、この番組の残りは録画できません。
               </Sentences>
             </div>
           </AlertDialogDescription>
@@ -102,17 +102,19 @@ export function StopRecordingDialog({
 export function StopRecording({
   title,
   onStop,
+  variant = 'danger',
   size,
 }: {
   title: string
   onStop: () => Promise<RecordingStopped>
+  variant?: 'danger' | 'tone'
   size?: 'sm'
 }) {
   const [asking, setAsking] = useState(false)
 
   return (
     <>
-      <Button variant="danger" size={size} onClick={() => setAsking(true)}>
+      <Button variant={variant} size={size} onClick={() => setAsking(true)}>
         <StopIcon />
         録画を停止
       </Button>

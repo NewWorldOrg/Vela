@@ -95,12 +95,15 @@ export function ProgramBooking({
           {RECORDING_IN_PROGRESS_TERM.label}
         </div>
         <TunerTaken channel={channel} />
-        <div className="mt-2.5">
-          <StopRecording
-            title={title}
-            size="sm"
-            onStop={() => onStop(booking.id)}
-          />
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          <ActionRow>
+            <StopRecording
+              title={title}
+              variant="tone"
+              size="sm"
+              onStop={() => onStop(booking.id)}
+            />
+          </ActionRow>
         </div>
       </div>
     )
