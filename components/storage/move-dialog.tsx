@@ -132,9 +132,9 @@ export function MoveDialog({
               ))}
             </SelectContent>
           </Select>
-          {staying > 0 && destination !== undefined && (
+          {moving !== undefined && staying > 0 && destination !== undefined && (
             <FieldHint id={STAYING_ID} className="tabular-nums">
-              {stayingSaid(staying, destination.name)}
+              {stayingSaid(moving, destination.name)}
             </FieldHint>
           )}
         </Field>

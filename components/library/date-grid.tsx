@@ -3,7 +3,11 @@
 import { cn } from '@/lib/utils'
 import { byDay, dayHeadingOf } from '@/lib/library-days'
 import type { Recording } from '@/repository/recordings'
-import { type Picking, type PickStarting, clockOf } from '@/lib/library-tiles'
+import {
+  type Picking,
+  type PickStarting,
+  tileMetaOf,
+} from '@/lib/library-tiles'
 import { RecordingTile } from '@/components/library/recording-tile'
 
 const TILE_GRID =
@@ -14,11 +18,13 @@ export function DateGrid({
   now,
   picking,
   onPickStart,
+  places,
 }: {
   recordings: Recording[]
   now: Date
   picking?: Picking
   onPickStart?: PickStarting
+  places?: Readonly<Record<string, string>>
 }) {
   return (
     <ul data-slot="date-grid" className={TILE_GRID}>
@@ -54,7 +60,7 @@ export function DateGrid({
             </p>
             <RecordingTile
               recording={recording}
-              meta={`${recording.channel} · ${clockOf(recording)}`}
+              meta={tileMetaOf(recording, places?.[recording.id])}
               picking={picking}
               onPickStart={onPickStart}
             />

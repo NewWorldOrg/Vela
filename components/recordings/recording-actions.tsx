@@ -33,7 +33,7 @@ import {
   ThumbnailButton,
 } from '@/components/recordings/thumbnail-button'
 import { MoveDialog } from '@/components/storage/move-dialog'
-import { MOVE_THE_STORAGE, destinationsOf } from '@/lib/storage'
+import { MOVE_RECORDINGS, destinationsOf } from '@/lib/storage'
 import { FROM_THE_LIBRARY, backOf } from '@/lib/way-back'
 import type { WayBack } from '@/lib/way-back'
 
@@ -154,7 +154,7 @@ export function RecordingActions({
           {moves && (
             <Button variant="tone" onClick={() => setMoving(true)}>
               <RelayIcon />
-              {MOVE_THE_STORAGE}
+              {MOVE_RECORDINGS}
             </Button>
           )}
           <Button

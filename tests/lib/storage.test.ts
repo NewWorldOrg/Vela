@@ -67,7 +67,7 @@ test('a size is counted in steps of 1024 and never says 1024 of a unit', () => {
 })
 
 test('a disk says one state, and a failure is said before whether it is used', () => {
-  assert.deepEqual(diskMarkOf(disk()), { word: '使用中', tone: 'ok' })
+  assert.deepEqual(diskMarkOf(disk()), { word: '録画可', tone: 'ok' })
   assert.deepEqual(diskMarkOf(disk({ inUse: false })), {
     word: '使わない',
     tone: 'mute',
@@ -163,14 +163,14 @@ test('moving is offered from a disk that is found, holds recordings, is not movi
   )
 })
 
-test('a move says where it goes and how far it is, or that it waits', () => {
+test('a move says where it goes and how far it is, also while it waits for a programme being recorded', () => {
   assert.equal(
     moveSaid({ to: 'hdd', total: 20, done: 3, waiting: false }),
     'hdd へ移動中（20 件中 3 件が済み）',
   )
   assert.equal(
     moveSaid({ to: 'hdd', total: 20, done: 3, waiting: true }),
-    '録画が終わるまで待っています（20 件中 3 件が済み）',
+    '番組を録画中のため、hdd への移動を待っています（20 件中 3 件が済み）',
   )
 })
 
@@ -222,8 +222,11 @@ test('what moves to a disk leaves out the chosen recordings already on it', () =
   })
 })
 
-test('the chosen recordings that stay and the move that started are each said in one sentence', () => {
-  assert.equal(stayingSaid(1, 'hdd'), '1 件は、もう hdd にあります。')
+test('the chosen recordings that stay are said together with how many move and how large they are', () => {
+  assert.equal(
+    stayingSaid({ recordings: 2, bytes: 7 * GB, staying: 1 }, 'hdd'),
+    '1 件は、もう hdd にあります。移動するのは 2 件（7.0 GB）です。',
+  )
   assert.equal(moveStartedSaid(2, 'hdd'), '2 件を hdd へ移動します。')
 })
 

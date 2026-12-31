@@ -30,7 +30,7 @@ import { SettingsGroup, SettingsRow } from '@/components/vela/settings-group'
 
 const PLACEMENT_ID = 'storage-placement'
 
-const SAVING = '保存'
+const CHANGING = '変更'
 
 export function NewRecordingsPanel({
   storage,
@@ -57,7 +57,7 @@ export function NewRecordingsPanel({
       const result = await onPlace(placementOf(next))
 
       if (result.state !== 'ok') {
-        setRefusal(storageWriteRefusalOf(result, SAVING))
+        setRefusal(storageWriteRefusalOf(result, CHANGING))
       }
     })
   }
@@ -75,7 +75,7 @@ export function NewRecordingsPanel({
   return (
     <div aria-busy={pending}>
       <SettingsGroup data-slot={NEW_RECORDINGS_SLOT}>
-        <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2">
+        <div className="flex min-h-14 items-center gap-4 px-4 py-2 phone:flex-col phone:items-stretch phone:gap-2 phone:py-3">
           <label
             htmlFor={PLACEMENT_ID}
             className="flex-1 text-[calc(14.5rem/16)] leading-5 font-medium whitespace-nowrap text-ink"
@@ -87,7 +87,7 @@ export function NewRecordingsPanel({
               id={PLACEMENT_ID}
               size="sm"
               aria-disabled={pending}
-              className="ml-auto w-fit max-w-full min-w-[calc(96rem/16)] aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:hover:bg-surface"
+              className="w-fit max-w-full min-w-[calc(96rem/16)] phone:-mx-3 phone:w-auto phone:max-w-none aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:hover:bg-surface"
             >
               <SelectValue />
             </SelectTrigger>

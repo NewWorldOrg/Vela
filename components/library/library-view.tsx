@@ -632,6 +632,7 @@ export function LibraryView({
                 now={now}
                 picking={pickingCards}
                 onPickStart={onPickStart}
+                places={sorted?.places}
               />
             ) : (
               <>
@@ -644,6 +645,7 @@ export function LibraryView({
                   now={now}
                   picking={pickingCards}
                   onPickStart={onPickStart}
+                  places={sorted?.places}
                 />
               </>
             )}

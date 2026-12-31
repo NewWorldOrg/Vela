@@ -194,17 +194,29 @@ function RowFace({
           )}
           {recording.title}
         </span>
-        <span className="mt-0.5 block text-sub text-ink-2">
-          {recording.channel} ·{' '}
-          <span className="font-code">
-            {formatClock(new Date(recording.startedAt).getTime())}
+        <span
+          data-slot="recording-facts"
+          className="mt-0.5 block overflow-hidden text-sub text-ink-2"
+        >
+          <span className="-ml-[0.9em] flex flex-wrap">
+            <span className="min-w-0 pl-[0.9em]">
+              {recording.channel} ·{' '}
+              <span className="font-code">
+                {formatClock(new Date(recording.startedAt).getTime())}
+              </span>
+            </span>
+            {disk !== undefined && (
+              <span className="flex min-w-0">
+                {' '}
+                <span aria-hidden="true" className="w-[0.9em] text-center">
+                  ·
+                </span>{' '}
+                <span data-slot="recording-disk" className="min-w-0">
+                  {disk}
+                </span>
+              </span>
+            )}
           </span>
-          {disk !== undefined && (
-            <>
-              {' '}
-              · <span data-slot="recording-disk">{disk}</span>
-            </>
-          )}
         </span>
         <AttentionChips recording={recording} className="mt-1.5" />
         {said && (

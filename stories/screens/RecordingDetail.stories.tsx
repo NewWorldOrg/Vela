@@ -2051,18 +2051,18 @@ export const 保存先のある録画: Story = {
         .getAllByRole('button')
         .map((one) => plain(one.textContent))
         .slice(-2),
-    ).toEqual(['保存先を移動', '削除'])
+    ).toEqual(['録画を移動', '削除'])
   },
 }
 
-export const 保存先を移動: Story = {
+export const 録画を移動: Story = {
   args: 保存先のある録画.args,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
     movedTo.length = 0
     await afterTheArrival(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: '保存先を移動' }))
+    await userEvent.click(canvas.getByRole('button', { name: '録画を移動' }))
 
     const dialog = await screen.findByRole('dialog', { name: '録画を移動' })
 
@@ -2075,7 +2075,7 @@ export const 保存先を移動: Story = {
       ].map((one) => plain(one.textContent)),
     ).toEqual([
       'この録画（3.4 GB）を移動します。',
-      '録画中は移動せず、終わってから続けます。',
+      '番組の録画中は待ち、終わってから移動します。',
     ])
     await expect(
       plain(
@@ -2092,12 +2092,12 @@ export const 保存先を移動: Story = {
   },
 }
 
-export const 保存先を移動する対話を開いたところ: Story = {
+export const 録画を移動する対話を開いたところ: Story = {
   args: 保存先のある録画.args,
   play: async ({ canvasElement }) => {
     await afterTheArrival(canvasElement)
     await userEvent.click(
-      within(canvasElement).getByRole('button', { name: '保存先を移動' }),
+      within(canvasElement).getByRole('button', { name: '録画を移動' }),
     )
     await expect(
       await screen.findByRole('dialog', { name: '録画を移動' }),
@@ -2114,7 +2114,7 @@ export const 保存先は渡されたときだけ: Story = {
     await userEvent.click(canvas.getByText('技術情報'))
     await expect(canvas.queryByText('保存先')).toBeNull()
     await expect(
-      canvas.queryByRole('button', { name: '保存先を移動' }),
+      canvas.queryByRole('button', { name: '録画を移動' }),
     ).toBeNull()
   },
 }
@@ -2129,7 +2129,7 @@ export const 電話_保存先のある録画: Story = {
 
     await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
     await expect(
-      within(canvasElement).getByRole('button', { name: '保存先を移動' }),
+      within(canvasElement).getByRole('button', { name: '録画を移動' }),
     ).toBeVisible()
   },
 }

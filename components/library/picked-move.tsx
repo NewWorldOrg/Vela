@@ -1,9 +1,12 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
 
 import {
   MOVE,
+  STORAGE_HREF,
+  WATCH_THE_MOVE,
   destinationsOf,
   moveStartedSaid,
   movesChosen,
@@ -45,6 +48,7 @@ export function usePickedMove(
 ): PickedMove {
   const [asking, setAsking] = useState(false)
   const say = useToast()
+  const router = useRouter()
 
   if (!sortsByDisk(places) || onMoveAll === undefined) {
     return NOT_OFFERED
@@ -66,7 +70,13 @@ export function usePickedMove(
     )
 
     if (result.state === 'ok') {
-      say({ text: moveStartedSaid(going.length, to) })
+      say({
+        text: moveStartedSaid(going.length, to),
+        action: {
+          label: WATCH_THE_MOVE,
+          onPress: () => router.push(STORAGE_HREF),
+        },
+      })
       onDone()
     }
 

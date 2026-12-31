@@ -1,3 +1,5 @@
+import type { Route } from 'next'
+
 import { signedOut } from '@/lib/signed-out'
 import type {
   DiskMove,
@@ -12,14 +14,13 @@ export const STORAGE = '保存先'
 export const NEW_RECORDINGS = '新しい録画の保存先'
 
 export const NEW_RECORDINGS_EXPLAINED =
-  '自動では、録画を始めるときに、使うディスクのうち空きがいちばん多いものを選びます。固定したディスクが外れているか、いっぱいのときは、ほかの使うディスクに録ります。'
+  '自動では、録画を始めるときに、使うディスクのうち空きがいちばん多いものを選びます。固定したディスクに録れないときは、ほかの使うディスクに録ります。'
 
 export const DISKS = 'ディスク'
 
-export const DISKS_EXPLAINED =
-  'ディスクを追加するには、ディスクを入れたフォルダを Carina に渡します。手順は README にあります。'
-
 export const USED_FOR_RECORDING = '録画に使う'
+
+export const DISKS_EXPLAINED = `録画は、「${USED_FOR_RECORDING}」を入れたほかのディスクへ移動できます。移動を中止すると、済んだ録画は移動先に、まだの録画は元のディスクに残ります。ディスクを追加する手順は README にあります。`
 
 export const MOVE = '移動'
 
@@ -27,11 +28,14 @@ export const CALL_OFF = '中止'
 
 export const MOVE_RECORDINGS = '録画を移動'
 
-export const MOVE_THE_STORAGE = '保存先を移動'
-
 export const DESTINATION = '移動先'
 
-export const WAITS_FOR_RECORDINGS = '録画中は移動せず、終わってから続けます。'
+export const WAITS_FOR_RECORDINGS =
+  '番組の録画中は待ち、終わってから移動します。'
+
+export const WATCH_THE_MOVE = '進み具合を見る'
+
+export const STORAGE_HREF = '/settings/storage' as Route
 
 export const MOVE_CONFIRMED = '移動する'
 
@@ -108,7 +112,7 @@ export function diskMarkOf({ state, inUse }: RecordingDisk): DiskMark {
   }
 
   return inUse
-    ? { word: '使用中', tone: 'ok' }
+    ? { word: '録画可', tone: 'ok' }
     : { word: '使わない', tone: 'mute' }
 }
 
@@ -183,7 +187,7 @@ function progressSaid({ total, done }: DiskMove): string {
 
 export function moveSaid(move: DiskMove): string {
   return move.waiting
-    ? `録画が終わるまで待っています${progressSaid(move)}`
+    ? `番組を録画中のため、${move.to} への移動を待っています${progressSaid(move)}`
     : `${move.to} へ移動中${progressSaid(move)}`
 }
 
@@ -228,8 +232,11 @@ export function movingTo(subject: MoveSubject, to: string): Moving {
   }
 }
 
-export function stayingSaid(count: number, disk: string): string {
-  return `${count} 件は、もう ${disk} にあります。`
+export function stayingSaid(
+  { staying, recordings, bytes }: Moving,
+  disk: string,
+): string {
+  return `${staying} 件は、もう ${disk} にあります。移動するのは ${recordings} 件（${formatDiskSize(bytes)}）です。`
 }
 
 export function moveStartedSaid(count: number, to: string): string {

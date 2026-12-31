@@ -204,7 +204,7 @@ function fullnessOf(line: HTMLElement): number | undefined {
 
 const THREE = [
   ['primary', '空き 31 GB / 1.0 TB', '録画 20 件・82 GB', '使わない'],
-  ['hdd', '空き 797 GB / 3.7 TB', '録画 22 件・96 GB', '使用中'],
+  ['hdd', '空き 797 GB / 3.7 TB', '録画 22 件・96 GB', '録画可'],
   ['ssd', '空き 178 GB / 466 GB', '録画 0 件', '使わない'],
 ]
 
@@ -229,7 +229,7 @@ export const ディスクが1つ: Story = {
   args: { storage: ONE_DISK },
   play: async ({ canvasElement }) => {
     await theDisksAre(canvasElement, [
-      ['primary', '空き 31 GB / 1.0 TB', '録画 20 件・82 GB', '使用中'],
+      ['primary', '空き 31 GB / 1.0 TB', '録画 20 件・82 GB', '録画可'],
     ])
     await newRecordingsGoTo(
       canvasElement,
@@ -292,7 +292,7 @@ export const 保存先を選べなかった: Story = {
     await userEvent.click(screen.getByRole('option', { name: 'hdd に固定' }))
     await expect(
       await within(canvasElement).findByText(
-        saying('サインインが切れているため、保存できませんでした。'),
+        saying('サインインが切れているため、変更できませんでした。'),
       ),
     ).toBeVisible()
     await waitFor(() =>
@@ -328,6 +328,9 @@ export const 名前を押しても切り替わる: Story = {
 
 const heldUse = fn<(disk: string, used: boolean) => Promise<StorageWrite>>()
 
+const NO_DISK_LEFT =
+  '録画に使うディスクが 1 つも残らないため、切り替えられませんでした。'
+
 export const 切り替えを待つあいだ: Story = {
   args: {
     actions: {
@@ -342,26 +345,25 @@ export const 切り替えを待つあいだ: Story = {
     heldUse.mockReturnValue(promise)
     await afterTheArrival(canvasElement)
 
-    const ssd = theSwitchOf(canvasElement, 'ssd')
+    const hdd = theSwitchOf(canvasElement, 'hdd')
 
-    await userEvent.click(ssd)
-    await waitFor(() => expect(ssd).toBeChecked())
-    await expect(ssd).toHaveAttribute('aria-disabled', 'true')
-    await userEvent.click(ssd)
+    await userEvent.click(hdd)
+    await waitFor(() => expect(hdd).not.toBeChecked())
+    await expect(hdd).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(hdd)
     await expect(heldUse).toHaveBeenCalledTimes(1)
+    await expect(heldUse).toHaveBeenCalledWith('hdd', false)
 
-    resolve({
-      state: 'rejected',
-      message: '録画中のため、切り替えられませんでした。',
-    })
+    resolve({ state: 'rejected', message: NO_DISK_LEFT })
 
-    await waitFor(() => expect(ssd).not.toBeChecked())
+    await waitFor(() => expect(hdd).toBeChecked())
 
-    const refused = await within(disksOn(canvasElement)[2]).findByRole('status')
+    const refused = await within(disksOn(canvasElement)[1]).findByRole('status')
 
-    await expect(plain(refused.textContent)).toBe(
-      '録画中のため、切り替えられませんでした。',
-    )
+    await expect(plain(refused.textContent)).toBe(NO_DISK_LEFT)
+    await expect(
+      within(disksOn(canvasElement)[2]).queryByRole('status'),
+    ).toBeNull()
     await expect(
       linesTaken(refused.querySelector('[data-slot="sentences"]')),
     ).toEqual([1])
@@ -371,7 +373,7 @@ export const 切り替えを待つあいだ: Story = {
 
 const MOVING = [
   ['primary', '空き 43 GB / 1.0 TB', '録画 17 件・70 GB', '使わない'],
-  ['hdd', '空き 785 GB / 3.7 TB', '録画 25 件・108 GB', '使用中'],
+  ['hdd', '空き 785 GB / 3.7 TB', '録画 25 件・108 GB', '録画可'],
   ['ssd', '空き 178 GB / 466 GB', '録画 0 件', '使わない'],
 ]
 
@@ -412,9 +414,18 @@ export const 録画が終わるのを待っている: Story = {
   play: async ({ canvasElement }) => {
     await theMoveSays(
       canvasElement,
-      '録画が終わるまで待っています（20 件中 3 件が済み）',
+      '番組を録画中のため、hdd への移動を待っています（20 件中 3 件が済み）',
       false,
     )
+
+    const line = theMove(canvasElement)
+    const said = within(line).getByRole('status').getBoundingClientRect()
+    const stop = within(line)
+      .getByRole('button', { name: '中止' })
+      .getBoundingClientRect()
+
+    await expect(stop.left).toBeGreaterThanOrEqual(said.right)
+    await expect(stop.top).toBeLessThan(said.bottom)
   },
 }
 
@@ -435,7 +446,7 @@ export const 録画のあるディスクが見つからない: Story = {
   args: { storage: DISK_NOT_FOUND },
   play: async ({ canvasElement }) => {
     await theDisksAre(canvasElement, [
-      ['primary', '空き 31 GB / 1.0 TB', '録画 20 件・82 GB', '使用中'],
+      ['primary', '空き 31 GB / 1.0 TB', '録画 20 件・82 GB', '録画可'],
       ['hdd', undefined, '録画 22 件・96 GB', '未接続'],
       ['ssd', '空き 178 GB / 466 GB', '録画 0 件', '使わない'],
     ])
@@ -451,7 +462,7 @@ export const 書き込めないディスク: Story = {
   args: { storage: DISK_NOT_WRITABLE },
   play: async ({ canvasElement }) => {
     await theDisksAre(canvasElement, [
-      ['primary', '空き 31 GB / 1.0 TB', '録画 20 件・82 GB', '使用中'],
+      ['primary', '空き 31 GB / 1.0 TB', '録画 20 件・82 GB', '録画可'],
       ['hdd', '空き 797 GB / 3.7 TB', '録画 22 件・96 GB', '書込不可'],
       ['ssd', '空き 178 GB / 466 GB', '録画 0 件', '使わない'],
     ])
@@ -492,7 +503,7 @@ export const 移動の対話: Story = {
 
     await expect(saidByTheDialog(dialog)).toEqual([
       'primary の録画 20 件（82 GB）を移動します。',
-      '録画中は移動せず、終わってから続けます。',
+      '番組の録画中は待ち、終わってから移動します。',
     ])
     await expect(
       linesTaken(slotted(dialog, 'dialog-description').firstElementChild),
@@ -551,11 +562,7 @@ export const 移動を始められなかった: Story = {
   args: {
     actions: {
       ...ACTIONS,
-      onMove: async () =>
-        ({
-          state: 'rejected',
-          message: '移動先に書き込めないため、移動できませんでした。',
-        }) as const,
+      onMove: async () => ({ state: 'unauthenticated' }) as const,
     },
   },
   play: async ({ canvasElement }) => {
@@ -566,7 +573,7 @@ export const 移動を始められなかった: Story = {
     )
     await expect(
       await within(dialog).findByText(
-        saying('移動先に書き込めないため、移動できませんでした。'),
+        saying('サインインが切れているため、移動できませんでした。'),
       ),
     ).toBeVisible()
     await expect(dialog).toBeVisible()
@@ -577,7 +584,7 @@ export const driverが古い: Story = {
   args: { storage: OLD_DRIVER },
   play: async ({ canvasElement }) => {
     await theDisksAre(canvasElement, [
-      ['primary', '空き 31 GB / 1.0 TB', '録画 20 件・82 GB', '使用中'],
+      ['primary', '空き 31 GB / 1.0 TB', '録画 20 件・82 GB', '録画可'],
     ])
 
     const canvas = within(canvasElement)
@@ -619,7 +626,7 @@ export const 新しい録画の保存先の説明: Story = {
     await theTipSays(
       canvasElement,
       '新しい録画の保存先',
-      '自動では、録画を始めるときに、使うディスクのうち空きがいちばん多いものを選びます。固定したディスクが外れているか、いっぱいのときは、ほかの使うディスクに録ります。',
+      '自動では、録画を始めるときに、使うディスクのうち空きがいちばん多いものを選びます。固定したディスクに録れないときは、ほかの使うディスクに録ります。',
       [1, 1],
     )
   },
@@ -630,8 +637,8 @@ export const ディスクの説明: Story = {
     await theTipSays(
       canvasElement,
       'ディスク',
-      'ディスクを追加するには、ディスクを入れたフォルダを Carina に渡します。手順は README にあります。',
-      [1, 1],
+      '録画は、「録画に使う」を入れたほかのディスクへ移動できます。移動を中止すると、済んだ録画は移動先に、まだの録画は元のディスクに残ります。ディスクを追加する手順は README にあります。',
+      [1, 1, 1],
     )
   },
 }
@@ -661,6 +668,28 @@ export const 電話_ディスクが3つ: Story = {
   play: async ({ canvasElement }) => {
     await theDisksAre(canvasElement, THREE)
     await newRecordingsGoTo(canvasElement, AUTO, '次の録画は hdd に録ります')
+
+    const placement = thePlacement(canvasElement)
+    const chosen = slotted(placement, 'select-value').getBoundingClientRect()
+    const label = canvasElement
+      .querySelector(`label[for="${placement.id}"]`)!
+      .getBoundingClientRect()
+    const next = slotted(canvasElement, 'next-recording')
+      .querySelector('.breaks-at-phrases')!
+      .getBoundingClientRect()
+    const group = slotted(
+      canvasElement,
+      'new-recordings',
+    ).getBoundingClientRect()
+
+    await expect(placement.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      label.bottom,
+    )
+    await expect(Math.abs(chosen.left - label.left)).toBeLessThanOrEqual(1)
+    await expect(Math.abs(chosen.left - next.left)).toBeLessThanOrEqual(1)
+    await expect(
+      group.right - placement.getBoundingClientRect().right,
+    ).toBeLessThanOrEqual(label.left - group.left)
   },
 }
 
@@ -678,9 +707,21 @@ export const 電話_録画が終わるのを待っている: Story = {
   play: async ({ canvasElement }) => {
     await theMoveSays(
       canvasElement,
-      '録画が終わるまで待っています（20 件中 3 件が済み）',
+      '番組を録画中のため、hdd への移動を待っています（20 件中 3 件が済み）',
       false,
     )
+
+    const line = theMove(canvasElement)
+    const said = within(line).getByRole('status').getBoundingClientRect()
+    const stop = within(line)
+      .getByRole('button', { name: '中止' })
+      .getBoundingClientRect()
+    const row = line.getBoundingClientRect()
+
+    await expect(stop.top).toBeGreaterThanOrEqual(said.bottom)
+    await expect(Math.abs(stop.right - row.right)).toBeLessThanOrEqual(1)
+    await expect(Math.abs(said.left - row.left)).toBeLessThanOrEqual(1)
+    await expect(said.width).toBeGreaterThan(row.width - 1)
   },
 }
 
@@ -694,7 +735,7 @@ export const 電話_移動の対話: Story = {
     await expect(box.right).toBeLessThanOrEqual(window.innerWidth)
     await expect(saidByTheDialog(dialog)).toEqual([
       'primary の録画 20 件（82 GB）を移動します。',
-      '録画中は移動せず、終わってから続けます。',
+      '番組の録画中は待ち、終わってから移動します。',
     ])
   },
 }

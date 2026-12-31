@@ -119,6 +119,7 @@ const THE_SUITE = [
   'tests/lib/library-days.test.ts',
   'tests/lib/library-picking.test.ts',
   'tests/lib/library-series.test.ts',
+  'tests/lib/library-tiles.test.ts',
   'tests/lib/library-view.test.ts',
   'tests/lib/live-caption-drift.test.ts',
   'tests/lib/live-captions.test.ts',

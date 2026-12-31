@@ -353,7 +353,7 @@ export const 選んだ録画を移動する対話: Story = {
 
     await expect(saidByTheDialog(dialog)).toEqual([
       '選んだ録画 3 件（36 GB）を移動します。',
-      '録画中は移動せず、終わってから続けます。',
+      '番組の録画中は待ち、終わってから移動します。',
     ])
     await expect(
       plain(asked.getByRole('combobox', { name: '移動先' }).textContent),
@@ -385,10 +385,28 @@ export const 選んだ録画を移動する: Story = {
     await expect(
       await screen.findByText(saying('3 件を hdd へ移動します。')),
     ).toBeVisible()
+    await expect(
+      screen.getByRole('button', { name: '進み具合を見る' }),
+    ).toBeVisible()
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     )
     await stopsChoosing(canvasElement)
+  },
+}
+
+export const 移動のあとで進み具合を見に行く: Story = {
+  play: async ({ canvasElement }) => {
+    const dialog = await askToMove(canvasElement, ON_PRIMARY)
+
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: '移動する' }),
+    )
+    getRouter().push.mockClear()
+    await userEvent.click(
+      await screen.findByRole('button', { name: '進み具合を見る' }),
+    )
+    await expect(getRouter().push).toHaveBeenCalledWith('/settings/storage')
   },
 }
 
@@ -402,10 +420,12 @@ export const 移動先にもうある録画がある対話: Story = {
 
     await expect(saidByTheDialog(dialog)).toEqual([
       '選んだ録画 3 件（11 GB）を移動します。',
-      '録画中は移動せず、終わってから続けます。',
+      '番組の録画中は待ち、終わってから移動します。',
     ])
     await expect(plain(destination.textContent)).toBe('hdd（空き 797 GB）')
-    await expect(stayingIn(dialog)).toBe('1 件は、もう hdd にあります。')
+    await expect(stayingIn(dialog)).toBe(
+      '1 件は、もう hdd にあります。移動するのは 2 件（6.7 GB）です。',
+    )
     await expect(hint).toBeVisible()
     await expect(destination).toHaveAttribute('aria-describedby', hint.id)
   },
@@ -432,11 +452,7 @@ export const 移動先にもうある録画は動かさない: Story = {
 
 export const 移動を始められなかった: Story = {
   args: {
-    onMoveAll: async () =>
-      ({
-        state: 'rejected',
-        message: '移動先に書き込めないため、移動できませんでした。',
-      }) as const,
+    onMoveAll: async () => ({ state: 'unauthenticated' }) as const,
   },
   play: async ({ canvasElement }) => {
     const dialog = await askToMove(canvasElement, ON_PRIMARY)
@@ -446,7 +462,7 @@ export const 移動を始められなかった: Story = {
     )
     await expect(
       await within(dialog).findByText(
-        saying('移動先に書き込めないため、移動できませんでした。'),
+        saying('サインインが切れているため、移動できませんでした。'),
       ),
     ).toBeVisible()
     await expect(dialog).toBeVisible()
@@ -496,9 +512,27 @@ export const 格子でも帯に移動が並ぶ: Story = {
     await expect(
       within(bar).getByRole('button', { name: '移動' }),
     ).toBeEnabled()
-    await expect(
-      canvasElement.querySelector('[data-slot="recording-disk"]'),
-    ).toBeNull()
+
+    for (const one of all) {
+      await expect(
+        plain(placeOf(canvasElement, one).textContent ?? ''),
+      ).toContain(
+        `${one.channel} · ${formatClock(new Date(one.startedAt).getTime())} · ${PLACES[one.id]}`,
+      )
+    }
+  },
+}
+
+export const ディスクが1つなら格子にも保存先を出さない: Story = {
+  args: { places: SHELVED_ON_ONE_DISK, view: { by: 'date', as: 'grid' } },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    for (const one of all) {
+      await expect(
+        plain(placeOf(canvasElement, one).textContent ?? ''),
+      ).not.toContain('primary')
+    }
   },
 }
 
@@ -598,9 +632,11 @@ export const 電話_選んだ録画を移動する対話: Story = {
     await expect(box.right).toBeLessThanOrEqual(window.innerWidth)
     await expect(saidByTheDialog(dialog)).toEqual([
       '選んだ録画 3 件（11 GB）を移動します。',
-      '録画中は移動せず、終わってから続けます。',
+      '番組の録画中は待ち、終わってから移動します。',
     ])
-    await expect(stayingIn(dialog)).toBe('1 件は、もう hdd にあります。')
+    await expect(stayingIn(dialog)).toBe(
+      '1 件は、もう hdd にあります。移動するのは 2 件（6.7 GB）です。',
+    )
   },
 }
 
@@ -625,6 +661,41 @@ export const 電話_幅360pxでは操作が件数の下に折り返す: Story = 
       await expect(at.top).toBeGreaterThanOrEqual(box.top)
       await expect(at.bottom).toBeLessThanOrEqual(box.bottom)
     }
+
+    await expect(
+      new Set(presses.map((one) => one.getBoundingClientRect().top)).size,
+    ).toBe(1)
+    await expect(presses[0].getBoundingClientRect().top).toBeGreaterThan(
+      band.firstElementChild!.getBoundingClientRect().top,
+    )
+
+    const folded = []
+
+    for (const one of all) {
+      const disk = phoneRowOf(canvasElement, one).querySelector<HTMLElement>(
+        '[data-slot="recording-disk"]',
+      )!
+      const dot = disk.previousElementSibling!.getBoundingClientRect()
+      const line = disk
+        .closest('[data-slot="recording-facts"]')!
+        .getBoundingClientRect()
+      const start =
+        disk.parentElement!.previousElementSibling!.getBoundingClientRect()
+
+      await expect(disk.getBoundingClientRect().right).toBeLessThanOrEqual(
+        line.right + 0.5,
+      )
+
+      if (disk.getBoundingClientRect().top >= start.bottom) {
+        folded.push(one.id)
+        await expect(dot.right).toBeLessThanOrEqual(line.left + 0.5)
+        await expect(
+          Math.abs(disk.getBoundingClientRect().left - line.left),
+        ).toBeLessThanOrEqual(1)
+      }
+    }
+
+    await expect(folded.length).toBeGreaterThan(0)
 
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       document.documentElement.clientWidth,
