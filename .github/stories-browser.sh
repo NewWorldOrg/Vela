@@ -23,6 +23,10 @@ fonts() {
   packages 'fonts-*' 'xfonts-*'
 }
 
+starts() {
+  timeout --kill-after=5 30 node -e "require('playwright').chromium.launch().then((browser) => browser.close())"
+}
+
 restored() {
   [ -s "${kept}/fonts" ] || return 1
 
@@ -35,6 +39,11 @@ restored() {
   missing="$(fonts | LC_ALL=C comm -13 - "${kept}/fonts")"
   [ -z "${missing}" ] || {
     echo "the cache leaves these out: ${missing}" >&2
+    return 1
+  }
+
+  starts || {
+    echo "the browser does not start with what the cache holds" >&2
     return 1
   }
 }
@@ -93,6 +102,7 @@ ready() {
   fi
 
   browser || fail "the browser could not be downloaded"
+  starts || fail "the browser does not start"
   echo "$(fc-list | wc -l) fonts, $(fc-list : file family style | LC_ALL=C sort | sha256sum | cut -c 1-16)"
 }
 
