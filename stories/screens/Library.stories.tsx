@@ -198,6 +198,15 @@ async function hoverOn(canvasElement: HTMLElement, recording: Recording) {
   await userEvent.hover(pictureOf(canvasElement, recording))
 }
 
+function overlapping(one: HTMLElement, other: HTMLElement): boolean {
+  const a = one.getBoundingClientRect()
+  const b = other.getBoundingClientRect()
+
+  return (
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+  )
+}
+
 function shownOf(control: HTMLElement): boolean {
   return (
     control.getBoundingClientRect().width > 0 &&
@@ -1431,6 +1440,34 @@ export const マウスの画面では上に選ぶが無く絵に乗せるとチ�
       expect(shownOf(pickOf(canvasElement, first))).toBe(false),
     )
     await expect(canvas.queryByRole('toolbar')).toBeNull()
+  },
+}
+
+export const マウスを乗せても録画中の印はチェックに隠れない: Story = {
+  args: { result, filter: {}, view: GRID },
+  parameters: { screen: A_DESKTOP },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const recording = result.items.find((one) => one.outcome === 'recording')!
+    const mark = placeOf(canvasElement, recording).querySelector<HTMLElement>(
+      '[data-slot="recording-mark"]',
+    )!
+    const check = pickOf(canvasElement, recording)
+
+    await hoverOn(canvasElement, recording)
+    await waitFor(() => expect(shownOf(check)).toBe(true))
+    await waitFor(() => expect(overlapping(mark, check)).toBe(false))
+
+    await userEvent.unhover(pictureOf(canvasElement, recording))
+    await waitFor(() => expect(shownOf(check)).toBe(false))
+
+    check.focus()
+    await userEvent.tab({ shift: true })
+    await userEvent.tab()
+    await expect(check).toHaveFocus()
+    await waitFor(() => expect(shownOf(check)).toBe(true))
+    await waitFor(() => expect(overlapping(mark, check)).toBe(false))
   },
 }
 

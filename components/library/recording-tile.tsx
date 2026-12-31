@@ -83,6 +83,17 @@ function TilePress({
   )
 }
 
+function markPlaceOf(
+  picking: Picking | undefined,
+  startable: boolean,
+): 'start' | 'tile' | undefined {
+  if (picking) {
+    return 'tile'
+  }
+
+  return startable ? 'start' : undefined
+}
+
 export function RecordingTile({
   recording,
   title = recording.title,
@@ -111,7 +122,7 @@ export function RecordingTile({
       <TilePress recording={recording} picking={picking}>
         <Picture
           recording={recording}
-          pick={picking ? 'tile' : undefined}
+          pick={markPlaceOf(picking, startable)}
           className={cn(
             'transition-shadow duration-[140ms] ease-toy',
             taken &&
