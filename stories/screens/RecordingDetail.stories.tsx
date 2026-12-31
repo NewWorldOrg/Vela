@@ -22,6 +22,8 @@ import {
   WAITING_FOR_A_VIEWER_JOB,
 } from '@/repository/encode.fixtures'
 import type { EncodeStanding } from '@/repository/encode-terms'
+import type { StorageWrite } from '@/repository/storage'
+import { ON_PRIMARY } from '@/repository/storage.fixtures'
 import { RECORDING_DETAIL_FIXTURES } from '@/stories/fixtures/recording-details'
 import { RecordingDetailView } from '@/components/recordings/recording-detail-view'
 import { skipNoted } from '@/stories/noted-skips'
@@ -51,7 +53,7 @@ import {
 import { inTheApp } from '@/stories/frames'
 import { LIBRARY_SHELF } from '@/stories/fixtures/library-shelf'
 import { wayBackFrom } from '@/lib/way-back'
-import { saying } from '@/stories/saying'
+import { plain, saying } from '@/stories/saying'
 import {
   STILL_GOING,
   refusingToStop,
@@ -2011,6 +2013,123 @@ export const 横向きの電話_外部の面にURLのコピーを出す: Story =
 
     await expect(
       within(face).getByRole('button', { name: 'URL をコピー' }),
+    ).toBeVisible()
+  },
+}
+
+const movedTo: [string, string][] = []
+
+async function movingTheStorage(id: string, to: string): Promise<StorageWrite> {
+  movedTo.push([id, to])
+
+  return { state: 'ok' }
+}
+
+export const 保存先のある録画: Story = {
+  args: {
+    detail: detail('1274'),
+    place: ON_PRIMARY,
+    onMoveStorage: movingTheStorage,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await afterTheArrival(canvasElement)
+    await userEvent.click(canvas.getByText('技術情報'))
+
+    const row = canvas.getByText('保存先').parentElement as HTMLElement
+
+    await expect(row).toBeVisible()
+    await expect(plain(row.textContent)).toBe('保存先primary')
+
+    const actions = canvasElement.querySelector(
+      '[data-slot="action-row"]',
+    ) as HTMLElement
+
+    await expect(
+      within(actions)
+        .getAllByRole('button')
+        .map((one) => plain(one.textContent))
+        .slice(-2),
+    ).toEqual(['保存先を移動', '削除'])
+  },
+}
+
+export const 保存先を移動: Story = {
+  args: 保存先のある録画.args,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    movedTo.length = 0
+    await afterTheArrival(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: '保存先を移動' }))
+
+    const dialog = await screen.findByRole('dialog', { name: '録画を移動' })
+
+    await afterTheArrival(canvasElement)
+    await expect(
+      [
+        ...dialog.querySelectorAll(
+          '[data-slot="dialog-description"] [data-slot="sentences"] > span',
+        ),
+      ].map((one) => plain(one.textContent)),
+    ).toEqual([
+      'この録画（3.4 GB）を移動します。',
+      '録画中は移動せず、終わってから続けます。',
+    ])
+    await expect(
+      plain(
+        within(dialog).getByRole('combobox', { name: '移動先' }).textContent,
+      ),
+    ).toBe('hdd（空き 797 GB）')
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: '移動する' }),
+    )
+    await waitFor(() => expect(movedTo).toEqual([['1274', 'hdd']]))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+  },
+}
+
+export const 保存先を移動する対話を開いたところ: Story = {
+  args: 保存先のある録画.args,
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: '保存先を移動' }),
+    )
+    await expect(
+      await screen.findByRole('dialog', { name: '録画を移動' }),
+    ).toBeVisible()
+  },
+}
+
+export const 保存先は渡されたときだけ: Story = {
+  args: { detail: detail('1274') },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await afterTheArrival(canvasElement)
+    await userEvent.click(canvas.getByText('技術情報'))
+    await expect(canvas.queryByText('保存先')).toBeNull()
+    await expect(
+      canvas.queryByRole('button', { name: '保存先を移動' }),
+    ).toBeNull()
+  },
+}
+
+export const 電話_保存先のある録画: Story = {
+  args: 保存先のある録画.args,
+  parameters: { screen: { width: 390, height: 844 }, coarse: true },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const page = canvasElement.ownerDocument.documentElement
+
+    await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
+    await expect(
+      within(canvasElement).getByRole('button', { name: '保存先を移動' }),
     ).toBeVisible()
   },
 }

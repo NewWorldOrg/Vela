@@ -13,6 +13,7 @@ export const SETTINGS_SCREENS: readonly { href: Route; label: string }[] = [
   { href: '/settings/system', label: 'システム' },
   { href: '/settings/tuners', label: 'チューナー' },
   { href: '/settings/channels', label: 'チャンネル' },
+  { href: '/settings/storage' as Route, label: '保存先' },
   { href: '/settings/encode', label: 'エンコード' },
   { href: '/settings/segments', label: 'CM・OP・ED の検出' },
   { href: '/settings/quality', label: '品質' },

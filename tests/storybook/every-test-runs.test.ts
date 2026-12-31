@@ -183,6 +183,7 @@ const THE_SUITE = [
   'tests/lib/signed-out.test.ts',
   'tests/lib/skip-events.test.ts',
   'tests/lib/state-terms.test.ts',
+  'tests/lib/storage.test.ts',
   'tests/lib/stored-flag.test.ts',
   'tests/lib/subgenres.test.ts',
   'tests/lib/system-terms.test.ts',

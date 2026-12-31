@@ -16,6 +16,7 @@ import {
   LogIcon,
   DeviceDesktopIcon,
   LockIcon,
+  MarkPanel,
   QualityIcon,
   SegmentsIcon,
   SunIcon,
@@ -39,6 +40,7 @@ const TILE = {
   quality: 'bg-tile-quality',
   tuners: 'bg-tile-tuners',
   channels: 'bg-tile-channels',
+  storage: 'bg-tile-storage',
   authentication: 'bg-tile-authentication',
   integrity: 'bg-tile-integrity',
   notifications: 'bg-tile-notifications',
@@ -49,6 +51,7 @@ const TILE = {
 export interface SettingsEntranceValues {
   viewing?: string
   display?: string
+  storage?: string
   logs?: { errors24h: number }
 }
 
@@ -176,6 +179,32 @@ function groupsOf(
     })
   }
 
+  const devices: Item[] = [
+    {
+      href: '/settings/tuners',
+      label: 'チューナー',
+      icon: TunerIcon,
+      tile: TILE.tuners,
+      value: tunersFree(status),
+    },
+    {
+      href: '/settings/channels',
+      label: 'チャンネル',
+      icon: ChannelIcon,
+      tile: TILE.channels,
+    },
+  ]
+
+  if (values.storage !== undefined) {
+    devices.push({
+      href: '/settings/storage' as Route,
+      label: '保存先',
+      icon: MarkPanel,
+      tile: TILE.storage,
+      value: values.storage,
+    })
+  }
+
   if (values.logs) {
     keeping.push({
       href: '/settings/logs' as Route,
@@ -229,24 +258,7 @@ function groupsOf(
         },
       ],
     },
-    {
-      name: '機器',
-      items: [
-        {
-          href: '/settings/tuners',
-          label: 'チューナー',
-          icon: TunerIcon,
-          tile: TILE.tuners,
-          value: tunersFree(status),
-        },
-        {
-          href: '/settings/channels',
-          label: 'チャンネル',
-          icon: ChannelIcon,
-          tile: TILE.channels,
-        },
-      ],
-    },
+    { name: '機器', items: devices },
     { name: '管理', items: keeping },
   ]
 }

@@ -10,11 +10,12 @@ import type {
   ThumbnailWrite,
 } from '@/repository/recordings'
 import type { EncodeMaking } from '@/repository/encode'
+import type { RecordingPlace, StorageWrite } from '@/repository/storage'
 import type { TicketWrite } from '@/repository/tickets'
 import type { PlaybackPlan } from '@/repository/videos'
 import { Button } from '@/components/ui/button'
 import { ActionRow } from '@/components/vela/action-row'
-import { TrashIcon } from '@/components/vela/icons'
+import { RelayIcon, TrashIcon } from '@/components/vela/icons'
 import { useToast } from '@/components/vela/toasts'
 import { useOnAPhone } from '@/hooks/usePhone'
 import { holdDeletion, releaseDeletion } from '@/hooks/useHeldDeletions'
@@ -31,8 +32,12 @@ import {
   redrawsThumbnail,
   ThumbnailButton,
 } from '@/components/recordings/thumbnail-button'
+import { MoveDialog } from '@/components/storage/move-dialog'
+import { MOVE_THE_STORAGE, destinationsOf } from '@/lib/storage'
 import { FROM_THE_LIBRARY, backOf } from '@/lib/way-back'
 import type { WayBack } from '@/lib/way-back'
+
+export type MoveStorage = (id: string, to: string) => Promise<StorageWrite>
 
 export function RecordingActions({
   recording,
@@ -45,7 +50,11 @@ export function RecordingActions({
   plan,
   laid = 'page',
   way = FROM_THE_LIBRARY,
+  place,
+  onMoveStorage,
 }: {
+  place?: RecordingPlace
+  onMoveStorage?: MoveStorage
   laid?: 'page' | 'face'
   way?: WayBack
   recording: Recording
@@ -60,6 +69,13 @@ export function RecordingActions({
   const deletable = recording.outcome !== 'recording'
   const router = useRouter()
   const [asked, setAsked] = useState<Recording | null>(null)
+  const [moving, setMoving] = useState(false)
+  const destinations = place ? destinationsOf(place.disk, place.disks) : []
+  const moves =
+    place !== undefined &&
+    onMoveStorage !== undefined &&
+    deletable &&
+    destinations.length > 0
 
   const say = useToast()
   const phone = useOnAPhone()
@@ -135,6 +151,12 @@ export function RecordingActions({
               onRemake={onRemakeThumbnail}
             />
           )}
+          {moves && (
+            <Button variant="tone" onClick={() => setMoving(true)}>
+              <RelayIcon />
+              {MOVE_THE_STORAGE}
+            </Button>
+          )}
           <Button
             variant="danger"
             disabled={!deletable}
@@ -156,6 +178,15 @@ export function RecordingActions({
         onOpenChange={(open) => !open && setAsked(null)}
         onDelete={remove}
       />
+      {moves && moving && (
+        <MoveDialog
+          subject={{ bytes: place.bytes }}
+          destinations={destinations}
+          open
+          onOpenChange={setMoving}
+          onMove={(to) => onMoveStorage(recording.id, to)}
+        />
+      )}
     </>
   )
 }

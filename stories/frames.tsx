@@ -48,3 +48,19 @@ export const inTheSettingsWithLogs: Decorator = (Story) => (
     <AppTabBar />
   </AppFrame>
 )
+
+export const inTheSettingsWithStorage: Decorator = (Story) => (
+  <AppFrame>
+    <AppTopBar />
+    <Toasts>
+      <SettingsFrame
+        status={SYSTEM_STATUS}
+        values={{ display: 'テーマ システム', storage: '自動' }}
+        hasMigration
+      >
+        <Story />
+      </SettingsFrame>
+    </Toasts>
+    <AppTabBar />
+  </AppFrame>
+)

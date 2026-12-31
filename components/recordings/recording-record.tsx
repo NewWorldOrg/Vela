@@ -6,6 +6,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { formatBytes } from '@/lib/format'
 import { encodeRowOf } from '@/lib/encode'
+import { STORAGE } from '@/lib/storage'
 import type { RecordingDetail } from '@/repository/recordings'
 import type { EncodeJob, EncodeWrite } from '@/repository/encode'
 import type { PlaybackPlan } from '@/repository/videos'
@@ -51,7 +52,9 @@ export function RecordingRecord({
   onCallOffEncode,
   className,
   way = FROM_THE_LIBRARY,
+  storedOn,
 }: {
+  storedOn?: string
   detail: RecordingDetail
   way?: WayBack
   plan?: PlaybackPlan
@@ -185,6 +188,12 @@ export function RecordingRecord({
               sub={`予定 ${d.reconcile.planned}`}
             />
           </>
+        )}
+        {storedOn !== undefined && (
+          <DetailKeyRow
+            label={STORAGE}
+            main={<span data-as-written>{storedOn}</span>}
+          />
         )}
         {plan && <SourceRow detail={d} plan={plan} />}
         <DetailKeyRow

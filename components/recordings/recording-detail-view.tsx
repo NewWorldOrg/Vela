@@ -48,6 +48,7 @@ import {
   PLAYER_GLYPH_BUTTON,
 } from '@/lib/player-palette'
 import type { ViewingSettings } from '@/lib/viewing'
+import type { RecordingPlace } from '@/repository/storage'
 import type { Reading } from '@/repository/system'
 import { PlayerSeat } from '@/components/recordings/player-seat'
 import type { Player } from '@/components/recordings/player'
@@ -68,6 +69,7 @@ import { ScreenMain } from '@/components/vela/screen-main'
 import { SeriesEpisodes } from '@/components/recordings/series-episodes'
 import type { CaptionStyle } from '@/lib/caption-style'
 import { RecordingInfo } from '@/components/recordings/recording-info'
+import type { MoveStorage } from '@/components/recordings/recording-actions'
 import { FROM_THE_LIBRARY, backOf, recordingHrefAlong } from '@/lib/way-back'
 import type { WayBack } from '@/lib/way-back'
 
@@ -237,8 +239,12 @@ export function RecordingDetailView({
   seriesFolded = false,
   withLogs = false,
   way = FROM_THE_LIBRARY,
+  place,
+  onMoveStorage,
   ...standIns
 }: PlayerStandIns & {
+  place?: RecordingPlace
+  onMoveStorage?: MoveStorage
   way?: WayBack
   detail: RecordingDetail
   episodes?: readonly Recording[]
@@ -465,6 +471,8 @@ export function RecordingDetailView({
                           encodeJob={encodeJob}
                           onCallOffEncode={onCallOffEncode}
                           withLogs={withLogs}
+                          place={place}
+                          onMoveStorage={onMoveStorage}
                         />
                       </div>
                     ),
@@ -539,6 +547,8 @@ export function RecordingDetailView({
               encodeJob={encodeJob}
               onCallOffEncode={onCallOffEncode}
               withLogs={withLogs}
+              place={place}
+              onMoveStorage={onMoveStorage}
             />
           </div>
         </div>

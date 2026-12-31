@@ -15,7 +15,41 @@ const NOT_SOURCE = new Set(['node_modules'])
 
 const ONLY_FOR_STORIES = /\.fixtures\.tsx?$/
 
-const NOT_FILLED_ON_PURPOSE: { because: string; fields: string[] }[] = []
+const NOT_FILLED_ON_PURPOSE: { because: string; fields: string[] }[] = [
+  {
+    because:
+      'the API for recording disks does not exist yet, so the storage ' +
+      'screen, the storage row of a recording and the disks in the library ' +
+      'are drawn only in stories',
+    fields: [
+      'DiskMove.done',
+      'DiskMove.to',
+      'DiskMove.total',
+      'DiskMove.waiting',
+      'LibraryPlaces.disks',
+      'LibraryPlaces.only',
+      'LibraryPlaces.places',
+      'RecordingDisk.freeBytes',
+      'RecordingDisk.inUse',
+      'RecordingDisk.move',
+      'RecordingDisk.name',
+      'RecordingDisk.recordingBytes',
+      'RecordingDisk.recordings',
+      'RecordingDisk.short',
+      'RecordingDisk.state',
+      'RecordingDisk.totalBytes',
+      'RecordingPlace.bytes',
+      'RecordingPlace.disk',
+      'RecordingPlace.disks',
+      'RecordingStorage.choosable',
+      'RecordingStorage.disks',
+      'RecordingStorage.next',
+      'RecordingStorage.placement',
+      'StorageWrite.message',
+      'StorageWrite.state',
+    ],
+  },
+]
 
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
