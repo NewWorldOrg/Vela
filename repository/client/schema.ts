@@ -5119,35 +5119,21 @@ export interface components {
     /** @enum {string} */
     SegmentKind: 'programme' | 'break' | 'opening' | 'ending'
     SegmentSettingsResponder: {
-      speechModel: string
       /** Format: double */
       skipThreshold: number | string
       /** Format: date-time */
       skipThresholdChangedAt: null | string
+      speechModel: string
     }
     /** @enum {string} */
     SegmentSource: 'none' | 'detected'
     /** @enum {string} */
     SegmentStandingState: 'none' | 'marked' | 'nothingFound' | 'discarded'
-    SpeechResponder: {
-      chosen: string
-      models: components['schemas']['SpeechModelResponder'][]
-      recordings: number | string
-      heard: number | string
-    }
-    SpeechModelResponder: {
-      id: string
-      bytes: number | string
-      state: 'idle' | 'inUse' | 'downloading' | 'failed'
-      received: null | number | string
-      failure: null | 'noSpace' | 'unreachable' | 'notWritable' | 'damaged'
-      short: null | number | string
-    }
     SegmentStatusResponder: {
-      speech: components['schemas']['SpeechResponder']
       skippable: components['schemas']['SkippableResponder']
       learning: components['schemas']['ThemeLearningResponder']
       skipThreshold: components['schemas']['SkipThresholdResponder']
+      speech: components['schemas']['SpeechResponder']
     }
     SelectedChannelRequest: {
       /** Format: uuid */
@@ -5235,6 +5221,30 @@ export interface components {
     }
     /** @enum {string} */
     SoundTrack: 'main' | 'secondary' | 'third'
+    /** @enum {null|string} */
+    SpeechModelFailure:
+      'noSpace' | 'unreachable' | 'notWritable' | 'damaged' | null
+    SpeechModelResponder: {
+      id: string
+      /** Format: int64 */
+      bytes: number | string
+      state: components['schemas']['SpeechModelState']
+      /** Format: int64 */
+      received: null | number | string
+      failure: null | components['schemas']['SpeechModelFailure']
+      /** Format: int64 */
+      short: null | number | string
+    }
+    /** @enum {string} */
+    SpeechModelState: 'idle' | 'inUse' | 'downloading' | 'failed'
+    SpeechResponder: {
+      chosen: string
+      models: components['schemas']['SpeechModelResponder'][]
+      /** Format: int32 */
+      recordings: number | string
+      /** Format: int32 */
+      heard: number | string
+    }
     StartHybridcastRequest: {
       ait?: null | string
       /** Format: int64 */
