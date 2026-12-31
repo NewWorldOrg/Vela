@@ -42,7 +42,7 @@ jobs:
       fail-fast: false
       matrix:
         theme: [light, dark]
-        shard: [1/2, 2/2]
+        shard: [1/3, 2/3, 3/3]
     name: stories (${{ matrix.theme }}, ${{ matrix.shard }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
