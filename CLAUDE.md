@@ -232,9 +232,10 @@ Work that has already passed is left out, and the job still reports success.
 that is a merge whose tree is the tree of the pull request's head, when every
 check of that head succeeded. On a pull request it is the story run alone, when
 nothing but the version changed — in `package.json`, `repository/system.fixtures.ts`
-and `README.md` — and every check of the base commit succeeded. Anything else,
-an error in deciding included, runs everything. The script looks for the job by
-its name, `checks`, so the two are renamed together.
+and `README.md` — and every check of the base commit succeeded; the merge of a new
+version then runs everything on `master`. Anything else, an error in deciding
+included, runs everything. The script looks for the job by its name, `checks`, so
+the two are renamed together.
 
 A second workflow builds the image and starts it once to see that it serves
 the login page and its stylesheet, and on `master` publishes it. A third, on a `v*`

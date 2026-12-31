@@ -42,6 +42,13 @@ merged_as_tested() {
     return 1
   }
 
+  after="$(version_at HEAD)"
+
+  [ -n "${after}" ] && [ "$(version_at 'HEAD^1')" = "${after}" ] || {
+    echo "the version changed, and the pull request may have left the stories out for that"
+    return 1
+  }
+
   green "${head}" || return 1
   echo "every check has passed over this same tree at ${head}"
 }
@@ -238,6 +245,10 @@ stories (dark, 1/3)${tab}in_progress${tab}none" no
     runs="$2"
     expect "$1" pull_request 'HEAD^1' "$3"
   }
+  rm -rf "${work}/checkout"
+  runs="${green}"
+  expect 'a merge of the version alone, whose pull request left the stories out' push 'HEAD^2' no
+
   bumped 'the version alone, over a green base' "${green}" yes
   bumped 'the version alone, over a red base' "${green}
 stories (dark, 1/3)${tab}completed${tab}failure" no
