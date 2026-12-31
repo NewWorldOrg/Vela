@@ -217,17 +217,31 @@ Playwright image (the `storybook-runner` service, behind a compose profile)
 against a statically served build, where every story is rendered in a real
 browser and checked for a11y violations.
 
-GitHub Actions runs lint, typecheck, the unit tests, the codegen check, the build
-and the story run, on push and pull request to `master`. The story job counts the
-tests it ran and fails on zero, because the runner sits beside the server it is
-testing and would otherwise report the exit code of whichever half finished
-first. A second workflow builds the image and starts it once to see that it serves
+GitHub Actions runs on push and pull request to `master`. One job, `checks`, runs
+lint, typecheck, the unit tests, the codegen check, the build and the self-tests
+of the scripts under `.github/`; each of them runs even when an earlier one
+failed. The story run is split over six jobs, three shards for each theme. A
+story job counts the tests it ran and fails on zero, because the runner sits
+beside the server it is testing and would otherwise report the exit code of
+whichever half finished first. `.github/stories-browser.sh` readies the headless
+Chromium and the fonts the stories are measured with, from a cache keyed by the
+Playwright and Ubuntu versions.
+
+Work that has already passed is left out, and the job still reports success.
+`.github/already-tested.sh` decides, and its `prove` holds the cases. On `master`
+that is a merge whose tree is the tree of the pull request's head, when every
+check of that head succeeded. On a pull request it is the story run alone, when
+nothing but the version changed — in `package.json`, `repository/system.fixtures.ts`
+and `README.md` — and every check of the base commit succeeded. Anything else,
+an error in deciding included, runs everything. The script looks for the job by
+its name, `checks`, so the two are renamed together.
+
+A second workflow builds the image and starts it once to see that it serves
 the login page and its stylesheet, and on `master` publishes it. A third, on a `v*`
 tag, builds nothing: it refuses a tag that is not the version `package.json`
 declares, and gives the image that commit was already published under the
 release's tag, and `latest` when the release is the newest one that is not a
-prerelease; `.github/release-latest.sh` makes that call and its `prove` runs on
-every push.
+prerelease; `.github/release-latest.sh` makes that call.
 
 `THIRD-PARTY-NOTICES.md` is checked by the image build. The `notices` stage of the
 `Dockerfile` runs `next build` again with browser source maps, and

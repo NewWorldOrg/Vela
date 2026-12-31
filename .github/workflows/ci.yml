@@ -12,19 +12,35 @@ concurrency:
 
 permissions:
   contents: read
+  checks: read
 
 jobs:
   checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - name: A merge that a green pull request already ran is not run again
+        id: tested
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/already-tested.sh answer push >> "${GITHUB_OUTPUT}"
       - uses: ./.github/actions/setup
+      - name: The cache pull requests read from master is filled, whether or not the stories run here
+        if: steps.tested.outputs.already == 'yes'
+        uses: ./.github/actions/stories-browser
       - name: From here every check runs, whichever of the others fail
         id: work
+        if: steps.tested.outputs.already != 'yes'
         run: echo "here=yes" >> "${GITHUB_OUTPUT}"
       - name: A prerelease never takes latest, and latest names the newest release that is not one
         if: ${{ !cancelled() && steps.work.outputs.here }}
         run: .github/release-latest.sh prove
+      - name: Only a tree that has passed, or a new version alone over a green base, is left out
+        if: ${{ !cancelled() && steps.work.outputs.here }}
+        run: .github/already-tested.sh prove
       - if: ${{ !cancelled() && steps.work.outputs.here }}
         run: yarn codegen:verify
       - if: ${{ !cancelled() && steps.work.outputs.here }}
@@ -46,10 +62,21 @@ jobs:
     name: stories (${{ matrix.theme }}, ${{ matrix.shard }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
-      - uses: ./.github/actions/stories-browser
-      - run: yarn build-storybook
+        with:
+          fetch-depth: 2
+      - name: Stories that have passed are not run again, nor for a new version alone
+        id: tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/already-tested.sh answer "${GITHUB_EVENT_NAME}" >> "${GITHUB_OUTPUT}"
+      - if: steps.tested.outputs.already != 'yes'
+        uses: ./.github/actions/setup
+      - if: steps.tested.outputs.already != 'yes'
+        uses: ./.github/actions/stories-browser
+      - if: steps.tested.outputs.already != 'yes'
+        run: yarn build-storybook
       - name: Every story renders in a real browser and carries no accessibility violation
+        if: steps.tested.outputs.already != 'yes'
         env:
           STORYBOOK_THEME: ${{ matrix.theme }}
           STORYBOOK_SHARD: ${{ matrix.shard }}
@@ -57,7 +84,7 @@ jobs:
           set -o pipefail
           yarn test-storybook:ci 2>&1 | tee stories.log
       - name: The run covered stories, rather than passing by covering none
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.tested.outputs.already != 'yes' }}
         run: |
           total="$(sed 's/\x1b\[[0-9;]*m//g' stories.log | sed -n 's/.*Tests:.*[, ]\([0-9]\{1,\}\) total.*/\1/p' | tail -1)"
           if [ -z "${total}" ] || [ "${total}" -lt 1 ]; then
