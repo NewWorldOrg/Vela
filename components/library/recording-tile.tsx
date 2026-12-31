@@ -111,6 +111,7 @@ export function RecordingTile({
       <TilePress recording={recording} picking={picking}>
         <Picture
           recording={recording}
+          pick={picking ? 'tile' : undefined}
           className={cn(
             'transition-shadow duration-[140ms] ease-toy',
             taken &&

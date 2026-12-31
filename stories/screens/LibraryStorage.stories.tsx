@@ -165,6 +165,28 @@ async function choose(
   return pickingRow(canvasElement)
 }
 
+function recordingMarksOn(canvasElement: HTMLElement): number {
+  return canvasElement.querySelectorAll('[data-slot="recording-mark"]').length
+}
+
+function recordingMarksUnderATick(canvasElement: HTMLElement): number {
+  const ticks = [
+    ...canvasElement.querySelectorAll('[data-slot="pick-mark"]'),
+  ].map((one) => one.getBoundingClientRect())
+
+  return [...canvasElement.querySelectorAll('[data-slot="recording-mark"]')]
+    .map((one) => one.getBoundingClientRect())
+    .filter((mark) =>
+      ticks.some(
+        (tick) =>
+          tick.left < mark.right &&
+          mark.left < tick.right &&
+          tick.top < mark.bottom &&
+          mark.top < tick.bottom,
+      ),
+    ).length
+}
+
 function pressesOn(bar: HTMLElement): string[] {
   return within(bar)
     .getAllByRole('button')
@@ -336,6 +358,9 @@ export const 選んだ3件の帯に移動が並ぶ: Story = {
     await expect(
       within(bar).getByRole('button', { name: '移動' }),
     ).toBeEnabled()
+    await expect(
+      within(bar).getByRole('button', { name: '移動' }),
+    ).toHaveAttribute('data-variant', 'process')
 
     const box = bar.getBoundingClientRect()
 
@@ -512,6 +537,8 @@ export const 格子でも帯に移動が並ぶ: Story = {
     await expect(
       within(bar).getByRole('button', { name: '移動' }),
     ).toBeEnabled()
+    await expect(recordingMarksOn(canvasElement)).toBeGreaterThan(0)
+    await expect(recordingMarksUnderATick(canvasElement)).toBe(0)
 
     for (const one of all) {
       await expect(
@@ -605,6 +632,11 @@ export const 電話_選んだ3件の帯に移動が並ぶ: Story = {
     await expect(
       within(band).getByRole('button', { name: '移動' }),
     ).toBeEnabled()
+    await expect(
+      within(band).getByRole('button', { name: '移動' }),
+    ).toHaveAttribute('data-variant', 'process')
+    await expect(recordingMarksOn(canvasElement)).toBeGreaterThan(0)
+    await expect(recordingMarksUnderATick(canvasElement)).toBe(0)
 
     const box = band.getBoundingClientRect()
 

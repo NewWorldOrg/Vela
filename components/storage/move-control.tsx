@@ -25,7 +25,7 @@ export function MoveControl({
   return (
     <>
       <Button
-        variant="tone"
+        variant="process"
         size="sm"
         aria-describedby={describedBy}
         onClick={() => setAsking(true)}

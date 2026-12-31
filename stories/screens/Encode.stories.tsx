@@ -245,6 +245,9 @@ export const 実行中: Story = {
     await expect(
       runningCard(canvasElement).getByRole('button', { name: '中止' }),
     ).toBeEnabled()
+    await expect(
+      runningCard(canvasElement).getByRole('button', { name: '中止' }),
+    ).toHaveAttribute('data-variant', 'danger')
     await counts(canvas, 0, 0)
   },
 }

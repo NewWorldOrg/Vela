@@ -173,7 +173,11 @@ function RowFace({
   return (
     <>
       <span className="w-[calc(120rem/16)] shrink-0">
-        <Picture recording={recording} corner="rounded-sm">
+        <Picture
+          recording={recording}
+          pick={mark === undefined ? undefined : 'phone'}
+          corner="rounded-sm"
+        >
           {mark}
         </Picture>
       </span>

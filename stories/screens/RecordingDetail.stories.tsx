@@ -2052,6 +2052,9 @@ export const 保存先のある録画: Story = {
         .map((one) => plain(one.textContent))
         .slice(-2),
     ).toEqual(['録画を移動', '削除'])
+    await expect(
+      within(actions).getByRole('button', { name: '録画を移動' }),
+    ).toHaveAttribute('data-variant', 'process')
   },
 }
 
@@ -2131,5 +2134,15 @@ export const 電話_保存先のある録画: Story = {
     await expect(
       within(canvasElement).getByRole('button', { name: '録画を移動' }),
     ).toBeVisible()
+
+    const actions = canvasElement.querySelector(
+      '[data-slot="action-row"]',
+    ) as HTMLElement
+    const presses = within(actions).getAllByRole('button')
+
+    await expect(presses).toHaveLength(5)
+    await expect(Math.round(presses[4].getBoundingClientRect().width)).toBe(
+      Math.round(actions.getBoundingClientRect().width),
+    )
   },
 }

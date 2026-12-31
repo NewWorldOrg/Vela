@@ -121,7 +121,7 @@ export function RecordingActions({
           className={
             laid === 'face'
               ? 'w-full grid-flow-row grid-cols-1 [&>div]:items-stretch'
-              : 'max-[900px]:w-full max-[900px]:grid-flow-row max-[900px]:grid-cols-2 max-[600px]:grid-cols-1 upright:grid-cols-2 [&>div]:items-stretch'
+              : 'max-[900px]:w-full max-[900px]:grid-flow-row max-[900px]:grid-cols-2 max-[600px]:grid-cols-1 upright:grid-cols-2 max-[900px]:[&>:last-child:nth-child(odd)]:col-span-full upright:[&>:last-child:nth-child(odd)]:col-span-full [&>div]:items-stretch'
           }
         >
           {recording.outcome === 'recording' && (
@@ -152,7 +152,7 @@ export function RecordingActions({
             />
           )}
           {moves && (
-            <Button variant="tone" onClick={() => setMoving(true)}>
+            <Button variant="process" onClick={() => setMoving(true)}>
               <RelayIcon />
               {MOVE_RECORDINGS}
             </Button>

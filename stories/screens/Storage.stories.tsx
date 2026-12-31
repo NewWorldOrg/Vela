@@ -218,6 +218,9 @@ export const ディスクが3つで自動: Story = {
       [`ssd ${USED}`, false],
     ])
     await expect(movesOffered(canvasElement)).toEqual(['primary'])
+    await expect(
+      within(disksOn(canvasElement)[0]).getByRole('button', { name: '移動' }),
+    ).toHaveAttribute('data-variant', 'process')
     await expect(disksOn(canvasElement).map(fullnessOf)).toEqual([97, 79, 62])
     await expect(
       within(disksOn(canvasElement)[1]).getByRole('meter'),
@@ -396,6 +399,9 @@ async function theMoveSays(
     working,
   )
   await expect(within(line).getByRole('button', { name: '中止' })).toBeVisible()
+  await expect(
+    within(line).getByRole('button', { name: '中止' }),
+  ).toHaveAttribute('data-variant', 'danger')
   await expect(movesOffered(canvasElement)).toEqual([])
   await expect(
     canvasElement.querySelectorAll('[data-slot="disk-move"]'),

@@ -60,7 +60,7 @@ export function MoveLine({
           </span>
         </p>
         <Button
-          variant="tone"
+          variant="danger"
           size="sm"
           aria-disabled={pending}
           onClick={callOff}

@@ -103,7 +103,7 @@ export function moveAction(move: PickedMove): PickedAction {
   return {
     label: MOVE,
     icon: <RelayIcon />,
-    variant: 'tone',
+    variant: 'process',
     pending: false,
     enabled: move.movable,
     onPress: move.ask,
