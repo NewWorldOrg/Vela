@@ -58,7 +58,7 @@ export function heardSoFarOf(
   standing: SpeechModelStanding,
 ): string | undefined {
   return standing.state === 'inUse' && standing.heard < standing.recordings
-    ? `録画を聞き取り直し中（${standing.recordings} 件中 ${standing.heard} 件が済み）`
+    ? `録画を聞き取り中（${standing.recordings} 件中 ${standing.heard} 件が済み）`
     : undefined
 }
 

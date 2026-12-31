@@ -34,7 +34,7 @@ test('a download that has not ended never reads 100%', () => {
 test('how far it has heard is told only until every recording is done', () => {
   assert.equal(
     heardSoFarOf({ state: 'inUse', recordings: 40, heard: 12 }),
-    '録画を聞き取り直し中（40 件中 12 件が済み）',
+    '録画を聞き取り中（40 件中 12 件が済み）',
   )
   assert.equal(
     heardSoFarOf({ state: 'inUse', recordings: 40, heard: 40 }),

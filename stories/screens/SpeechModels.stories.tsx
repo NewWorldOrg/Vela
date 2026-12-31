@@ -119,7 +119,7 @@ export const Kanariaで聞き取り直している: Story = {
     await standsAs(canvasElement, WHISPER, null)
     await expect(
       within(rowOf(canvasElement, KANARIA)).getByText(
-        saying('録画を聞き取り直し中（40 件中 12 件が済み）'),
+        saying('録画を聞き取り中（40 件中 12 件が済み）'),
       ),
     ).toBeVisible()
   },
