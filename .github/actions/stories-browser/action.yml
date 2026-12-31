@@ -1,0 +1,16 @@
+name: Stories browser
+description: The headless Chromium the stories run in and the fonts they are measured with, restored from the cache while Playwright and Ubuntu stay what they were
+runs:
+  using: composite
+  steps:
+    - id: key
+      shell: bash
+      run: echo "key=$(.github/stories-browser.sh key)" >> "${GITHUB_OUTPUT}"
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cache/ms-playwright
+          ~/.cache/stories-fonts
+        key: ${{ steps.key.outputs.key }}
+    - shell: bash
+      run: .github/stories-browser.sh ready
