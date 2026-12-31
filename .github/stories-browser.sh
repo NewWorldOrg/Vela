@@ -26,7 +26,11 @@ fonts() {
 restored() {
   [ -s "${kept}/fonts" ] || return 1
 
-  sudo dpkg --install --skip-same-version --refuse-downgrade --force-unsafe-io "${kept}"/*.deb || return 1
+  set -- "${kept}"/*.deb
+
+  if [ -e "$1" ]; then
+    sudo dpkg --install --skip-same-version --refuse-downgrade --force-unsafe-io "$@" || return 1
+  fi
 
   missing="$(fonts | LC_ALL=C comm -13 - "${kept}/fonts")"
   [ -z "${missing}" ] || {
@@ -58,6 +62,7 @@ keep() {
   mkdir -p "${kept}"
 
   for archive in /var/cache/apt/archives/*.deb; do
+    [ -e "${archive}" ] || continue
     name="$(dpkg-deb --field "${archive}" Package)"
 
     if ! printf '%s\n' "$1" | grep -qxF "${name}"; then
