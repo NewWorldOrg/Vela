@@ -128,6 +128,12 @@ export function ProgramBooking({
   )
 }
 
+const TONE_OF: Record<BookingStanding, 'ok' | 'warn' | 'recording'> = {
+  scheduled: 'ok',
+  conflict: 'warn',
+  recording: 'recording',
+}
+
 const WORD_OF: Record<BookingStanding, string> = {
   scheduled: RESERVATION_STANDING_TERMS.scheduled.label,
   conflict: RESERVATION_STANDING_TERMS.conflict.label,
@@ -141,12 +147,12 @@ function Standing({
   standing: BookingStanding
   channel?: Channel
 }) {
-  const recording = standing === 'recording'
-
   return (
     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-      <Badge variant={recording ? 'recording' : 'warn'} className="font-bold">
-        <ChipDot className={recording ? 'breathes' : undefined} />
+      <Badge variant={TONE_OF[standing]} className="font-bold">
+        <ChipDot
+          className={standing === 'recording' ? 'breathes' : undefined}
+        />
         {WORD_OF[standing]}
       </Badge>
       {channel && standing !== 'conflict' && (

@@ -384,6 +384,10 @@ export const 予約済み: Story = {
     const takeBack = shown.getByRole('button', { name: '予約を取り消し' })
 
     await expect(shown.getByText('確保済み')).toBeVisible()
+    await expect(shown.getByText('確保済み')).toHaveAttribute(
+      'data-variant',
+      'ok',
+    )
     await expect(takeBack).toBeEnabled()
     await expect(takeBack).toHaveAttribute('data-variant', 'danger')
     await expect(shown.queryByRole('button', { name: '録画予約' })).toBeNull()
@@ -406,6 +410,10 @@ export const 競合している予約: Story = {
     const shown = within(await opened(canvasElement))
 
     await expect(shown.getByText('競合')).toBeVisible()
+    await expect(shown.getByText('競合')).toHaveAttribute(
+      'data-variant',
+      'warn',
+    )
     await expect(shown.queryByText('確保済み')).toBeNull()
     await expect(shown.queryByText(/チューナー 1 本/)).toBeNull()
     await expect(

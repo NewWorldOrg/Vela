@@ -7,7 +7,7 @@ export function ReserveRing({ className }: { className?: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        'size-3.5 shrink-0 rounded-full border-2 border-warn',
+        'size-3.5 shrink-0 rounded-full border-2 border-accent',
         className,
       )}
     />

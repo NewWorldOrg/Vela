@@ -2401,8 +2401,8 @@ export const 左の列は主の操作を下に貼り付け選んだものを緑�
 
     await expect(
       paintOf(open.querySelector('i')!, 'borderTopColor'),
-      'まだ予約していない ○ は琥珀の輪',
-    ).toBe(paintOfToken('--warn'))
+      'まだ予約していない ○ は操作の緑の輪',
+    ).toBe(paintOfToken('--accent'))
     await expect(paintOf(open.querySelector('i')!, 'backgroundColor')).toBe(
       'rgba(0, 0, 0, 0)',
     )
@@ -2879,7 +2879,7 @@ export const 節に分けた結果: Story = {
       '競合',
     ])
     await expect(paintOf(pills[0].querySelector('i')!, 'borderTopColor')).toBe(
-      paintOfToken('--warn'),
+      paintOfToken('--accent'),
     )
     await expect(paintOf(pills[1].querySelector('i')!, 'backgroundColor')).toBe(
       paintOfToken('--rec'),

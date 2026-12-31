@@ -44,7 +44,7 @@ const STANDING: Record<
     bold?: boolean
   }
 > = {
-  scheduled: { variant: 'warn', dot: true, bold: true },
+  scheduled: { variant: 'ok', dot: true, bold: true },
   conflict: { variant: 'warn', dot: true, bold: true },
   cancelled: { variant: 'mute' },
   missed: { variant: 'err' },

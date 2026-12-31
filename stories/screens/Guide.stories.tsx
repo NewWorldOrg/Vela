@@ -353,7 +353,7 @@ BOOKED_CELLS.push(
 )
 
 const BOOKING_TONE: Record<string, string> = {
-  booked: 'text-warn-text',
+  booked: 'text-acc-text',
   recording: 'text-rec-text',
   conflict: 'text-warn-text',
 }

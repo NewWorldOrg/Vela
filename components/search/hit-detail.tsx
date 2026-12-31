@@ -13,12 +13,21 @@ import { Button } from '@/components/ui/button'
 import { ChannelMark } from '@/components/vela/channel-mark'
 import { ChevronRightIcon } from '@/components/vela/icons'
 import { ReservationArea } from '@/components/guide/reservation-area'
+import { markOf, type CircleMark } from '@/components/guide/reserve-circle'
 import { ProgramDescription } from '@/components/guide/program-description'
 import { NotifyLeadChip } from '@/components/notifications/notify-lead-chip'
 import { NotifyStartButton } from '@/components/notifications/notify-start-button'
+import { PILL_WORDS } from '@/components/search/booking-pill'
 import { marked } from '@/components/search/hit-parts'
 import { programmeHrefAlong } from '@/lib/way-back'
 import { useWayBack } from '@/components/vela/way-back'
+
+const BADGE_OF: Record<CircleMark, 'ok' | 'warn' | 'recording'> = {
+  none: 'ok',
+  booked: 'ok',
+  recording: 'recording',
+  conflict: 'warn',
+}
 
 export function HitDetail({
   hit,
@@ -33,6 +42,7 @@ export function HitDetail({
 }) {
   const series = seriesSearchHref(hit.title)
   const way = useWayBack()
+  const mark = hit.booking ? markOf(hit.booking) : 'booked'
 
   return (
     <div data-slot="hit-detail">
@@ -55,8 +65,8 @@ export function HitDetail({
           {hit.genreLabel}
         </GenrePill>
         {hit.booked && (
-          <Badge variant="warn" className="font-bold">
-            予約済み
+          <Badge variant={BADGE_OF[mark]} className="font-bold">
+            {PILL_WORDS[mark]}
           </Badge>
         )}
         {hit.watch && <NotifyLeadChip leadMinutes={hit.watch.leadMinutes} />}

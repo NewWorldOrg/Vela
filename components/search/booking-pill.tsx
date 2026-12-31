@@ -14,7 +14,7 @@ export const PILL_WORDS: Record<CircleMark, string> = {
 
 const FACE: Record<CircleMark, string> = {
   none: 'bg-surface text-ink-2 group-hover/hit:bg-surface-2 group-hover/hit:text-ink hover:text-ink',
-  booked: 'bg-warn-soft text-warn-text hover:bg-warn/20',
+  booked: 'bg-accent-tint text-acc-text hover:bg-accent-tint-hover',
   recording: 'bg-rec-soft text-rec-text hover:bg-rec/20',
   conflict: 'bg-warn-soft text-warn-text hover:bg-warn/20',
 }
@@ -39,7 +39,7 @@ function Glyph({ mark }: { mark: CircleMark }) {
   return (
     <i
       aria-hidden="true"
-      className="size-2.5 shrink-0 rounded-full border-[1.5px] border-warn"
+      className="size-2.5 shrink-0 rounded-full border-[1.5px] border-accent"
     />
   )
 }
