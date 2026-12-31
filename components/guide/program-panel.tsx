@@ -26,6 +26,7 @@ export function ProgramPanel({
   onReserve,
   onCancel,
   onRevise,
+  onStop,
   extras,
 }: {
   program: Program
@@ -56,7 +57,10 @@ export function ProgramPanel({
             {program.title}
           </DialogTitle>
         </DialogHeader>
-        <div data-slot="dialog-body" className="min-h-0 overflow-y-auto pb-2.5">
+        <div
+          data-slot="dialog-body"
+          className="-mx-1 min-h-0 overflow-y-auto px-1 pb-2.5"
+        >
           <ProgramDetailBody
             program={program}
             extras={extras ?? 'ready'}
@@ -74,6 +78,7 @@ export function ProgramPanel({
                   channel={channel}
                   onCancel={onCancel}
                   onRevise={onRevise}
+                  onStop={onStop}
                 />
               )
             }

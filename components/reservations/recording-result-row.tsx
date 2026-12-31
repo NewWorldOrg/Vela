@@ -8,9 +8,10 @@ import { recordingSpanOf } from '@/lib/recording-span'
 import { cn } from '@/lib/utils'
 import { genreOfLabel } from '@/lib/genres'
 import type { Genre } from '@/repository/programs'
-import type { Recording } from '@/repository/recordings'
+import type { Recording, RecordingStopped } from '@/repository/recordings'
 import type { Reservation } from '@/repository/reservations'
 import { OutcomeChip } from '@/components/recordings/outcome-chip'
+import { StopRecording } from '@/components/recordings/stop-recording'
 import { AttentionChips } from '@/components/library/attention-chips'
 import { GenreDot } from '@/components/reservations/genre-dot'
 import {
@@ -41,11 +42,13 @@ export function RecordingResultRow({
   reservation,
   nth,
   picking,
+  onStop,
 }: {
   recording: Recording
   reservation?: Reservation
   nth: number
   picking: boolean
+  onStop: (recordingId: string) => Promise<RecordingStopped>
 }) {
   const named = useId()
   const way = useWayBack()
@@ -97,11 +100,18 @@ export function RecordingResultRow({
         </span>
         <span className="flex min-w-0 items-center justify-end gap-2">
           {recording.outcome === 'recording' && (
-            <span className="relative z-[2] flex">
+            <span className="relative z-[2] flex items-center gap-2.5">
               <OutcomeChip
                 recording={recording}
                 also={[recording.outcomeDetail]}
               />
+              {!picking && (
+                <StopRecording
+                  title={reservation?.title ?? recording.title}
+                  size="sm"
+                  onStop={() => onStop(recording.id)}
+                />
+              )}
             </span>
           )}
           <span className="pointer-events-none flex w-[calc(34rem/16)] justify-center">

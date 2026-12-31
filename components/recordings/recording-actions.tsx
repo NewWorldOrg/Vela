@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import type {
   Recording,
   RecordingDiscarded,
+  RecordingStopped,
   ThumbnailWrite,
 } from '@/repository/recordings'
 import type { EncodeMaking } from '@/repository/encode'
@@ -19,6 +20,7 @@ import { useOnAPhone } from '@/hooks/usePhone'
 import { holdDeletion, releaseDeletion } from '@/hooks/useHeldDeletions'
 import { ExternalPlayerOpener } from '@/components/recordings/external-player-opener'
 import { DeleteRecordingDialog } from '@/components/recordings/delete-recording-dialog'
+import { StopRecording } from '@/components/recordings/stop-recording'
 import { UnfinishedDeletionChip } from '@/components/recordings/unfinished-deletion-chip'
 import {
   EncodeButton,
@@ -34,6 +36,7 @@ import type { WayBack } from '@/lib/way-back'
 
 export function RecordingActions({
   recording,
+  onStop,
   onDelete,
   onRemakeThumbnail,
   onTakeTicket,
@@ -46,6 +49,7 @@ export function RecordingActions({
   laid?: 'page' | 'face'
   way?: WayBack
   recording: Recording
+  onStop: (id: string) => Promise<RecordingStopped>
   onDelete: (id: string) => Promise<RecordingDiscarded>
   onRemakeThumbnail: (id: string) => Promise<ThumbnailWrite>
   onTakeTicket: (id: string) => Promise<TicketWrite>
@@ -104,6 +108,12 @@ export function RecordingActions({
               : 'max-[900px]:w-full max-[900px]:grid-flow-row max-[900px]:grid-cols-2 max-[600px]:grid-cols-1 upright:grid-cols-2 [&>div]:items-stretch'
           }
         >
+          {recording.outcome === 'recording' && (
+            <StopRecording
+              title={recording.title}
+              onStop={() => onStop(recording.id)}
+            />
+          )}
           {plan && (
             <ExternalPlayerOpener
               recording={recording}

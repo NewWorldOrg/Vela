@@ -33,6 +33,7 @@ import {
   unwatchProgramme,
   watchProgramme,
 } from './actions'
+import { stopTheRecordingOf } from '@/app/(app)/library/actions'
 
 export const metadata: Metadata = { title: '番組表' }
 
@@ -79,6 +80,7 @@ export default async function Page({
         onCancel={dropProgrammeReservation}
         onRestore={restoreProgrammeReservation}
         onRevise={reviseProgrammeReservation}
+        onStop={stopTheRecordingOf}
         onReadExtras={readProgramExtras}
         noticing={{
           offer,

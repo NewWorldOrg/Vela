@@ -39,7 +39,10 @@ import {
 import type { WayBack } from '@/lib/way-back'
 import { RefreshOnSignal } from '@/components/vela/refresh-on-signal'
 import { RecordingDetailView } from '@/components/recordings/recording-detail-view'
-import { throwRecordingAway } from '@/app/(app)/library/actions'
+import {
+  stopTheRecording,
+  throwRecordingAway,
+} from '@/app/(app)/library/actions'
 import { callOffJob } from '@/app/(app)/settings/encode/actions'
 import {
   askForTheSound,
@@ -151,6 +154,7 @@ export async function RecordingPage({
         captionStyle={captionStyleOf(jar.get(CAPTION_STYLE_COOKIE)?.value)}
         withLogs
         onRemakeThumbnail={redrawThumbnail}
+        onStop={stopTheRecording}
         onDelete={throwRecordingAway}
         onTakeTicket={takeTicket}
         onAskForTheSound={askForTheSound}

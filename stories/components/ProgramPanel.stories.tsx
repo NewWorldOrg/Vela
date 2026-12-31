@@ -1,6 +1,6 @@
 import { useState, type ComponentProps } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs'
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import { relationDestinationOf } from '@/lib/guide'
 import { CHANNEL_FIXTURES } from '@/repository/channels.fixtures'
@@ -15,6 +15,12 @@ import {
 import { ProgramDetailView } from '@/components/guide/program-detail-view'
 import { ProgramPanel } from '@/components/guide/program-panel'
 import { afterTheArrival } from '@/stories/after-the-arrival'
+import {
+  STILL_GOING,
+  refusingToStop,
+  stopping,
+  stopsAsked,
+} from '@/stories/fixtures/stopping-a-recording'
 
 const standard = PROGRAM_DETAIL_FIXTURES.standard.program
 const relayed = PROGRAM_DETAIL_FIXTURES.relayed.program
@@ -67,6 +73,7 @@ const meta = {
     onReserve: async (): Promise<ReservationWrite> => ({ state: 'ok' }),
     onCancel: async (): Promise<ReservationWrite> => ({ state: 'ok' }),
     onRevise: async (): Promise<ReservationWrite> => ({ state: 'ok' }),
+    onStop: stopping,
   },
 } satisfies Meta<typeof ProgramPanel>
 
@@ -269,6 +276,29 @@ const beingRecorded: Program = {
   booking: { ...booked.booking!, standing: 'recording' },
 }
 
+const BLANK = 'rgba(0, 0, 0, 0)'
+
+function groundUnder(element: HTMLElement): string {
+  for (let at = element.parentElement; at; at = at.parentElement) {
+    const ground = getComputedStyle(at).backgroundColor
+
+    if (ground !== BLANK) {
+      return ground
+    }
+  }
+
+  return 'rgb(255, 255, 255)'
+}
+
+async function keepsItsFocusRingWhole(button: HTMLElement) {
+  const RING = 3.5
+  const room = button.closest('[data-slot="dialog-body"]')!
+
+  await expect(
+    button.getBoundingClientRect().left - room.getBoundingClientRect().left,
+  ).toBeGreaterThanOrEqual(RING)
+}
+
 export const 録画中: Story = {
   args: {
     program: beingRecorded,
@@ -288,6 +318,40 @@ export const 録画中: Story = {
     ).toBeNull()
     await expect(shown.queryByRole('button', { name: '予約を変更' })).toBeNull()
     await expect(shown.queryByRole('button', { name: '録画予約' })).toBeNull()
+
+    const stop = shown.getByRole('button', { name: '録画を停止' })
+
+    await expect(stop).toHaveAttribute('data-variant', 'danger')
+    await keepsItsFocusRingWhole(stop)
+
+    stopsAsked.length = 0
+    await userEvent.click(stop)
+
+    const dialog = within(await screen.findByRole('alertdialog'))
+
+    await expect(dialog.getByText(beingRecorded.title)).toBeVisible()
+    await userEvent.click(dialog.getByRole('button', { name: '停止する' }))
+    await waitFor(() => expect(stopsAsked).toEqual([beingRecorded.booking!.id]))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    await expect(shown.getByText('録画中')).toBeVisible()
+  },
+}
+
+export const 録画中に停止できない: Story = {
+  args: {
+    program: beingRecorded,
+    channel: channelOf(beingRecorded.channelId),
+    onStop: refusingToStop,
+  },
+  play: async ({ canvasElement }) => {
+    const shown = within(await opened(canvasElement))
+
+    await userEvent.click(shown.getByRole('button', { name: '録画を停止' }))
+
+    const dialog = within(await screen.findByRole('alertdialog'))
+
+    await userEvent.click(dialog.getByRole('button', { name: '停止する' }))
+    await expect(await dialog.findByText(STILL_GOING)).toBeVisible()
   },
 }
 
@@ -313,11 +377,48 @@ export const 予約済み: Story = {
 
     const shown = within(surface)
 
+    const change = shown.getByRole('button', { name: '予約を変更' })
+
+    await expect(screen.queryByRole('tooltip')).toBeNull()
+
+    const takeBack = shown.getByRole('button', { name: '予約を取り消し' })
+
     await expect(shown.getByText('確保済み')).toBeVisible()
+    await expect(shown.getByText('確保済み')).toHaveAttribute(
+      'data-variant',
+      'ok',
+    )
+    await expect(takeBack).toBeEnabled()
+    await expect(takeBack).toHaveAttribute('data-variant', 'danger')
+    await expect(shown.queryByRole('button', { name: '録画予約' })).toBeNull()
+
+    await expect(getComputedStyle(change).backgroundColor).not.toBe(
+      groundUnder(change),
+    )
+    await keepsItsFocusRingWhole(change)
+  },
+}
+
+const contended: Program = {
+  ...booked,
+  booking: { ...booked.booking!, standing: 'conflict' },
+}
+
+export const 競合している予約: Story = {
+  args: { program: contended, channel: channelOf(contended.channelId) },
+  play: async ({ canvasElement }) => {
+    const shown = within(await opened(canvasElement))
+
+    await expect(shown.getByText('競合')).toBeVisible()
+    await expect(shown.getByText('競合')).toHaveAttribute(
+      'data-variant',
+      'warn',
+    )
+    await expect(shown.queryByText('確保済み')).toBeNull()
+    await expect(shown.queryByText(/チューナー 1 本/)).toBeNull()
     await expect(
       shown.getByRole('button', { name: '予約を取り消し' }),
     ).toBeEnabled()
-    await expect(shown.queryByRole('button', { name: '録画予約' })).toBeNull()
   },
 }
 
@@ -342,6 +443,7 @@ export const 別ページと同じ中身: Story = {
         onReserve={args.onReserve}
         onCancel={args.onCancel}
         onRevise={args.onRevise}
+        onStop={args.onStop}
       />
       <ProgramPanel {...args} />
     </>

@@ -12,6 +12,7 @@ import type {
   Recording,
   RecordingDetail,
   RecordingDiscarded,
+  RecordingStopped,
   ThumbnailWrite,
 } from '@/repository/recordings'
 import { seriesNameOf } from '@/lib/library-series'
@@ -212,6 +213,7 @@ export function RecordingDetailView({
   profiles,
   formatChoice,
   onRemakeThumbnail,
+  onStop,
   onDelete,
   onTakeTicket,
   onAskForTheSound,
@@ -247,6 +249,7 @@ export function RecordingDetailView({
   profiles?: readonly LiveProfile[]
   formatChoice?: FormatChoice
   onRemakeThumbnail: (id: string) => Promise<ThumbnailWrite>
+  onStop: (id: string) => Promise<RecordingStopped>
   onDelete: (id: string) => Promise<RecordingDiscarded>
   onTakeTicket: (id: string) => Promise<TicketWrite>
   onAskForTheSound: (
@@ -453,6 +456,7 @@ export function RecordingDetailView({
                           playback={playback}
                           way={way}
                           laid="face"
+                          onStop={onStop}
                           onDelete={onDelete}
                           onRemakeThumbnail={onRemakeThumbnail}
                           onTakeTicket={onTakeTicket}
@@ -526,6 +530,7 @@ export function RecordingDetailView({
               playback={playback}
               way={way}
               laid="page"
+              onStop={onStop}
               onDelete={onDelete}
               onRemakeThumbnail={onRemakeThumbnail}
               onTakeTicket={onTakeTicket}

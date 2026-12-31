@@ -2798,6 +2798,7 @@
 }
 
 @utility guide-cell-mark {
+  height: var(--guide-pitch);
   margin-right: calc(5rem / 16);
   font-size: var(--text-sub);
   vertical-align: top;
@@ -2819,7 +2820,7 @@
 }
 
 @utility guide-cell-bell {
-  @apply pointer-events-none absolute right-2 text-warn;
+  @apply pointer-events-none absolute right-2 text-accent;
   top: calc(7rem / 16);
   width: calc(15rem / 16);
   height: calc(15rem / 16);

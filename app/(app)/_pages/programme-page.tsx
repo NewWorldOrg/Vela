@@ -16,6 +16,7 @@ import {
   unwatchProgramme,
   watchProgramme,
 } from '@/app/(app)/guide/actions'
+import { stopTheRecordingOf } from '@/app/(app)/library/actions'
 
 export async function programmeMetadata(programKey: string): Promise<Metadata> {
   const detail = await getProgram(programKey)
@@ -55,6 +56,7 @@ export async function ProgrammePage({
         onReserve={reserveProgramme}
         onCancel={dropProgrammeReservation}
         onRevise={reviseProgrammeReservation}
+        onStop={stopTheRecordingOf}
         noticing={{
           offer,
           onWatch: watchProgramme,

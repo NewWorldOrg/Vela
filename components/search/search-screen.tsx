@@ -179,6 +179,7 @@ export function SearchScreen({
   onReserve,
   onCancel,
   onRestore,
+  onStop,
   noticing,
   saving,
   refusal,
@@ -394,6 +395,7 @@ export function SearchScreen({
                   onReserve={onReserve}
                   onCancel={onCancel}
                   onRestore={onRestore}
+                  onStop={onStop}
                   chosenId={chosen?.id}
                   onChoose={(hit) => choose(hit.id)}
                   className="mx-0"
@@ -431,6 +433,7 @@ export function SearchScreen({
             onReserve={onReserve}
             onCancel={onCancel}
             onRestore={onRestore}
+            onStop={onStop}
           />
         </OnAnUprightPhone>
         <div className="phone:hidden">
@@ -441,6 +444,7 @@ export function SearchScreen({
             onReserve={onReserve}
             onCancel={onCancel}
             onRestore={onRestore}
+            onStop={onStop}
             judging={judging}
           />
         </div>
@@ -472,6 +476,7 @@ export function SearchScreen({
             words={asked}
             onCancel={onCancel}
             onRestore={onRestore}
+            onStop={onStop}
           />
         )}
         {recordings.length > 0 && (

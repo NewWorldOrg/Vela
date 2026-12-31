@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { SPAN_DASH } from '@/lib/format'
 import type { SearchHit } from '@/repository/search'
 import type { ReservationWrite } from '@/repository/reservations'
+import type { RecordingStopped } from '@/repository/recordings'
 import { GENRE_MARK_CLASS } from '@/lib/guide-metrics'
 import { useOneTapReserve } from '@/components/guide/reserve-circle'
 import { BookingPill } from '@/components/search/booking-pill'
@@ -20,6 +21,7 @@ interface Reserving {
   onReserve?: (programmeId: string) => Promise<ReservationWrite>
   onCancel?: (id: string) => Promise<ReservationWrite>
   onRestore?: (id: string) => Promise<ReservationWrite>
+  onStop?: (id: string) => Promise<RecordingStopped>
 }
 
 function ReservePill({
@@ -27,18 +29,25 @@ function ReservePill({
   onReserve,
   onCancel,
   onRestore,
+  onStop,
 }: Required<Pick<Reserving, 'onReserve' | 'onCancel'>> &
-  Pick<Reserving, 'onRestore'> & { hit: SearchHit }) {
-  const { mark, press } = useOneTapReserve({
+  Pick<Reserving, 'onRestore' | 'onStop'> & { hit: SearchHit }) {
+  const { mark, press, stopping } = useOneTapReserve({
     programmeId: hit.id,
     title: hit.title,
     booking: hit.booking,
     onReserve,
     onCancel,
     onRestore,
+    onStop,
   })
 
-  return <BookingPill mark={mark} onPress={press} />
+  return (
+    <>
+      <BookingPill mark={mark} onPress={press} />
+      {stopping}
+    </>
+  )
 }
 
 export const CONTINUED = '[&>li:first-child]:before:block'
@@ -52,6 +61,7 @@ export function SearchHits({
   onReserve,
   onCancel,
   onRestore,
+  onStop,
   judging,
   unfolded,
 }: Reserving & {
@@ -142,6 +152,7 @@ export function SearchHits({
                       onReserve={onReserve}
                       onCancel={onCancel}
                       onRestore={onRestore}
+                      onStop={onStop}
                     />
                   ) : (
                     hit.booked && <BookingPill mark="booked" />

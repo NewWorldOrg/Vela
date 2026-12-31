@@ -71,6 +71,7 @@ import { standsOnAGround } from '@/stories/stands-on-a-ground'
 import { inTheApp } from '@/stories/frames'
 import { FROM_600, PHONE } from '@/stories/rows-as-cards'
 import { saying } from '@/stories/saying'
+import { stopping, stopsAsked } from '@/stories/fixtures/stopping-a-recording'
 
 const SEARCH_HIT_FIXTURES = hitsFromNow(HITS_AS_WRITTEN)
 const MORE_HITS_THAN_FIT = hitsFromNow(MORE_HITS_AS_WRITTEN)
@@ -396,6 +397,7 @@ const meta = {
 
       return { state: 'ok' as const }
     },
+    onStop: stopping,
     onReadPreview: readsTheFixture,
   },
   beforeEach: () => {
@@ -2097,11 +2099,11 @@ export const 新しく作る: Story = {
     saving: { actions: KEEPING, weighing: WEIGHING },
   },
   parameters: { screen: WIDE },
-  render: ({ result, saving, onReserve, onCancel, onRestore }) => (
+  render: ({ result, saving, onReserve, onCancel, onRestore, onStop }) => (
     <Live
       result={result}
       saving={saving}
-      reserving={{ onReserve, onCancel, onRestore }}
+      reserving={{ onReserve, onCancel, onRestore, onStop }}
     />
   ),
   play: async ({ canvasElement }) => {
@@ -2399,8 +2401,8 @@ export const 左の列は主の操作を下に貼り付け選んだものを緑�
 
     await expect(
       paintOf(open.querySelector('i')!, 'borderTopColor'),
-      'まだ予約していない ○ は琥珀の輪',
-    ).toBe(paintOfToken('--warn'))
+      'まだ予約していない ○ は操作の緑の輪',
+    ).toBe(paintOfToken('--accent'))
     await expect(paintOf(open.querySelector('i')!, 'backgroundColor')).toBe(
       'rgba(0, 0, 0, 0)',
     )
@@ -2671,12 +2673,12 @@ export const 放送のほかに当たりが無いときは全部並べる: Story
 export const 続きは滑らかに広がりたためる: Story = {
   args: { result: SEARCHED_FROM_NOW },
   parameters: { screen: { width: 768, height: 1024 } },
-  render: ({ result, saving, onReserve, onCancel, onRestore }) => (
+  render: ({ result, saving, onReserve, onCancel, onRestore, onStop }) => (
     <Live
       result={result}
       saving={saving}
       besides={BESIDES}
-      reserving={{ onReserve, onCancel, onRestore }}
+      reserving={{ onReserve, onCancel, onRestore, onStop }}
     />
   ),
   play: async ({ canvasElement }) => {
@@ -2819,12 +2821,12 @@ export const 節に分けた結果: Story = {
     saving: { actions: KEEPING, weighing: WEIGHING },
   },
   parameters: { screen: WIDE },
-  render: ({ result, saving, onReserve, onCancel, onRestore }) => (
+  render: ({ result, saving, onReserve, onCancel, onRestore, onStop }) => (
     <Live
       result={result}
       saving={saving}
       besides={BESIDES}
-      reserving={{ onReserve, onCancel, onRestore }}
+      reserving={{ onReserve, onCancel, onRestore, onStop }}
     />
   ),
   play: async ({ canvasElement }) => {
@@ -2877,7 +2879,7 @@ export const 節に分けた結果: Story = {
       '競合',
     ])
     await expect(paintOf(pills[0].querySelector('i')!, 'borderTopColor')).toBe(
-      paintOfToken('--warn'),
+      paintOfToken('--accent'),
     )
     await expect(paintOf(pills[1].querySelector('i')!, 'backgroundColor')).toBe(
       paintOfToken('--rec'),
@@ -2918,10 +2920,25 @@ export const 節に分けた結果: Story = {
         ),
     ).toEqual(['recording', 'conflict', 'booked'])
 
+    for (const [pressed, stopped] of [
+      [pills[1], `b-${SEARCH_HIT_FIXTURES[2].id}`],
+      [within(rows[0]).getByRole('button', { name: '録画中' }), 'r-801'],
+    ] as const) {
+      stopsAsked.length = 0
+      await userEvent.click(pressed)
+
+      const dialog = within(await screen.findByRole('alertdialog'))
+
+      await expect(stopsAsked).toEqual([])
+      await userEvent.click(dialog.getByRole('button', { name: '停止する' }))
+      await waitFor(() => expect(stopsAsked).toEqual([stopped]))
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    }
+
     await expect(
-      within(rows[0]).queryByRole('button'),
-      '録画中の予約を検索の行から取り消せてしまう',
-    ).toBeNull()
+      takenBackHere,
+      '録画中の番組を押しただけで予約を取り消してしまう',
+    ).toEqual([])
     await expect(
       within(rows[2]).queryByRole('button', { name: '取消' }),
     ).toBeNull()
@@ -2971,12 +2988,12 @@ export const 言葉も条件も無いときはルールの一覧: Story = {
     },
   },
   parameters: { screen: WIDE },
-  render: ({ result, saving, onReserve, onCancel, onRestore }) => (
+  render: ({ result, saving, onReserve, onCancel, onRestore, onStop }) => (
     <Live
       result={result}
       saving={saving}
       besides={BESIDES}
-      reserving={{ onReserve, onCancel, onRestore }}
+      reserving={{ onReserve, onCancel, onRestore, onStop }}
     />
   ),
   play: async ({ canvasElement }) => {
@@ -3056,8 +3073,11 @@ function Editing({
 export const ルールの節からルールを直す: Story = {
   args: { result: SEARCHED_FROM_NOW },
   parameters: { screen: WIDE },
-  render: ({ result, onReserve, onCancel, onRestore }) => (
-    <Editing result={result} reserving={{ onReserve, onCancel, onRestore }} />
+  render: ({ result, onReserve, onCancel, onRestore, onStop }) => (
+    <Editing
+      result={result}
+      reserving={{ onReserve, onCancel, onRestore, onStop }}
+    />
   ),
   play: async ({ canvasElement }) => {
     const rules = sectionOf(canvasElement, 'rules')
@@ -3294,11 +3314,11 @@ export const 語を替えたあとに届いた前の試算は使わない: Story
   beforeEach: () => {
     previewsAsked.length = 0
   },
-  render: ({ result, saving, onReserve, onCancel, onRestore }) => (
+  render: ({ result, saving, onReserve, onCancel, onRestore, onStop }) => (
     <Live
       result={result}
       saving={saving}
-      reserving={{ onReserve, onCancel, onRestore }}
+      reserving={{ onReserve, onCancel, onRestore, onStop }}
       onReadPreview={readsWhenTold}
     />
   ),
@@ -3369,11 +3389,11 @@ export const ページを送っても試算を取り直さない: Story = {
   beforeEach: () => {
     previewsAsked.length = 0
   },
-  render: ({ result, saving, onReserve, onCancel, onRestore }) => (
+  render: ({ result, saving, onReserve, onCancel, onRestore, onStop }) => (
     <Live
       result={result}
       saving={saving}
-      reserving={{ onReserve, onCancel, onRestore }}
+      reserving={{ onReserve, onCancel, onRestore, onStop }}
       onReadPreview={readsWhenTold}
     />
   ),
@@ -3470,12 +3490,12 @@ export const 予約が変わった合図で試算を取り直す: Story = {
       window.EventSource = trueStream
     }
   },
-  render: ({ result, saving, onReserve, onCancel, onRestore }) => (
+  render: ({ result, saving, onReserve, onCancel, onRestore, onStop }) => (
     <RefreshOnSignal events={[RULES_EVENT, RESERVATIONS_EVENT]}>
       <Live
         result={result}
         saving={saving}
-        reserving={{ onReserve, onCancel, onRestore }}
+        reserving={{ onReserve, onCancel, onRestore, onStop }}
         onReadPreview={readsWhenTold}
       />
     </RefreshOnSignal>

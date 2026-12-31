@@ -14,7 +14,7 @@ export function NotifyBell({
     <span
       data-slot="notify-bell"
       className={cn(
-        'inline-flex size-4 shrink-0 items-center justify-center text-warn',
+        'inline-flex size-4 shrink-0 items-center justify-center text-accent',
         className,
       )}
     >

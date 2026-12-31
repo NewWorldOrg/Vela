@@ -58,6 +58,7 @@ import {
   writtenFromNow,
 } from '@/stories/fixtures/reservations-from-now'
 import { FROM_600, NARROW_PHONE, PHONE } from '@/stories/rows-as-cards'
+import { stopping, stopsAsked } from '@/stories/fixtures/stopping-a-recording'
 
 const GUIDE_DAYS = writtenFromNow(GUIDE_DAYS_AS_WRITTEN)
 
@@ -109,6 +110,7 @@ const meta = {
       state: 'ok',
     }),
     onRevise: async (): Promise<ReservationWrite> => ({ state: 'ok' }),
+    onStop: stopping,
     onReadExtras: async (
       _kind: string,
       _date: string,
@@ -356,6 +358,12 @@ const BOOKING_TONE: Record<string, string> = {
   conflict: 'text-warn-text',
 }
 
+function heightOfMiddle(element: Element): number {
+  const at = element.getBoundingClientRect()
+
+  return at.top + at.height / 2
+}
+
 function colourOf(className: string, beside: HTMLElement): string {
   const probe = document.createElement('span')
 
@@ -448,6 +456,12 @@ export const 予約の印: Story = {
           start.compareDocumentPosition(mark) &
             Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy()
+
+        const glyph = mark.firstElementChild!
+
+        await expect(
+          Math.abs(heightOfMiddle(glyph) - heightOfMiddle(start)),
+        ).toBeLessThan(2)
       }
 
       await expect(getComputedStyle(mark).color).toBe(
@@ -3271,6 +3285,34 @@ export const 電話では行の丸で1回で予約し知らせで取り消せる
       within(toast).getByRole('button', { name: '取り消す' }),
     )
     await expect(cancelled).toEqual([`r-${reserved[0]}`])
+  },
+}
+
+export const 電話では録画中の丸を押すと停止を確かめる: Story = {
+  args: {
+    guide: { ...base, programs: PHONE_BOOKINGS },
+    onCancel: cancelIt,
+  },
+  parameters: { screen: PHONE },
+  beforeEach: () => {
+    cancelled.length = 0
+    stopsAsked.length = 0
+  },
+  play: async ({ canvasElement }) => {
+    const list = await phoneList(canvasElement)
+    const going = list.querySelector<HTMLElement>(
+      'li[data-on-air] [data-slot="reserve-circle"][data-mark="recording"]',
+    )!
+
+    await userEvent.click(going)
+
+    const dialog = within(await screen.findByRole('alertdialog'))
+
+    await expect(stopsAsked).toEqual([])
+    await userEvent.click(dialog.getByRole('button', { name: '停止する' }))
+    await waitFor(() => expect(stopsAsked).toHaveLength(1))
+    await expect(stopsAsked[0]).toMatch(/^booking-/)
+    await expect(cancelled).toEqual([])
   },
 }
 

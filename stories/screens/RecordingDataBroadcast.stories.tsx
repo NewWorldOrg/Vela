@@ -38,6 +38,7 @@ import { inTheApp } from '@/stories/frames'
 import { hearingTheSounds, type HeardSound } from '@/stories/heard-sounds'
 import { romSoundGain } from '@/lib/data-broadcast-sound'
 import { SAID_SETTINGS_UNREAD } from '@/lib/data-broadcast-view'
+import { stopping } from '@/stories/fixtures/stopping-a-recording'
 
 function detail(id: string) {
   const found = RECORDING_DETAIL_FIXTURES.find((r) => r.id === id)
@@ -111,6 +112,7 @@ const meta = {
     playback: PLANNED,
     startAt: 0,
     onRemakeThumbnail: remade,
+    onStop: stopping,
     onDelete: deleted,
     onTakeTicket: ticketed,
     onAskForTheSound: async () => PLANNED,

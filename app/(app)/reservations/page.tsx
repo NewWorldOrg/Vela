@@ -16,6 +16,7 @@ import {
   throwReservationsAway,
 } from '@/app/(app)/reservations/actions'
 import { unwatchProgramme } from '@/app/(app)/guide/actions'
+import { stopTheRecording } from '@/app/(app)/library/actions'
 
 export const metadata: Metadata = { title: '予約' }
 
@@ -44,6 +45,7 @@ export default async function Page({
           onRaise: raiseReservationPriority,
           onRevise: reviseReservationDetails,
           onDiscard: throwReservationAway,
+          onStop: stopTheRecording,
         }}
         bulk={{
           onCancelAll: dropReservations,

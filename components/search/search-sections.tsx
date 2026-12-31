@@ -6,9 +6,10 @@ import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
 import { FIRST_FEW, firstFew, reservationMarkOf } from '@/lib/search-sections'
-import type { Recording } from '@/repository/recordings'
+import type { Recording, RecordingStopped } from '@/repository/recordings'
 import type { Reservation, ReservationWrite } from '@/repository/reservations'
 import { useToast } from '@/components/vela/toasts'
+import { StopRecordingDialog } from '@/components/recordings/stop-recording'
 import { GenreDot } from '@/components/reservations/genre-dot'
 import { marked } from '@/components/search/hit-parts'
 import { BookingPill } from '@/components/search/booking-pill'
@@ -182,15 +183,18 @@ function ReservationLine({
   words,
   onCancel,
   onRestore,
+  onStop,
 }: {
   reservation: Reservation
   words: readonly string[]
   onCancel?: (id: string) => Promise<ReservationWrite>
   onRestore?: (id: string) => Promise<ReservationWrite>
+  onStop?: (id: string) => Promise<RecordingStopped>
 }) {
   const say = useToast()
   const [pending, start] = useTransition()
   const [gone, setGone] = useState(false)
+  const [asksToStop, setAsksToStop] = useState(false)
   const mark = reservationMarkOf(reservation)
 
   if (gone) {
@@ -240,6 +244,9 @@ function ReservationLine({
       })
     })
 
+  const stops = onStop && (() => setAsksToStop(true))
+  const press = mark === 'recording' ? stops : onCancel && cancel
+
   return (
     <li data-reservation={reservation.id} className={DIVIDED}>
       <div className={ROW}>
@@ -255,11 +262,15 @@ function ReservationLine({
           </span>
         </span>
         <span data-slot="reservation-mark" data-mark={mark} className="flex">
-          <BookingPill
-            mark={mark}
-            pending={pending}
-            onPress={onCancel && mark !== 'recording' ? cancel : undefined}
-          />
+          <BookingPill mark={mark} pending={pending} onPress={press} />
+          {onStop && (
+            <StopRecordingDialog
+              title={reservation.title}
+              open={asksToStop}
+              onOpenChange={setAsksToStop}
+              onStop={() => onStop(reservation.id)}
+            />
+          )}
         </span>
       </div>
     </li>
@@ -271,11 +282,13 @@ export function ReservationsSection({
   words,
   onCancel,
   onRestore,
+  onStop,
 }: {
   reservations: readonly Reservation[]
   words: readonly string[]
   onCancel?: (id: string) => Promise<ReservationWrite>
   onRestore?: (id: string) => Promise<ReservationWrite>
+  onStop?: (id: string) => Promise<RecordingStopped>
 }) {
   return (
     <SearchSection name="reservations" title="予約" count={reservations.length}>
@@ -290,6 +303,7 @@ export function ReservationsSection({
               words={words}
               onCancel={onCancel}
               onRestore={onRestore}
+              onStop={onStop}
             />
           )}
         />

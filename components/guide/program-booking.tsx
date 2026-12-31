@@ -3,23 +3,28 @@
 import { useState, useTransition } from 'react'
 
 import { signedOut } from '@/lib/signed-out'
-import { RECORDING_IN_PROGRESS_TERM } from '@/lib/state-terms'
+import {
+  RECORDING_IN_PROGRESS_TERM,
+  RESERVATION_STANDING_TERMS,
+} from '@/lib/state-terms'
 import type { Channel } from '@/repository/channels'
 import { CHANNEL_KIND_LABEL } from '@/repository/channels'
-import type { ProgramBooking as Booking } from '@/repository/programs'
+import type {
+  BookingStanding,
+  ProgramBooking as Booking,
+} from '@/repository/programs'
+import type { RecordingStopped } from '@/repository/recordings'
 import type {
   ReservationRevision,
   ReservationWrite,
 } from '@/repository/reservations'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  CloseIcon,
-  EditIcon,
-  RecordIcon,
-  SuccessIcon,
-} from '@/components/vela/icons'
+import { CloseIcon, EditIcon } from '@/components/vela/icons'
 import { ActionRow } from '@/components/vela/action-row'
+import { ChipDot } from '@/components/vela/chip-dot'
 import { InlineAlert } from '@/components/vela/inline-alert'
+import { StopRecording } from '@/components/recordings/stop-recording'
 import { EditReservationDialog } from '@/components/reservations/edit-reservation-dialog'
 import { useTellDisplaced } from '@/components/guide/reservation-area'
 
@@ -31,6 +36,7 @@ export interface ProgramBookingActions {
     id: string,
     revision: ReservationRevision,
   ) => Promise<ReservationWrite>
+  onStop: (id: string) => Promise<RecordingStopped>
 }
 
 export function ProgramBooking({
@@ -39,6 +45,7 @@ export function ProgramBooking({
   channel,
   onCancel,
   onRevise,
+  onStop,
 }: {
   booking: Booking
   title: string
@@ -82,46 +89,33 @@ export function ProgramBooking({
 
   if (booking.standing === 'recording') {
     return (
-      <div
-        data-booking="recording"
-        className="rounded-lg bg-coral-soft px-3.5 py-3"
-      >
-        <div className="flex items-center gap-1.5 text-ui font-bold text-coral">
-          <RecordIcon className="size-4" />
-          {RECORDING_IN_PROGRESS_TERM.label}
-        </div>
-        <TunerTaken channel={channel} />
+      <div data-booking="recording">
+        <Standing standing="recording" channel={channel} />
+        <ActionRow className="mt-3">
+          <StopRecording title={title} onStop={() => onStop(booking.id)} />
+        </ActionRow>
       </div>
     )
   }
 
   return (
-    <div
-      data-booking="scheduled"
-      className="rounded-lg bg-mint-soft px-3.5 py-3"
-    >
-      <div className="flex items-center gap-1.5 text-ui font-bold text-mint">
-        <SuccessIcon className="size-4" />
-        確保済み
-      </div>
-      <TunerTaken channel={channel} />
-      <div className="mt-2.5 flex flex-wrap gap-2">
-        <ActionRow>
-          <Button variant="tone" size="sm" onClick={() => setEditing(true)}>
-            <EditIcon />
-            予約を変更
-          </Button>
-          <Button variant="tone" size="sm" disabled={pending} onClick={drop}>
-            <CloseIcon />
-            予約を取り消し
-          </Button>
-        </ActionRow>
-        {refusal && (
-          <span aria-live="polite" className="basis-full">
-            <InlineAlert tone="warn">{refusal}</InlineAlert>
-          </span>
-        )}
-      </div>
+    <div data-booking="scheduled">
+      <Standing standing={booking.standing} channel={channel} />
+      <ActionRow className="mt-3">
+        <Button variant="tone" onClick={() => setEditing(true)}>
+          <EditIcon />
+          予約を変更
+        </Button>
+        <Button variant="danger" disabled={pending} onClick={drop}>
+          <CloseIcon />
+          予約を取り消し
+        </Button>
+      </ActionRow>
+      {refusal && (
+        <div aria-live="polite" className="mt-2">
+          <InlineAlert tone="warn">{refusal}</InlineAlert>
+        </div>
+      )}
       {editing && (
         <EditReservationDialog
           booking={{ ...booking, title }}
@@ -134,14 +128,38 @@ export function ProgramBooking({
   )
 }
 
-function TunerTaken({ channel }: { channel?: Channel }) {
-  if (!channel) {
-    return null
-  }
+const TONE_OF: Record<BookingStanding, 'ok' | 'warn' | 'recording'> = {
+  scheduled: 'ok',
+  conflict: 'warn',
+  recording: 'recording',
+}
 
+const WORD_OF: Record<BookingStanding, string> = {
+  scheduled: RESERVATION_STANDING_TERMS.scheduled.label,
+  conflict: RESERVATION_STANDING_TERMS.conflict.label,
+  recording: RECORDING_IN_PROGRESS_TERM.label,
+}
+
+function Standing({
+  standing,
+  channel,
+}: {
+  standing: BookingStanding
+  channel?: Channel
+}) {
   return (
-    <p className="mt-1 text-sub leading-relaxed text-ink-2">
-      <b>{CHANNEL_KIND_LABEL[channel.kind]}</b>のチューナー 1 本
-    </p>
+    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+      <Badge variant={TONE_OF[standing]} className="font-bold">
+        <ChipDot
+          className={standing === 'recording' ? 'breathes' : undefined}
+        />
+        {WORD_OF[standing]}
+      </Badge>
+      {channel && standing !== 'conflict' && (
+        <span className="text-sub text-ink-2">
+          {CHANNEL_KIND_LABEL[channel.kind]}のチューナー 1 本
+        </span>
+      )}
+    </div>
   )
 }
