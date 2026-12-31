@@ -2,6 +2,7 @@ import { unstable_rethrow } from 'next/navigation'
 
 import { carinaClient } from '@/repository/client/carina'
 import type { components } from '@/repository/client/schema'
+import { speechModelsOf, type SpeechModels } from '@/repository/speech-models'
 import type { Reading } from '@/repository/system'
 
 type SegmentStatusResponder = components['schemas']['SegmentStatusResponder']
@@ -35,6 +36,7 @@ export interface SegmentStatus {
   skippable: SkippableRecordings
   learning: ThemeLearning
   skipThreshold: number
+  speech?: SpeechModels
 }
 
 function themesOf(themes: SkippableThemeResponder): SkippableThemes {
@@ -67,6 +69,7 @@ function statusOf(status: SegmentStatusResponder): SegmentStatus {
       ending: learnedOf(learning.ending),
     },
     skipThreshold: Number(status.skipThreshold.current),
+    speech: speechModelsOf(status.speech),
   }
 }
 

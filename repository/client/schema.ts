@@ -3718,6 +3718,7 @@ export interface components {
     PatchSegmentSettingsRequest: {
       /** Format: double */
       skipThreshold?: null | number | string
+      speechModel?: null | string
     }
     PcrReanchorResponder: {
       /** Format: int32 */
@@ -5118,6 +5119,7 @@ export interface components {
     /** @enum {string} */
     SegmentKind: 'programme' | 'break' | 'opening' | 'ending'
     SegmentSettingsResponder: {
+      speechModel: string
       /** Format: double */
       skipThreshold: number | string
       /** Format: date-time */
@@ -5127,7 +5129,22 @@ export interface components {
     SegmentSource: 'none' | 'detected'
     /** @enum {string} */
     SegmentStandingState: 'none' | 'marked' | 'nothingFound' | 'discarded'
+    SpeechResponder: {
+      chosen: string
+      models: components['schemas']['SpeechModelResponder'][]
+      recordings: number | string
+      heard: number | string
+    }
+    SpeechModelResponder: {
+      id: string
+      bytes: number | string
+      state: 'idle' | 'inUse' | 'downloading' | 'failed'
+      received: null | number | string
+      failure: null | 'noSpace' | 'unreachable' | 'notWritable' | 'damaged'
+      short: null | number | string
+    }
     SegmentStatusResponder: {
+      speech: components['schemas']['SpeechResponder']
       skippable: components['schemas']['SkippableResponder']
       learning: components['schemas']['ThemeLearningResponder']
       skipThreshold: components['schemas']['SkipThresholdResponder']

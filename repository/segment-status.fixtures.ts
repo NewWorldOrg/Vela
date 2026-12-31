@@ -4,6 +4,8 @@ import type {
   SkippableRecordings,
   SkippableThemes,
 } from '@/repository/segment-status'
+import type { SpeechModels } from '@/repository/speech-models'
+import { WHISPER_IN_USE } from '@/repository/speech-models.fixtures'
 import type { Reading } from '@/repository/system'
 
 function preparing(progress: number): LearnedTheme {
@@ -25,6 +27,7 @@ const STATUS: SegmentStatus = {
   skippable: SKIPPABLE,
   learning: { opening: preparing(0.4), ending: preparing(0.93) },
   skipThreshold: 0.7,
+  speech: WHISPER_IN_USE,
 }
 
 function read(changed: Partial<SegmentStatus> = {}): Reading<SegmentStatus> {
@@ -52,6 +55,12 @@ function learnedPlaces(
 }
 
 export const LEARNING_UNDER_WAY = read()
+
+export const NOTHING_CAN_LISTEN = read({ speech: undefined })
+
+export function speechAs(speech: SpeechModels): Reading<SegmentStatus> {
+  return read({ speech })
+}
 
 export const LEARNING_NOT_BEGUN = read({
   learning: { opening: preparing(0), ending: preparing(0) },

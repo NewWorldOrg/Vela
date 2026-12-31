@@ -20,9 +20,9 @@ import {
   MarkSplit,
 } from '@/components/vela/icons'
 import { PageHeading } from '@/components/vela/page-heading'
+import { RefreshTicker } from '@/components/vela/refresh-ticker'
 import { SectionHeading } from '@/components/vela/section-heading'
 import { EncodeSettingsPanel } from '@/components/encode/encode-settings-panel'
-import { EncodeTicker } from '@/components/encode/encode-ticker'
 import { JobCounts } from '@/components/encode/job-counts'
 import { JobsList } from '@/components/encode/jobs-list'
 import { RecentSpells } from '@/components/encode/recent-spells'
@@ -49,7 +49,7 @@ export function EncodeView({
 
   return (
     <>
-      <EncodeTicker
+      <RefreshTicker
         active={
           running !== null ||
           screen.waiting > 0 ||

@@ -47,6 +47,32 @@ const STATUS = {
     ending: { use: 'inUse', progress: 1 },
   },
   skipThreshold: { current: 0.7 },
+  speech: {
+    chosen: 'whisperLargeV3Turbo',
+    models: [
+      {
+        id: 'whisperLargeV3Turbo',
+        bytes: 574_041_195,
+        state: 'inUse',
+        received: null,
+        failure: null,
+        short: null,
+      },
+    ],
+    recordings: 40,
+    heard: 40,
+  },
+}
+
+const SPEECH = {
+  chosen: 'whisperLargeV3Turbo',
+  models: [
+    {
+      id: 'whisperLargeV3Turbo',
+      bytes: 574_041_195,
+      standing: { state: 'inUse', recordings: 40, heard: 40 },
+    },
+  ],
 }
 
 const answered = (status: number) => ({ status, ok: status < 400 })
@@ -99,6 +125,7 @@ test('the status is read as the API answers it', async () => {
     skippable: STATUS.skippable,
     learning: STATUS.learning,
     skipThreshold: 0.7,
+    speech: SPEECH,
   })
   assert.deepEqual(asked, ['/api/segments/status'])
 })
@@ -127,12 +154,19 @@ test('a number the API spells as a string is read as a number', async () => {
       ending: { use: 'inUse', progress: '1' },
     },
     skipThreshold: { current: '0.7' },
+    speech: {
+      ...STATUS.speech,
+      models: [{ ...STATUS.speech.models[0], bytes: '574041195' }],
+      recordings: '40',
+      heard: '40',
+    },
   }
 
   assert.deepEqual(await readValue(), {
     skippable: STATUS.skippable,
     learning: STATUS.learning,
     skipThreshold: 0.7,
+    speech: SPEECH,
   })
 })
 

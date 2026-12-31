@@ -25,6 +25,7 @@ const settleThreshold = fn<(threshold: number) => Promise<SkipThresholdWrite>>(
 
 const ACTIONS = {
   onSettleSkipThreshold: (threshold: number) => settleThreshold(threshold),
+  onChooseSpeechModel: async () => ({ state: 'ok' }) as const,
 }
 
 const meta = {
@@ -44,11 +45,17 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const HEADINGS = ['飛ばすボタンが出る録画', 'アニメの OP・ED の自動学習']
+const HEADINGS = [
+  '飛ばすボタンが出る録画',
+  'アニメの OP・ED の自動学習',
+  'CM の見分けに使う音声認識モデル',
+]
 
 const SKIPPABLE = 'skippable-recordings'
 
 const LEARNING = 'theme-learning'
+
+const SPEECH = 'speech-model'
 
 const UNSURE_ENDING = 'ED かどうか不確かな所にもボタンを出す'
 
@@ -410,7 +417,7 @@ async function everySurfaceSays(
   await afterTheArrival(canvasElement)
   await headingsAreNamed(canvasElement)
 
-  for (const slot of [SKIPPABLE, LEARNING]) {
+  for (const slot of [SKIPPABLE, LEARNING, SPEECH]) {
     const panel = slotted(canvasElement, slot)
 
     await expect(getComputedStyle(panel).backgroundColor).toBe(
