@@ -7,6 +7,7 @@ import type { ProgramBooking } from '@/repository/programs'
 import type { ReservationWrite } from '@/repository/reservations'
 import type { RecordingStopped } from '@/repository/recordings'
 import { StopRecordingDialog } from '@/components/recordings/stop-recording'
+import { CloseIcon } from '@/components/vela/icons'
 import { useToast } from '@/components/vela/toasts'
 import { pressable } from '@/lib/tactile'
 
@@ -31,11 +32,10 @@ const RING: Record<CircleMark, string> = {
   conflict: 'bg-black/6 dark:bg-white/10',
 }
 
-const DOT: Record<CircleMark, string> = {
+const DOT: Record<Exclude<CircleMark, 'conflict'>, string> = {
   none: 'border-[1.5px] border-ink-2',
-  booked: 'border-[1.5px] border-accent bg-accent bg-clip-content p-[2px]',
+  booked: 'border-[1.5px] border-warn bg-warn bg-clip-content p-[2px]',
   recording: 'border-[1.5px] border-rec bg-rec bg-clip-content p-[2px]',
-  conflict: 'border-[1.5px] border-warn bg-warn bg-clip-content p-[2px]',
 }
 
 function said(written: ReservationWrite): string {
@@ -164,10 +164,18 @@ export function ReserveCircle({
             RING[mark],
           )}
         >
-          <i
-            aria-hidden="true"
-            className={cn('size-3.5 rounded-full', DOT[mark])}
-          />
+          {mark === 'conflict' ? (
+            <CloseIcon
+              aria-hidden="true"
+              strokeWidth={3}
+              className="size-3.5 text-warn"
+            />
+          ) : (
+            <i
+              aria-hidden="true"
+              className={cn('size-3.5 rounded-full', DOT[mark])}
+            />
+          )}
         </span>
       </button>
       {stopping}

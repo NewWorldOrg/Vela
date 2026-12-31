@@ -102,19 +102,17 @@ export function StopRecordingDialog({
 export function StopRecording({
   title,
   onStop,
-  variant = 'danger',
   size,
 }: {
   title: string
   onStop: () => Promise<RecordingStopped>
-  variant?: 'danger' | 'tone'
   size?: 'sm'
 }) {
   const [asking, setAsking] = useState(false)
 
   return (
     <>
-      <Button variant={variant} size={size} onClick={() => setAsking(true)}>
+      <Button variant="danger" size={size} onClick={() => setAsking(true)}>
         <StopIcon />
         録画を停止
       </Button>

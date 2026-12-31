@@ -353,9 +353,15 @@ BOOKED_CELLS.push(
 )
 
 const BOOKING_TONE: Record<string, string> = {
-  booked: 'text-acc-text',
+  booked: 'text-warn-text',
   recording: 'text-rec-text',
   conflict: 'text-warn-text',
+}
+
+function heightOfMiddle(element: Element): number {
+  const at = element.getBoundingClientRect()
+
+  return at.top + at.height / 2
 }
 
 function colourOf(className: string, beside: HTMLElement): string {
@@ -450,6 +456,12 @@ export const 予約の印: Story = {
           start.compareDocumentPosition(mark) &
             Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy()
+
+        const glyph = mark.firstElementChild!
+
+        await expect(
+          Math.abs(heightOfMiddle(glyph) - heightOfMiddle(start)),
+        ).toBeLessThan(2)
       }
 
       await expect(getComputedStyle(mark).color).toBe(

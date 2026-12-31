@@ -276,6 +276,29 @@ const beingRecorded: Program = {
   booking: { ...booked.booking!, standing: 'recording' },
 }
 
+const BLANK = 'rgba(0, 0, 0, 0)'
+
+function groundUnder(element: HTMLElement): string {
+  for (let at = element.parentElement; at; at = at.parentElement) {
+    const ground = getComputedStyle(at).backgroundColor
+
+    if (ground !== BLANK) {
+      return ground
+    }
+  }
+
+  return 'rgb(255, 255, 255)'
+}
+
+async function keepsItsFocusRingWhole(button: HTMLElement) {
+  const RING = 3.5
+  const room = button.closest('[data-slot="dialog-body"]')!
+
+  await expect(
+    button.getBoundingClientRect().left - room.getBoundingClientRect().left,
+  ).toBeGreaterThanOrEqual(RING)
+}
+
 export const 録画中: Story = {
   args: {
     program: beingRecorded,
@@ -296,8 +319,13 @@ export const 録画中: Story = {
     await expect(shown.queryByRole('button', { name: '予約を変更' })).toBeNull()
     await expect(shown.queryByRole('button', { name: '録画予約' })).toBeNull()
 
+    const stop = shown.getByRole('button', { name: '録画を停止' })
+
+    await expect(stop).toHaveAttribute('data-variant', 'danger')
+    await keepsItsFocusRingWhole(stop)
+
     stopsAsked.length = 0
-    await userEvent.click(shown.getByRole('button', { name: '録画を停止' }))
+    await userEvent.click(stop)
 
     const dialog = within(await screen.findByRole('alertdialog'))
 
@@ -349,11 +377,40 @@ export const 予約済み: Story = {
 
     const shown = within(surface)
 
+    const change = shown.getByRole('button', { name: '予約を変更' })
+
+    await expect(screen.queryByRole('tooltip')).toBeNull()
+
+    const takeBack = shown.getByRole('button', { name: '予約を取り消し' })
+
     await expect(shown.getByText('確保済み')).toBeVisible()
+    await expect(takeBack).toBeEnabled()
+    await expect(takeBack).toHaveAttribute('data-variant', 'danger')
+    await expect(shown.queryByRole('button', { name: '録画予約' })).toBeNull()
+
+    await expect(getComputedStyle(change).backgroundColor).not.toBe(
+      groundUnder(change),
+    )
+    await keepsItsFocusRingWhole(change)
+  },
+}
+
+const contended: Program = {
+  ...booked,
+  booking: { ...booked.booking!, standing: 'conflict' },
+}
+
+export const 競合している予約: Story = {
+  args: { program: contended, channel: channelOf(contended.channelId) },
+  play: async ({ canvasElement }) => {
+    const shown = within(await opened(canvasElement))
+
+    await expect(shown.getByText('競合')).toBeVisible()
+    await expect(shown.queryByText('確保済み')).toBeNull()
+    await expect(shown.queryByText(/チューナー 1 本/)).toBeNull()
     await expect(
       shown.getByRole('button', { name: '予約を取り消し' }),
     ).toBeEnabled()
-    await expect(shown.queryByRole('button', { name: '録画予約' })).toBeNull()
   },
 }
 

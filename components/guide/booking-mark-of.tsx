@@ -19,7 +19,7 @@ const WORD_OF: Record<BookingMark, string> = {
 }
 
 const TONE_OF: Record<BookingMark, string> = {
-  booked: 'text-acc-text',
+  booked: 'text-warn-text',
   recording: 'text-rec-text',
   conflict: 'text-warn-text',
 }
@@ -34,7 +34,7 @@ function Glyph({ mark }: { mark: BookingMark }) {
   }
 
   return (
-    <span className="size-2.5 shrink-0 rounded-full border-[1.5px] border-accent" />
+    <span className="size-2.5 shrink-0 rounded-full border-[1.5px] border-warn" />
   )
 }
 
