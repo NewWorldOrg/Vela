@@ -39,6 +39,10 @@ export function StopRecordingDialog({
   const say = useToast()
 
   const turn = (next: boolean) => {
+    if (pending) {
+      return
+    }
+
     setRefusal(undefined)
     onOpenChange(next)
   }

@@ -805,6 +805,41 @@ export const 録画中に停止できない: Story = {
     await expect(screen.getByRole('alertdialog')).toBeVisible()
   },
 }
+const answers: { refuse?: () => void } = {}
+
+export const 停止の返事を待つあいだは閉じない: Story = {
+  args: {
+    detail: detail('1291'),
+    playback: refused('stillRecording'),
+    onStop: () =>
+      new Promise((resolve) => {
+        answers.refuse = () => void refusingToStop().then(resolve)
+      }),
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: '録画を停止' }),
+    )
+
+    const dialog = within(await screen.findByRole('alertdialog'))
+
+    await userEvent.click(dialog.getByRole('button', { name: '停止する' }))
+    await waitFor(() =>
+      expect(dialog.getByRole('button', { name: '停止する' })).toBeDisabled(),
+    )
+    await userEvent.keyboard('{Escape}')
+    await expect(screen.getByRole('alertdialog')).toHaveAttribute(
+      'data-state',
+      'open',
+    )
+
+    answers.refuse?.()
+    await expect(await dialog.findByText(STILL_GOING)).toBeVisible()
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  },
+}
 export const 未計測: Story = {
   args: { detail: detail('0412') },
   play: async ({ canvasElement }) => {
