@@ -50,6 +50,7 @@ file has one written there from the license its `package.json` states.
 | `@radix-ui/react-portal` | MIT |
 | `@radix-ui/react-presence` | MIT |
 | `@radix-ui/react-primitive` | MIT |
+| `@radix-ui/react-radio-group` | MIT |
 | `@radix-ui/react-roving-focus` | MIT |
 | `@radix-ui/react-select` | MIT |
 | `@radix-ui/react-slot` | MIT |
