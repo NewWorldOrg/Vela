@@ -6,48 +6,35 @@ on:
   pull_request:
     branches: [master]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
 jobs:
-  lint:
+  checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      - run: yarn lint
-
-  typecheck:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
-      - run: yarn typecheck
-
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
-      - run: yarn test
-
-  codegen:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
-      - run: yarn codegen:verify
-
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
-      - run: yarn build
-
-  release-tags:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: From here every check runs, whichever of the others fail
+        id: work
+        run: echo "here=yes" >> "${GITHUB_OUTPUT}"
       - name: A prerelease never takes latest, and latest names the newest release that is not one
+        if: ${{ !cancelled() && steps.work.outputs.here }}
         run: .github/release-latest.sh prove
+      - if: ${{ !cancelled() && steps.work.outputs.here }}
+        run: yarn codegen:verify
+      - if: ${{ !cancelled() && steps.work.outputs.here }}
+        run: yarn typecheck
+      - if: ${{ !cancelled() && steps.work.outputs.here }}
+        run: yarn lint
+      - if: ${{ !cancelled() && steps.work.outputs.here }}
+        run: yarn test
+      - if: ${{ !cancelled() && steps.work.outputs.here }}
+        run: yarn build
 
   stories:
     runs-on: ubuntu-latest
