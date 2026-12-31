@@ -30,11 +30,13 @@ export function PhoneRecordingRows({
   now,
   picking,
   onDelete,
+  places,
 }: {
   recordings: Recording[]
   now: Date
   picking?: Picking
   onDelete: (id: string) => Promise<RecordingDiscarded>
+  places?: Readonly<Record<string, string>>
 }) {
   const [open, setOpen] = useState<string>()
   const say = useToast()
@@ -89,14 +91,21 @@ export function PhoneRecordingRows({
                   className="min-w-0"
                 >
                   {picking ? (
-                    <PickedRow recording={recording} picking={picking} />
+                    <PickedRow
+                      recording={recording}
+                      picking={picking}
+                      disk={places?.[recording.id]}
+                    />
                   ) : (
                     <div className="flex items-start">
                       <Link
                         href={recordingHref(recording.id)}
                         className="flex min-w-0 flex-1 items-start gap-3 py-3 pr-1 pl-4 text-ink no-underline outline-none focus-visible:shadow-ring"
                       >
-                        <RowFace recording={recording} />
+                        <RowFace
+                          recording={recording}
+                          disk={places?.[recording.id]}
+                        />
                       </Link>
                       <button
                         type="button"
@@ -152,10 +161,12 @@ function RowFace({
   recording,
   mark,
   said,
+  disk,
 }: {
   recording: Recording
   mark?: ReactNode
   said?: string
+  disk?: string
 }) {
   const state = watchStateOf(recording)
 
@@ -188,6 +199,12 @@ function RowFace({
           <span className="font-code">
             {formatClock(new Date(recording.startedAt).getTime())}
           </span>
+          {disk !== undefined && (
+            <>
+              {' '}
+              · <span data-slot="recording-disk">{disk}</span>
+            </>
+          )}
         </span>
         <AttentionChips recording={recording} className="mt-1.5" />
         {said && (
@@ -203,9 +220,11 @@ function RowFace({
 function PickedRow({
   recording,
   picking,
+  disk,
 }: {
   recording: Recording
   picking: Picking
+  disk?: string
 }) {
   const taken = picking.picked.has(recording.id)
 
@@ -225,6 +244,7 @@ function PickedRow({
       <RowFace
         recording={recording}
         said={picking.said?.get(recording.id)}
+        disk={disk}
         mark={
           <>
             <PickShade />

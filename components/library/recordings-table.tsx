@@ -8,12 +8,16 @@ import type { Recording, RecordingDiscarded } from '@/repository/recordings'
 import { DeleteRecordingDialog } from '@/components/recordings/delete-recording-dialog'
 import { RecordingRow } from '@/components/library/recording-row'
 import { WHEN_LABELS } from '@/lib/when-terms'
+import { EMPTY_VALUE } from '@/lib/empty-value'
+import { STORAGE } from '@/lib/storage'
 import { TableHead } from '@/components/ui/table'
 import type { Picking, PickStarting } from '@/lib/library-tiles'
 import { ChevronDownIcon } from '@/components/vela/icons'
 import { waitsWhile } from '@/components/vela/waiting-rows'
 
 const TABLE_MIN = '60rem'
+
+const DISK_COLUMN = '6rem'
 
 const HEAD = 'sticky top-0 z-10 h-10 border-0 text-ink-2'
 
@@ -24,6 +28,7 @@ export function RecordingsTable({
   picking,
   onPickStart,
   waiting = false,
+  places,
   className,
 }: {
   items: Recording[]
@@ -32,12 +37,13 @@ export function RecordingsTable({
   picking?: Picking
   onPickStart?: PickStarting
   waiting?: boolean
+  places?: Readonly<Record<string, string>>
   className?: string
 }) {
   const router = useRouter()
   const [asked, setAsked] = useState<Recording | null>(null)
   const wait = waitsWhile(waiting)
-  const columns = 8
+  const columns = places ? 9 : 8
 
   const rowOf = (r: Recording, nth: number) => (
     <RecordingRow
@@ -51,6 +57,7 @@ export function RecordingsTable({
       said={picking?.said?.get(r.id)}
       onSelect={(range) => picking?.onPick(r.id, range)}
       onPickStart={onPickStart && (() => onPickStart(r.id))}
+      disk={places && (places[r.id] ?? EMPTY_VALUE)}
     />
   )
 
@@ -63,7 +70,11 @@ export function RecordingsTable({
       <table
         role="table"
         className="w-full table-fixed border-separate border-spacing-0"
-        style={{ minWidth: TABLE_MIN }}
+        style={
+          places
+            ? { minWidth: `calc(${TABLE_MIN} + ${DISK_COLUMN})` }
+            : { minWidth: TABLE_MIN }
+        }
       >
         <colgroup>
           <col style={{ width: 'calc(118rem/16)' }} />
@@ -71,6 +82,7 @@ export function RecordingsTable({
           <col style={{ width: '9.5rem' }} />
           <col style={{ width: '10.5rem' }} />
           <col style={{ width: '5.5rem' }} />
+          {places && <col style={{ width: DISK_COLUMN }} />}
           <col style={{ width: '9rem' }} />
           <col
             className="hidden min-[1366px]:table-column"
@@ -92,6 +104,7 @@ export function RecordingsTable({
               </span>
             </TableHead>
             <TableHead className={HEAD}>長さ</TableHead>
+            {places && <TableHead className={HEAD}>{STORAGE}</TableHead>}
             <TableHead className={HEAD}>視聴</TableHead>
             <TableHead className={cn(HEAD, 'hidden min-[1366px]:table-cell')}>
               状態

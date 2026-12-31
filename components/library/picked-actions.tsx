@@ -115,7 +115,7 @@ export interface PickedAction {
   label: string
   short?: string
   icon: ReactNode
-  variant: 'danger' | 'redo'
+  variant: 'danger' | 'redo' | 'tone'
   pending: boolean
   enabled: boolean
   onPress: () => void

@@ -46,7 +46,6 @@ const NOT_FILLED_ON_PURPOSE: { because: string; fields: string[] }[] = [
       'RecordingStorage.next',
       'RecordingStorage.placement',
       'StorageWrite.message',
-      'StorageWrite.state',
     ],
   },
 ]

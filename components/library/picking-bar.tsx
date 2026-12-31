@@ -120,7 +120,10 @@ export function PickingBar({
         <Button
           key={action.label}
           variant={action.variant}
-          className="ml-3"
+          className={cn(
+            'ml-3',
+            action.variant === 'tone' && 'dark:bg-surface-3',
+          )}
           disabled={action.pending || said.enabled[at] !== '1'}
           onClick={action.onPress}
         >
