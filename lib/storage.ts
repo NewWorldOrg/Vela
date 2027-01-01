@@ -52,7 +52,7 @@ export const WAITS_FOR_RECORDINGS =
 
 export const WATCH_THE_MOVE = '進み具合を見る'
 
-export const SEE_THE_RECORDINGS = '録画を見る'
+export const SEE_THE_LIST = '一覧を見る'
 
 export const STORAGE_HREF = '/settings/storage' as Route
 

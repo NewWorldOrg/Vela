@@ -48,7 +48,7 @@ import {
 import { afterTheArrival } from '@/stories/after-the-arrival'
 import { inTheSettings } from '@/stories/frames'
 import { groundOf } from '@/stories/ground-of'
-import { called, linesTaken, plain, saying } from '@/stories/saying'
+import { called, linesOf, linesTaken, plain, saying } from '@/stories/saying'
 
 const DONE: StorageWrite = { state: 'ok' }
 
@@ -825,7 +825,7 @@ async function theMoveLeftSome(canvasElement: HTMLElement): Promise<void> {
   await expect(line.dataset.tone).toBe('failed')
   await expect(status.querySelector('[data-slot="spinner"]')).toBeNull()
   await expect(
-    within(line).getByRole('link', { name: '録画を見る' }),
+    within(line).getByRole('link', { name: '一覧を見る' }),
   ).toHaveAttribute(
     'href',
     `/library?state=${encodeURIComponent('移動できなかった録画:primary')}`,
@@ -838,12 +838,11 @@ async function theMoveLeftSome(canvasElement: HTMLElement): Promise<void> {
   await expect(
     Math.abs(
       middleOf(close) -
-        middleOf(within(line).getByRole('link', { name: '録画を見る' })),
+        middleOf(within(line).getByRole('link', { name: '一覧を見る' })),
     ),
   ).toBeLessThanOrEqual(1)
-  await expect(getComputedStyle(close).backgroundColor).toBe(
-    groundOf(canvasElement, 'bg-warn-soft'),
-  )
+  await expect(close).toHaveAttribute('data-variant', 'redo')
+  await expect(plain(close.textContent)).toBe('閉じる')
   await expect(movesOffered(canvasElement)).toEqual(['primary'])
   await theScreenStandsWithinItsWidth(canvasElement)
 }
@@ -1604,6 +1603,17 @@ export const 電話_移動できなかった録画がある: Story = {
   parameters: { screen: PHONE },
   play: async ({ canvasElement }) => {
     await theMoveLeftSome(canvasElement)
+
+    const line = theMove(canvasElement)
+    const status = within(line).getByRole('status')
+    const close = closeOn(canvasElement).getBoundingClientRect()
+
+    await expect(linesOf(status)).toEqual([
+      '移動できなかった録画が 2 件あります',
+    ])
+    await expect(
+      Math.abs(close.right - line.getBoundingClientRect().right),
+    ).toBeLessThanOrEqual(1)
   },
 }
 
