@@ -12,10 +12,12 @@ import {
   diskMarkOf,
   diskSaid,
   formatDiskSize,
+  hasArrived,
   fullnessOf,
   leavesTheList,
   moveAsked,
   moveSaid,
+  movedSaid,
   moveStartedSaid,
   movesChosen,
   movesFrom,
@@ -787,6 +789,22 @@ test('a file nobody recorded that stands in the way is said to belong to no reco
       tone: 'failed',
     },
   )
+})
+
+test('a recording has arrived when the move that was shown is over and it is where the move went', () => {
+  const [from, to] = ['primary', 'shelf-00000001']
+  const moving = oneMove({ state: 'moving' })
+  const failed = oneMove({ state: 'failed', reason: 'other' })
+
+  assert.equal(hasArrived(moving, { disk: to }), true)
+  assert.equal(hasArrived(oneMove({ state: 'waiting' }), { disk: to }), true)
+  assert.equal(hasArrived(undefined, { disk: to }), false)
+  assert.equal(hasArrived(moving, { disk: to, move: moving }), false)
+  assert.equal(hasArrived(moving, { disk: from, move: failed }), false)
+  assert.equal(hasArrived(moving, { disk: to, move: failed }), false)
+  assert.equal(hasArrived({ ...moving, stopping: true }, { disk: from }), false)
+  assert.equal(hasArrived(failed, { disk: to }), false)
+  assert.equal(movedSaid('shelf'), 'shelf へ移動しました')
 })
 
 test('every reason a recording was not moved has words of its own, and a later one is said without a reason', () => {

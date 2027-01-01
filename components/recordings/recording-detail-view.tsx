@@ -48,9 +48,10 @@ import {
   PLAYER_GLYPH_BUTTON,
 } from '@/lib/player-palette'
 import type { ViewingSettings } from '@/lib/viewing'
-import type { RecordingMoves } from '@/lib/storage'
+import { diskSaid, type RecordingMoves } from '@/lib/storage'
 import type { RecordingDisk, StorageWrite } from '@/repository/storage'
 import type { Reading } from '@/repository/system'
+import { MovedToast } from '@/components/recordings/moved-toast'
 import { PlayerSeat } from '@/components/recordings/player-seat'
 import type { Player } from '@/components/recordings/player'
 import { DetailStat } from '@/components/recordings/detail-stat'
@@ -318,6 +319,12 @@ export function RecordingDetailView({
       )}
     >
       {watching && <KeptAcrossTurns />}
+      <MovedToast
+        key={d.id}
+        disk={d.disk}
+        move={d.move}
+        label={diskSaid(d.disk, disks)}
+      />
       <div
         className={cn(
           sided &&

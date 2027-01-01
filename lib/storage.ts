@@ -476,6 +476,22 @@ export function recordingMoveSaid(
   }
 }
 
+export function hasArrived(
+  shown: RecordingMove | undefined,
+  { disk, move }: { disk: string; move?: RecordingMove },
+): boolean {
+  return (
+    shown !== undefined &&
+    shown.state !== 'failed' &&
+    move === undefined &&
+    disk === shown.to
+  )
+}
+
+export function movedSaid(label: string): string {
+  return `${label} へ移動しました`
+}
+
 function sizeOf(placed: readonly Placed[]): number | undefined {
   return placed.reduce<number | undefined>(
     (sum, { bytes }) =>

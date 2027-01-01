@@ -2121,16 +2121,24 @@ function Changing(args: ComponentProps<typeof RecordingDetailView>) {
   )
 }
 
-const moveRead = fn<(move: RecordingMove | undefined) => void>()
+const moveRead = fn<(move: RecordingMove | undefined, disk?: string) => void>()
 
 function MovingOn(args: ComponentProps<typeof RecordingDetailView>) {
-  const [move, setMove] = useState(args.detail.move)
+  const [read, setRead] = useState<Partial<RecordingDetail>>({})
 
   useEffect(() => {
-    moveRead.mockImplementation(setMove)
-  }, [])
+    moveRead.mockImplementation((move, disk = args.detail.disk) =>
+      setRead({ move, disk }),
+    )
+  }, [args.detail.disk])
 
-  return <RecordingDetailView {...args} detail={{ ...args.detail, move }} />
+  return <RecordingDetailView {...args} detail={{ ...args.detail, ...read }} />
+}
+
+function toastOn(canvasElement: HTMLElement): string | undefined {
+  const toast = canvasElement.querySelector('[data-slot="toast"]')
+
+  return toast ? plain(toast.textContent) : undefined
 }
 
 async function diskRowOf(canvasElement: HTMLElement): Promise<HTMLElement> {
@@ -2150,6 +2158,7 @@ export const 保存先のある録画: Story = {
 
     await expect(row).toBeVisible()
     await expect(plain(row.textContent)).toBe('保存先primary')
+    await expect(toastOn(canvasElement)).toBeUndefined()
 
     const actions = canvasElement.querySelector(
       '[data-slot="action-row"]',
@@ -2280,6 +2289,50 @@ export const 画面から移動を中止する: Story = {
     await expect(
       canvas.getByRole('button', { name: '録画を移動' }),
     ).toHaveFocus()
+    await expect(toastOn(canvasElement)).toBeUndefined()
+  },
+}
+
+export const 移動が終わったら知らせる: Story = {
+  args: storedAt({ move: WAITING_FOR_HDD }),
+  render: (args) => <MovingOn {...args} />,
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+    moveRead(MOVING_TO_HDD)
+    await waitFor(() =>
+      expect(moveWordsIn(canvasElement)).toHaveAttribute(
+        'data-tone',
+        'working',
+      ),
+    )
+    await expect(toastOn(canvasElement)).toBeUndefined()
+    moveRead(undefined, HDD)
+    await waitFor(() =>
+      expect(toastOn(canvasElement)).toBe('hdd へ移動しました'),
+    )
+    await expect(moveWordsIn(canvasElement)).toBeUndefined()
+
+    const toast = canvasElement.querySelector('[data-slot="toast"]')
+
+    moveRead(undefined, HDD)
+    await afterTheArrival(canvasElement)
+    await expect(canvasElement.querySelector('[data-slot="toast"]')).toBe(toast)
+  },
+}
+
+export const 移動できなかったときは移動したと知らせない: Story = {
+  args: storedAt({ move: MOVING_TO_HDD }),
+  render: (args) => <MovingOn {...args} />,
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+    moveRead({ ...MOVING_TO_HDD, state: 'failed', reason: 'other' }, HDD)
+    await waitFor(() =>
+      expect(moveWordsIn(canvasElement)).toHaveAttribute('data-tone', 'failed'),
+    )
+    await expect(toastOn(canvasElement)).toBeUndefined()
+    moveRead(undefined, HDD)
+    await waitFor(() => expect(moveWordsIn(canvasElement)).toBeUndefined())
+    await expect(toastOn(canvasElement)).toBeUndefined()
   },
 }
 
@@ -2616,6 +2669,19 @@ export const 電話_移動中の録画: Story = {
     await expect(
       within(canvasElement).getByRole('button', { name: '削除' }),
     ).toBeDisabled()
+  },
+}
+
+export const 電話_移動が終わったら知らせる: Story = {
+  args: storedAt({ move: MOVING_TO_HDD }),
+  render: (args) => <MovingOn {...args} />,
+  parameters: { screen: { width: 390, height: 844 }, coarse: true },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+    moveRead(undefined, HDD)
+    await waitFor(() =>
+      expect(toastOn(canvasElement)).toBe('hdd へ移動しました'),
+    )
   },
 }
 
