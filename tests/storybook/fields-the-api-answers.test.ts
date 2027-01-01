@@ -22,6 +22,15 @@ const WHAT_THE_ENDPOINT_ANSWERS = 'data'
 const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
   {
     because:
+      'where one recording is being moved to belongs beside the disk it is on, and no screen asks for the disk of one recording yet',
+    fields: [
+      'RecordingMoveResponder.reason',
+      'RecordingMoveResponder.state',
+      'RecordingMoveResponder.to',
+    ],
+  },
+  {
+    because:
       'detection lists what the driver finds attached to its own machine, so the machine a detected device belongs to is never another one to say',
     fields: ['DetectedDeviceResponder.machine'],
   },

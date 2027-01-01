@@ -3,7 +3,7 @@
   "info": {
     "title": "Carina",
     "description": "The HTTP surface of the app process. Nine contract surfaces do not fit a request/response schema and are absent from this document: the transport stream (`/sessions/{id}/stream` on the driver socket), the event hub (`GET /api/events`), the bulk programme guide (`GET /api/programs/bulk`), the recording file served by the byte range (`GET /api/videos/{id}`), which is there for an external player and is not the path a browser plays a recording through; it hands over the artefact encoded of the recording where there is one, and the recording itself where there is not or where it is asked for by `source=recording`, the live wire (`GET /api/live/ws`), a WebSocket carrying framed picture and sound one way and numbered control messages both ways, and the live channel handed over as it is (`GET /api/live/{networkId}-{serviceId}/stream`), one endless `video/mp2t` body carrying the multiplex the tuner receives, nothing transcoded and nothing seekable, which is the surface an external player or an AirPlay receiver opens with a ticket from `POST /api/live/ticket` and is not the path a browser watches through, and which, opened with the ticket in the path and a name ending in `.m3u8`, answers instead a playlist naming one playlist of a key made for that player, the picture in H.264 at the profile this machine opens at with the main sound, the playlist of a key, its initialisation and its segments (`GET /api/hls/{key}/index.m3u8`, `init.mp4` and `{number}.m4s`), opened by the key alone, which is let go of thirty seconds after nothing is asked with it, and the two a Hybridcast application's frame opens with the ticket `POST /api/live/{networkId}-{serviceId}/data-broadcast/app/ticket` issued: its documents and resources relayed from the broadcaster's server, and what it posts there (`GET` and `POST /api/live/{networkId}-{serviceId}/data-broadcast/app/{ticket}`, the address in `uri`, answered with whatever the server answered, a document rewritten to be read through the relay), and its WebSockets carried both ways (`GET /api/live/{networkId}-{serviceId}/data-broadcast/ws/{ticket}`, the ws or wss address in `uri`); the frame has no origin of its own, so these two answer any origin without credentials. The wire is asked for by `network`, `service` and `profile` in the query, the profile being one of those `GET /api/live/profiles` lists, and by `format` (`h264`, `h265` or `av1`, `h264` when none is named), one of the formats the same list names, a format this machine does not transcode in being refused before the wire opens; a viewer that is refused is told why on the control channel before the wire is closed.",
-    "version": "2.9.0"
+    "version": "2.13.0"
   },
   "servers": [
     {
@@ -1401,6 +1401,117 @@
         }
       }
     },
+    "/api/storage/moves": {
+      "post": {
+        "tags": [
+          "storage"
+        ],
+        "operationId": "askRecordingMoves",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AskRecordingMovesRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AskRecordingMovesRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfRecordingMovesAskedResponder"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfRecordingMovesAskedResponder"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageRefusedResponder"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageRefusedResponder"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageRefusedResponder"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageRefusedResponder"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
+          },
+          "500": {
+            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfRecordingMovesAskedResponder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/storage": {
       "get": {
         "tags": [
@@ -1447,6 +1558,572 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BaseResponderOfStorageResponder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/storage/disks": {
+      "get": {
+        "tags": [
+          "storage"
+        ],
+        "operationId": "listStorageDisks",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageDisksResponder"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageRefusedResponder"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageRefusedResponder"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
+          },
+          "500": {
+            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageDisksResponder"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "storage"
+        ],
+        "operationId": "useStorageDisk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/UseStorageDiskRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/UseStorageDiskRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageDiskResponder"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageDiskResponder"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageRefusedResponder"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageRefusedResponder"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageRefusedResponder"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageRefusedResponder"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
+          },
+          "500": {
+            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageDiskResponder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/storage/moves/plan": {
+      "post": {
+        "tags": [
+          "storage"
+        ],
+        "operationId": "planRecordingMoves",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PlanRecordingMovesRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PlanRecordingMovesRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfRecordingMovePlanResponder"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfRecordingMovePlanResponder"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageRefusedResponder"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageRefusedResponder"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageRefusedResponder"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageRefusedResponder"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
+          },
+          "500": {
+            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfRecordingMovePlanResponder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/storage/destination": {
+      "put": {
+        "tags": [
+          "storage"
+        ],
+        "operationId": "putStorageDestination",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PutStorageDestinationRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PutStorageDestinationRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageDestinationResponder"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageDestinationResponder"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageRefusedResponder"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageRefusedResponder"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
+          },
+          "500": {
+            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageDestinationResponder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/storage/moves/stop": {
+      "post": {
+        "tags": [
+          "storage"
+        ],
+        "operationId": "stopRecordingMoves",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/StopRecordingMovesRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/StopRecordingMovesRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfRecordingMovesStoppedResponder"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfRecordingMovesStoppedResponder"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageRefusedResponder"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
+          },
+          "500": {
+            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfRecordingMovesStoppedResponder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/storage/disks/{name}": {
+      "put": {
+        "tags": [
+          "storage"
+        ],
+        "operationId": "switchStorageDisk",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SwitchStorageDiskRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SwitchStorageDiskRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageDiskResponder"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageDiskResponder"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageRefusedResponder"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageRefusedResponder"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageRefusedResponder"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageRefusedResponder"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
+          },
+          "500": {
+            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageDiskResponder"
                 }
               }
             }
@@ -10322,6 +10999,32 @@
           }
         }
       },
+      "AskRecordingMovesRequest": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ids": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "AspectRatio": {
         "enum": [
           "undetermined",
@@ -12320,6 +13023,84 @@
           }
         }
       },
+      "BaseResponderOfRecordingMovePlanResponder": {
+        "required": [
+          "status",
+          "message",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RecordingMovePlanResponder"
+              }
+            ]
+          }
+        }
+      },
+      "BaseResponderOfRecordingMovesAskedResponder": {
+        "required": [
+          "status",
+          "message",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RecordingMovesAskedResponder"
+              }
+            ]
+          }
+        }
+      },
+      "BaseResponderOfRecordingMovesStoppedResponder": {
+        "required": [
+          "status",
+          "message",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RecordingMovesStoppedResponder"
+              }
+            ]
+          }
+        }
+      },
       "BaseResponderOfRecordingSegmentsResponder": {
         "required": [
           "status",
@@ -13043,6 +13824,110 @@
               },
               {
                 "$ref": "#/components/schemas/SkipEventResponder"
+              }
+            ]
+          }
+        }
+      },
+      "BaseResponderOfStorageDestinationResponder": {
+        "required": [
+          "status",
+          "message",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StorageDestinationResponder"
+              }
+            ]
+          }
+        }
+      },
+      "BaseResponderOfStorageDiskResponder": {
+        "required": [
+          "status",
+          "message",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StorageDiskResponder"
+              }
+            ]
+          }
+        }
+      },
+      "BaseResponderOfStorageDisksResponder": {
+        "required": [
+          "status",
+          "message",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StorageDisksResponder"
+              }
+            ]
+          }
+        }
+      },
+      "BaseResponderOfStorageRefusedResponder": {
+        "required": [
+          "status",
+          "message",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StorageRefusedResponder"
               }
             ]
           }
@@ -14497,6 +15382,34 @@
         ],
         "type": "string"
       },
+      "DiskMoveState": {
+        "enum": [
+          "moving",
+          "waitingForRecording",
+          "ended"
+        ],
+        "type": "string"
+      },
+      "DiskReason": {
+        "enum": [
+          "noRoomLeft",
+          "notWritable",
+          "unmeasured",
+          "sharesADisk",
+          "insideAnotherPlace",
+          "nameUsedTwice",
+          "folderTaken",
+          "filesUpTo4GB",
+          "hiddenFromTheApp",
+          "other",
+          "nameReserved",
+          null
+        ],
+        "type": [
+          "null",
+          "string"
+        ]
+      },
       "DiskShortfall": {
         "enum": [
           "rootsUnknown",
@@ -14511,6 +15424,15 @@
           "null",
           "string"
         ]
+      },
+      "DiskState": {
+        "enum": [
+          "inUse",
+          "notInUse",
+          "missing",
+          "notWritable"
+        ],
+        "type": "string"
       },
       "DivergedField": {
         "enum": [
@@ -18021,6 +18943,26 @@
           }
         }
       },
+      "PlanRecordingMovesRequest": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ids": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "PlaybackArtefactFileResponder": {
         "required": [
           "codec"
@@ -18645,6 +19587,17 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "PutStorageDestinationRequest": {
+        "type": "object",
+        "properties": {
+          "fixed": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -20324,7 +21277,8 @@
           "recording",
           "reconciliation",
           "interruptions",
-          "positions"
+          "positions",
+          "move"
         ],
         "type": "object",
         "properties": {
@@ -20342,6 +21296,16 @@
           },
           "positions": {
             "$ref": "#/components/schemas/RecordingPositionsResponder"
+          },
+          "move": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RecordingMoveResponder"
+              }
+            ]
           }
         }
       },
@@ -20476,7 +21440,8 @@
           "filesLeftBehind",
           "oneIsAlreadyBeingDiscarded",
           "tookTooLong",
-          "beingEncoded"
+          "beingEncoded",
+          "beingMoved"
         ],
         "type": "string"
       },
@@ -20498,7 +21463,14 @@
           "heavierThanTheStream",
           "endStillUndecided",
           "leftRunningUnwatched",
-          "driverReplaced"
+          "driverReplaced",
+          "storageUnavailable",
+          "fixedDiskNotFound",
+          "fixedDiskUnmeasured",
+          "fixedDiskNotWritable",
+          "fixedDiskShortOfRoom",
+          "fixedDiskStartUnanswered",
+          "unconfirmedByDiskPrecheck"
         ],
         "type": "string"
       },
@@ -20646,6 +21618,185 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "RecordingMoveFailure": {
+        "enum": [
+          "noRoomLeft",
+          "sourceMissing",
+          "targetHoldsAnotherFile",
+          "targetNotInPlace",
+          "mismatch",
+          "copyFailed",
+          "moveUnderWay",
+          "diskIsRecording",
+          "recordingNotOnEitherDisk",
+          "other",
+          null
+        ],
+        "type": [
+          "null",
+          "string"
+        ]
+      },
+      "RecordingMovePlanResponder": {
+        "required": [
+          "asked",
+          "targets"
+        ],
+        "type": "object",
+        "properties": {
+          "asked": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordingMoveTargetResponder"
+            }
+          }
+        }
+      },
+      "RecordingMoveResponder": {
+        "required": [
+          "to",
+          "state",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RecordingMoveState"
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RecordingMoveFailure"
+              }
+            ]
+          }
+        }
+      },
+      "RecordingMovesAskedResponder": {
+        "required": [
+          "to",
+          "total",
+          "alreadyThere"
+        ],
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "alreadyThere": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "RecordingMovesStoppedResponder": {
+        "required": [
+          "from",
+          "stopped"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "stopped": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "RecordingMoveState": {
+        "enum": [
+          "waiting",
+          "moving",
+          "failed"
+        ],
+        "type": "string"
+      },
+      "RecordingMoveTargetResponder": {
+        "required": [
+          "name",
+          "folder",
+          "freeBytes",
+          "count",
+          "bytes",
+          "shortBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "folder": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "freeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "bytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "shortBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -24050,6 +25201,17 @@
           }
         }
       },
+      "StopRecordingMovesRequest": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "StopRecordingRequest": {
         "type": "object",
         "properties": {
@@ -24058,6 +25220,223 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "StorageDestinationResponder": {
+        "required": [
+          "fixed",
+          "next"
+        ],
+        "type": "object",
+        "properties": {
+          "fixed": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "next": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "StorageDiskMoveResponder": {
+        "required": [
+          "to",
+          "total",
+          "done",
+          "failed",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "done": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "failed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "state": {
+            "$ref": "#/components/schemas/DiskMoveState"
+          }
+        }
+      },
+      "StorageDiskResponder": {
+        "required": [
+          "name",
+          "folder",
+          "inUse",
+          "state",
+          "reason",
+          "freeBytes",
+          "totalBytes",
+          "recordings",
+          "recordingBytes",
+          "recordingsInFlight",
+          "move"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "folder": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "inUse": {
+            "type": "boolean"
+          },
+          "state": {
+            "$ref": "#/components/schemas/DiskState"
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DiskReason"
+              }
+            ]
+          },
+          "freeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "totalBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "recordings": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "recordingBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "recordingsInFlight": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "move": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StorageDiskMoveResponder"
+              }
+            ]
+          }
+        }
+      },
+      "StorageDisksResponder": {
+        "required": [
+          "canFind",
+          "fixed",
+          "next",
+          "disks"
+        ],
+        "type": "object",
+        "properties": {
+          "canFind": {
+            "type": "boolean"
+          },
+          "fixed": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "next": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "disks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageDiskResponder"
+            }
+          }
+        }
+      },
+      "StorageRefusal": {
+        "enum": [
+          "noSuchDisk",
+          "noSuchRecording",
+          "cannotBeUsed",
+          "lastOne",
+          "noRoom",
+          "anotherTarget",
+          "notSupported",
+          "driverRefused",
+          "driverUnreachable",
+          "beingDiscarded"
+        ],
+        "type": "string"
+      },
+      "StorageRefusedResponder": {
+        "required": [
+          "refusal"
+        ],
+        "type": "object",
+        "properties": {
+          "refusal": {
+            "$ref": "#/components/schemas/StorageRefusal"
           }
         }
       },
@@ -24337,6 +25716,17 @@
           "tooSoonAfterTheLastOne"
         ],
         "type": "string"
+      },
+      "SwitchStorageDiskRequest": {
+        "type": "object",
+        "properties": {
+          "inUse": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
       },
       "SystemReachResponder": {
         "required": [
@@ -25002,6 +26392,17 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "UseStorageDiskRequest": {
+        "type": "object",
+        "properties": {
+          "folder": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

@@ -301,6 +301,22 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/storage/moves': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['askRecordingMoves']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/storage': {
     parameters: {
       query?: never
@@ -310,6 +326,86 @@ export interface paths {
     }
     get: operations['getStorage']
     put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/storage/disks': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['listStorageDisks']
+    put?: never
+    post: operations['useStorageDisk']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/storage/moves/plan': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['planRecordingMoves']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/storage/destination': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['putStorageDestination']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/storage/moves/stop': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['stopRecordingMoves']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/storage/disks/{name}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations['switchStorageDisk']
     post?: never
     delete?: never
     options?: never
@@ -1936,6 +2032,11 @@ export interface components {
       /** Format: int32 */
       forgotten: number | string
     }
+    AskRecordingMovesRequest: {
+      from?: null | string
+      ids?: null | string[]
+      to?: null | string
+    }
     /** @enum {string} */
     AspectRatio:
       | 'undetermined'
@@ -2327,6 +2428,21 @@ export interface components {
       message: string
       data: null | components['schemas']['RecordingListResponder']
     }
+    BaseResponderOfRecordingMovePlanResponder: {
+      status: boolean
+      message: string
+      data: null | components['schemas']['RecordingMovePlanResponder']
+    }
+    BaseResponderOfRecordingMovesAskedResponder: {
+      status: boolean
+      message: string
+      data: null | components['schemas']['RecordingMovesAskedResponder']
+    }
+    BaseResponderOfRecordingMovesStoppedResponder: {
+      status: boolean
+      message: string
+      data: null | components['schemas']['RecordingMovesStoppedResponder']
+    }
     BaseResponderOfRecordingSegmentsResponder: {
       status: boolean
       message: string
@@ -2466,6 +2582,26 @@ export interface components {
       status: boolean
       message: string
       data: null | components['schemas']['SkipEventResponder']
+    }
+    BaseResponderOfStorageDestinationResponder: {
+      status: boolean
+      message: string
+      data: null | components['schemas']['StorageDestinationResponder']
+    }
+    BaseResponderOfStorageDiskResponder: {
+      status: boolean
+      message: string
+      data: null | components['schemas']['StorageDiskResponder']
+    }
+    BaseResponderOfStorageDisksResponder: {
+      status: boolean
+      message: string
+      data: null | components['schemas']['StorageDisksResponder']
+    }
+    BaseResponderOfStorageRefusedResponder: {
+      status: boolean
+      message: string
+      data: null | components['schemas']['StorageRefusedResponder']
     }
     BaseResponderOfStorageResponder: {
       status: boolean
@@ -2808,6 +2944,22 @@ export interface components {
     /** @enum {string} */
     DeviceDetection:
       'unspecified' | 'detected' | 'busy' | 'permissionDenied' | 'unreadable'
+    /** @enum {string} */
+    DiskMoveState: 'moving' | 'waitingForRecording' | 'ended'
+    /** @enum {null|string} */
+    DiskReason:
+      | 'noRoomLeft'
+      | 'notWritable'
+      | 'unmeasured'
+      | 'sharesADisk'
+      | 'insideAnotherPlace'
+      | 'nameUsedTwice'
+      | 'folderTaken'
+      | 'filesUpTo4GB'
+      | 'hiddenFromTheApp'
+      | 'other'
+      | 'nameReserved'
+      | null
     /** @enum {null|string} */
     DiskShortfall:
       | 'rootsUnknown'
@@ -2817,6 +2969,8 @@ export interface components {
       | 'noRoomLeft'
       | 'shortOfTheEstimate'
       | null
+    /** @enum {string} */
+    DiskState: 'inUse' | 'notInUse' | 'missing' | 'notWritable'
     /** @enum {string} */
     DivergedField: 'name' | 'startAt' | 'endAt' | 'service'
     /** @enum {string} */
@@ -3727,6 +3881,10 @@ export interface components {
       /** Format: int64 */
       after: number | string
     }
+    PlanRecordingMovesRequest: {
+      from?: null | string
+      ids?: null | string[]
+    }
     PlaybackArtefactFileResponder: {
       codec: components['schemas']['EncodeCodec']
     }
@@ -3867,6 +4025,9 @@ export interface components {
     PutPlaybackPositionRequest: {
       /** Format: double */
       positionSec: null | number | string
+    }
+    PutStorageDestinationRequest: {
+      fixed?: null | string
     }
     QualityCandidateMeasuredResponder: {
       /** Format: double */
@@ -4276,6 +4437,7 @@ export interface components {
       reconciliation: components['schemas']['RecordingReconciliationResponder']
       interruptions: components['schemas']['RecordingInterruptionResponder'][]
       positions: components['schemas']['RecordingPositionsResponder']
+      move: null | components['schemas']['RecordingMoveResponder']
     }
     RecordingDiscardRefusedResponder: {
       recordingId: string
@@ -4320,6 +4482,7 @@ export interface components {
       | 'oneIsAlreadyBeingDiscarded'
       | 'tookTooLong'
       | 'beingEncoded'
+      | 'beingMoved'
     /** @enum {string} */
     RecordingFault:
       | 'tuneFailed'
@@ -4339,6 +4502,13 @@ export interface components {
       | 'endStillUndecided'
       | 'leftRunningUnwatched'
       | 'driverReplaced'
+      | 'storageUnavailable'
+      | 'fixedDiskNotFound'
+      | 'fixedDiskUnmeasured'
+      | 'fixedDiskNotWritable'
+      | 'fixedDiskShortOfRoom'
+      | 'fixedDiskStartUnanswered'
+      | 'unconfirmedByDiskPrecheck'
     RecordingFaultResponder: {
       fault: components['schemas']['RecordingFault']
       tuneFailure: null | components['schemas']['TuneFailureKind']
@@ -4374,6 +4544,55 @@ export interface components {
       /** Format: int32 */
       perPage: number | string
       next: null | string
+    }
+    /** @enum {null|string} */
+    RecordingMoveFailure:
+      | 'noRoomLeft'
+      | 'sourceMissing'
+      | 'targetHoldsAnotherFile'
+      | 'targetNotInPlace'
+      | 'mismatch'
+      | 'copyFailed'
+      | 'moveUnderWay'
+      | 'diskIsRecording'
+      | 'recordingNotOnEitherDisk'
+      | 'other'
+      | null
+    RecordingMovePlanResponder: {
+      /** Format: int32 */
+      asked: number | string
+      targets: components['schemas']['RecordingMoveTargetResponder'][]
+    }
+    RecordingMoveResponder: {
+      to: string
+      state: components['schemas']['RecordingMoveState']
+      reason: null | components['schemas']['RecordingMoveFailure']
+    }
+    RecordingMovesAskedResponder: {
+      to: string
+      /** Format: int32 */
+      total: number | string
+      /** Format: int32 */
+      alreadyThere: number | string
+    }
+    RecordingMovesStoppedResponder: {
+      from: string
+      /** Format: int32 */
+      stopped: number | string
+    }
+    /** @enum {string} */
+    RecordingMoveState: 'waiting' | 'moving' | 'failed'
+    RecordingMoveTargetResponder: {
+      name: string
+      folder: null | string
+      /** Format: int64 */
+      freeBytes: number | string
+      /** Format: int32 */
+      count: number | string
+      /** Format: int64 */
+      bytes: number | string
+      /** Format: int64 */
+      shortBytes: number | string
     }
     /** @enum {null|string} */
     RecordingOutcome: 'complete' | 'truncated' | 'failed' | null
@@ -5238,8 +5457,64 @@ export interface components {
       /** Format: date-time */
       collectedAt: string
     }
+    StopRecordingMovesRequest: {
+      from?: null | string
+    }
     StopRecordingRequest: {
       reason?: null | string
+    }
+    StorageDestinationResponder: {
+      fixed: null | string
+      next: null | string
+    }
+    StorageDiskMoveResponder: {
+      to: string
+      /** Format: int32 */
+      total: number | string
+      /** Format: int32 */
+      done: number | string
+      /** Format: int32 */
+      failed: number | string
+      state: components['schemas']['DiskMoveState']
+    }
+    StorageDiskResponder: {
+      name: null | string
+      folder: null | string
+      inUse: boolean
+      state: components['schemas']['DiskState']
+      reason: null | components['schemas']['DiskReason']
+      /** Format: int64 */
+      freeBytes: number | string
+      /** Format: int64 */
+      totalBytes: number | string
+      /** Format: int32 */
+      recordings: number | string
+      /** Format: int64 */
+      recordingBytes: number | string
+      /** Format: int32 */
+      recordingsInFlight: number | string
+      move: null | components['schemas']['StorageDiskMoveResponder']
+    }
+    StorageDisksResponder: {
+      canFind: boolean
+      fixed: null | string
+      next: null | string
+      disks: components['schemas']['StorageDiskResponder'][]
+    }
+    /** @enum {string} */
+    StorageRefusal:
+      | 'noSuchDisk'
+      | 'noSuchRecording'
+      | 'cannotBeUsed'
+      | 'lastOne'
+      | 'noRoom'
+      | 'anotherTarget'
+      | 'notSupported'
+      | 'driverRefused'
+      | 'driverUnreachable'
+      | 'beingDiscarded'
+    StorageRefusedResponder: {
+      refusal: components['schemas']['StorageRefusal']
     }
     StorageResponder: {
       roots: components['schemas']['StorageRootResponder'][]
@@ -5312,6 +5587,9 @@ export interface components {
       | 'guideVisits'
     /** @enum {string} */
     SweepRefusal: 'none' | 'oneIsAlreadyRunning' | 'tooSoonAfterTheLastOne'
+    SwitchStorageDiskRequest: {
+      inUse?: null | boolean
+    }
     SystemReachResponder: {
       system: components['schemas']['TuneSystem']
       level: components['schemas']['ServiceReachLevel']
@@ -5479,6 +5757,9 @@ export interface components {
       physicalChannel?: null | number | string
       /** Format: int32 */
       transportStreamId?: null | number | string
+    }
+    UseStorageDiskRequest: {
+      folder?: null | string
     }
     VersionResponder: {
       version: string
@@ -6565,6 +6846,94 @@ export interface operations {
       }
     }
   }
+  askRecordingMoves: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json':
+          null | components['schemas']['AskRecordingMovesRequest']
+        'application/*+json':
+          null | components['schemas']['AskRecordingMovesRequest']
+      }
+    }
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfRecordingMovesAskedResponder']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfRecordingMovesAskedResponder']
+        }
+      }
+      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
+        }
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
+        }
+      }
+      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfRecordingMovesAskedResponder']
+        }
+      }
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
+        }
+      }
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
+        }
+      }
+    }
+  }
   getStorage: {
     parameters: {
       query?: never
@@ -6615,6 +6984,457 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['BaseResponderOfStorageResponder']
+        }
+      }
+    }
+  }
+  listStorageDisks: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageDisksResponder']
+        }
+      }
+      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageDisksResponder']
+        }
+      }
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
+        }
+      }
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
+        }
+      }
+    }
+  }
+  useStorageDisk: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json':
+          null | components['schemas']['UseStorageDiskRequest']
+        'application/*+json':
+          null | components['schemas']['UseStorageDiskRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageDiskResponder']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageDiskResponder']
+        }
+      }
+      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
+        }
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
+        }
+      }
+      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageDiskResponder']
+        }
+      }
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
+        }
+      }
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
+        }
+      }
+    }
+  }
+  planRecordingMoves: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json':
+          null | components['schemas']['PlanRecordingMovesRequest']
+        'application/*+json':
+          null | components['schemas']['PlanRecordingMovesRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfRecordingMovePlanResponder']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfRecordingMovePlanResponder']
+        }
+      }
+      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
+        }
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
+        }
+      }
+      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfRecordingMovePlanResponder']
+        }
+      }
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
+        }
+      }
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
+        }
+      }
+    }
+  }
+  putStorageDestination: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json':
+          null | components['schemas']['PutStorageDestinationRequest']
+        'application/*+json':
+          null | components['schemas']['PutStorageDestinationRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageDestinationResponder']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageDestinationResponder']
+        }
+      }
+      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
+        }
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
+        }
+      }
+      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageDestinationResponder']
+        }
+      }
+    }
+  }
+  stopRecordingMoves: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json':
+          null | components['schemas']['StopRecordingMovesRequest']
+        'application/*+json':
+          null | components['schemas']['StopRecordingMovesRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfRecordingMovesStoppedResponder']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfRecordingMovesStoppedResponder']
+        }
+      }
+      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
+        }
+      }
+      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfRecordingMovesStoppedResponder']
+        }
+      }
+    }
+  }
+  switchStorageDisk: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        name: string
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json':
+          null | components['schemas']['SwitchStorageDiskRequest']
+        'application/*+json':
+          null | components['schemas']['SwitchStorageDiskRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageDiskResponder']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageDiskResponder']
+        }
+      }
+      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
+        }
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
+        }
+      }
+      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageDiskResponder']
+        }
+      }
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
+        }
+      }
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
         }
       }
     }

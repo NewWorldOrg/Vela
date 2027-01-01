@@ -1742,6 +1742,7 @@ const REFUSALS = [
   ['notBeingWritten', 409],
   ['nowhereToPutPictures', 503],
   ['beingEncoded', 409],
+  ['beingMoved', 409],
 ] as const
 
 test('every refusal the endpoint can give is said in words of its own', async () => {
@@ -1758,6 +1759,11 @@ test('every refusal the endpoint can give is said in words of its own', async ()
 
     assert.notEqual(message, '', refusal)
     assert.doesNotMatch(message, /undefined/, refusal)
+    assert.notEqual(
+      message,
+      '録画を削除できませんでした。時間をおいてからもう一度お試しください。',
+      refusal,
+    )
     said.add(message)
   }
 
