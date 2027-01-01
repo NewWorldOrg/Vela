@@ -618,12 +618,12 @@ export const ほかのディスクの移動が終わるのを待っている: St
   },
 }
 
-export const ディスクを確認できるのを待っている: Story = {
+export const ディスクを読み書きできるのを待っている: Story = {
   args: { read: answered(MOVE_WAITING_FOR_A_DISK) },
   play: async ({ canvasElement }) => {
     await theMoveSays(
       canvasElement,
-      'ディスクを確認できないため、hdd への移動を待っています（20 件中 3 件が済み）',
+      'ディスクを読み書きできないため、移動を待っています（20 件中 3 件が済み）',
       false,
     )
   },

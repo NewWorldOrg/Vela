@@ -506,14 +506,14 @@ test('a move that waits for a disk says which one is away', () => {
   assert.deepEqual(moveSaid(held, away, [away, SHELF]), waits('primary'))
 })
 
-test('a move that waits for a disk the list shows as connected says the disk could not be looked at', () => {
+test('a move that waits for a disk the list shows as connected says that a disk cannot be read or written, and not where to', () => {
   assert.deepEqual(
     moveSaid({ ...TO_SHELF, state: 'waitingForDisk' }, CONFIGURED, [
       CONFIGURED,
       SHELF,
     ]),
     {
-      text: 'ディスクを確認できないため、shelf への移動を待っています（20 件中 3 件が済み）',
+      text: 'ディスクを読み書きできないため、移動を待っています（20 件中 3 件が済み）',
       tone: 'waiting',
     },
   )

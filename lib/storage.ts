@@ -372,27 +372,38 @@ function awayDiskOf(
   return isAway(to, disks) ? diskSaid(to, disks) : undefined
 }
 
-const HELD_UP_BY: Record<Exclude<DiskMoveState, 'moving' | 'ended'>, string> = {
+const HELD_UP_BY: Record<
+  Exclude<DiskMoveState, 'moving' | 'ended' | 'waitingForDisk'>,
+  string
+> = {
   waitingForRecording: '番組を録画中のため、',
   waitingForAStart: 'まもなく番組の録画が始まるため、',
-  waitingForDisk: 'ディスクを確認できないため、',
   waitingForUse: '移動する録画をエンコード中か解析中のため、',
   waitingForCheck: '整合性チェック中のため、',
   waitingForAnotherMove: 'ほかのディスクの録画を移動中のため、',
 }
 
-function heldUpSaid(
-  state: keyof typeof HELD_UP_BY,
+function diskHeldUpSaid(
   move: DiskMove,
   from: RecordingDisk,
   disks: readonly RecordingDisk[],
 ): string {
-  const away =
-    state === 'waitingForDisk' ? awayDiskOf(move, from, disks) : undefined
+  const away = awayDiskOf(move, from, disks)
+  const why =
+    away === undefined ? 'ディスクを読み書きできない' : `${away} が未接続の`
 
-  return away === undefined
-    ? `${shapeFor(HELD_UP_BY, state, '')}${diskSaid(move.to, disks)} への移動を待っています`
-    : `${away} が未接続のため、移動を待っています`
+  return `${why}ため、移動を待っています`
+}
+
+function heldUpSaid(
+  state: Exclude<DiskMoveState, 'moving' | 'ended'>,
+  move: DiskMove,
+  from: RecordingDisk,
+  disks: readonly RecordingDisk[],
+): string {
+  return state === 'waitingForDisk'
+    ? diskHeldUpSaid(move, from, disks)
+    : `${shapeFor(HELD_UP_BY, state, '')}${diskSaid(move.to, disks)} への移動を待っています`
 }
 
 export function moveSaid(
