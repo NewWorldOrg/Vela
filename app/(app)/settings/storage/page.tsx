@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 import { STORAGE } from '@/lib/storage'
 import { RECORDINGS_EVENT } from '@/repository/events'
 import { getRecordingStorage } from '@/repository/storage'
+import { ReadAgain } from '@/components/vela/read-again'
 import { RefreshOnSignal } from '@/components/vela/refresh-on-signal'
 import { StorageView, StorageWaiting } from '@/components/storage/storage-view'
 import {
@@ -25,7 +26,14 @@ const ACTIONS = {
 }
 
 async function Disks() {
-  return <StorageView read={await getRecordingStorage()} actions={ACTIONS} />
+  const read = await getRecordingStorage()
+
+  return (
+    <>
+      {read.state === 'unavailable' && <ReadAgain />}
+      <StorageView read={read} actions={ACTIONS} />
+    </>
+  )
 }
 
 export default function Page() {

@@ -61,6 +61,7 @@ mock.module(CACHE, {
 
 const {
   callOffTheMove,
+  callOffTheMoveOf,
   moveEverything,
   moveRecordings,
   placeNewRecordings,
@@ -99,10 +100,25 @@ test('the library and the screens of the recordings are read again after their m
   ]
   const move = () => moveRecordings(['re-1', 're-2'], 'shelf-00000001')
 
-  assert.deepEqual(await move(), { state: 'ok', recordings: 2 })
+  assert.deepEqual(await move(), {
+    state: 'ok',
+    recordings: 2,
+    alreadyThere: 0,
+  })
   assert.deepEqual(revalidated, again)
   store.status = 409
   assert.equal((await move()).state, 'rejected')
+  assert.deepEqual(revalidated, [...again, ...again])
+})
+
+test('the screen of a recording is read again after its move was called off from there, taken or not', async () => {
+  const again = ['/settings/storage', '/library', '/recordings/re-1']
+  const callOff = () => callOffTheMoveOf('re-1', 'shelf-00000001')
+
+  assert.deepEqual(await callOff(), { state: 'ok' })
+  assert.deepEqual(revalidated, again)
+  store.status = 409
+  assert.equal((await callOff()).state, 'rejected')
   assert.deepEqual(revalidated, [...again, ...again])
 })
 

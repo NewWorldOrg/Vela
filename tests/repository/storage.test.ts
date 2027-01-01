@@ -150,7 +150,7 @@ test('a disk is shown by its folder, and asked for by the name the API gave it',
   assert.deepEqual(storage, {
     choosable: true,
     placement: { mode: 'auto' },
-    next: 'shelf',
+    next: 'shelf-00000001',
     disks: [
       {
         name: 'primary',
@@ -163,6 +163,7 @@ test('a disk is shown by its folder, and asked for by the name the API gave it',
         totalBytes: 1024 * GB,
         recordings: 20,
         recordingBytes: 82 * GB,
+        recordingsInFlight: 1,
         move: undefined,
       },
       {
@@ -176,6 +177,7 @@ test('a disk is shown by its folder, and asked for by the name the API gave it',
         totalBytes: 3700 * GB,
         recordings: 22,
         recordingBytes: 96 * GB,
+        recordingsInFlight: 1,
         move: undefined,
       },
     ],
@@ -222,7 +224,7 @@ test('a full disk has no room left, which is not the same as unmeasured', async 
   assert.equal(disks[0].totalBytes, 3700 * GB)
 })
 
-test('a move says the folder it goes to, how far it is and what was left behind', async () => {
+test('a move says the disk it goes to by its name, how far it is and what was left behind', async () => {
   const { disks } = await read({
     ...SCREEN,
     disks: [
@@ -241,7 +243,7 @@ test('a move says the folder it goes to, how far it is and what was left behind'
   })
 
   assert.deepEqual(disks[0].move, {
-    to: 'shelf',
+    to: 'shelf-00000001',
     total: 20,
     done: 3,
     failed: 1,
@@ -269,6 +271,30 @@ test('a disk that left the list is still called by the name the API gave it', as
 
   assert.equal(storage.next, 'gone-00000002')
   assert.equal(storage.disks[0].move?.to, 'gone-00000002')
+})
+
+test('a disk found in a folder called like a place already set up is told apart from it', async () => {
+  const { disks } = await read({
+    ...SCREEN,
+    disks: [{ ...PRIMARY, name: 'shelf' }, SHELF],
+  })
+
+  assert.deepEqual(
+    disks.map(({ label }) => label),
+    ['shelf', 'shelf（追加したディスク）'],
+  )
+})
+
+test('two disks last seen in the same folder go by the names they were given', async () => {
+  const { disks } = await read({
+    ...SCREEN,
+    disks: [PRIMARY, SHELF, { ...SHELF, name: 'shelf-00000002' }],
+  })
+
+  assert.deepEqual(
+    disks.map(({ label }) => label),
+    ['primary', 'shelf-00000001', 'shelf-00000002'],
+  )
 })
 
 test('new recordings fixed on a disk keep the name it is asked for by', async () => {
@@ -302,7 +328,7 @@ test('a reading that was refused says what the driver did', async () => {
 
   assert.deepEqual(await getRecordingStorage(), {
     state: 'unavailable',
-    message: 'driver に断られたため、ディスクを確認できませんでした。',
+    message: 'driver でエラーが起きたため、ディスクを確認できませんでした。',
   })
 })
 
@@ -527,11 +553,13 @@ test('a whole disk or chosen recordings are moved to a disk, and called off by w
   assert.deepEqual(await askMove({ from: 'primary' }, 'shelf-00000001'), {
     state: 'ok',
     recordings: 20,
+    alreadyThere: 0,
   })
   store.data = { to: 'primary', total: 1, alreadyThere: 1 }
   assert.deepEqual(await askMove({ ids: ['re-1', 're-2'] }, 'primary'), {
     state: 'ok',
     recordings: 1,
+    alreadyThere: 1,
   })
   assert.deepEqual(await callOffMove('primary'), { state: 'ok' })
   assert.deepEqual(sent, [
@@ -545,6 +573,24 @@ test('a whole disk or chosen recordings are moved to a disk, and called off by w
     },
     { asked: 'POST /api/storage/moves/stop', body: { from: 'primary' } },
   ])
+})
+
+test('chosen recordings one of which is gone are refused with what to do next', async () => {
+  store.status = 404
+  store.data = { refusal: 'noSuchRecording' }
+
+  const gone = {
+    state: 'rejected',
+    message:
+      '選んだ録画の中に、もうないものがあるため、移動できませんでした。選び直してください。',
+  }
+
+  assert.deepEqual(await askMove({ ids: ['re-1', 're-2'] }, 'primary'), gone)
+  assert.deepEqual(await planMove({ ids: ['re-1', 're-2'] }), gone)
+  assert.deepEqual(await planMove({ ids: ['re-1'] }), {
+    state: 'rejected',
+    message: '録画が見つからないため、移動できませんでした。',
+  })
 })
 
 test('a screen about recordings waits only so long for the disks, and goes on without them', async () => {

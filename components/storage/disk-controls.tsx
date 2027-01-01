@@ -5,20 +5,26 @@ import { useId, useOptimistic, useState, useTransition } from 'react'
 import {
   MOVE,
   USED_FOR_RECORDING,
+  diskSaid,
+  leftTheListSaid,
+  movesFrom,
   storageWriteRefusalOf,
   switchable,
 } from '@/lib/storage'
 import type {
   DiskAsked,
   MovePlanned,
+  MoveStarted,
   RecordingDisk,
   StorageWrite,
 } from '@/repository/storage'
+import { useFocusLeftInTheRow } from '@/hooks/useFocusLeftInTheRow'
 import { useMovePlan } from '@/hooks/useMovePlan'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { InlineAlert } from '@/components/vela/inline-alert'
 import { Spinner } from '@/components/vela/spinner'
+import { useToast } from '@/components/vela/toasts'
 import { MoveDialog } from '@/components/storage/move-dialog'
 
 const SWITCHING = '切り替え'
@@ -26,21 +32,21 @@ const SWITCHING = '切り替え'
 export interface DiskActions {
   onUse: (disk: DiskAsked, use: boolean) => Promise<StorageWrite>
   onPlan: (from: string) => Promise<MovePlanned>
-  onMove: (from: string, to: string) => Promise<StorageWrite>
+  onMove: (from: string, to: string) => Promise<MoveStarted>
 }
 
 export function DiskControls({
   nameId,
   reasonId,
   disk,
-  from,
+  disks,
   actions,
   className,
 }: {
   nameId: string
   reasonId?: string
   disk: RecordingDisk
-  from?: string
+  disks: readonly RecordingDisk[]
   actions: DiskActions
   className?: string
 }) {
@@ -49,7 +55,10 @@ export function DiskControls({
   const [shown, showAsIf] = useOptimistic(disk.inUse)
   const [refusal, setRefusal] = useState<string>()
   const [switching, startTransition] = useTransition()
-  const plan = useMovePlan(actions.onPlan, setRefusal)
+  const say = useToast()
+  const plan = useMovePlan(actions, disks, setRefusal)
+  const pressRef = useFocusLeftInTheRow()
+  const from = movesFrom(disk, disks) ? disk.name : undefined
   const stuck = !switchable(disk)
 
   const turn = (next: boolean) => {
@@ -70,8 +79,17 @@ export function DiskControls({
 
       if (result.state !== 'ok') {
         setRefusal(storageWriteRefusalOf(result, SWITCHING))
+      } else if (!next && disk.state === 'missing') {
+        say({ text: leftTheListSaid(disk.label) })
       }
     })
+  }
+
+  const leaveFocusInTheRow = (event: Event) => {
+    if (document.getElementById(`${id}-move`) === null) {
+      event.preventDefault()
+      document.getElementById(nameId)?.focus({ preventScroll: true })
+    }
   }
 
   const askToMove = (source: string) => {
@@ -84,6 +102,8 @@ export function DiskControls({
       <div className={className}>
         {from !== undefined && (
           <Button
+            ref={pressRef}
+            id={`${id}-move`}
             variant="process"
             size="sm"
             aria-describedby={nameId}
@@ -122,13 +142,17 @@ export function DiskControls({
       >
         {refusal && <InlineAlert tone="warn">{refusal}</InlineAlert>}
       </span>
-      {from !== undefined && plan.targets && (
+      {plan.open && (
         <MoveDialog
-          subject={{ from: disk.label }}
-          targets={plan.targets}
+          subject={{
+            from: diskSaid(plan.open.asked, disks),
+            bytes: disk.recordingBytes,
+          }}
+          targets={plan.open.targets}
           open
           onOpenChange={plan.close}
-          onMove={(to) => actions.onMove(from, to)}
+          onMove={plan.open.onMove}
+          onCloseAutoFocus={leaveFocusInTheRow}
         />
       )}
     </>

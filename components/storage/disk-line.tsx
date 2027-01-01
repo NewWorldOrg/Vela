@@ -1,7 +1,8 @@
 import {
+  DISK_LINE_SLOT,
+  DISK_NAME_SLOT,
   diskMarkOf,
   fullnessOf,
-  movesFrom,
   reasonOf,
   recordingsSaid,
   roomSaid,
@@ -14,14 +15,15 @@ import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { ChipDot } from '@/components/vela/chip-dot'
 import { ProgressBar } from '@/components/vela/progress-bar'
-import { Phrases } from '@/components/vela/sentences'
+import { Sentences } from '@/components/vela/sentences'
 import { DiskControls } from '@/components/storage/disk-controls'
 import { MoveLine } from '@/components/storage/move-line'
 import type { StorageActions } from '@/components/storage/storage-view'
 
-const CHIP: Record<DiskTone, 'ok' | 'mute' | 'err'> = {
+const CHIP: Record<DiskTone, DiskTone> = {
   ok: 'ok',
   mute: 'mute',
+  warn: 'warn',
   err: 'err',
 }
 
@@ -54,7 +56,7 @@ export function DiskLine({
 
   return (
     <div
-      data-slot="disk-line"
+      data-slot={DISK_LINE_SLOT}
       className={cn(
         '@container/line relative',
         'before:absolute before:top-0 before:right-0 before:left-4 before:h-px before:bg-hair first:before:hidden',
@@ -69,8 +71,10 @@ export function DiskLine({
         <div className="col-span-2 min-w-0 @[36rem]/line:col-span-1">
           <p
             id={nameId}
+            data-slot={DISK_NAME_SLOT}
             data-as-written
-            className="font-code text-ui leading-5 font-medium [overflow-wrap:anywhere] text-ink"
+            tabIndex={-1}
+            className="w-fit rounded-xs font-code text-ui leading-5 font-medium [overflow-wrap:anywhere] text-ink outline-none focus-visible:shadow-ring"
           >
             {disk.label}
           </p>
@@ -102,7 +106,7 @@ export function DiskLine({
                 REASON[reason.tone],
               )}
             >
-              <Phrases>{reason.text}</Phrases>
+              <Sentences>{reason.text}</Sentences>
             </p>
           )}
         </div>
@@ -117,14 +121,15 @@ export function DiskLine({
             nameId={nameId}
             reasonId={reasonId}
             disk={disk}
-            from={movesFrom(disk, disks) ? disk.name : undefined}
+            disks={disks}
             actions={actions}
             className="col-start-2 row-start-2 flex items-center justify-end gap-5 @[36rem]/line:col-start-3 @[36rem]/line:row-start-1"
           />
         )}
         {disk.move && (
           <MoveLine
-            from={disk.name}
+            disk={disk}
+            disks={disks}
             move={disk.move}
             onCallOff={actions.onCallOffMove}
             className="col-span-full mt-2"

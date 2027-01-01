@@ -10,12 +10,13 @@ import {
   WAITS_FOR_RECORDINGS,
   destinationSaid,
   moveAsked,
+  nothingMovedSaid,
   shortageSaid,
   stayingSaid,
   storageWriteRefusalOf,
   type MoveSubject,
 } from '@/lib/storage'
-import type { MoveTarget, StorageWrite } from '@/repository/storage'
+import type { MoveStarted, MoveTarget } from '@/repository/storage'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -47,12 +48,14 @@ export function MoveDialog({
   open,
   onOpenChange,
   onMove,
+  onCloseAutoFocus,
 }: {
   subject: MoveSubject
   targets: readonly MoveTarget[]
   open: boolean
   onOpenChange: (open: boolean) => void
-  onMove: (to: string) => Promise<StorageWrite>
+  onMove: (to: string) => Promise<MoveStarted>
+  onCloseAutoFocus?: (event: Event) => void
 }) {
   const [to, setTo] = useState(targets.at(0)?.name)
   const [refusal, setRefusal] = useState<string>()
@@ -70,6 +73,11 @@ export function MoveDialog({
     Boolean,
   )
 
+  const goTo = (next: string) => {
+    setRefusal(undefined)
+    setTo(next)
+  }
+
   const move = () => {
     if (pending || !fits) {
       return
@@ -80,24 +88,30 @@ export function MoveDialog({
     startTransition(async () => {
       const result = await onMove(target.name)
 
-      if (result.state === 'ok') {
+      if (result.state !== 'ok') {
+        setRefusal(storageWriteRefusalOf(result, MOVE))
+      } else if (result.recordings === 0) {
+        setRefusal(nothingMovedSaid(result.alreadyThere))
+      } else {
         onOpenChange(false)
-
-        return
       }
-
-      setRefusal(storageWriteRefusalOf(result, MOVE))
     })
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent onInteractOutside={(event) => event.preventDefault()}>
+      <DialogContent
+        onInteractOutside={(event) => event.preventDefault()}
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <DialogHeader>
           <DialogTitle>{MOVE_RECORDINGS}</DialogTitle>
           <DialogDescription>
             {asked.name !== undefined && (
-              <b data-as-written className="font-bold text-ink">
+              <b
+                data-as-written
+                className="font-bold [overflow-wrap:anywhere] text-ink"
+              >
                 {asked.name}
               </b>
             )}
@@ -106,22 +120,22 @@ export function MoveDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <Field>
+        <Field className="min-w-0">
           <FieldLabel htmlFor={DESTINATION_ID}>{DESTINATION}</FieldLabel>
-          <Select value={target.name} onValueChange={setTo}>
+          <Select value={target.name} onValueChange={goTo}>
             <SelectTrigger
               id={DESTINATION_ID}
               aria-describedby={described.join(' ') || undefined}
-              className="tabular-nums"
+              className="py-2 text-left whitespace-normal tabular-nums [overflow-wrap:anywhere] data-[size=default]:h-auto data-[size=default]:min-h-10 *:data-[slot=select-value]:line-clamp-none"
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="max-w-(--radix-select-trigger-width)">
               {targets.map((one) => (
                 <SelectItem
                   key={one.name}
                   value={one.name}
-                  className="tabular-nums"
+                  className="tabular-nums [overflow-wrap:anywhere]"
                 >
                   {destinationSaid(one)}
                 </SelectItem>

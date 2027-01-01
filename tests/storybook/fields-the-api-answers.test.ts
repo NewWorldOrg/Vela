@@ -22,11 +22,8 @@ const WHAT_THE_ENDPOINT_ANSWERS = 'data'
 const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
   {
     because:
-      'a move is asked for from a dialog that already said where to and how many recordings are there, so the answer is read only for how many it took',
-    fields: [
-      'RecordingMovesAskedResponder.alreadyThere',
-      'RecordingMovesAskedResponder.to',
-    ],
+      'a move is asked for from a dialog that already said where to, so the answer is read only for how many it took and how many were there',
+    fields: ['RecordingMovesAskedResponder.to'],
   },
   {
     because:

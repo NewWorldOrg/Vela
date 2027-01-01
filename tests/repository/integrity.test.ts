@@ -401,11 +401,11 @@ test('a disk is said by its folder, beside the findings and beside the roots', a
   )
 })
 
-test('disks that will not be read leave the names as they are', async () => {
+test('disks that will not be read leave the names without the ending Carina made up', async () => {
   standing([finding({ outputRoot: 'shelf-00000001' })])
   store.disks = null
 
-  assert.equal((await getIntegrity()).findings[0].root, 'shelf-00000001')
+  assert.equal((await getIntegrity()).findings[0].root, 'shelf')
 })
 
 test('a root is weighed in the units the screens use, not in raw bytes', async () => {

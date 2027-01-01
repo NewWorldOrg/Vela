@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs'
+import { getRouter } from '@storybook/nextjs/navigation.mock'
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import {
@@ -7,9 +9,12 @@ import {
   DISK_NOT_FOUND,
   DISK_NOT_WRITABLE,
   FIXED_ON_HDD,
+  MOVE_ABOUT_TO_WAIT,
   MOVE_LEFT_SOME,
   MOVE_RUNNING,
   MOVE_WAITING,
+  MOVE_WITHOUT_ITS_DESTINATION,
+  NOWHERE_TO_RECORD,
   NO_DISK,
   OLD_DRIVER,
   ONE_DISK,
@@ -24,12 +29,17 @@ import type {
   DiskAsked,
   MovePlan,
   MovePlanned,
+  MoveStarted,
   Placement,
   RecordingStorage,
   StorageRead,
   StorageWrite,
 } from '@/repository/storage'
-import { StorageView, StorageWaiting } from '@/components/storage/storage-view'
+import {
+  StorageView,
+  StorageWaiting,
+  type StorageActions,
+} from '@/components/storage/storage-view'
 import { afterTheArrival } from '@/stories/after-the-arrival'
 import { inTheSettings } from '@/stories/frames'
 import { groundOf } from '@/stories/ground-of'
@@ -59,13 +69,15 @@ const plan = fn<(from: string) => Promise<MovePlanned>>(async () =>
   planned(PLAN_TO_HDD),
 )
 
-const move = fn<(from: string, to: string) => Promise<StorageWrite>>(
-  async () => DONE,
+const STARTED: MoveStarted = { state: 'ok', recordings: 20, alreadyThere: 0 }
+
+const move = fn<(from: string, to: string) => Promise<MoveStarted>>(
+  async () => STARTED,
 )
 
 const callOff = fn<(from: string) => Promise<StorageWrite>>(async () => DONE)
 
-const ACTIONS = {
+const ACTIONS: StorageActions = {
   onPlace: (placement: Placement) => place(placement),
   onUse: (disk: DiskAsked, used: boolean) => turned(disk, used),
   onPlan: (from: string) => plan(from),
@@ -91,6 +103,24 @@ const meta = {
 
 export default meta
 type Story = StoryObj<typeof meta>
+
+const shown = fn<(storage: RecordingStorage) => void>()
+
+function Changing({
+  first,
+  actions,
+}: {
+  first: RecordingStorage
+  actions: StorageActions
+}) {
+  const [storage, setStorage] = useState(first)
+
+  useEffect(() => {
+    shown.mockImplementation(setStorage)
+  }, [])
+
+  return <StorageView read={answered(storage)} actions={actions} />
+}
 
 const HEADINGS = ['新しい録画の保存先', 'ディスク']
 
@@ -292,6 +322,18 @@ export const hddに固定: Story = {
   },
 }
 
+export const 録画できるディスクが無い: Story = {
+  args: { read: answered(NOWHERE_TO_RECORD) },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const next = slotted(canvasElement, 'next-recording')
+
+    await expect(plain(next.textContent)).toBe('録画できるディスクがありません')
+    await expect(next.querySelector('.text-rec-text')).not.toBeNull()
+  },
+}
+
 export const 選べるのは使うディスクだけ: Story = {
   play: async ({ canvasElement }) => {
     await afterTheArrival(canvasElement)
@@ -429,8 +471,9 @@ async function theMoveSays(
   canvasElement: HTMLElement,
   said: string,
   working: boolean,
+  disks = MOVING,
 ): Promise<void> {
-  await theDisksAre(canvasElement, MOVING)
+  await theDisksAre(canvasElement, disks)
 
   const line = theMove(canvasElement)
   const status = within(line).getByRole('status')
@@ -456,6 +499,17 @@ export const 移動中: Story = {
   },
 }
 
+const MOVING_WHILE_RECORDING = [
+  MOVING[0],
+  [
+    'hdd',
+    '空き 785 GB / 3.7 TB',
+    '録画 25 件（録画中 1 件）・108 GB',
+    '録画可',
+  ],
+  MOVING[2],
+]
+
 export const 録画が終わるのを待っている: Story = {
   args: { read: answered(MOVE_WAITING) },
   play: async ({ canvasElement }) => {
@@ -463,6 +517,7 @@ export const 録画が終わるのを待っている: Story = {
       canvasElement,
       '番組を録画中のため、hdd への移動を待っています（20 件中 3 件が済み）',
       false,
+      MOVING_WHILE_RECORDING,
     )
 
     const line = theMove(canvasElement)
@@ -486,6 +541,85 @@ export const 移動を中止する: Story = {
     )
     await waitFor(() => expect(callOff).toHaveBeenCalledWith('primary'))
     await expect(callOff).toHaveBeenCalledTimes(1)
+  },
+}
+
+export const まもなく録画が始まるのを待っている: Story = {
+  args: { read: answered(MOVE_ABOUT_TO_WAIT) },
+  play: async ({ canvasElement }) => {
+    await theMoveSays(
+      canvasElement,
+      'まもなく番組の録画が始まるため、hdd への移動を待っています（20 件中 3 件が済み）',
+      false,
+    )
+  },
+}
+
+export const 移動先が未接続になった移動: Story = {
+  args: { read: answered(MOVE_WITHOUT_ITS_DESTINATION) },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const line = within(theMove(canvasElement))
+    const said = line.getByRole('status')
+
+    await expect(plain(said.textContent)).toBe(
+      'hdd が未接続のため、移動を待っています（20 件中 3 件が済み）',
+    )
+    await expect(said.querySelector('[data-slot="spinner"]')).toBeNull()
+    await expect(line.getByRole('button', { name: '中止' })).toBeVisible()
+  },
+}
+
+const ASKED_FOR_MORE: RecordingStorage = {
+  ...MOVE_RUNNING,
+  disks: MOVE_RUNNING.disks.map((disk) =>
+    disk.move ? { ...disk, move: { ...disk.move, total: 24 } } : disk,
+  ),
+}
+
+export const 中止を押すと中止していることを言う: Story = {
+  render: () => <Changing first={MOVE_RUNNING} actions={ACTIONS} />,
+  play: async ({ canvasElement }) => {
+    callOff.mockClear()
+    await afterTheArrival(canvasElement)
+
+    const line = within(theMove(canvasElement))
+    const stop = line.getByRole('button', { name: '中止' })
+
+    await userEvent.click(stop)
+    await waitFor(() =>
+      expect(plain(line.getByRole('status').textContent)).toBe(
+        '移動を中止しています（20 件中 3 件が済み）',
+      ),
+    )
+    await expect(stop).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(stop)
+    await expect(callOff).toHaveBeenCalledTimes(1)
+    shown(ASKED_FOR_MORE)
+    await waitFor(() =>
+      expect(plain(line.getByRole('status').textContent)).toBe(
+        'hdd へ移動中（24 件中 3 件が済み）',
+      ),
+    )
+    await expect(stop).toHaveAttribute('aria-disabled', 'false')
+  },
+}
+
+export const 中止して移動が消えてもキーボードの位置は行に残る: Story = {
+  render: () => <Changing first={MOVE_RUNNING} actions={ACTIONS} />,
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+    await userEvent.click(
+      within(theMove(canvasElement)).getByRole('button', { name: '中止' }),
+    )
+    shown(THREE_DISKS)
+    await waitFor(() =>
+      expect(canvasElement.querySelector('[data-slot="disk-move"]')).toBeNull(),
+    )
+    await expect(disksOn(canvasElement)[0]).toContainElement(
+      document.activeElement as HTMLElement,
+    )
   },
 }
 
@@ -545,9 +679,12 @@ async function theReasonsAreSaid(canvasElement: HTMLElement): Promise<void> {
   await afterTheArrival(canvasElement)
   await expect(reasonsOn(canvasElement)).toEqual([
     undefined,
-    ['app からこのフォルダが見えません', 'warn'],
-    ['FAT32 のため使えません', 'mute'],
-    ['primary と同じディスクです', 'mute'],
+    [
+      'Carina からこのフォルダが見えません。ほかに使えるディスクがあれば、そちらに録ります。',
+      'warn',
+    ],
+    ['FAT32 は 4 GB を超える録画を置けません', 'mute'],
+    ['primary と同じディスクのため使えません', 'mute'],
   ])
   await theScreenStandsWithinItsWidth(canvasElement)
 }
@@ -557,12 +694,26 @@ export const 使えない理由のあるディスク: Story = {
   play: async ({ canvasElement }) => {
     turned.mockClear()
     await theReasonsAreSaid(canvasElement)
+    await expect(
+      disksOn(canvasElement).map((line) => {
+        const mark = slotted(line, 'badge')
+
+        return [plain(mark.textContent ?? ''), mark.dataset.variant]
+      }),
+    ).toEqual([
+      ['録画可', 'ok'],
+      ['要確認', 'warn'],
+      ['使わない', 'mute'],
+      ['使わない', 'mute'],
+    ])
 
     const usb = theSwitchOf(canvasElement, 'usb1')
     const hidden = theSwitchOf(canvasElement, 'hdd')
 
     await expect(usb).toHaveAttribute('aria-disabled', 'true')
-    await expect(describedBy(usb)).toBe('FAT32 のため使えません')
+    await expect(describedBy(usb)).toBe(
+      'FAT32 は 4 GB を超える録画を置けません',
+    )
     await userEvent.click(usb)
     await expect(turned).not.toHaveBeenCalled()
     await expect(movesOffered(canvasElement)).toEqual([])
@@ -576,11 +727,11 @@ export const 空きの無いディスクから移動できる: Story = {
   args: { read: answered(DISK_FULL) },
   play: async ({ canvasElement }) => {
     await theDisksAre(canvasElement, [
-      ['primary', '空き 0 B / 1.0 TB', '録画 20 件・82 GB', '書込不可'],
+      ['primary', '空き 0 B / 1.0 TB', '録画 20 件・82 GB', '空きなし'],
       ['hdd', '空き 797 GB / 3.7 TB', '録画 22 件・96 GB', '録画可'],
     ])
     await expect(reasonsOn(canvasElement)).toEqual([
-      ['空きがありません', 'err'],
+      ['空きがないため録画できません', 'err'],
       undefined,
     ])
     await expect(movesOffered(canvasElement)).toEqual(['primary'])
@@ -599,6 +750,9 @@ async function theMoveLeftSome(canvasElement: HTMLElement): Promise<void> {
   await expect(line.dataset.tone).toBe('failed')
   await expect(status.querySelector('[data-slot="spinner"]')).toBeNull()
   await expect(within(line).queryByRole('button')).toBeNull()
+  await expect(
+    within(line).getByRole('link', { name: '録画を見る' }),
+  ).toHaveAttribute('href', '/library?disk=primary')
   await expect(movesOffered(canvasElement)).toEqual(['primary'])
   await theScreenStandsWithinItsWidth(canvasElement)
 }
@@ -813,6 +967,159 @@ export const 移動を始められなかった: Story = {
   },
 }
 
+export const 対話を開いたあとに移動が始まっても対話は残る: Story = {
+  render: () => <Changing first={THREE_DISKS} actions={ACTIONS} />,
+  play: async ({ canvasElement }) => {
+    const dialog = await askToMove(canvasElement)
+
+    shown(MOVE_RUNNING)
+    await waitFor(() =>
+      expect(
+        canvasElement.querySelector('[data-slot="disk-move"]'),
+      ).not.toBeNull(),
+    )
+    await expect(dialog).toBeVisible()
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'キャンセル' }),
+    )
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    shown(THREE_DISKS)
+    await waitFor(() =>
+      expect(movesOffered(canvasElement)).toEqual(['primary']),
+    )
+    await expect(screen.queryByRole('dialog')).toBeNull()
+  },
+}
+
+export const 移動を頼んでも1件も始まらなければそう言う: Story = {
+  args: {
+    actions: {
+      ...ACTIONS,
+      onMove: async () => ({ state: 'ok', recordings: 0, alreadyThere: 0 }),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const dialog = await askToMove(canvasElement)
+
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: '移動する' }),
+    )
+    await expect(
+      await within(dialog).findByText(
+        saying('もう移動待ちか移動中のため、移動できませんでした。'),
+      ),
+    ).toBeVisible()
+    await expect(dialog).toBeVisible()
+  },
+}
+
+export const 移動先を替えると断りが消える: Story = {
+  args: {
+    read: answered(TWO_TARGETS),
+    actions: {
+      ...ACTIONS,
+      onPlan: async () => planned(PLAN_WITH_A_SHORTAGE),
+      onMove: async () => ({
+        state: 'rejected',
+        message: '移動先のディスクが使えないため、移動できませんでした。',
+      }),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const dialog = within(await askToMove(canvasElement))
+
+    await userEvent.click(dialog.getByRole('button', { name: '移動する' }))
+    await dialog.findByText(
+      saying('移動先のディスクが使えないため、移動できませんでした。'),
+    )
+    await userEvent.click(dialog.getByRole('combobox', { name: '移動先' }))
+    await userEvent.click(
+      await screen.findByRole('option', { name: called('ssd（空き 70 GB）') }),
+    )
+    await waitFor(() =>
+      expect(
+        dialog.getAllByRole('status').map((one) => plain(one.textContent)),
+      ).toEqual(['空きが 12 GB 足りません']),
+    )
+  },
+}
+
+export const 移動を始めてもキーボードの位置は行に残る: Story = {
+  render: () => (
+    <Changing
+      first={THREE_DISKS}
+      actions={{
+        ...ACTIONS,
+        onMove: async () => {
+          shown(MOVE_RUNNING)
+
+          return STARTED
+        },
+      }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const dialog = await askToMove(canvasElement)
+
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: '移動する' }),
+    )
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() =>
+      expect(disksOn(canvasElement)[0]).toContainElement(
+        document.activeElement as HTMLElement,
+      ),
+    )
+    await expect(
+      within(theMove(canvasElement)).getByRole('button', { name: '中止' }),
+    ).not.toHaveFocus()
+  },
+}
+
+export const 新しいディスクを使い始めても行は作り直されない: Story = {
+  render: () => (
+    <Changing
+      first={THREE_DISKS}
+      actions={{
+        ...ACTIONS,
+        onUse: async () => {
+          shown(TWO_TARGETS)
+
+          return { state: 'rejected', message: NO_DISK_LEFT }
+        },
+      }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const ssd = theSwitchOf(canvasElement, 'ssd')
+
+    await userEvent.click(ssd)
+    await waitFor(() => expect(ssd).toBeChecked())
+    await expect(ssd).toHaveFocus()
+    await expect(
+      plain(
+        (await within(disksOn(canvasElement)[2]).findByRole('status'))
+          .textContent,
+      ),
+    ).toBe(NO_DISK_LEFT)
+  },
+}
+
+export const つないでいないディスクを使わなくする: Story = {
+  args: { read: answered(DISK_NOT_FOUND) },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+    await userEvent.click(theSwitchOf(canvasElement, 'hdd'))
+    await expect(
+      await screen.findByText(
+        saying('hdd を録画に使うのをやめました。つなぐと、また一覧に出ます。'),
+      ),
+    ).toBeVisible()
+  },
+}
+
 export const ディスクが無い: Story = {
   args: { read: answered(NO_DISK) },
   play: async ({ canvasElement }) => {
@@ -827,7 +1134,9 @@ export const ディスクが無い: Story = {
       }),
     ).toBeVisible()
     await expect(
-      canvas.getByText(saying('ディスクを追加する手順は README にあります。')),
+      canvas.getByText(
+        saying('ディスクを追加する手順は Pyxis の README にあります。'),
+      ),
     ).toBeVisible()
     await expect(saidIn(canvasElement, 'next-recording')).toBeUndefined()
     await expect(canvas.queryByRole('switch')).toBeNull()
@@ -876,6 +1185,13 @@ export const driverが応答しない: Story = {
     await expect(
       within(canvasElement).getByText(saying(NO_DRIVER.message)),
     ).toBeVisible()
+    getRouter().refresh.mockClear()
+
+    const again = within(canvasElement).getByRole('button', { name: '再試行' })
+
+    await expect(again).toHaveAttribute('data-variant', 'redo')
+    await userEvent.click(again)
+    await expect(getRouter().refresh).toHaveBeenCalledTimes(1)
   },
 }
 
@@ -896,7 +1212,7 @@ export const driverが古い: Story = {
     const canvas = within(canvasElement)
 
     await expect(saidIn(canvasElement, 'new-recordings')).toBe(
-      'driver が古いため、保存先は primary だけです',
+      'driver を更新するまで、保存先は primary だけです',
     )
     await expect(canvas.queryByRole('combobox')).toBeNull()
     await expect(canvas.queryByRole('switch')).toBeNull()
@@ -932,7 +1248,7 @@ export const 新しい録画の保存先の説明: Story = {
     await theTipSays(
       canvasElement,
       '新しい録画の保存先',
-      '自動では、録画を始めるときに、使うディスクのうち空きがいちばん多いものを選びます。固定したディスクに録れないときは、ほかの使うディスクに録ります。',
+      '自動では、録画を始めるときに、使うディスクのうち空きがいちばん多いものを選びます。1 台に固定していても、そこに録れないときは、ほかのディスクに録ります。',
       [1, 1],
     )
   },
@@ -943,8 +1259,8 @@ export const ディスクの説明: Story = {
     await theTipSays(
       canvasElement,
       'ディスク',
-      '録画は、「録画に使う」を入れたほかのディスクへ移動できます。移動を中止すると、済んだ録画は移動先に、まだの録画は元のディスクに残ります。ディスクを追加する手順は README にあります。',
-      [1, 1, 1],
+      '録画は、「録画に使う」を入れたほかのディスクへ移動できます。移動を中止すると、済んだ録画は移動先に、まだの録画は元のディスクに残ります。エンコード中や再生中の録画は、終わってから移動します。ディスクを追加する手順は Pyxis の README にあります。',
+      [1, 1, 1, 1],
     )
   },
 }
@@ -1015,6 +1331,7 @@ export const 電話_録画が終わるのを待っている: Story = {
       canvasElement,
       '番組を録画中のため、hdd への移動を待っています（20 件中 3 件が済み）',
       false,
+      MOVING_WHILE_RECORDING,
     )
 
     const line = theMove(canvasElement)
@@ -1086,9 +1403,9 @@ export const 電話_使えない理由のあるディスク: Story = {
     await theReasonsAreSaid(canvasElement)
 
     for (const reason of canvasElement.querySelectorAll(
-      '[data-slot="disk-reason"] > span',
+      '[data-slot="disk-reason"] > [data-slot="sentences"]',
     )) {
-      await expect(linesTaken(reason.parentElement)).toEqual([1])
+      await expect(new Set(linesTaken(reason))).toEqual(new Set([1]))
     }
   },
 }
@@ -1106,5 +1423,79 @@ export const 電話_driverが応答しない: Story = {
   parameters: { screen: PHONE },
   play: async ({ canvasElement }) => {
     await nothingWasRead(canvasElement, '状態を取得できませんでした')
+  },
+}
+
+const LONG_NAME = 'recordings-on-the-shelf-in-the-hall-and-more'
+
+const LONG_PLAN: MovePlan = {
+  asked: 20,
+  targets: PLAN_TO_HDD.targets.map((one) => ({ ...one, label: LONG_NAME })),
+}
+
+const LONG_DISKS: RecordingStorage = {
+  ...FIXED_ON_HDD,
+  disks: FIXED_ON_HDD.disks.map((disk) =>
+    disk.name === NAME_OF_HDD
+      ? { ...disk, folder: LONG_NAME, label: LONG_NAME }
+      : disk,
+  ),
+}
+
+export const 電話_長い名前のディスクへ移動する対話: Story = {
+  args: {
+    read: answered(LONG_DISKS),
+    actions: { ...ACTIONS, onPlan: async () => planned(LONG_PLAN) },
+  },
+  parameters: { screen: PHONE },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+    await theScreenStandsWithinItsWidth(canvasElement)
+
+    const dialog = await askToMove(canvasElement)
+    const box = dialog.getBoundingClientRect()
+
+    await expect(box.right).toBeLessThanOrEqual(window.innerWidth)
+    await expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth)
+
+    for (const part of dialog.querySelectorAll('button, [role="combobox"]')) {
+      await expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(
+        box.right,
+      )
+    }
+
+    await userEvent.click(
+      within(dialog).getByRole('combobox', { name: '移動先' }),
+    )
+
+    const list = await screen.findByRole('listbox')
+
+    await afterTheArrival(canvasElement)
+    await expect(list.getBoundingClientRect().right).toBeLessThanOrEqual(
+      window.innerWidth,
+    )
+    await expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth)
+    await closeTheList()
+  },
+}
+
+const LONG_MOVE: RecordingStorage = {
+  ...MOVE_RUNNING,
+  disks: MOVE_RUNNING.disks.map((disk) =>
+    disk.name === NAME_OF_HDD
+      ? { ...disk, folder: LONG_NAME, label: LONG_NAME }
+      : disk,
+  ),
+}
+
+export const 電話_長い名前のディスクへ移動中: Story = {
+  args: { read: answered(LONG_MOVE) },
+  parameters: { screen: PHONE },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+    await theScreenStandsWithinItsWidth(canvasElement)
+    await expect(theMove(canvasElement).scrollWidth).toBeLessThanOrEqual(
+      theMove(canvasElement).clientWidth,
+    )
   },
 }

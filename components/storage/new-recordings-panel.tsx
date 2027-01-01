@@ -5,6 +5,7 @@ import { useOptimistic, useState, useTransition } from 'react'
 import {
   NEW_RECORDINGS_SLOT,
   STORAGE,
+  diskSaid,
   nextSaid,
   oldDriverSaid,
   placementChoices,
@@ -42,7 +43,8 @@ export function NewRecordingsPanel({
   const [shown, showAsIf] = useOptimistic(placementValueOf(storage.placement))
   const [refusal, setRefusal] = useState<string>()
   const [pending, startTransition] = useTransition()
-  const only = storage.next ?? storage.disks.at(0)?.label
+  const next = nextSaid(storage)
+  const only = storage.next ?? storage.disks.at(0)?.name
 
   const place = (next: string) => {
     if (pending) {
@@ -66,7 +68,11 @@ export function NewRecordingsPanel({
     return (
       <SettingsGroup data-slot={NEW_RECORDINGS_SLOT}>
         {only !== undefined && (
-          <SettingsRow name={<Phrases>{oldDriverSaid(only)}</Phrases>} />
+          <SettingsRow
+            name={
+              <Phrases>{oldDriverSaid(diskSaid(only, storage.disks))}</Phrases>
+            }
+          />
         )}
       </SettingsGroup>
     )
@@ -91,10 +97,14 @@ export function NewRecordingsPanel({
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="max-w-(--radix-select-content-available-width)">
               {placementChoices(storage.disks, storage.placement).map(
                 (choice) => (
-                  <SelectItem key={choice.value} value={choice.value}>
+                  <SelectItem
+                    key={choice.value}
+                    value={choice.value}
+                    className="[overflow-wrap:anywhere]"
+                  >
                     {choice.label}
                   </SelectItem>
                 ),
@@ -102,10 +112,14 @@ export function NewRecordingsPanel({
             </SelectContent>
           </Select>
         </div>
-        {storage.next !== undefined && (
+        {next && (
           <SettingsRow
             data-slot="next-recording"
-            name={<Phrases>{nextSaid(storage.next)}</Phrases>}
+            name={
+              <span className={next.recordable ? undefined : 'text-rec-text'}>
+                <Phrases>{next.text}</Phrases>
+              </span>
+            }
           />
         )}
       </SettingsGroup>

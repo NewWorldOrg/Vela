@@ -42,6 +42,7 @@ export interface RecordingDisk {
   totalBytes?: number
   recordings: number
   recordingBytes: number
+  recordingsInFlight: number
   move?: DiskMove
 }
 
@@ -84,7 +85,8 @@ export type StorageWrite = { state: 'ok' } | StorageRefused
 
 export type MovePlanned = { state: 'ok'; plan: MovePlan } | StorageRefused
 
-export type MoveStarted = { state: 'ok'; recordings: number } | StorageRefused
+export type MoveStarted =
+  { state: 'ok'; recordings: number; alreadyThere: number } | StorageRefused
 
 interface Answered {
   error?: unknown
@@ -94,6 +96,7 @@ interface Answered {
 interface Attempt {
   could: string
   because?: Partial<Record<Refusal, string>>
+  next?: Partial<Record<Refusal, string>>
 }
 
 const BECAUSE: Record<Refusal, string> = {
@@ -103,8 +106,8 @@ const BECAUSE: Record<Refusal, string> = {
   lastOne: '録画に使うディスクが 1 つも残らないため',
   noRoom: '移動先の空きが足りないため',
   anotherTarget: 'ほかのディスクへ移動中の録画があるため',
-  notSupported: 'driver が古いため',
-  driverRefused: 'driver に断られたため',
+  notSupported: 'driver の更新が必要なため',
+  driverRefused: 'driver でエラーが起きたため',
   driverUnreachable: 'driver に接続できないため',
   beingDiscarded: '削除中の録画があるため',
 }
@@ -120,14 +123,32 @@ const MOVING: Attempt = {
   because: { cannotBeUsed: '移動先のディスクが使えないため' },
 }
 
+const MOVING_CHOSEN: Attempt = {
+  could: MOVING.could,
+  because: {
+    ...MOVING.because,
+    noSuchRecording: '選んだ録画の中に、もうないものがあるため',
+  },
+  next: { noSuchRecording: '選び直してください。' },
+}
+
 const CALLING_OFF: Attempt = { could: '中止できませんでした' }
 
-function refusalSaid({ could, because }: Attempt, error: unknown): string {
+function movingOf(moved: Moved): Attempt {
+  return 'ids' in moved && moved.ids.length > 1 ? MOVING_CHOSEN : MOVING
+}
+
+function refusalSaid(
+  { could, because, next }: Attempt,
+  error: unknown,
+): string {
   const refusal = (error as Refused | undefined)?.data?.refusal
   const why =
     refusal && shapeFor({ ...BECAUSE, ...because }, refusal, undefined)
 
-  return why ? `${why}、${could}。` : couldNot(could)
+  return refusal && why
+    ? `${why}、${could}。${next?.[refusal] ?? ''}`
+    : couldNot(could)
 }
 
 function refusedBy(
@@ -166,16 +187,28 @@ async function moving<Done>(
   }
 }
 
-function labelOf({ name, folder }: Pick<DiskResponder, 'name' | 'folder'>) {
+type Placed = Pick<DiskResponder, 'name' | 'folder'>
+
+function labelOf({ name, folder }: Placed): string {
   return folder ?? name ?? EMPTY_VALUE
 }
 
-function toMove(
-  move: NonNullable<DiskResponder['move']>,
-  called: (name: string) => string,
-): DiskMove {
+function labelAmong(disk: Placed, all: readonly Placed[]): string {
+  const label = labelOf(disk)
+  const alike = all.filter((one) => one !== disk && labelOf(one) === label)
+
+  if (disk.folder === null || alike.length === 0) {
+    return label
+  }
+
+  return alike.some(({ folder }) => folder !== null)
+    ? (disk.name ?? label)
+    : `${label}（追加したディスク）`
+}
+
+function toMove(move: NonNullable<DiskResponder['move']>): DiskMove {
   return {
-    to: called(move.to),
+    to: move.to,
     total: toInt(move.total),
     done: toInt(move.done),
     failed: toInt(move.failed),
@@ -185,14 +218,14 @@ function toMove(
 
 function toDisk(
   disk: DiskResponder,
-  called: (name: string) => string,
+  all: readonly DiskResponder[],
 ): RecordingDisk {
   const measured = toInt(disk.totalBytes) > 0
 
   return {
     name: disk.name ?? undefined,
     folder: disk.folder ?? undefined,
-    label: labelOf(disk),
+    label: labelAmong(disk, all),
     inUse: disk.inUse,
     state: disk.state,
     reason: disk.reason ?? undefined,
@@ -200,22 +233,20 @@ function toDisk(
     totalBytes: measured ? toInt(disk.totalBytes) : undefined,
     recordings: toInt(disk.recordings),
     recordingBytes: toInt(disk.recordingBytes),
-    move: disk.move ? toMove(disk.move, called) : undefined,
+    recordingsInFlight: toInt(disk.recordingsInFlight),
+    move: disk.move ? toMove(disk.move) : undefined,
   }
 }
 
 function toStorage(answer: DisksResponder): RecordingStorage {
-  const labels = new Map(answer.disks.map((one) => [one.name, labelOf(one)]))
-  const called = (name: string) => labels.get(name) ?? name
-
   return {
     choosable: answer.canFind,
     placement:
       answer.fixed === null
         ? { mode: 'auto' }
         : { mode: 'fixed', disk: answer.fixed },
-    next: answer.next === null ? undefined : called(answer.next),
-    disks: answer.disks.map((one) => toDisk(one, called)),
+    next: answer.next ?? undefined,
+    disks: answer.disks.map((one) => toDisk(one, answer.disks)),
   }
 }
 
@@ -310,7 +341,7 @@ export async function planMove(moved: Moved): Promise<MovePlanned> {
 
     return plan
       ? { state: 'ok', plan: toPlan(plan) }
-      : refusedBy(MOVING, answered)
+      : refusedBy(movingOf(moved), answered)
   })
 }
 
@@ -322,8 +353,12 @@ export async function askMove(moved: Moved, to: string): Promise<MoveStarted> {
     const asked = answered.data?.data
 
     return asked
-      ? { state: 'ok', recordings: toInt(asked.total) }
-      : refusedBy(MOVING, answered)
+      ? {
+          state: 'ok',
+          recordings: toInt(asked.total),
+          alreadyThere: toInt(asked.alreadyThere),
+        }
+      : refusedBy(movingOf(moved), answered)
   })
 }
 

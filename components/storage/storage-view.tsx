@@ -9,6 +9,7 @@ import {
   NEW_RECORDINGS_EXPLAINED,
   NO_DISKS,
   STORAGE,
+  rowKeyOf,
 } from '@/lib/storage'
 import type {
   Placement,
@@ -19,6 +20,7 @@ import type {
 import { Crumb, CrumbCurrent } from '@/components/vela/crumb'
 import { EmptyState } from '@/components/vela/empty-state'
 import { PageHeading } from '@/components/vela/page-heading'
+import { ReadAgainButton } from '@/components/vela/read-again'
 import { RowTip } from '@/components/vela/row-tip'
 import { SectionHeading } from '@/components/vela/section-heading'
 import { SettingsGroup } from '@/components/vela/settings-group'
@@ -85,7 +87,11 @@ function Unread({ read }: { read: Exclude<StorageRead, { state: 'ok' }> }) {
   return read.state === 'unauthenticated' ? (
     <EmptyState titleLevel={2} title="サインインしないと見られません" />
   ) : (
-    <EmptyState titleLevel={2} title="状態を取得できませんでした">
+    <EmptyState
+      titleLevel={2}
+      title="状態を取得できませんでした"
+      action={<ReadAgainButton />}
+    >
       {read.message}
     </EmptyState>
   )
@@ -134,7 +140,7 @@ function Disks({
     <SettingsGroup data-slot={DISKS_SLOT}>
       {disks.map((disk, nth) => (
         <DiskLine
-          key={`${disk.folder ?? ''}/${disk.name ?? ''}`}
+          key={rowKeyOf(disk, disks)}
           nameId={`recording-disk-${nth}`}
           disk={disk}
           disks={disks}

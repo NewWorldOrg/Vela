@@ -9,6 +9,10 @@ const GB = 1024 ** 3
 
 const TB = 1024 ** 4
 
+const HDD_NAME = 'hdd-00000001'
+
+const SSD_NAME = 'ssd-00000002'
+
 const PRIMARY: RecordingDisk = {
   name: 'primary',
   label: 'primary',
@@ -18,6 +22,7 @@ const PRIMARY: RecordingDisk = {
   totalBytes: 1 * TB,
   recordings: 20,
   recordingBytes: 82 * GB,
+  recordingsInFlight: 0,
 }
 
 const PRIMARY_IN_USE: RecordingDisk = {
@@ -27,7 +32,7 @@ const PRIMARY_IN_USE: RecordingDisk = {
 }
 
 const HDD: RecordingDisk = {
-  name: 'hdd-00000001',
+  name: HDD_NAME,
   folder: 'hdd',
   label: 'hdd',
   state: 'inUse',
@@ -36,6 +41,7 @@ const HDD: RecordingDisk = {
   totalBytes: 3.7 * TB,
   recordings: 22,
   recordingBytes: 96 * GB,
+  recordingsInFlight: 0,
 }
 
 const SSD: RecordingDisk = {
@@ -47,11 +53,12 @@ const SSD: RecordingDisk = {
   totalBytes: 466 * GB,
   recordings: 0,
   recordingBytes: 0,
+  recordingsInFlight: 0,
 }
 
 const SSD_IN_USE: RecordingDisk = {
   ...SSD,
-  name: 'ssd-00000002',
+  name: SSD_NAME,
   state: 'inUse',
   inUse: true,
 }
@@ -77,11 +84,14 @@ function moving(move: Pick<DiskMove, 'state'>): RecordingStorage {
 
   return {
     disks: [
-      { ...from, move: { to: 'hdd', total: 20, done: 3, failed: 0, ...move } },
+      {
+        ...from,
+        move: { to: HDD_NAME, total: 20, done: 3, failed: 0, ...move },
+      },
       ...others,
     ],
     placement: { mode: 'auto' },
-    next: 'hdd',
+    next: HDD_NAME,
     choosable: true,
   }
 }
@@ -102,18 +112,41 @@ export const NO_DISK: RecordingStorage = {
 export const THREE_DISKS: RecordingStorage = {
   disks: [PRIMARY, HDD, SSD],
   placement: { mode: 'auto' },
-  next: 'hdd',
+  next: HDD_NAME,
   choosable: true,
 }
 
 export const FIXED_ON_HDD: RecordingStorage = {
   ...THREE_DISKS,
-  placement: { mode: 'fixed', disk: 'hdd-00000001' },
+  placement: { mode: 'fixed', disk: HDD_NAME },
 }
 
 export const MOVE_RUNNING = moving({ state: 'moving' })
 
-export const MOVE_WAITING = moving({ state: 'waitingForRecording' })
+const WAITING = moving({ state: 'waitingForRecording' })
+
+export const MOVE_ABOUT_TO_WAIT = WAITING
+
+export const MOVE_WAITING: RecordingStorage = {
+  ...WAITING,
+  disks: WAITING.disks.map((disk) =>
+    disk.name === HDD_NAME ? { ...disk, recordingsInFlight: 1 } : disk,
+  ),
+}
+
+export const MOVE_WITHOUT_ITS_DESTINATION: RecordingStorage = {
+  ...MOVE_RUNNING,
+  disks: MOVE_RUNNING.disks.map((disk) =>
+    disk.name === HDD_NAME
+      ? {
+          ...disk,
+          state: 'missing',
+          freeBytes: undefined,
+          totalBytes: undefined,
+        }
+      : disk,
+  ),
+}
 
 export const MOVE_LEFT_SOME: RecordingStorage = {
   ...THREE_DISKS,
@@ -123,7 +156,7 @@ export const MOVE_LEFT_SOME: RecordingStorage = {
       recordings: 2,
       recordingBytes: 9 * GB,
       freeBytes: 104 * GB,
-      move: { to: 'hdd', total: 20, done: 18, failed: 2, state: 'ended' },
+      move: { to: HDD_NAME, total: 20, done: 18, failed: 2, state: 'ended' },
     },
     HDD,
     SSD,
@@ -168,7 +201,22 @@ export const DISK_FULL: RecordingStorage = {
     HDD,
   ],
   placement: { mode: 'auto' },
-  next: 'hdd',
+  next: HDD_NAME,
+  choosable: true,
+}
+
+export const NOWHERE_TO_RECORD: RecordingStorage = {
+  disks: [
+    {
+      ...HDD,
+      state: 'missing',
+      freeBytes: undefined,
+      totalBytes: undefined,
+    },
+    PRIMARY,
+  ],
+  placement: { mode: 'auto' },
+  next: HDD_NAME,
   choosable: true,
 }
 
@@ -195,7 +243,7 @@ export const PLAN_TO_HDD: MovePlan = {
   asked: 20,
   targets: [
     {
-      name: 'hdd-00000001',
+      name: HDD_NAME,
       label: 'hdd',
       freeBytes: 797 * GB,
       recordings: 20,
@@ -214,7 +262,7 @@ export const PLAN_WITH_A_SHORTAGE: MovePlan = {
   asked: 20,
   targets: [
     {
-      name: 'ssd-00000002',
+      name: SSD_NAME,
       label: 'ssd',
       freeBytes: 70 * GB,
       recordings: 20,
@@ -228,7 +276,7 @@ export const PLAN_WITH_A_SHORTAGE: MovePlan = {
 export const TOO_LITTLE_ROOM: RecordingStorage = {
   disks: [PRIMARY, { ...SSD_IN_USE, freeBytes: 70 * GB }],
   placement: { mode: 'auto' },
-  next: 'ssd',
+  next: SSD_NAME,
   choosable: true,
 }
 

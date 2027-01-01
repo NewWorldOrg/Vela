@@ -1,3 +1,6 @@
+import Link from 'next/link'
+import type { Route } from 'next'
+
 import type { MoveTone } from '@/lib/storage'
 import { cn } from '@/lib/utils'
 import { Phrases } from '@/components/vela/sentences'
@@ -7,6 +10,23 @@ const WORDS: Record<MoveTone, string> = {
   working: 'text-sky-text',
   waiting: 'text-ink-2',
   failed: 'text-warn-text',
+}
+
+export function MoveLink({
+  href,
+  children,
+}: {
+  href: string
+  children: string
+}) {
+  return (
+    <Link
+      href={href as Route}
+      className="tap-target text-sub font-bold whitespace-nowrap text-brand underline-offset-[3px] hover:underline"
+    >
+      {children}
+    </Link>
+  )
 }
 
 export function MoveWords({
