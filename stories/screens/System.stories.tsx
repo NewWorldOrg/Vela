@@ -105,6 +105,10 @@ export const 通常: Story = {
       API: ['ok', '応答あり'],
       driver: ['ok', '接続中'],
     })
+    await expect(tileNamed(canvasElement, '保存先')).toHaveAttribute(
+      'href',
+      '/settings/storage',
+    )
   },
 }
 

@@ -349,7 +349,7 @@ function StoragePart({ reading }: { reading: Reading<StorageCensus> }) {
       name="保存先"
       mark={MarkPanel}
       tone={tone}
-      href="/settings/integrity"
+      href="/settings/storage"
       head={<Figure>{formatBytes(census.freeBytes)}</Figure>}
       unit={`空き / ${formatBytes(census.totalBytes)}`}
     >
