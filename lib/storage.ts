@@ -410,7 +410,7 @@ export function moveSaid(
   const tone = state === 'moving' ? 'working' : 'waiting'
 
   if (stopping) {
-    return { text: `${STOPPING}${progressSaid(move)}`, tone }
+    return { text: STOPPING, tone }
   }
 
   const text =

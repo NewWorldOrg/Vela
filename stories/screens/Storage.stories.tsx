@@ -632,11 +632,7 @@ export const ディスクを確認できるのを待っている: Story = {
 export const 中止している移動: Story = {
   args: { read: answered(MOVE_STOPPING) },
   play: async ({ canvasElement }) => {
-    await theMoveSays(
-      canvasElement,
-      '移動を中止しています（20 件中 3 件が済み）',
-      true,
-    )
+    await theMoveSays(canvasElement, '移動を中止しています', true)
 
     const stop = within(theMove(canvasElement)).getByRole('button', {
       name: '中止',
@@ -663,7 +659,7 @@ export const 中止を押すと中止していることを言う: Story = {
     shown(MOVE_STOPPING)
     await waitFor(() =>
       expect(plain(line.getByRole('status').textContent)).toBe(
-        '移動を中止しています（20 件中 3 件が済み）',
+        '移動を中止しています',
       ),
     )
     await expect(stop).toHaveAttribute('aria-disabled', 'true')

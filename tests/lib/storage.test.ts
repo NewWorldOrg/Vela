@@ -544,13 +544,13 @@ test('only a move that goes on is drawn as going on', () => {
   assert.deepEqual(working, ['moving'])
 })
 
-test('a move that was called off says so until nothing is under way', () => {
+test('a move that was called off says so, without a count, until nothing is under way', () => {
   const said = (state: DiskMoveState) =>
     moveSaid({ ...TO_SHELF, state, stopping: true }, CONFIGURED, [
       CONFIGURED,
       SHELF,
     ])
-  const stopping = '移動を中止しています（20 件中 3 件が済み）'
+  const stopping = '移動を中止しています'
 
   assert.deepEqual(said('moving'), { text: stopping, tone: 'working' })
   assert.deepEqual(said('waitingForUse'), { text: stopping, tone: 'waiting' })
