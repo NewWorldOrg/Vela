@@ -691,13 +691,19 @@ export const 移動を頼めた件数はサーバーの答えで言う: Story = 
   },
 }
 
-const MORE_THAN_AT_ONCE = Array.from({ length: 101 }, (_, at) => ({
-  ...recorded('1274'),
-  id: `9${String(at).padStart(3, '0')}`,
-}))
+const MORE_THAN_AT_ONCE = [
+  recorded('1274'),
+  ...Array.from({ length: 100 }, (_, at) => ({
+    ...recorded('1270'),
+    id: `9${String(at).padStart(3, '0')}`,
+  })),
+]
 
 export const 百件を超えて選ぶと移動を頼まない: Story = {
-  args: { result: resultOf(MORE_THAN_AT_ONCE) },
+  args: {
+    result: resultOf(MORE_THAN_AT_ONCE),
+    view: { by: 'series', as: 'grid' },
+  },
   play: async ({ canvasElement }) => {
     planned.mockClear()
     await afterTheArrival(canvasElement)
