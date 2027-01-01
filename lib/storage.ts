@@ -81,9 +81,9 @@ const ALREADY_THERE_OR_MOVING =
 
 const NOWHERE_TO_RECORD = '録画できるディスクがありません'
 
-export const MOST_MOVED_AT_ONCE = 100
+export const MOST_MOVED_AT_ONCE = 1000
 
-export const TOO_MANY_TO_MOVE = `一度に移動できるのは ${MOST_MOVED_AT_ONCE} 件までです。`
+export const TOO_MANY_TO_MOVE = `一度に移動できるのは ${new Intl.NumberFormat('ja-JP').format(MOST_MOVED_AT_ONCE)} 件までです。`
 
 const AUTO_LABEL = '自動（空きがいちばん多いディスク）'
 

@@ -4,6 +4,8 @@ import { test } from 'node:test'
 
 import {
   AUTO,
+  MOST_MOVED_AT_ONCE,
+  TOO_MANY_TO_MOVE,
   destinationSaid,
   destinationsOf,
   diskChoicesOf,
@@ -55,13 +57,18 @@ import type {
   RecordingMoveState,
 } from '@/repository/recordings'
 
+interface Schema {
+  enum?: string[]
+  properties?: Record<string, { maxItems?: number }>
+}
+
 const SCHEMAS = (
   JSON.parse(
     readFileSync(
       new URL('../../repository/client/carina.json', import.meta.url),
       'utf8',
     ),
-  ) as { components: { schemas: Record<string, { enum?: string[] }> } }
+  ) as { components: { schemas: Record<string, Schema> } }
 ).components.schemas
 
 function valuesOf<T extends string>(schema: string): T[] {
@@ -71,6 +78,19 @@ function valuesOf<T extends string>(schema: string): T[] {
 
   return values as T[]
 }
+
+test('no more recordings are asked to move at once than the API takes', () => {
+  const asking = Object.entries(SCHEMAS).filter(([name]) =>
+    /Recording.*Moves?Request$/.test(name),
+  )
+
+  assert.equal(asking.length, 4)
+  assert.deepEqual(
+    asking.map(([, { properties }]) => properties?.ids.maxItems),
+    asking.map(() => MOST_MOVED_AT_ONCE),
+  )
+  assert.equal(TOO_MANY_TO_MOVE, '一度に移動できるのは 1,000 件までです。')
+})
 
 const GB = 1024 ** 3
 const TB = 1024 ** 4

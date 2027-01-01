@@ -899,9 +899,9 @@ export const 移動を頼めた件数はサーバーの答えで言う: Story = 
   },
 }
 
-const MORE_THAN_AT_ONCE = Array.from({ length: 101 }, (_, at) => ({
+const MORE_THAN_AT_ONCE = Array.from({ length: 1001 }, (_, at) => ({
   ...recorded('1270'),
-  id: `9${String(at).padStart(3, '0')}`,
+  id: `9${String(at).padStart(4, '0')}`,
 }))
 
 function ChosenAtOnce({ chosen }: { chosen: Recording[] }) {
@@ -925,7 +925,7 @@ function ChosenAtOnce({ chosen }: { chosen: Recording[] }) {
   )
 }
 
-export const 百件を超えて選ぶと移動を頼まない: Story = {
+export const 千件を超えて選ぶと移動を頼まない: Story = {
   render: () => <ChosenAtOnce chosen={MORE_THAN_AT_ONCE} />,
   play: async ({ canvasElement }) => {
     planned.mockClear()
@@ -933,10 +933,12 @@ export const 百件を超えて選ぶと移動を頼まない: Story = {
 
     const bar = within(pickingRow(canvasElement))
 
-    await expect(pickingRow(canvasElement)).toHaveTextContent('101 件を選択')
+    await expect(pickingRow(canvasElement)).toHaveTextContent('1001 件を選択')
     await userEvent.click(bar.getByRole('button', { name: '移動' }))
     await expect(
-      await screen.findByText(saying('一度に移動できるのは 100 件までです。')),
+      await screen.findByText(
+        saying('一度に移動できるのは 1,000 件までです。'),
+      ),
     ).toBeVisible()
     await expect(planned).not.toHaveBeenCalled()
     await expect(screen.queryByRole('dialog')).toBeNull()
