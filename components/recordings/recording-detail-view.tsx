@@ -48,7 +48,7 @@ import {
   PLAYER_GLYPH_BUTTON,
 } from '@/lib/player-palette'
 import type { ViewingSettings } from '@/lib/viewing'
-import type { RecordingMoves } from '@/lib/storage'
+import type { MovesOfOneRecording } from '@/lib/storage'
 import type { RecordingDisk } from '@/repository/storage'
 import type { Reading } from '@/repository/system'
 import { PlayerSeat } from '@/components/recordings/player-seat'
@@ -244,7 +244,7 @@ export function RecordingDetailView({
   ...standIns
 }: PlayerStandIns & {
   disks?: readonly RecordingDisk[]
-  moves?: RecordingMoves
+  moves?: MovesOfOneRecording
   way?: WayBack
   detail: RecordingDetail
   episodes?: readonly Recording[]

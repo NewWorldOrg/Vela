@@ -231,9 +231,10 @@ function DiskRow({
   detail: RecordingDetail
   disks: readonly RecordingDisk[]
 }) {
-  const said = [move && recordingMoveSaid(move, disks), otherDiskReason].filter(
-    (one) => one !== undefined,
-  )
+  const said = [
+    move && recordingMoveSaid({ disk, move }, disks).text,
+    otherDiskReason,
+  ].filter((one) => one !== undefined)
 
   return (
     <DetailKeyRow

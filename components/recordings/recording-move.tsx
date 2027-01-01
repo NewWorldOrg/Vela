@@ -1,14 +1,19 @@
 'use client'
 
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useState, useTransition, type ReactNode } from 'react'
 
 import {
+  CALL_OFF,
   MOVE_RECORDINGS,
+  STORAGE_HREF,
+  WATCH_THE_MOVE,
   movesChosen,
   recordingMoveSaid,
-  recordingMoveToneOf,
-  type RecordingMoves,
+  storageWriteRefusalOf,
+  strandedOn,
+  type MovesOfOneRecording,
 } from '@/lib/storage'
+import { cn } from '@/lib/utils'
 import type { RecordingDetail } from '@/repository/recordings'
 import type { RecordingDisk } from '@/repository/storage'
 import { useMovePlan } from '@/hooks/useMovePlan'
@@ -17,7 +22,7 @@ import { RelayIcon } from '@/components/vela/icons'
 import { InlineAlert } from '@/components/vela/inline-alert'
 import { Spinner } from '@/components/vela/spinner'
 import { MoveDialog } from '@/components/storage/move-dialog'
-import { MoveWords } from '@/components/storage/move-words'
+import { MoveLink, MoveWords } from '@/components/storage/move-words'
 
 const NOT_DELETED_MEANWHILE = '（終わるまで削除できません）'
 
@@ -31,20 +36,22 @@ export interface RecordingMoveParts {
 
 export function useRecordingMove(
   { id, disk, sizeBytes, outcome, move }: RecordingDetail,
-  disks: readonly RecordingDisk[] = [],
-  moves: RecordingMoves | undefined,
+  disks: readonly RecordingDisk[] | undefined,
+  moves: MovesOfOneRecording | undefined,
 ): RecordingMoveParts {
   const saidId = useId()
   const [refusal, setRefusal] = useState<string>()
-  const plan = useMovePlan(moves?.onPlan, setRefusal)
-  const tone = move && recordingMoveToneOf(move)
-  const moving = tone === 'working'
-  const underWay = moving || tone === 'waiting'
+  const [stopping, startStopping] = useTransition()
+  const plan = useMovePlan(moves, disks, setRefusal)
+  const said = move && recordingMoveSaid({ disk, move }, disks)
+  const stranded = move && strandedOn({ disk, move }, disks)
+  const underWay = move !== undefined && move.state !== 'failed'
+  const moving = underWay && move.state !== 'waiting'
   const held = underWay || plan.pending
   const offered =
     moves !== undefined &&
     outcome !== 'recording' &&
-    movesChosen([{ disk }], disks)
+    movesChosen([{ disk }], disks ?? [])
 
   const ask = () => {
     if (held) {
@@ -54,6 +61,38 @@ export function useRecordingMove(
     setRefusal(undefined)
     plan.ask([id])
   }
+
+  const callOff = (ways: MovesOfOneRecording, from: string) => {
+    if (stopping) {
+      return
+    }
+
+    setRefusal(undefined)
+
+    startStopping(async () => {
+      const result = await ways.onCallOff(id, from)
+
+      if (result.state !== 'ok') {
+        setRefusal(storageWriteRefusalOf(result, CALL_OFF))
+      }
+    })
+  }
+
+  const wayOn =
+    stranded !== undefined && moves ? (
+      <Button
+        variant="danger"
+        size="sm"
+        aria-disabled={stopping}
+        aria-describedby={saidId}
+        onClick={() => callOff(moves, stranded)}
+      >
+        {stopping && <Spinner size="control" />}
+        {CALL_OFF}
+      </Button>
+    ) : (
+      underWay && <MoveLink href={STORAGE_HREF}>{WATCH_THE_MOVE}</MoveLink>
+    )
 
   return {
     moving,
@@ -70,26 +109,38 @@ export function useRecordingMove(
       </Button>
     ),
     words: (
-      <div aria-live="polite" data-slot="recording-move">
-        {move && tone && (
-          <MoveWords id={saidId} tone={tone} className="mt-2.5">
-            {`${recordingMoveSaid(move, disks)}${moving ? NOT_DELETED_MEANWHILE : ''}`}
-          </MoveWords>
-        )}
-        {refusal && (
-          <InlineAlert tone="warn" className="mt-2.5 w-fit">
-            {refusal}
-          </InlineAlert>
-        )}
+      <div data-slot="recording-move">
+        <div
+          className={cn(
+            'flex flex-wrap items-center gap-x-3 gap-y-2',
+            said && 'mt-2.5',
+          )}
+        >
+          <div aria-live="polite" className="min-w-0">
+            {said && (
+              <MoveWords id={saidId} tone={said.tone}>
+                {`${said.text}${moving ? NOT_DELETED_MEANWHILE : ''}`}
+              </MoveWords>
+            )}
+          </div>
+          {wayOn}
+        </div>
+        <div aria-live="polite">
+          {refusal && (
+            <InlineAlert tone="warn" className="mt-2.5 w-fit">
+              {refusal}
+            </InlineAlert>
+          )}
+        </div>
       </div>
     ),
-    dialog: moves && plan.targets && (
+    dialog: plan.open && (
       <MoveDialog
         subject={{ bytes: sizeBytes }}
-        targets={plan.targets}
+        targets={plan.open.targets}
         open
         onOpenChange={plan.close}
-        onMove={(to) => moves.onMove([id], to)}
+        onMove={plan.open.onMove}
       />
     ),
   }

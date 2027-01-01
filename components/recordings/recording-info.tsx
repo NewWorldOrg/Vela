@@ -13,7 +13,7 @@ import type {
   RecordingStopped,
   ThumbnailWrite,
 } from '@/repository/recordings'
-import type { RecordingMoves } from '@/lib/storage'
+import type { MovesOfOneRecording } from '@/lib/storage'
 import type { RecordingDisk } from '@/repository/storage'
 import type { PlaybackRead } from '@/repository/videos'
 import type { TicketWrite } from '@/repository/tickets'
@@ -64,7 +64,7 @@ export function RecordingInfo({
   moves,
 }: {
   disks?: readonly RecordingDisk[]
-  moves?: RecordingMoves
+  moves?: MovesOfOneRecording
   detail: RecordingDetail
   playback: PlaybackRead
   laid: InfoLaid

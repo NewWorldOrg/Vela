@@ -1,6 +1,7 @@
+import { useEffect, useState, type ComponentProps } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs'
 import { getRouter } from '@storybook/nextjs/navigation.mock'
-import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import type {
   RecordingDetail,
@@ -23,7 +24,8 @@ import {
   WAITING_FOR_A_VIEWER_JOB,
 } from '@/repository/encode.fixtures'
 import type { EncodeStanding } from '@/repository/encode-terms'
-import type { RecordingMoves } from '@/lib/storage'
+import type { MovesOfOneRecording } from '@/lib/storage'
+import type { RecordingDisk, StorageWrite } from '@/repository/storage'
 import {
   PLAN_ALREADY_MOVING,
   PLAN_TO_ONE_DISK,
@@ -2024,15 +2026,22 @@ export const 横向きの電話_外部の面にURLのコピーを出す: Story =
 
 const movedTo: [string[], string][] = []
 
+const moveCalledOff = fn<(id: string, from: string) => Promise<StorageWrite>>(
+  async () => ({
+    state: 'ok',
+  }),
+)
+
 const HDD = 'hdd-00000001'
 
-const MOVES: RecordingMoves = {
+const MOVES: MovesOfOneRecording = {
   onPlan: async () => ({ state: 'ok', plan: PLAN_TO_ONE_DISK }),
   onMove: async (ids, to) => {
     movedTo.push([ids, to])
 
-    return { state: 'ok', recordings: ids.length }
+    return { state: 'ok', recordings: ids.length, alreadyThere: 0 }
   },
+  onCallOff: (id, from) => moveCalledOff(id, from),
 }
 
 function storedAt(more: Partial<RecordingDetail> = {}): Story['args'] {
@@ -2047,6 +2056,24 @@ function moveWordsIn(canvasElement: HTMLElement): HTMLElement | undefined {
   return (
     canvasElement.querySelector<HTMLElement>('[data-slot="move-words"]') ??
     undefined
+  )
+}
+
+function theWayToTheMove(canvasElement: HTMLElement): HTMLElement {
+  return within(canvasElement).getByRole('link', { name: '進み具合を見る' })
+}
+
+const disksRead = fn<(disks: readonly RecordingDisk[] | undefined) => void>()
+
+function Changing(args: ComponentProps<typeof RecordingDetailView>) {
+  const [disks, setDisks] = useState(args.disks)
+
+  useEffect(() => {
+    disksRead.mockImplementation(setDisks)
+  }, [])
+
+  return (
+    <RecordingDetailView {...args} disks={disks} moves={disks && args.moves} />
   )
 }
 
@@ -2149,11 +2176,123 @@ export const 移動を待っている録画: Story = {
     await expect(plain(said?.textContent ?? '')).toBe(
       'hdd への移動を待っています',
     )
+    await expect(theWayToTheMove(canvasElement)).toHaveAttribute(
+      'href',
+      '/settings/storage',
+    )
+    await expect(canvas.queryByRole('button', { name: '中止' })).toBeNull()
     await expect(press).toHaveAttribute('aria-disabled', 'true')
     await expect(press).toHaveAttribute('aria-describedby', said?.id)
     await userEvent.click(press)
     await expect(screen.queryByRole('dialog')).toBeNull()
     await expect(canvas.getByRole('button', { name: '削除' })).toBeEnabled()
+  },
+}
+
+const ON_A_DISK_NOT_LISTED = 'shelf-00000009'
+
+export const 移動元が一覧に無い録画は画面から中止できる: Story = {
+  args: storedAt({
+    disk: ON_A_DISK_NOT_LISTED,
+    move: { to: HDD, state: 'moving' },
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    moveCalledOff.mockClear()
+    await afterTheArrival(canvasElement)
+
+    const said = moveWordsIn(canvasElement)
+
+    await expect(said).toHaveAttribute('data-tone', 'waiting')
+    await expect(plain(said?.textContent ?? '')).toBe(
+      'shelf が未接続のため、hdd への移動を待っています（終わるまで削除できません）',
+    )
+
+    const stop = canvas.getByRole('button', { name: '中止' })
+
+    await expect(stop).toHaveAttribute('data-variant', 'danger')
+    await expect(
+      canvas.queryByRole('link', { name: '進み具合を見る' }),
+    ).toBeNull()
+    await userEvent.click(stop)
+    await waitFor(() =>
+      expect(moveCalledOff).toHaveBeenCalledWith('1274', ON_A_DISK_NOT_LISTED),
+    )
+  },
+}
+
+export const 画面からの中止を断られた: Story = {
+  args: {
+    ...storedAt({
+      disk: ON_A_DISK_NOT_LISTED,
+      move: { to: HDD, state: 'waiting' },
+    }),
+    moves: {
+      ...MOVES,
+      onCallOff: async () => ({
+        state: 'rejected',
+        message: 'driver に接続できないため、中止できませんでした。',
+      }),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await afterTheArrival(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: '中止' }))
+    await expect(
+      await canvas.findByText(
+        saying('driver に接続できないため、中止できませんでした。'),
+      ),
+    ).toBeVisible()
+  },
+}
+
+export const 移動先が未接続の録画: Story = {
+  args: {
+    ...storedAt({ move: { to: HDD, state: 'moving' } }),
+    disks: THREE_DISKS.disks.map((one) =>
+      one.name === HDD ? { ...one, state: 'missing' as const } : one,
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const said = moveWordsIn(canvasElement)
+
+    await expect(said).toHaveAttribute('data-tone', 'waiting')
+    await expect(said?.querySelector('[data-slot="spinner"]')).toBeNull()
+    await expect(plain(said?.textContent ?? '')).toBe(
+      'hdd が未接続のため、移動を待っています（終わるまで削除できません）',
+    )
+    await expect(theWayToTheMove(canvasElement)).toBeVisible()
+  },
+}
+
+export const 対話を開いたあとにディスクを読めなくなっても対話は残る: Story = {
+  args: storedAt(),
+  render: (args) => <Changing {...args} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    movedTo.length = 0
+    await afterTheArrival(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: '録画を移動' }))
+
+    const dialog = await screen.findByRole('dialog', { name: '録画を移動' })
+
+    disksRead(undefined)
+    await waitFor(() =>
+      expect(
+        canvas.queryByRole('button', { name: '録画を移動', hidden: true }),
+      ).toBeNull(),
+    )
+    await expect(dialog).toBeVisible()
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: '移動する' }),
+    )
+    await waitFor(() => expect(movedTo).toEqual([[['1274'], HDD]]))
   },
 }
 
@@ -2237,7 +2376,7 @@ export const 移動先を調べられなかった録画: Story = {
 }
 
 const BEING_MOVED =
-  'この録画は別のディスクへ移動中のため、削除できませんでした。移動を中止するか、終わってから削除してください。'
+  'この録画は別のディスクへ移動中のため、削除できませんでした。設定の「保存先」で移動を中止するか、終わってから削除してください。'
 
 async function refusesWhileItMoves(canvasElement: HTMLElement) {
   const router = getRouter()

@@ -46,6 +46,7 @@ import {
 } from '@/app/(app)/library/actions'
 import { callOffJob } from '@/app/(app)/settings/encode/actions'
 import {
+  callOffTheMoveOf,
   moveRecordings,
   planMoveOf,
 } from '@/app/(app)/settings/storage/actions'
@@ -60,7 +61,11 @@ import {
   takeTicket,
 } from '@/app/(app)/recordings/[id]/actions'
 
-const MOVES = { onPlan: planMoveOf, onMove: moveRecordings }
+const MOVES = {
+  onPlan: planMoveOf,
+  onMove: moveRecordings,
+  onCallOff: callOffTheMoveOf,
+}
 
 export async function recordingMetadata(id: string): Promise<Metadata> {
   const detail = isRecordingId(id) ? await getRecording(id) : undefined

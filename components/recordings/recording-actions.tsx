@@ -34,7 +34,7 @@ import {
   ThumbnailButton,
 } from '@/components/recordings/thumbnail-button'
 import { useRecordingMove } from '@/components/recordings/recording-move'
-import type { RecordingMoves } from '@/lib/storage'
+import type { MovesOfOneRecording } from '@/lib/storage'
 import { FROM_THE_LIBRARY, backOf } from '@/lib/way-back'
 import type { WayBack } from '@/lib/way-back'
 
@@ -64,7 +64,7 @@ export function RecordingActions({
   moves,
 }: {
   disks?: readonly RecordingDisk[]
-  moves?: RecordingMoves
+  moves?: MovesOfOneRecording
   laid?: 'page' | 'face'
   way?: WayBack
   recording: RecordingDetail
