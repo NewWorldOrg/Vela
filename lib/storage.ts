@@ -195,7 +195,10 @@ export function switchable({ inUse, reason }: RecordingDisk): boolean {
   return inUse || reason === undefined
 }
 
-export function runsShort({ freeBytes, totalBytes }: RecordingDisk): boolean {
+export function runsShort({
+  freeBytes,
+  totalBytes,
+}: Pick<RecordingDisk, 'freeBytes' | 'totalBytes'>): boolean {
   return (
     freeBytes !== undefined &&
     totalBytes !== undefined &&

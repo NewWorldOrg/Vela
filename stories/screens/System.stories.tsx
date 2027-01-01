@@ -237,10 +237,10 @@ export const 保存先が書けない: Story = {
       storage: {
         state: 'ok',
         value: {
-          roots: 2,
-          freeBytes: 21_000_000_000,
+          disks: 1,
+          troubled: 1,
+          freeBytes: 0,
           totalBytes: 3_840_000_000_000,
-          unwritable: 1,
           inFlight: 2,
           short: true,
         },
@@ -255,6 +255,28 @@ export const 保存先が書けない: Story = {
       保存先: ['err', ''],
       番組表: ['warn', '31 / 34'],
     })
+  },
+}
+
+export const 保存先の1台だけが使えない: Story = {
+  args: {
+    status: {
+      ...SYSTEM_STATUS,
+      storage: {
+        state: 'ok',
+        value: {
+          disks: 3,
+          troubled: 1,
+          freeBytes: 1_412_000_000_000,
+          totalBytes: 3_840_000_000_000,
+          inFlight: 2,
+          short: false,
+        },
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await tonesAre(canvasElement, { 保存先: ['warn', ''] })
   },
 }
 

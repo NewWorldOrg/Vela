@@ -22,16 +22,16 @@ const WHAT_THE_ENDPOINT_ANSWERS = 'data'
 const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
   {
     because:
-      'a disk counts the recordings it holds, and how many programmes are being recorded right now is said by the system screen',
-    fields: ['StorageDiskResponder.recordingsInFlight'],
-  },
-  {
-    because:
       'a move is asked for from a dialog that already said where to and how many recordings are there, so the answer is read only for how many it took',
     fields: [
       'RecordingMovesAskedResponder.alreadyThere',
       'RecordingMovesAskedResponder.to',
     ],
+  },
+  {
+    because:
+      'the system screen adds up the recording disks and says red or amber from their own state, so what one root lacks for the recordings under way is read by nothing',
+    fields: ['StorageRootResponder.shortfall'],
   },
   {
     because:

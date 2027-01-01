@@ -11,10 +11,10 @@ export const SYSTEM_CENSUS = {
   storage: {
     state: 'ok',
     value: {
-      roots: 1,
+      disks: 1,
+      troubled: 0,
       freeBytes: 1_412_000_000_000,
       totalBytes: 3_840_000_000_000,
-      unwritable: 0,
       inFlight: 1,
       short: false,
     },

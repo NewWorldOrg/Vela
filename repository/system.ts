@@ -1,3 +1,4 @@
+import { runsShort } from '@/lib/storage'
 import { TRY_AGAIN_LATER } from '@/lib/try-again'
 import { unstable_rethrow } from 'next/navigation'
 
@@ -53,10 +54,10 @@ export interface TunerCensus {
 }
 
 export interface StorageCensus {
-  roots: number
+  disks: number
+  troubled: number
   freeBytes: number
   totalBytes: number
-  unwritable: number
   inFlight: number
   short: boolean
 }
@@ -169,37 +170,45 @@ async function readTuners(client: CarinaClient): Promise<Reading<TunerCensus>> {
   })
 }
 
+type DiskResponder = components['schemas']['StorageDiskResponder']
+
+function sumOf(
+  disks: readonly DiskResponder[],
+  of: (disk: DiskResponder) => number | string,
+): number {
+  return disks.reduce((sum, disk) => sum + Number(of(disk)), 0)
+}
+
 async function readStorage(
   client: CarinaClient,
 ): Promise<Reading<StorageCensus>> {
   return census<StorageCensus>(async () => {
-    const { data, response } = await client.GET('/api/storage')
+    const { data, response } = await client.GET('/api/storage/disks')
 
     if (response.status === 401) {
       return { state: 'unauthenticated' }
     }
 
-    const roots = data?.data?.roots
+    const found = data?.data?.disks
 
-    if (!roots) {
+    if (!found) {
       return { state: 'unavailable' }
     }
+
+    const disks = found.filter((disk) => disk.inUse)
+    const taking = disks.filter((disk) => disk.state === 'inUse')
+    const freeBytes = sumOf(taking, (disk) => disk.freeBytes)
+    const totalBytes = sumOf(disks, (disk) => disk.totalBytes)
 
     return {
       state: 'ok',
       value: {
-        roots: roots.length,
-        freeBytes: roots.reduce((sum, root) => sum + Number(root.freeBytes), 0),
-        totalBytes: roots.reduce(
-          (sum, root) => sum + Number(root.totalBytes),
-          0,
-        ),
-        unwritable: roots.filter((root) => !root.writable).length,
-        inFlight: roots.reduce(
-          (sum, root) => sum + Number(root.recordingsInFlight),
-          0,
-        ),
-        short: roots.some((root) => root.shortfall !== null),
+        disks: disks.length,
+        troubled: disks.length - taking.length,
+        freeBytes,
+        totalBytes,
+        inFlight: sumOf(found, (disk) => disk.recordingsInFlight),
+        short: runsShort({ freeBytes, totalBytes }),
       },
     }
   })

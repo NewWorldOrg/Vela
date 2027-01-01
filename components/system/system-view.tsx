@@ -342,7 +342,12 @@ function StoragePart({ reading }: { reading: Reading<StorageCensus> }) {
   }
 
   const census = reading.value
-  const tone = census.unwritable > 0 ? 'err' : census.short ? 'warn' : 'ok'
+  const tone =
+    census.troubled === census.disks
+      ? 'err'
+      : census.troubled > 0 || census.short
+        ? 'warn'
+        : 'ok'
 
   return (
     <Part

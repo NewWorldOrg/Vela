@@ -201,7 +201,7 @@ export function IntegrityView({
               className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1 border-b border-dashed border-line py-[calc(9rem/16)] text-ui last:border-b-0"
             >
               <b className="font-code text-[calc(13rem/16)] font-medium">
-                {root.name}
+                {root.label}
               </b>
               {!root.writable && <Badge variant="err">書込不可</Badge>}
               <span className="text-ink-2">

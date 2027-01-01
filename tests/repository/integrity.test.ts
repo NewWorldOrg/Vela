@@ -1,8 +1,30 @@
 import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
 import { mock, test } from 'node:test'
 
 import { NOT_YET_IN_THIS_BUILD } from '@/lib/not-yet-in-this-build'
 import { formatMoment, formatMomentSpan } from '@/lib/format'
+
+const NAVIGATION = 'next/navigation'
+
+const STOOD_IN = 'vela-stand-in:next/navigation'
+
+registerHooks({
+  resolve(specifier, context, next) {
+    return specifier === NAVIGATION
+      ? { url: STOOD_IN, shortCircuit: true }
+      : next(specifier, context)
+  },
+  load(url, context, next) {
+    return url === STOOD_IN
+      ? {
+          format: 'module',
+          source: 'export const unstable_rethrow = () => {}',
+          shortCircuit: true,
+        }
+      : next(url, context)
+  },
+})
 
 interface Sent {
   method: string
@@ -18,6 +40,7 @@ const store: {
   listingMessage: string
   roots: unknown
   storageStatus: number
+  disks: unknown
   sweep: unknown
   sweepError: unknown
   sweepStatus: number
@@ -29,6 +52,7 @@ const store: {
   listingMessage: '',
   roots: undefined,
   storageStatus: 200,
+  disks: undefined,
   sweep: undefined,
   sweepError: undefined,
   sweepStatus: 200,
@@ -101,6 +125,13 @@ mock.module('@/repository/client/carina', {
           query: (init?.params?.query ?? {}) as Record<string, unknown>,
         })
 
+        if (path === '/api/storage/disks') {
+          return {
+            data: { status: true, message: '', data: store.disks },
+            response: answered(200),
+          }
+        }
+
         if (path === '/api/storage') {
           return store.storageStatus === 200
             ? {
@@ -169,6 +200,7 @@ function standing(items: unknown[] = [finding()], over: Over = {}): void {
   store.listingStatus = 200
   store.listingMessage = 'The integrity ledger is out of reach.'
   store.roots = { roots: [root()] }
+  store.disks = { canFind: true, fixed: null, next: null, disks: [] }
   store.storageStatus = 200
   store.sweep = { check: check(), findings: items.length }
   store.sweepError = undefined
@@ -323,12 +355,57 @@ test('the roots are read beside the findings', async () => {
   assert.deepEqual(roots, [
     {
       name: 'primary',
+      label: 'primary',
       free: '118.3 GB',
       total: '448.4 GB',
       writable: true,
       recordingsInFlight: 1,
     },
   ])
+})
+
+test('a disk is said by its folder, beside the findings and beside the roots', async () => {
+  standing([finding({ outputRoot: 'shelf-00000001' })])
+  store.roots = { roots: [root(), root({ name: 'shelf-00000001' })] }
+  store.disks = {
+    canFind: true,
+    fixed: null,
+    next: null,
+    disks: [
+      {
+        name: 'shelf-00000001',
+        folder: 'shelf',
+        inUse: true,
+        state: 'inUse',
+        reason: null,
+        freeBytes: 0,
+        totalBytes: 0,
+        recordings: 0,
+        recordingBytes: 0,
+        recordingsInFlight: 0,
+        move: null,
+      },
+    ],
+  }
+
+  const { findings, roots } = await getIntegrity()
+
+  assert.equal(findings[0].root, 'shelf')
+  assert.equal(findings[0].key, 'shelf-00000001/recording-4790.m2ts')
+  assert.deepEqual(
+    roots.map(({ name, label }) => [name, label]),
+    [
+      ['primary', 'primary'],
+      ['shelf-00000001', 'shelf'],
+    ],
+  )
+})
+
+test('disks that will not be read leave the names as they are', async () => {
+  standing([finding({ outputRoot: 'shelf-00000001' })])
+  store.disks = null
+
+  assert.equal((await getIntegrity()).findings[0].root, 'shelf-00000001')
 })
 
 test('a root is weighed in the units the screens use, not in raw bytes', async () => {
