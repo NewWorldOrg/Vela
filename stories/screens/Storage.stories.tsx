@@ -590,7 +590,7 @@ export const エンコードか解析が終わるのを待っている: Story = 
   play: async ({ canvasElement }) => {
     await theMoveSays(
       canvasElement,
-      '移動する録画をエンコード中か解析中のため、hdd への移動を待っています（20 件中 3 件が済み）',
+      '移動する録画のエンコードか解析が終わっていないため、hdd への移動を待っています（20 件中 3 件が済み）',
       false,
     )
   },

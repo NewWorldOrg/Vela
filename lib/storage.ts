@@ -378,7 +378,7 @@ const HELD_UP_BY: Record<
 > = {
   waitingForRecording: '番組を録画中のため、',
   waitingForAStart: 'まもなく番組の録画が始まるため、',
-  waitingForUse: '移動する録画をエンコード中か解析中のため、',
+  waitingForUse: '移動する録画のエンコードか解析が終わっていないため、',
   waitingForCheck: '整合性チェック中のため、',
   waitingForAnotherMove: 'ほかのディスクの録画を移動中のため、',
 }
