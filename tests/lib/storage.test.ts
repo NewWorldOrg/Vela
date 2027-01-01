@@ -791,6 +791,19 @@ test('a file nobody recorded that stands in the way is said to belong to no reco
   )
 })
 
+test('a recording that is on a third disk by now is said to be on another disk, and no file is said to be missing', () => {
+  assert.deepEqual(
+    recordingMoveSaid(
+      oneMove({ state: 'failed', reason: 'recordingNotOnEitherDisk' }),
+      [CONFIGURED, SHELF],
+    ),
+    {
+      text: '録画がもうほかのディスクにあるため、shelf へ移動できませんでした',
+      tone: 'failed',
+    },
+  )
+})
+
 test('a recording has arrived when the move that was shown is over and it is where the move went', () => {
   const [from, to] = ['primary', 'shelf-00000001']
   const moving = oneMove({ state: 'moving' })

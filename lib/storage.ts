@@ -445,8 +445,7 @@ const COULD_NOT_MOVE: Record<
   copyFailed: '録画ファイルを移動先へコピーできないため、',
   moveUnderWay: 'ほかの録画を移動していたため、',
   diskIsRecording: '番組を録画していたため、',
-  recordingNotOnEitherDisk:
-    '録画ファイルがどちらのディスクにも見つからないため、',
+  recordingNotOnEitherDisk: '録画がもうほかのディスクにあるため、',
   other: '',
 }
 
