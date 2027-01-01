@@ -14,7 +14,6 @@ const store: {
   services: unknown[]
   pages: unknown[]
   detail: unknown
-  details: Record<string, unknown>
   detailStatus: number
   detailMessage: string
   listingStatus: number
@@ -29,7 +28,6 @@ const store: {
   services: [],
   pages: [],
   detail: undefined,
-  details: {},
   detailStatus: 200,
   detailMessage: '',
   listingStatus: 200,
@@ -190,11 +188,8 @@ mock.module('@/repository/client/carina', {
         }
 
         if (path === '/api/recordings/{id}') {
-          const one =
-            store.details[init?.params?.path?.id ?? ''] ?? store.detail
-
           return store.detailStatus === 200
-            ? { data: { data: one }, response: { status: 200 } }
+            ? { data: { data: store.detail }, response: { status: 200 } }
             : {
                 data: undefined,
                 error: {
@@ -330,7 +325,6 @@ function standing(items: unknown[] = [recording()]): void {
   store.services = [service(131, 1310, '中央テレビ1', 1)]
   store.pages = [page(items)]
   store.detail = detailOf(items[0])
-  store.details = {}
   store.detailStatus = 200
   store.detailMessage = ''
   store.listingStatus = 200
@@ -1496,77 +1490,46 @@ test('the library narrows to the recordings on one disk, and to none when nothin
 
 const LEFT_ON_PRIMARY = '移動できなかった録画:primary'
 
-const notMoved = (id: string, disk: string, to: string) =>
-  recording({ id, outputRoot: disk, move: { to, state: 'failed' } })
+const notMoved = (id: string, disk: string, from: string, to: string) =>
+  recording({ id, outputRoot: disk, move: { from, to, state: 'failed' } })
 
-test('a row of the library says where its recording is being moved to and how that stands', async () => {
-  const waiting = { to: 'shelf-00000001', state: 'waiting' }
+test('a row of the library says where its recording is being moved from and to, and how that stands', async () => {
+  const waiting = { from: 'primary', to: 'shelf-00000001', state: 'waiting' }
 
-  assert.equal((await only()).move, undefined)
+  assert.equal((await only([recording()])).move, undefined)
   assert.deepEqual((await only([recording({ move: waiting })])).move, waiting)
 })
 
-test('the library narrows to the recordings that could not be moved from one disk', async () => {
+test('the library narrows to the recordings that could not be moved from one disk, by what each row says', async () => {
+  const [primary, shelf, spare] = [
+    'primary',
+    'shelf-00000001',
+    'spare-00000002',
+  ]
+
   standing([
-    notMoved('a1', 'primary', 'shelf-00000001'),
+    notMoved('a1', primary, primary, shelf),
     recording({ id: 'a2' }),
-    recording({ id: 'a3', move: { to: 'shelf-00000001', state: 'waiting' } }),
-    notMoved('a4', 'spare-00000002', 'shelf-00000001'),
+    recording({
+      id: 'a3',
+      move: { from: primary, to: shelf, state: 'waiting' },
+    }),
+    notMoved('a4', spare, spare, shelf),
+    notMoved('a5', shelf, primary, shelf),
+    notMoved('a6', shelf, spare, shelf),
   ])
 
   const narrowed = await listRecordings({ state: LEFT_ON_PRIMARY })
 
   assert.deepEqual(
     narrowed.items.map(({ id }) => id),
-    ['a1'],
+    ['a1', 'a5'],
   )
   assert.equal(narrowed.filter.state, LEFT_ON_PRIMARY)
-  assert.equal(narrowed.total, 4)
+  assert.equal(narrowed.total, 6)
   assert.deepEqual(
     asked.filter(({ path }) => path === '/api/recordings/{id}'),
     [],
-  )
-})
-
-test('a recording already on the disk it was to go to is found by the disk its move left', async () => {
-  const items = [
-    notMoved('a1', 'shelf-00000001', 'shelf-00000001'),
-    notMoved('a2', 'shelf-00000001', 'shelf-00000001'),
-  ]
-  const leaving = (from: string) => ({
-    to: 'shelf-00000001',
-    state: 'failed',
-    reason: 'other',
-    from,
-    stopping: false,
-  })
-
-  standing(items)
-  store.details = {
-    a1: detailOf(items[0], { move: leaving('primary') }),
-    a2: detailOf(items[1], { move: leaving('spare-00000002') }),
-  }
-
-  const narrowed = await listRecordings({ state: LEFT_ON_PRIMARY })
-
-  assert.deepEqual(
-    narrowed.items.map(({ id }) => id),
-    ['a1'],
-  )
-})
-
-test('the library is still shown when the disk a move left could not be asked', async () => {
-  standing([
-    notMoved('a1', 'shelf-00000001', 'shelf-00000001'),
-    notMoved('a2', 'primary', 'shelf-00000001'),
-  ])
-  store.detailStatus = 503
-
-  const narrowed = await listRecordings({ state: LEFT_ON_PRIMARY })
-
-  assert.deepEqual(
-    narrowed.items.map(({ id }) => id),
-    ['a2'],
   )
 })
 
@@ -1588,6 +1551,7 @@ test('a recording carries where it is being moved to, and why it could not be', 
       stopping: false,
     }),
     {
+      from: 'primary',
       to: 'shelf-00000001',
       state: 'waiting',
       reason: undefined,
@@ -1603,6 +1567,7 @@ test('a recording carries where it is being moved to, and why it could not be', 
       stopping: true,
     }),
     {
+      from: 'primary',
       to: 'shelf-00000001',
       state: 'moving',
       reason: undefined,
@@ -1618,6 +1583,7 @@ test('a recording carries where it is being moved to, and why it could not be', 
       stopping: false,
     }),
     {
+      from: 'primary',
       to: 'shelf-00000001',
       state: 'failed',
       reason: 'noRoomLeft',

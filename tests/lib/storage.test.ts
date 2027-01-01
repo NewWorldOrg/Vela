@@ -714,7 +714,12 @@ test('nothing is said to stay when everything chosen moves, or nothing was chose
 function oneMove(
   move: Partial<RecordingMove> & Pick<RecordingMove, 'state'>,
 ): RecordingMove {
-  return { to: 'shelf-00000001', stopping: false, ...move }
+  return {
+    from: 'primary',
+    to: 'shelf-00000001',
+    stopping: false,
+    ...move,
+  }
 }
 
 test('one recording says where it is going and whether it waits, moves, or stayed behind', () => {

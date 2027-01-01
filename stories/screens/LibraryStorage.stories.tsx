@@ -378,7 +378,10 @@ export const 保存先で絞る: Story = {
 const NOT_MOVED = all
   .filter((one) => one.disk === 'primary' && one.outcome !== 'recording')
   .slice(0, 2)
-  .map((one): Recording => ({ ...one, move: { to: HDD, state: 'failed' } }))
+  .map((one): Recording => ({
+    ...one,
+    move: { from: one.disk, to: HDD, state: 'failed' },
+  }))
 
 const LEFT_ON_PRIMARY = '移動できなかった録画:primary'
 
@@ -1112,7 +1115,7 @@ export const 電話_移動中の録画は確かめてから削除する: Story =
     result: resultOf(
       all.map((one) =>
         one.id === '1274'
-          ? { ...one, move: { to: HDD, state: 'moving' } }
+          ? { ...one, move: { from: one.disk, to: HDD, state: 'moving' } }
           : one,
       ),
     ),

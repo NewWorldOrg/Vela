@@ -21781,7 +21781,8 @@
       "RecordingMoveMarkResponder": {
         "required": [
           "to",
-          "state"
+          "state",
+          "from"
         ],
         "type": "object",
         "properties": {
@@ -21790,6 +21791,10 @@
           },
           "state": {
             "$ref": "#/components/schemas/RecordingMoveState"
+          },
+          "from": {
+            "type": "string",
+            "description": "The name of the disk the recording is moved from."
           }
         }
       },
@@ -22364,7 +22369,7 @@
                 "type": "null"
               },
               {
-                "description": "The disk this recording is being moved to, and whether that move waits, is under way or failed. Null for a recording nobody asked to move and for one whose move is done.",
+                "description": "The disks this recording is being moved from and to, and whether that move waits, is under way or failed. Null for a recording nobody asked to move and for one whose move is done.",
                 "$ref": "#/components/schemas/RecordingMoveMarkResponder"
               }
             ]
@@ -25495,7 +25500,7 @@
             "format": "int32"
           },
           "state": {
-            "description": "Moving while a recording of the disk is being copied or its old file removed, or can be at the next look. Otherwise the one thing that the recording nearest to going on waits for: a disk that is away, a programme being recorded on either disk, the recording being encoded or played, a programme about to start, a ledger check, or the copy of a recording of another disk. Ended once only failures are left.",
+            "description": "Moving while a recording of the disk is being copied or its old file removed, or can be at the next look. Otherwise the one thing that the recording nearest to going on waits for: a disk that is away, that the app does not see or that does not let go of the old file, a programme being recorded on either disk, a use of the recording, a programme about to start, a ledger check, or the copy of a recording of another disk. A use is an encode of the recording, or a job reading it for its pictures, captions, data broadcast, segments or encode quality. Playing a recording does not hold its move. Ended once only failures are left.",
             "$ref": "#/components/schemas/DiskMoveState"
           },
           "stopping": {

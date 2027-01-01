@@ -132,6 +132,12 @@ export interface RecordingsFilter {
 }
 
 function matchesState(r: Recording, state: string) {
+  const left = diskNotMovedFrom(state)
+
+  if (left !== undefined) {
+    return r.move?.state === 'failed' && r.move.from === left
+  }
+
   switch (state) {
     case '問題のある録画':
       return (
@@ -155,43 +161,6 @@ function matchesQuery(r: Recording, tokens: string[]) {
     .filter((f): f is string => Boolean(f))
     .map(normalize)
   return tokens.every((token) => fields.some((f) => f.includes(token)))
-}
-
-async function diskItsMoveLeft({
-  id,
-  disk,
-  move,
-}: Recording): Promise<string | undefined> {
-  if (disk !== move?.to) {
-    return disk
-  }
-
-  const { data } = await carinaClient().GET('/api/recordings/{id}', {
-    params: { path: { id } },
-  })
-
-  return data?.data?.move?.from
-}
-
-const ASKED_TOGETHER = 20
-
-async function notMovedOff(
-  disk: string,
-  recordings: readonly Recording[],
-): Promise<ReadonlySet<string>> {
-  const failed = recordings.filter(({ move }) => move?.state === 'failed')
-  const left = new Set<string>()
-
-  for (let at = 0; at < failed.length; at += ASKED_TOGETHER) {
-    const some = failed.slice(at, at + ASKED_TOGETHER)
-    const leaving = await Promise.all(some.map(diskItsMoveLeft))
-
-    some
-      .filter((_, nth) => leaving[nth] === disk)
-      .forEach(({ id }) => left.add(id))
-  }
-
-  return left
 }
 
 export interface RecordingsResult {
@@ -231,13 +200,8 @@ export async function listRecordings(
   const tokens = filter.q
     ? normalize(filter.q).split(/\s+/).filter(Boolean)
     : []
-  const leftOn = diskNotMovedFrom(filter.state)
-  const left = leftOn === undefined ? undefined : await notMovedOff(leftOn, all)
   const items = inProgressFirst(
     all.filter((r) => {
-      if (left && !left.has(r.id)) {
-        return false
-      }
       if (tokens.length > 0 && !matchesQuery(r, tokens)) {
         return false
       }
@@ -317,6 +281,7 @@ export type RecordingMoveFailure = NonNullable<
 >
 
 export interface RecordingMoveMark {
+  from: string
   to: string
   state: RecordingMoveState
 }
@@ -748,7 +713,9 @@ export function toRecording(
     quality,
     encode: r.encode.standing,
     encodeWhenRecorded: r.encode.whenRecorded,
-    move: r.move ? { to: r.move.to, state: r.move.state } : undefined,
+    move: r.move
+      ? { from: r.move.from, to: r.move.to, state: r.move.state }
+      : undefined,
     scrambleQuality: r.drops.scrambleQuality,
     scrambledShare:
       scrambled == null || totalPackets === 0
@@ -812,6 +779,7 @@ function toDetail(
     otherDiskReason: otherDiskReasonOf(standing),
     move: d.move
       ? {
+          from: d.move.from,
           to: d.move.to,
           state: d.move.state,
           reason: d.move.reason ?? undefined,

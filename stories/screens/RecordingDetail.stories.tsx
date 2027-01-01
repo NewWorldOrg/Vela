@@ -2035,12 +2035,14 @@ const movedTo: [string[], string][] = []
 const HDD = 'hdd-00000001'
 
 const WAITING_FOR_HDD: RecordingMove = {
+  from: 'primary',
   to: HDD,
   state: 'waiting',
   stopping: false,
 }
 
 const MOVING_TO_HDD: RecordingMove = {
+  from: 'primary',
   to: HDD,
   state: 'moving',
   stopping: false,
@@ -2374,6 +2376,7 @@ export const 移動中の録画は削除を押せない: Story = {
 export const 移動できなかった録画: Story = {
   args: storedAt({
     move: {
+      from: 'primary',
       to: HDD,
       state: 'failed',
       reason: 'noRoomLeft',
