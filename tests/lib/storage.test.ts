@@ -491,10 +491,10 @@ test('every state a move can be in has words, and a state of a later version is 
 })
 
 test('a move that was called off says so until nothing is under way', () => {
-  assert.equal(
-    stoppingSaid(moving()),
-    '移動を中止しています（20 件中 3 件が済み）',
-  )
+  assert.deepEqual(stoppingSaid(moving()), {
+    text: '移動を中止しています（20 件中 3 件が済み）',
+    tone: 'working',
+  })
 })
 
 test('the dialog says what it moves', () => {
@@ -854,7 +854,7 @@ test('a recording is said to be on a disk by the folder of the disk, also when t
   )
 })
 
-test('a recording may be moving only while its disk is being moved from', () => {
+test('a recording may be moving while its disk is being moved from, or is not among the disks', () => {
   const primary = disk({ name: 'primary' })
 
   assert.equal(mayBeMoving('primary', [primary]), false)
@@ -873,6 +873,7 @@ test('a recording may be moving only while its disk is being moved from', () => 
     false,
   )
   assert.equal(mayBeMoving('primary'), false)
+  assert.equal(mayBeMoving('shelf-00000009', [primary]), true)
 })
 
 test('the disks to sort by are the ones with a name, shown by their folders', () => {

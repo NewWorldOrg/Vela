@@ -39,9 +39,10 @@ export function MoveLine({
   const [pending, startTransition] = useTransition()
   const { name: from } = disk
   const pressRef = useFocusLeftInTheRow()
-  const { text, tone } = moveSaid(move, disk, disks)
+  const said = moveSaid(move, disk, disks)
   const left = move.total - move.done - move.failed
-  const stopping = stoppingAt !== undefined && tone !== 'failed'
+  const stopping = stoppingAt !== undefined && said.tone !== 'failed'
+  const { text, tone } = stopping ? stoppingSaid(move) : said
 
   if (stoppingAt !== undefined && left > stoppingAt) {
     setStoppingAt(undefined)
@@ -70,8 +71,8 @@ export function MoveLine({
   return (
     <div data-slot="disk-move" data-tone={tone} className={className}>
       <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
-        <MoveWords tone={stopping ? 'working' : tone} className="flex-auto">
-          {stopping ? stoppingSaid(move) : text}
+        <MoveWords tone={tone} className="flex-auto">
+          {text}
         </MoveWords>
         {from !== undefined && tone === 'failed' && (
           <MoveLink href={recordingsOn(from)}>{SEE_THE_RECORDINGS}</MoveLink>

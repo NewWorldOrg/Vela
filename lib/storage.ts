@@ -411,8 +411,11 @@ export function moveSaid(
     : { text: `${to} へ移動中${progressSaid(move)}`, tone: 'working' }
 }
 
-export function stoppingSaid(move: DiskMove): string {
-  return `移動を中止しています${progressSaid(move)}`
+export function stoppingSaid(move: DiskMove): MoveSaid {
+  return {
+    text: `移動を中止しています${progressSaid(move)}`,
+    tone: 'working',
+  }
 }
 
 const COULD_NOT_MOVE: Record<RecordingMoveFailure, string> = {
@@ -686,9 +689,13 @@ export function mayBeMoving(
   name: string,
   disks: readonly RecordingDisk[] = [],
 ): boolean {
-  const move = disks.find((one) => one.name === name)?.move
+  const disk = disks.find((one) => one.name === name)
 
-  return move !== undefined && move.state !== 'ended'
+  if (disk === undefined) {
+    return disks.length > 0
+  }
+
+  return disk.move !== undefined && disk.move.state !== 'ended'
 }
 
 export function shelvesOf(
