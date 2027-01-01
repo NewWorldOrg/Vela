@@ -207,6 +207,47 @@ export const DISK_NOT_FOUND: RecordingStorage = {
   choosable: true,
 }
 
+function awayAndNotInUse(
+  move: Pick<DiskMove, 'state' | 'done' | 'failed'>,
+): RecordingStorage {
+  return {
+    disks: [
+      PRIMARY_IN_USE,
+      {
+        ...HDD,
+        state: 'missing',
+        inUse: false,
+        freeBytes: undefined,
+        totalBytes: undefined,
+        recordings: 2,
+        recordingBytes: 9 * GB,
+        move: { to: 'primary', total: 22, stopping: false, ...move },
+      },
+      SSD,
+    ],
+    placement: { mode: 'auto' },
+    next: 'primary',
+    choosable: true,
+  }
+}
+
+export const MOVE_FROM_A_DISK_AWAY = awayAndNotInUse({
+  state: 'waitingForDisk',
+  done: 20,
+  failed: 0,
+})
+
+export const MOVE_LEFT_SOME_ON_A_DISK_AWAY = awayAndNotInUse({
+  state: 'ended',
+  done: 20,
+  failed: 2,
+})
+
+export const DISK_AWAY_LEFT_THE_LIST: RecordingStorage = {
+  ...MOVE_FROM_A_DISK_AWAY,
+  disks: [PRIMARY_IN_USE, SSD],
+}
+
 export const DISK_NOT_WRITABLE: RecordingStorage = {
   disks: [
     PRIMARY_IN_USE,

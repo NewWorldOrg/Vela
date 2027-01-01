@@ -1,5 +1,4 @@
 import {
-  DISK_LINE_SLOT,
   DISK_NAME_SLOT,
   diskMarkOf,
   fullnessOf,
@@ -17,6 +16,7 @@ import { ChipDot } from '@/components/vela/chip-dot'
 import { ProgressBar } from '@/components/vela/progress-bar'
 import { Sentences } from '@/components/vela/sentences'
 import { DiskControls } from '@/components/storage/disk-controls'
+import { DiskRow } from '@/components/storage/disk-row'
 import { MoveLine } from '@/components/storage/move-line'
 import type { StorageActions } from '@/components/storage/storage-view'
 
@@ -36,12 +36,14 @@ const REASON: Record<ReasonTone, string> = {
 const VALUE = 'text-sub leading-[1.45] text-ink-2 tabular-nums'
 
 export function DiskLine({
+  headingId,
   nameId,
   disk,
   disks,
   choosable,
   actions,
 }: {
+  headingId: string
   nameId: string
   disk: RecordingDisk
   disks: readonly RecordingDisk[]
@@ -55,13 +57,7 @@ export function DiskLine({
   const reasonId = reason && `${nameId}-reason`
 
   return (
-    <div
-      data-slot={DISK_LINE_SLOT}
-      className={cn(
-        '@container/line relative',
-        'before:absolute before:top-0 before:right-0 before:left-4 before:h-px before:bg-hair first:before:hidden',
-      )}
-    >
+    <DiskRow headingId={headingId}>
       <div
         className={cn(
           'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 px-4 py-3',
@@ -137,6 +133,6 @@ export function DiskLine({
           />
         )}
       </div>
-    </div>
+    </DiskRow>
   )
 }

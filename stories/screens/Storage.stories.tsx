@@ -5,12 +5,15 @@ import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import {
   DISKS_THAT_CANNOT_BE_USED,
+  DISK_AWAY_LEFT_THE_LIST,
   DISK_FULL,
   DISK_NOT_FOUND,
   DISK_NOT_WRITABLE,
   FIXED_ON_HDD,
   MOVE_ABOUT_TO_WAIT,
+  MOVE_FROM_A_DISK_AWAY,
   MOVE_LEFT_SOME,
+  MOVE_LEFT_SOME_ON_A_DISK_AWAY,
   MOVE_RUNNING,
   MOVE_STOPPING,
   MOVE_WAITING,
@@ -896,6 +899,80 @@ export const 移動できなかった録画の知らせを閉じられなかっ�
   },
 }
 
+function theHeadingOfTheDisks(canvasElement: HTMLElement): HTMLElement {
+  return within(canvasElement).getByRole('heading', { name: 'ディスク' })
+}
+
+async function theRowLeavesAndFocusGoesToTheHeading(
+  canvasElement: HTMLElement,
+  press: string,
+): Promise<void> {
+  await afterTheArrival(canvasElement)
+
+  const away = disksOn(canvasElement)[1]
+  const button = within(slotted(away, 'disk-move')).getByRole('button', {
+    name: press,
+  })
+
+  await expect(diskSays(away).at(-1)).toBe('未接続')
+  button.focus()
+  await userEvent.keyboard('{Enter}')
+  await expect(button).toHaveFocus()
+  shown(DISK_AWAY_LEFT_THE_LIST)
+  await waitFor(() => expect(away).not.toBeInTheDocument())
+
+  const heading = theHeadingOfTheDisks(canvasElement)
+  const name = within(heading).getByText('ディスク')
+  const { left, top, width, height } = name.getBoundingClientRect()
+
+  await expect(heading).toHaveFocus()
+  await expect(getComputedStyle(name).boxShadow).not.toBe('none')
+  await expect(
+    document.elementFromPoint(left + width / 2, top + height / 2),
+  ).toBe(name)
+  await userEvent.tab()
+  await expect(
+    within(canvasElement).getByRole('img', { name: 'ディスクの説明' }),
+  ).toHaveFocus()
+}
+
+export const 中止してディスクが一覧から消えたらキーボードの位置は見出しに移る: Story =
+  {
+    render: () => <Changing first={MOVE_FROM_A_DISK_AWAY} actions={ACTIONS} />,
+    play: async ({ canvasElement }) => {
+      callOff.mockClear()
+      await theRowLeavesAndFocusGoesToTheHeading(canvasElement, '中止')
+      await expect(callOff).toHaveBeenCalledWith(NAME_OF_HDD)
+    },
+  }
+
+export const 知らせを閉じてディスクが一覧から消えたらキーボードの位置は見出しに移る: Story =
+  {
+    render: () => (
+      <Changing first={MOVE_LEFT_SOME_ON_A_DISK_AWAY} actions={ACTIONS} />
+    ),
+    play: async ({ canvasElement }) => {
+      closeNotMoved.mockClear()
+      await theRowLeavesAndFocusGoesToTheHeading(canvasElement, '閉じる')
+      await expect(closeNotMoved).toHaveBeenCalledWith(NAME_OF_HDD)
+    },
+  }
+
+export const ほかの行が一覧から消えてもキーボードの位置は動かない: Story = {
+  render: () => <Changing first={MOVE_FROM_A_DISK_AWAY} actions={ACTIONS} />,
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const away = disksOn(canvasElement)[1]
+    const held = theSwitchOf(canvasElement, 'primary')
+
+    held.focus()
+    shown(DISK_AWAY_LEFT_THE_LIST)
+    await waitFor(() => expect(away).not.toBeInTheDocument())
+    await expect(held).toHaveFocus()
+  },
+}
+
 async function askToMove(canvasElement: HTMLElement): Promise<HTMLElement> {
   await afterTheArrival(canvasElement)
   await userEvent.click(
@@ -1256,6 +1333,33 @@ export const つないでいないディスクを使わなくする: Story = {
   },
 }
 
+export const 使わなくしたディスクが一覧から消えたらキーボードの位置は見出しに移る: Story =
+  {
+    render: () => (
+      <Changing
+        first={DISK_NOT_FOUND}
+        actions={{
+          ...ACTIONS,
+          onUse: async () => {
+            shown(DISK_AWAY_LEFT_THE_LIST)
+
+            return DONE
+          },
+        }}
+      />
+    ),
+    play: async ({ canvasElement }) => {
+      await afterTheArrival(canvasElement)
+
+      const away = disksOn(canvasElement)[1]
+
+      theSwitchOf(canvasElement, 'hdd').focus()
+      await userEvent.keyboard(' ')
+      await waitFor(() => expect(away).not.toBeInTheDocument())
+      await expect(theHeadingOfTheDisks(canvasElement)).toHaveFocus()
+    },
+  }
+
 const NEEDED_WHILE_AWAY: RecordingStorage = {
   ...MOVE_WITHOUT_ITS_DESTINATION,
   disks: MOVE_WITHOUT_ITS_DESTINATION.disks.map((disk) =>
@@ -1610,6 +1714,17 @@ export const 電話_移動できなかった録画がある: Story = {
     await expect(
       Math.abs(close.right - line.getBoundingClientRect().right),
     ).toBeLessThanOrEqual(1)
+  },
+}
+
+export const 電話_つながっていないディスクの録画を移動できなかった: Story = {
+  render: () => (
+    <Changing first={MOVE_LEFT_SOME_ON_A_DISK_AWAY} actions={ACTIONS} />
+  ),
+  parameters: { screen: PHONE, coarse: true },
+  play: async ({ canvasElement }) => {
+    await theScreenStandsWithinItsWidth(canvasElement)
+    await theRowLeavesAndFocusGoesToTheHeading(canvasElement, '閉じる')
   },
 }
 

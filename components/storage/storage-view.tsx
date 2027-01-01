@@ -33,6 +33,8 @@ const NEW_RECORDINGS_NAME = 'new-recordings-name'
 
 const DISKS_NAME = 'recording-disks-name'
 
+const DISKS_HEADING = 'recording-disks-heading'
+
 const LATER = 'mt-[calc(26rem/16)]'
 
 export interface StorageActions extends DiskActions {
@@ -116,8 +118,18 @@ function StorageSections({
       </section>
 
       <section className={LATER}>
-        <SectionHeading aria-labelledby={DISKS_NAME}>
-          <span id={DISKS_NAME}>{DISKS}</span>
+        <SectionHeading
+          id={DISKS_HEADING}
+          aria-labelledby={DISKS_NAME}
+          tabIndex={-1}
+          className="group/disks outline-none"
+        >
+          <span
+            id={DISKS_NAME}
+            className="rounded-xs group-focus-visible/disks:shadow-ring"
+          >
+            {DISKS}
+          </span>
           <RowTip name={DISKS}>{DISKS_EXPLAINED}</RowTip>
         </SectionHeading>
         <Disks storage={storage} actions={actions} />
@@ -142,6 +154,7 @@ function Disks({
       {disks.map((disk, nth) => (
         <DiskLine
           key={rowKeyOf(disk, disks)}
+          headingId={DISKS_HEADING}
           nameId={`recording-disk-${nth}`}
           disk={disk}
           disks={disks}
