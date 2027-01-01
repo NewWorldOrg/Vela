@@ -38,6 +38,7 @@ const LATER = 'mt-[calc(26rem/16)]'
 export interface StorageActions extends DiskActions {
   onPlace: (placement: Placement) => Promise<StorageWrite>
   onCallOffMove: (from: string) => Promise<StorageWrite>
+  onCloseNotMoved: (from: string) => Promise<StorageWrite>
 }
 
 function StorageFrame({ children }: { children: ReactNode }) {

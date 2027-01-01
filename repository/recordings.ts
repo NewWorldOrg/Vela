@@ -14,9 +14,10 @@ import {
 import { WHEN_MARKS } from '@/lib/when-terms'
 import { castInExtended, leadOfExtended } from '@/lib/programme-extended'
 import {
+  diskNotMovedFrom,
   inProgressFirst,
   minutesMovedLater,
-  RECORDING_STATE_FILTERS,
+  narrowsToAState,
 } from '@/lib/recordings'
 import { genreLabelOfKind } from '@/lib/search-condition'
 import { NOT_YET_IN_THIS_BUILD, shapeFor } from '@/lib/not-yet-in-this-build'
@@ -156,6 +157,43 @@ function matchesQuery(r: Recording, tokens: string[]) {
   return tokens.every((token) => fields.some((f) => f.includes(token)))
 }
 
+async function diskItsMoveLeft({
+  id,
+  disk,
+  move,
+}: Recording): Promise<string | undefined> {
+  if (disk !== move?.to) {
+    return disk
+  }
+
+  const { data } = await carinaClient().GET('/api/recordings/{id}', {
+    params: { path: { id } },
+  })
+
+  return data?.data?.move?.from
+}
+
+const ASKED_TOGETHER = 20
+
+async function notMovedOff(
+  disk: string,
+  recordings: readonly Recording[],
+): Promise<ReadonlySet<string>> {
+  const failed = recordings.filter(({ move }) => move?.state === 'failed')
+  const left = new Set<string>()
+
+  for (let at = 0; at < failed.length; at += ASKED_TOGETHER) {
+    const some = failed.slice(at, at + ASKED_TOGETHER)
+    const leaving = await Promise.all(some.map(diskItsMoveLeft))
+
+    some
+      .filter((_, nth) => leaving[nth] === disk)
+      .forEach(({ id }) => left.add(id))
+  }
+
+  return left
+}
+
 export interface RecordingsResult {
   items: Recording[]
   total: number
@@ -186,19 +224,20 @@ export async function listRecordings(
     q: raw.q?.trim() || undefined,
     year: raw.year && years.includes(Number(raw.year)) ? raw.year : undefined,
     genre: raw.genre && genres.includes(raw.genre) ? raw.genre : undefined,
-    state:
-      raw.state &&
-      (RECORDING_STATE_FILTERS as readonly string[]).includes(raw.state)
-        ? raw.state
-        : undefined,
+    state: raw.state && narrowsToAState(raw.state) ? raw.state : undefined,
     ch: raw.ch && channels.includes(raw.ch) ? raw.ch : undefined,
     disk: raw.disk || undefined,
   }
   const tokens = filter.q
     ? normalize(filter.q).split(/\s+/).filter(Boolean)
     : []
+  const leftOn = diskNotMovedFrom(filter.state)
+  const left = leftOn === undefined ? undefined : await notMovedOff(leftOn, all)
   const items = inProgressFirst(
     all.filter((r) => {
+      if (left && !left.has(r.id)) {
+        return false
+      }
       if (tokens.length > 0 && !matchesQuery(r, tokens)) {
         return false
       }

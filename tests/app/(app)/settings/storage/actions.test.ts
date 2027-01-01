@@ -68,6 +68,7 @@ mock.module(CACHE, {
 const {
   callOffTheMove,
   callOffTheMoveOf,
+  closeWhatDidNotMove,
   moveEverything,
   moveRecordings,
   placeNewRecordings,
@@ -115,6 +116,18 @@ test('the library and the screens of the recordings are read again after their m
   assert.deepEqual(revalidated, again)
   store.status = 409
   assert.equal((await move()).state, 'rejected')
+  assert.deepEqual(revalidated, [...again, ...again])
+})
+
+test('the disks and the library are read again after what did not move was closed, taken or not', async () => {
+  const again = ['/settings/storage', '/library']
+  const close = () => closeWhatDidNotMove('primary')
+
+  assert.deepEqual(await close(), { state: 'ok' })
+  assert.deepEqual(sent, [{ from: 'primary' }])
+  assert.deepEqual(revalidated, again)
+  store.status = 409
+  assert.equal((await close()).state, 'rejected')
   assert.deepEqual(revalidated, [...again, ...again])
 })
 

@@ -82,12 +82,17 @@ const move = fn<(from: string, to: string) => Promise<MoveStarted>>(
 
 const callOff = fn<(from: string) => Promise<StorageWrite>>(async () => DONE)
 
+const closeNotMoved = fn<(from: string) => Promise<StorageWrite>>(
+  async () => DONE,
+)
+
 const ACTIONS: StorageActions = {
   onPlace: (placement: Placement) => place(placement),
   onUse: (disk: DiskAsked, used: boolean) => turned(disk, used),
   onPlan: (from: string) => plan(from),
   onMove: (from: string, to: string) => move(from, to),
   onCallOffMove: (from: string) => callOff(from),
+  onCloseNotMoved: (from: string) => closeNotMoved(from),
 }
 
 const PHONE = { width: 390, height: 844 }
@@ -798,6 +803,12 @@ export const 空きの無いディスクから移動できる: Story = {
   },
 }
 
+function middleOf(one: HTMLElement): number {
+  const { top, height } = one.getBoundingClientRect()
+
+  return top + height / 2
+}
+
 async function theMoveLeftSome(canvasElement: HTMLElement): Promise<void> {
   await afterTheArrival(canvasElement)
 
@@ -809,10 +820,26 @@ async function theMoveLeftSome(canvasElement: HTMLElement): Promise<void> {
   )
   await expect(line.dataset.tone).toBe('failed')
   await expect(status.querySelector('[data-slot="spinner"]')).toBeNull()
-  await expect(within(line).queryByRole('button')).toBeNull()
   await expect(
     within(line).getByRole('link', { name: '録画を見る' }),
-  ).toHaveAttribute('href', '/library?disk=primary')
+  ).toHaveAttribute(
+    'href',
+    `/library?state=${encodeURIComponent('移動できなかった録画:primary')}`,
+  )
+
+  const close = within(line).getByRole('button', { name: '閉じる' })
+
+  await expect(within(line).getAllByRole('button')).toEqual([close])
+  await expect(close).toHaveAttribute('aria-describedby', status.id)
+  await expect(
+    Math.abs(
+      middleOf(close) -
+        middleOf(within(line).getByRole('link', { name: '録画を見る' })),
+    ),
+  ).toBeLessThanOrEqual(1)
+  await expect(getComputedStyle(close).backgroundColor).toBe(
+    groundOf(canvasElement, 'bg-warn-soft'),
+  )
   await expect(movesOffered(canvasElement)).toEqual(['primary'])
   await theScreenStandsWithinItsWidth(canvasElement)
 }
@@ -821,6 +848,52 @@ export const 移動できなかった録画がある: Story = {
   args: { read: answered(MOVE_LEFT_SOME) },
   play: async ({ canvasElement }) => {
     await theMoveLeftSome(canvasElement)
+  },
+}
+
+function closeOn(canvasElement: HTMLElement): HTMLElement {
+  return within(theMove(canvasElement)).getByRole('button', { name: '閉じる' })
+}
+
+export const 移動できなかった録画の知らせを閉じる: Story = {
+  render: () => <Changing first={MOVE_LEFT_SOME} actions={ACTIONS} />,
+  play: async ({ canvasElement }) => {
+    closeNotMoved.mockClear()
+    await afterTheArrival(canvasElement)
+    await userEvent.click(closeOn(canvasElement))
+    await waitFor(() => expect(closeNotMoved).toHaveBeenCalledWith('primary'))
+    await expect(closeNotMoved).toHaveBeenCalledTimes(1)
+    shown(THREE_DISKS)
+    await waitFor(() =>
+      expect(canvasElement.querySelector('[data-slot="disk-move"]')).toBeNull(),
+    )
+    await expect(disksOn(canvasElement)[0]).toContainElement(
+      document.activeElement as HTMLElement,
+    )
+  },
+}
+
+const NOT_CLOSED = 'driver に接続できないため、閉じられませんでした。'
+
+export const 移動できなかった録画の知らせを閉じられなかった: Story = {
+  args: {
+    read: answered(MOVE_LEFT_SOME),
+    actions: {
+      ...ACTIONS,
+      onCloseNotMoved: async () => ({ state: 'rejected', message: NOT_CLOSED }),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+    await userEvent.click(closeOn(canvasElement))
+    await expect(
+      await within(theMove(canvasElement)).findByText(saying(NOT_CLOSED)),
+    ).toBeVisible()
+    await expect(closeOn(canvasElement)).toHaveFocus()
+    await expect(closeOn(canvasElement)).toHaveAttribute(
+      'aria-disabled',
+      'false',
+    )
   },
 }
 

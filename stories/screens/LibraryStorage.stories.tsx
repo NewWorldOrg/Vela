@@ -375,6 +375,85 @@ export const 保存先で絞る: Story = {
   },
 }
 
+const NOT_MOVED = all
+  .filter((one) => one.disk === 'primary' && one.outcome !== 'recording')
+  .slice(0, 2)
+  .map((one): Recording => ({ ...one, move: { to: HDD, state: 'failed' } }))
+
+const LEFT_ON_PRIMARY = '移動できなかった録画:primary'
+
+const LEFT_ON_PRIMARY_SAID = 'primary から移動できなかった録画'
+
+const NARROWED_TO_WHAT_WAS_LEFT: Story['args'] = {
+  result: { ...resultOf(NOT_MOVED), filter: { state: LEFT_ON_PRIMARY } },
+  filter: { state: LEFT_ON_PRIMARY },
+}
+
+function theState(canvasElement: HTMLElement): HTMLElement {
+  return drawnOf(
+    within(canvasElement).getAllByRole('combobox', { name: '状態' }),
+  )!
+}
+
+function chipsIn(place: HTMLElement): string[] {
+  return [...place.querySelectorAll<HTMLElement>('[data-slot="attention"]')]
+    .filter(drawn)
+    .map((one) => plain(one.textContent ?? ''))
+}
+
+export const 移動できなかった録画で絞ったところ: Story = {
+  args: NARROWED_TO_WHAT_WAS_LEFT,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await afterTheArrival(canvasElement)
+    await expect(plain(theState(canvasElement).textContent ?? '')).toBe(
+      `状態${LEFT_ON_PRIMARY_SAID}`,
+    )
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      document.documentElement.clientWidth,
+    )
+
+    for (const one of NOT_MOVED) {
+      await expect(chipsIn(placeOf(canvasElement, one)).join()).toContain(
+        '移動失敗',
+      )
+    }
+
+    getRouter().replace.mockClear()
+    await userEvent.click(
+      drawnOf(canvas.getAllByRole('button', { name: '条件を解除' }))!,
+    )
+    await waitFor(() =>
+      expect(getRouter().replace).toHaveBeenCalledWith('/library', {
+        scroll: false,
+      }),
+    )
+  },
+}
+
+export const 移動できなかった録画の絞り込みは状態から外せる: Story = {
+  args: NARROWED_TO_WHAT_WAS_LEFT,
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+    getRouter().replace.mockClear()
+    await userEvent.click(theState(canvasElement))
+
+    const list = await screen.findByRole('listbox')
+    const options = within(list).getAllByRole('option')
+
+    await expect(plain(options[options.length - 1].textContent ?? '')).toBe(
+      LEFT_ON_PRIMARY_SAID,
+    )
+    await userEvent.click(within(list).getByRole('option', { name: 'すべて' }))
+    await waitFor(() =>
+      expect(getRouter().replace).toHaveBeenCalledWith('/library', {
+        scroll: false,
+      }),
+    )
+  },
+}
+
 const ON_A_DISK_NOT_LISTED = all
   .slice(0, 2)
   .map((one) => ({ ...one, disk: 'shelf-00000009' }))
@@ -1003,6 +1082,26 @@ export const 電話_行に保存先が並ぶ: Story = {
     await userEvent.click(canvas.getByRole('button', { name: '絞り込み' }))
     await expect(narrowing(canvasElement)).toBeVisible()
     await expect(canvas.getAllByRole('combobox').filter(drawn)).toHaveLength(4)
+  },
+}
+
+export const 電話_移動できなかった録画で絞ったところ: Story = {
+  args: NARROWED_TO_WHAT_WAS_LEFT,
+  parameters: { screen: PHONE },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await afterTheArrival(canvasElement)
+    await expect(
+      chipsIn(phoneRowOf(canvasElement, NOT_MOVED[0])).join(),
+    ).toContain('移動失敗')
+    await userEvent.click(canvas.getByRole('button', { name: /絞り込み/ }))
+    await expect(plain(theState(canvasElement).textContent ?? '')).toBe(
+      LEFT_ON_PRIMARY_SAID,
+    )
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      document.documentElement.clientWidth,
+    )
   },
 }
 

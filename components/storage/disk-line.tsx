@@ -132,6 +132,7 @@ export function DiskLine({
             disks={disks}
             move={disk.move}
             onCallOff={actions.onCallOffMove}
+            onClose={actions.onCloseNotMoved}
             className="col-span-full mt-2"
           />
         )}

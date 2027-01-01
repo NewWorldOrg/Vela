@@ -12,6 +12,7 @@ import type {
 import {
   askMove,
   callOffMove,
+  forgetMoves,
   placeRecordings,
   planMove,
   switchDisk,
@@ -68,6 +69,14 @@ export async function callOffTheMove(from: string): Promise<StorageWrite> {
   const result = await callOffMove({ from })
 
   revalidatePath(STORAGE)
+
+  return result
+}
+
+export async function closeWhatDidNotMove(from: string): Promise<StorageWrite> {
+  const result = await forgetMoves({ from })
+
+  readTheRecordingsAgain([])
 
   return result
 }

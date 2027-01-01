@@ -41,6 +41,8 @@ export const MOVE = '移動'
 
 export const CALL_OFF = '中止'
 
+export const CLOSE = '閉じる'
+
 export const MOVE_RECORDINGS = '録画を移動'
 
 export const DESTINATION = '移動先'
@@ -646,10 +648,6 @@ export function leavesTheList(
 
 export function leftTheListSaid(label: string): string {
   return `${label} を録画に使うのをやめました。つなぐと、また一覧に出ます。`
-}
-
-export function recordingsOn(disk: string): string {
-  return `/library?disk=${encodeURIComponent(disk)}`
 }
 
 export function diskSaid(

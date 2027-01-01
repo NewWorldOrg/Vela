@@ -23,7 +23,7 @@ import type {
   ThumbnailRemakes,
 } from '@/repository/recordings'
 import { cn } from '@/lib/utils'
-import { RECORDING_STATE_FILTERS } from '@/lib/recordings'
+import { recordingStateChoices } from '@/lib/recordings'
 import {
   STORAGE,
   narrowingOf,
@@ -173,6 +173,7 @@ export function LibraryView({
     items.map(({ disk }) => disk),
     filter.disk,
   )
+  const stateChoices = recordingStateChoices(filter.state, disks)
   const places = sorted && shelvesOf(items, sorted)
   const narrowed = [
     filter.year,
@@ -442,10 +443,7 @@ export function LibraryView({
             quiet
             label="状態"
             value={filter.state}
-            options={RECORDING_STATE_FILTERS.map((f) => ({
-              value: f,
-              label: f,
-            }))}
+            options={stateChoices}
             onChange={(next) => onFiltersChange({ state: next })}
           />
           <FilterSelect
@@ -506,10 +504,7 @@ export function LibraryView({
             <FilterSelect
               label="状態"
               value={filter.state}
-              options={RECORDING_STATE_FILTERS.map((f) => ({
-                value: f,
-                label: f,
-              }))}
+              options={stateChoices}
               onChange={(next) => onFiltersChange({ state: next })}
             />
             {diskChoices && (

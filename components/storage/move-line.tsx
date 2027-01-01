@@ -2,11 +2,12 @@
 
 import { useId, useState, useTransition } from 'react'
 
+import { notMovedHref } from '@/lib/recordings'
 import {
   CALL_OFF,
+  CLOSE,
   SEE_THE_RECORDINGS,
   moveSaid,
-  recordingsOn,
   storageWriteRefusalOf,
 } from '@/lib/storage'
 import type {
@@ -16,6 +17,8 @@ import type {
 } from '@/repository/storage'
 import { useFocusLeftInTheRow } from '@/hooks/useFocusLeftInTheRow'
 import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/vela/icon-button'
+import { CloseIcon } from '@/components/vela/icons'
 import { InlineAlert } from '@/components/vela/inline-alert'
 import { Spinner } from '@/components/vela/spinner'
 import { MoveLink, MoveWords } from '@/components/storage/move-words'
@@ -27,12 +30,14 @@ export function MoveLine({
   disks,
   move,
   onCallOff,
+  onClose,
   className,
 }: {
   disk: RecordingDisk
   disks: readonly RecordingDisk[]
   move: DiskMove
   onCallOff: Asking
+  onClose: Asking
   className?: string
 }) {
   const saidId = useId()
@@ -65,7 +70,21 @@ export function MoveLine({
           {text}
         </MoveWords>
         {from !== undefined && tone === 'failed' && (
-          <MoveLink href={recordingsOn(from)}>{SEE_THE_RECORDINGS}</MoveLink>
+          <span className="flex items-center gap-3">
+            <MoveLink href={notMovedHref(from)}>{SEE_THE_RECORDINGS}</MoveLink>
+            <IconButton
+              ref={pressRef}
+              variant="quiet"
+              size="sm"
+              className="bg-warn-soft text-warn-text not-disabled:hover:bg-warn/20 not-disabled:hover:text-warn-text aria-disabled:opacity-40"
+              aria-label={CLOSE}
+              aria-disabled={pending}
+              aria-describedby={saidId}
+              onClick={() => press(onClose, from, CLOSE)}
+            >
+              {pending ? <Spinner size="control" /> : <CloseIcon />}
+            </IconButton>
+          </span>
         )}
         {from !== undefined && tone !== 'failed' && (
           <Button

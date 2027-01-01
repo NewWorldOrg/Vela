@@ -9,6 +9,7 @@ import { RefreshOnSignal } from '@/components/vela/refresh-on-signal'
 import { StorageView, StorageWaiting } from '@/components/storage/storage-view'
 import {
   callOffTheMove,
+  closeWhatDidNotMove,
   moveEverything,
   placeNewRecordings,
   planMoveFrom,
@@ -23,6 +24,7 @@ const ACTIONS = {
   onPlan: planMoveFrom,
   onMove: moveEverything,
   onCallOffMove: callOffTheMove,
+  onCloseNotMoved: closeWhatDidNotMove,
 }
 
 async function Disks() {
