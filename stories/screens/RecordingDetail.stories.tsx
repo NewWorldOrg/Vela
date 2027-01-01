@@ -2490,6 +2490,27 @@ export const 移動できなかった録画: Story = {
   },
 }
 
+const NOT_FINISHED =
+  '移動先へコピーしたファイルが見つからないため、hdd への移動を終えられませんでした'
+
+export const 移動先にあるのに移動を終えられなかった録画: Story = {
+  args: storedAt({
+    disk: HDD,
+    move: { ...MOVING_TO_HDD, state: 'failed', reason: 'targetNotInPlace' },
+  }),
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const said = moveWordsIn(canvasElement)
+
+    await expect(said).toHaveAttribute('data-tone', 'failed')
+    await expect(plain(said?.textContent ?? '')).toBe(NOT_FINISHED)
+    await expect(
+      plain((await diskRowOf(canvasElement)).textContent ?? ''),
+    ).toBe(`保存先hdd${NOT_FINISHED}`)
+  },
+}
+
 const A_FILE_OF_NO_RECORDING =
   'hdd に、どの録画のものでもない同じ名前のファイルがあるため、移動できませんでした'
 
@@ -2715,6 +2736,21 @@ export const 電話_移動できなかった録画: Story = {
 
     await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
     await expect(moveWordsIn(canvasElement)).toBeVisible()
+  },
+}
+
+export const 電話_移動先にあるのに移動を終えられなかった録画: Story = {
+  args: 移動先にあるのに移動を終えられなかった録画.args,
+  parameters: { screen: { width: 390, height: 844 }, coarse: true },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const page = canvasElement.ownerDocument.documentElement
+
+    await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
+    await expect(plain(moveWordsIn(canvasElement)?.textContent ?? '')).toBe(
+      NOT_FINISHED,
+    )
   },
 }
 

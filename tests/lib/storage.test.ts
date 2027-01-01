@@ -6,6 +6,7 @@ import {
   AUTO,
   MOST_MOVED_AT_ONCE,
   TOO_MANY_TO_MOVE,
+  blockedByAFileOfNoRecording,
   destinationSaid,
   destinationsOf,
   diskChoicesOf,
@@ -724,26 +725,34 @@ function oneMove(
   }
 }
 
+function saidOfOne(
+  move: RecordingMove,
+  disks: readonly RecordingDisk[] | undefined,
+  disk = move.from,
+) {
+  return recordingMoveSaid(move, disk, disks)
+}
+
 test('one recording says where it is going and whether it waits, moves, or stayed behind', () => {
   const all = [CONFIGURED, SHELF]
 
-  assert.deepEqual(recordingMoveSaid(oneMove({ state: 'waiting' }), all), {
+  assert.deepEqual(saidOfOne(oneMove({ state: 'waiting' }), all), {
     text: 'この録画は shelf への移動を待っています',
     tone: 'waiting',
   })
-  assert.deepEqual(recordingMoveSaid(oneMove({ state: 'moving' }), all), {
+  assert.deepEqual(saidOfOne(oneMove({ state: 'moving' }), all), {
     text: 'この録画を shelf へ移動中',
     tone: 'working',
   })
   assert.deepEqual(
-    recordingMoveSaid(oneMove({ state: 'failed', reason: 'noRoomLeft' }), all),
+    saidOfOne(oneMove({ state: 'failed', reason: 'noRoomLeft' }), all),
     {
       text: '移動先の空きが足りないため、shelf へ移動できませんでした',
       tone: 'failed',
     },
   )
   assert.equal(
-    recordingMoveSaid(oneMove({ state: 'failed' }), all).text,
+    saidOfOne(oneMove({ state: 'failed' }), all).text,
     'shelf へ移動できませんでした',
   )
 })
@@ -753,7 +762,7 @@ test('the move of one recording is said from its own state, whatever the disks a
   const away = { ...CONFIGURED, state: 'missing' } as const
 
   for (const state of ['waiting', 'moving'] as const) {
-    const alone = recordingMoveSaid(oneMove({ state }), undefined)
+    const alone = saidOfOne(oneMove({ state }), undefined)
 
     for (const disks of [
       [CONFIGURED, SHELF],
@@ -762,28 +771,28 @@ test('the move of one recording is said from its own state, whatever the disks a
       [SHELF],
       [],
     ]) {
-      assert.deepEqual(recordingMoveSaid(oneMove({ state }), disks), alone)
+      assert.deepEqual(saidOfOne(oneMove({ state }), disks), alone)
     }
   }
 })
 
 test('the move of one recording that was called off says so', () => {
   assert.deepEqual(
-    recordingMoveSaid(oneMove({ state: 'moving', stopping: true }), undefined),
+    saidOfOne(oneMove({ state: 'moving', stopping: true }), undefined),
     { text: 'この録画の移動を中止しています', tone: 'working' },
   )
   assert.deepEqual(
-    recordingMoveSaid(oneMove({ state: 'waiting', stopping: true }), undefined),
+    saidOfOne(oneMove({ state: 'waiting', stopping: true }), undefined),
     { text: 'この録画の移動を中止しています', tone: 'waiting' },
   )
 })
 
 test('a file nobody recorded that stands in the way is said to belong to no recording', () => {
   assert.deepEqual(
-    recordingMoveSaid(
-      oneMove({ state: 'failed', reason: 'targetHoldsAnotherFile' }),
-      [CONFIGURED, SHELF],
-    ),
+    saidOfOne(oneMove({ state: 'failed', reason: 'targetHoldsAnotherFile' }), [
+      CONFIGURED,
+      SHELF,
+    ]),
     {
       text: 'shelf に、どの録画のものでもない同じ名前のファイルがあるため、移動できませんでした',
       tone: 'failed',
@@ -793,7 +802,7 @@ test('a file nobody recorded that stands in the way is said to belong to no reco
 
 test('a recording that is on a third disk by now is said to be on another disk, and no file is said to be missing', () => {
   assert.deepEqual(
-    recordingMoveSaid(
+    saidOfOne(
       oneMove({ state: 'failed', reason: 'recordingNotOnEitherDisk' }),
       [CONFIGURED, SHELF],
     ),
@@ -802,6 +811,40 @@ test('a recording that is on a third disk by now is said to be on another disk, 
       tone: 'failed',
     },
   )
+})
+
+test('a move that failed after the recording came to its new disk is said not to be finished, and never that the recording was not moved', () => {
+  const said = (reason?: RecordingMoveFailure) =>
+    saidOfOne(
+      oneMove({ state: 'failed', reason }),
+      [CONFIGURED, SHELF],
+      'shelf-00000001',
+    )
+
+  assert.deepEqual(said('targetNotInPlace'), {
+    text: '移動先へコピーしたファイルが見つからないため、shelf への移動を終えられませんでした',
+    tone: 'failed',
+  })
+  assert.equal(said().text, 'shelf への移動を終えられませんでした')
+
+  for (const reason of valuesOf<RecordingMoveFailure>('RecordingMoveFailure')) {
+    assert.match(
+      said(reason).text,
+      /^(.+ため、)?shelf への移動を終えられませんでした$/,
+    )
+  }
+})
+
+test('a file of the recording itself on its new disk is never said to belong to no recording', () => {
+  const blocked = oneMove({ state: 'failed', reason: 'targetHoldsAnotherFile' })
+
+  assert.equal(blockedByAFileOfNoRecording(blocked, 'primary'), true)
+  assert.equal(blockedByAFileOfNoRecording(blocked, 'shelf-00000001'), false)
+  assert.equal(
+    saidOfOne(blocked, undefined, 'shelf-00000001').text,
+    'shelf への移動を終えられませんでした',
+  )
+  assert.equal(blockedByAFileOfNoRecording(undefined, 'primary'), false)
 })
 
 test('a recording has arrived when the move that was shown is over and it is where the move went', () => {
@@ -822,7 +865,7 @@ test('a recording has arrived when the move that was shown is over and it is whe
 
 test('every reason a recording was not moved has words of its own, and a later one is said without a reason', () => {
   const said = (reason: RecordingMoveFailure) =>
-    recordingMoveSaid(oneMove({ state: 'failed', reason }), undefined).text
+    saidOfOne(oneMove({ state: 'failed', reason }), undefined).text
   const words = valuesOf<RecordingMoveFailure>('RecordingMoveFailure').map(said)
 
   assert.ok(words.length >= 10)
@@ -841,7 +884,7 @@ test('every reason a recording was not moved has words of its own, and a later o
 
 test('every state the move of one recording can be in has words and a tone, and a later one is still going', () => {
   const said = (state: RecordingMoveState) =>
-    recordingMoveSaid(oneMove({ state }), undefined)
+    saidOfOne(oneMove({ state }), undefined)
   const states = valuesOf<RecordingMoveState>('RecordingMoveState')
 
   assert.equal(new Set(states.map((one) => said(one).text)).size, states.length)

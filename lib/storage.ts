@@ -434,12 +434,10 @@ export function moveSaid(
   return { text: `${text}${progressSaid(move)}`, tone }
 }
 
-const COULD_NOT_MOVE: Record<
-  Exclude<RecordingMoveFailure, 'targetHoldsAnotherFile'>,
-  string
-> = {
+const COULD_NOT_MOVE: Record<RecordingMoveFailure, string> = {
   noRoomLeft: '移動先の空きが足りないため、',
   sourceMissing: '録画ファイルが見つからないため、',
+  targetHoldsAnotherFile: '',
   targetNotInPlace: '移動先へコピーしたファイルが見つからないため、',
   mismatch: '移動先へコピーしたファイルが元のファイルと一致しないため、',
   copyFailed: '録画ファイルを移動先へコピーできないため、',
@@ -455,20 +453,32 @@ function notMovedSaid(reason: RecordingMoveFailure, label: string): string {
     : `${shapeFor(COULD_NOT_MOVE, reason, '')}${label} へ移動できませんでした`
 }
 
+function notFinishedSaid(reason: RecordingMoveFailure, label: string): string {
+  return `${shapeFor(COULD_NOT_MOVE, reason, '')}${label} への移動を終えられませんでした`
+}
+
 export function blockedByAFileOfNoRecording(
   move: RecordingMove | undefined,
+  disk: string,
 ): boolean {
-  return move?.state === 'failed' && move.reason === 'targetHoldsAnotherFile'
+  return (
+    move?.state === 'failed' &&
+    move.reason === 'targetHoldsAnotherFile' &&
+    move.to !== disk
+  )
 }
 
 export function recordingMoveSaid(
   { to, state, reason = 'other', stopping }: RecordingMove,
+  disk: string,
   disks: readonly RecordingDisk[] | undefined,
 ): MoveSaid {
   const label = diskSaid(to, disks)
 
   if (state === 'failed') {
-    return { text: notMovedSaid(reason, label), tone: 'failed' }
+    const failed = disk === to ? notFinishedSaid : notMovedSaid
+
+    return { text: failed(reason, label), tone: 'failed' }
   }
 
   const tone = state === 'waiting' ? 'waiting' : 'working'

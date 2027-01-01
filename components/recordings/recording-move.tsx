@@ -65,7 +65,7 @@ export function useRecordingMove(
   const [refusal, setRefusal] = useState<string>()
   const [callingOff, startCallingOff] = useTransition()
   const plan = useMovePlan(moves, disks, setRefusal)
-  const said = move && recordingMoveSaid(move, disks)
+  const said = move && recordingMoveSaid(move, disk, disks)
   const underWay = move !== undefined && move.state !== 'failed'
   const moving = underWay && move.state !== 'waiting'
   const stopping = callingOff || move?.stopping === true
@@ -135,7 +135,7 @@ export function useRecordingMove(
               </MoveWords>
             )}
           </div>
-          {blockedByAFileOfNoRecording(move) && (
+          {blockedByAFileOfNoRecording(move, disk) && (
             <MoveLink href={INTEGRITY_HREF}>{SEE_THE_CHECK}</MoveLink>
           )}
           {underWay && (
