@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { mock, test } from 'node:test'
 import { formatMoment, formatMomentSpan, formatMomentUntil } from '@/lib/format'
 
@@ -305,6 +306,7 @@ const {
   discardRecordings,
   stopRecording,
   stopRecordingOf,
+  faultSaid,
   getRecording,
   listRecordings,
   byReservationOf,
@@ -1451,6 +1453,110 @@ test('a failure the server wrote nothing about still says when it was noticed', 
     detail?.failureReason?.noticedAt,
     formatMoment('2026-08-09T14:20:00Z'),
   )
+})
+
+const FAULTS = (
+  JSON.parse(
+    readFileSync(
+      new URL('../../repository/client/carina.json', import.meta.url),
+      'utf8',
+    ),
+  ) as { components: { schemas: Record<string, { enum?: string[] }> } }
+).components.schemas.RecordingFault.enum as Parameters<typeof faultSaid>[0][]
+
+const fault = (named: string, noticedAt = '2026-08-09T14:20:00Z') => ({
+  fault: named,
+  tuneFailure: null,
+  note: '',
+  noticedAt,
+})
+
+const detailWith = async (over: Over) => {
+  const one = recording(over)
+  standing([one])
+  store.detail = detailOf(one)
+
+  const detail = await getRecording('d-faults')
+
+  assert.ok(detail)
+
+  return detail
+}
+
+test('every reason the API can give for a recording has words of its own', () => {
+  const words = FAULTS.map(faultSaid)
+
+  assert.ok(FAULTS.length >= 24)
+  assert.ok(!words.includes('未知の値'))
+  assert.equal(new Set(words).size, FAULTS.length)
+})
+
+test('the reasons about the disks are said in the words the notifications use', () => {
+  const said = {
+    refusedByDiskPrecheck: 'ディスクの空き不足',
+    storageUnavailable: '録画の保存先に書けなくなった',
+    unconfirmedByDiskPrecheck:
+      '開始前にディスクへ書けることを確かめられなかった',
+    fixedDiskNotFound: '固定したディスクが見つからず、ほかのディスクに録った',
+    fixedDiskUnmeasured:
+      '固定したディスクの空きを測れず、ほかのディスクに録った',
+    fixedDiskNotWritable: '固定したディスクに書けず、ほかのディスクに録った',
+    fixedDiskShortOfRoom:
+      '固定したディスクの空きが足りず、ほかのディスクに録った',
+    fixedDiskStartUnanswered:
+      '固定したディスクでの開始に応答が無く、ほかのディスクに録った',
+  } as const
+
+  for (const [named, words] of Object.entries(said)) {
+    assert.equal(faultSaid(named as keyof typeof said), words, named)
+  }
+})
+
+test('a recording that failed of any reason but the disk it was put on names that reason', async () => {
+  const aboutTheDisk = FAULTS.filter((one) => one.startsWith('fixedDisk'))
+
+  assert.equal(aboutTheDisk.length, 5)
+
+  for (const named of FAULTS.filter((one) => !aboutTheDisk.includes(one))) {
+    const detail = await detailWith({
+      outcome: 'failed',
+      outcomeDetail: [fault(named)],
+    })
+
+    assert.equal(detail.failureReason?.title, faultSaid(named), named)
+  }
+})
+
+test('why a recording went to another disk is said of the disk, never as what it failed of', async () => {
+  const wentElsewhere = fault('fixedDiskShortOfRoom', '2026-08-09T14:00:00Z')
+  const whole = await detailWith({ outcomeDetail: [wentElsewhere] })
+  const failed = await detailWith({
+    outcome: 'failed',
+    outcomeDetail: [wentElsewhere, fault('nothingLanded')],
+  })
+  const stopped = await detailWith({
+    outcome: 'truncated',
+    outcomeDetail: [wentElsewhere, fault('stoppedByHand')],
+  })
+
+  for (const one of [whole, failed, stopped]) {
+    assert.equal(
+      one.otherDiskReason,
+      '固定したディスクの空きが足りず、ほかのディスクに録った',
+    )
+  }
+
+  assert.equal(whole.outcomeDetail, undefined)
+  assert.equal(whole.failureReason, undefined)
+  assert.equal(whole.stopReason, '終了時刻に到達')
+  assert.equal(failed.outcomeDetail, '0 バイトで終わった')
+  assert.equal(failed.failureReason?.title, '0 バイトで終わった')
+  assert.equal(stopped.stopReason, '手動停止')
+  assert.equal(stopped.outcomeDetail, undefined)
+})
+
+test('a recording put where it was asked to go says nothing about the disk', async () => {
+  assert.equal((await detailWith({})).otherDiskReason, undefined)
 })
 
 test('a failure with nothing recorded against it says nothing', async () => {

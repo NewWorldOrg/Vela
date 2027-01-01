@@ -281,6 +281,7 @@ export interface RecordingDetail extends Recording {
   scramble?: { main: string }
   stopReason?: string
   failureReason?: FailureReason
+  otherDiskReason?: string
   thumbnailState?: { main: string; sub?: string }
   qualityRatio?: string
   qualityTotal?: string
@@ -716,7 +717,6 @@ function toDetail(
   const r = d.recording
   const base = toRecording(r, known, now)
   const standing = faultsStandingOn(r)
-  const named = leadingFault(standing)
   const measured = r.drops.ccMeasured
   const dropped = counted(r.drops.ccDroppedPackets) ?? 0
   const totalPackets = counted(r.drops.ccTotalPackets) ?? 0
@@ -743,7 +743,8 @@ function toDetail(
         ? undefined
         : { main: `${grouped(scrambled)} パケット` },
     stopReason: stopReasonOf(d),
-    failureReason: failureReasonOf(base.outcome, named, standing),
+    failureReason: failureReasonOf(base.outcome, standing),
+    otherDiskReason: otherDiskReasonOf(standing),
     thumbnailState: shapeFor(
       THUMBNAIL_ROWS,
       r.thumbnail.state,
@@ -924,51 +925,116 @@ const THUMBNAIL_ROW_NOT_YET_KNOWN: { main: string; sub?: string } = {
   main: NOT_YET_IN_THIS_BUILD,
 }
 
-const STOPS: Partial<Record<Fault, string>> = {
-  stoppedByHand: '手動停止',
-  tunerContended: '競合により落とされた',
-  drainGraceExpired: '終了処理が時間切れ',
-  driverLost: 'チューナーとの接続が切れた',
-  stoppedUnasked: '予期しない停止',
+type FaultKind = 'failure' | 'stop' | 'interruption' | 'otherDisk'
+
+interface FaultWords {
+  kind: FaultKind
+  title: string
+  body?: string
 }
 
-const FAILURES: Partial<Record<Fault, { title: string; body?: string }>> = {
-  tuneFailed: { title: '選局失敗' },
+const FAULTS: Record<Fault, FaultWords> = {
+  stoppedByHand: { kind: 'stop', title: '手動停止' },
+  tunerContended: { kind: 'stop', title: '競合により落とされた' },
+  drainGraceExpired: { kind: 'stop', title: '終了処理が時間切れ' },
+  driverLost: { kind: 'stop', title: 'チューナーとの接続が切れた' },
+  stoppedUnasked: { kind: 'stop', title: '予期しない停止' },
+  leftRunningUnwatched: {
+    kind: 'interruption',
+    title: '録画の監視が途切れた',
+  },
+  driverReplaced: {
+    kind: 'interruption',
+    title: 'チューナーの制御が入れ替わった',
+  },
+  fixedDiskNotFound: {
+    kind: 'otherDisk',
+    title: '固定したディスクが見つからず、ほかのディスクに録った',
+  },
+  fixedDiskUnmeasured: {
+    kind: 'otherDisk',
+    title: '固定したディスクの空きを測れず、ほかのディスクに録った',
+  },
+  fixedDiskNotWritable: {
+    kind: 'otherDisk',
+    title: '固定したディスクに書けず、ほかのディスクに録った',
+  },
+  fixedDiskShortOfRoom: {
+    kind: 'otherDisk',
+    title: '固定したディスクの空きが足りず、ほかのディスクに録った',
+  },
+  fixedDiskStartUnanswered: {
+    kind: 'otherDisk',
+    title: '固定したディスクでの開始に応答が無く、ほかのディスクに録った',
+  },
+  tuneFailed: { kind: 'failure', title: '選局失敗' },
   diskExhausted: {
+    kind: 'failure',
     title: '書き込み中にディスクが尽きた',
     body: 'その時点までの実績を録画の記録に残して停止しました。',
   },
   refusedByDiskPrecheck: {
-    title: 'ディスク不足で開始せず',
+    kind: 'failure',
+    title: 'ディスクの空き不足',
     body: '開始前の事前チェックで不足を検出しました。',
   },
+  unconfirmedByDiskPrecheck: {
+    kind: 'failure',
+    title: '開始前にディスクへ書けることを確かめられなかった',
+  },
+  storageUnavailable: {
+    kind: 'failure',
+    title: '録画の保存先に書けなくなった',
+  },
   scramblingUnresolved: {
+    kind: 'failure',
     title: SCRAMBLING_UNRESOLVED,
     body: '閾値を超えた残存パケットを検出しました。',
   },
   nothingLanded: {
+    kind: 'failure',
     title: '0 バイトで終わった',
     body: '録画ファイルは残っていますが、中身がありません。',
   },
   sizeUnobserved: {
+    kind: 'failure',
     title: 'ファイルの大きさを観測できなかった',
     body: '録画ファイルの大きさを確かめられないまま終わりました。',
   },
   shortOfTheWindow: {
+    kind: 'failure',
     title: '書けた尺が予定に届かなかった',
   },
   lighterThanTheStream: {
+    kind: 'failure',
     title: 'ファイルが尺のわりに小さい',
     body: '書けた尺から見込まれる大きさに届きません。',
   },
   heavierThanTheStream: {
+    kind: 'failure',
     title: 'ファイルが尺のわりに大きい',
     body: '書けた尺から見込まれる大きさを超えています。',
   },
   endStillUndecided: {
+    kind: 'failure',
     title: '終わりが決まらないまま時間切れになった',
     body: '番組表が終わりを決めないまま、待てる時間を過ぎました。',
   },
+}
+
+function wordsOf(fault: Fault): FaultWords | undefined {
+  return shapeFor(FAULTS, fault, undefined)
+}
+
+export function faultSaid(fault: Fault): string {
+  return wordsOf(fault)?.title ?? NOT_YET_IN_THIS_BUILD
+}
+
+function firstOf(
+  kind: FaultKind,
+  detail: FaultResponder[],
+): FaultResponder | undefined {
+  return detail.find((one) => wordsOf(one.fault)?.kind === kind)
 }
 
 const TUNE_FAILURES: Record<TuneFailure, FailureClass> = {
@@ -988,73 +1054,66 @@ function faultsStandingOn(r: RecordingResponder): FaultResponder[] {
     : r.outcomeDetail
 }
 
-function leadingFault(detail: FaultResponder[]): FaultResponder | undefined {
-  return detail.find((one) => FAILURES[one.fault])
-}
-
 function faultTitleOf(detail: FaultResponder[]): string | undefined {
-  const named = leadingFault(detail)
+  const named = firstOf('failure', detail)
 
-  return named ? FAILURES[named.fault]?.title : undefined
+  return named && faultSaid(named.fault)
 }
 
-function bodyOf(
-  failure: { title: string; body?: string },
-  fault: Fault | undefined,
-  detail: FaultResponder[],
-): string | undefined {
+function otherDiskReasonOf(detail: FaultResponder[]): string | undefined {
+  const named = firstOf('otherDisk', detail)
+
+  return named && faultSaid(named.fault)
+}
+
+function failureBodyOf({
+  fault,
+  tuneFailure,
+}: FaultResponder): string | undefined {
   if (fault !== 'tuneFailed') {
-    return failure.body
+    return wordsOf(fault)?.body
   }
 
-  const kind = detail.find((one) => one.fault === 'tuneFailed')?.tuneFailure
-
-  if (!kind) {
+  if (!tuneFailure) {
     return undefined
   }
 
-  const classed = shapeFor(TUNE_FAILURES, kind, undefined)
+  const classed = shapeFor(TUNE_FAILURES, tuneFailure, undefined)
 
   return classed ? numbered(classed) : NOT_YET_IN_THIS_BUILD
 }
 
 function failureReasonOf(
   outcome: RecordingOutcome,
-  named: FaultResponder | undefined,
   detail: FaultResponder[],
 ): FailureReason | undefined {
   if (outcome !== 'failed') {
     return undefined
   }
 
-  const failure = named ? FAILURES[named.fault] : undefined
+  const named =
+    firstOf('failure', detail) ??
+    firstOf('stop', detail) ??
+    detail.find((one) => wordsOf(one.fault)?.kind !== 'otherDisk')
 
-  if (!failure) {
-    const first = detail.at(0)
-
-    return first
-      ? { title: NOT_YET_IN_THIS_BUILD, ...whenItWasNoticed(first) }
-      : undefined
+  if (!named) {
+    return undefined
   }
+
+  const body = failureBodyOf(named)
 
   return {
-    title: failure.title,
-    body: bodyOf(failure, named?.fault, detail),
-    ...whenItWasNoticed(named),
+    title: faultSaid(named.fault),
+    ...(body === undefined ? {} : { body }),
+    noticedAt: formatMoment(named.noticedAt),
   }
-}
-
-function whenItWasNoticed(named: FaultResponder | undefined): {
-  noticedAt?: string
-} {
-  return named === undefined ? {} : { noticedAt: formatMoment(named.noticedAt) }
 }
 
 function stopReasonOf(d: DetailResponder): string | undefined {
-  const named = d.recording.outcomeDetail.find((one) => STOPS[one.fault])
+  const named = firstOf('stop', d.recording.outcomeDetail)
 
   if (named) {
-    return STOPS[named.fault]
+    return faultSaid(named.fault)
   }
 
   return d.recording.abortedAt ? '終了時刻に到達' : undefined
