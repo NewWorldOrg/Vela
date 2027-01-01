@@ -40,6 +40,10 @@ const NOT_OFFERED: PickedMove = {
   dialog: null,
 }
 
+function placed(recordings: readonly Recording[]): Placed[] {
+  return recordings.map(({ disk, sizeBytes }) => ({ disk, bytes: sizeBytes }))
+}
+
 export function usePickedMove(
   chosen: Recording[],
   disks: readonly RecordingDisk[] | undefined,
@@ -48,19 +52,19 @@ export function usePickedMove(
 ): PickedMove {
   const say = useToast()
   const router = useRouter()
-  const plan = useMovePlan(moves?.onPlan, (refusal) => say({ text: refusal }))
+  const plan = useMovePlan(
+    moves && ((asked: Recording[]) => moves.onPlan(asked.map((one) => one.id))),
+    (refusal) => say({ text: refusal }),
+  )
 
   if (!sortsByDisk(disks) || moves === undefined) {
     return NOT_OFFERED
   }
 
-  const placed: Placed[] = chosen.map(({ disk, sizeBytes }) => ({
-    disk,
-    bytes: sizeBytes,
-  }))
+  const going = plan.asked ?? []
   const movable =
     chosen.every((one) => one.outcome !== 'recording') &&
-    movesChosen(placed, disks)
+    movesChosen(placed(chosen), disks)
 
   const ask = (): void => {
     if (chosen.length > MOST_MOVED_AT_ONCE) {
@@ -69,12 +73,12 @@ export function usePickedMove(
       return
     }
 
-    plan.ask(chosen.map((one) => one.id))
+    plan.ask(chosen)
   }
 
   const move = async (to: string): Promise<MoveStarted> => {
     const result = await moves.onMove(
-      chosen.filter((one) => one.disk !== to).map((one) => one.id),
+      going.filter((one) => one.disk !== to).map((one) => one.id),
       to,
     )
 
@@ -99,7 +103,7 @@ export function usePickedMove(
     ask,
     dialog: plan.targets && (
       <MoveDialog
-        subject={{ chosen: placed }}
+        subject={{ chosen: placed(going) }}
         targets={plan.targets}
         open
         onOpenChange={plan.close}

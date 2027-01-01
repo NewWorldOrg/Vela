@@ -579,6 +579,40 @@ export const 移動先を調べているあいだ: Story = {
   },
 }
 
+const answering = fn<() => void>()
+
+export const 調べているあいだに選び直しても聞いた録画を移動する: Story = {
+  args: {
+    moves: {
+      onPlan: async (ids: string[]) => {
+        await new Promise<void>((answered) => {
+          answering.mockImplementation(answered)
+        })
+
+        return planned(ids)
+      },
+      onMove: moved,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    moved.mockClear()
+    await pressMove(canvasElement, ON_PRIMARY)
+    await userEvent.click(pickOf(canvasElement, recorded('1247')))
+    await expect(pickingRow(canvasElement)).toHaveTextContent('4 件を選択')
+    answering()
+
+    const dialog = await screen.findByRole('dialog', { name: '録画を移動' })
+
+    await expect(dialog).toHaveTextContent('選んだ録画 3 件')
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: '移動する' }),
+    )
+    await waitFor(() =>
+      expect(moved).toHaveBeenCalledWith(['1274', '1270', '1266'], HDD),
+    )
+  },
+}
+
 export const 移動先を調べられなかった: Story = {
   args: {
     moves: {

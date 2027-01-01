@@ -11,6 +11,7 @@ import {
 import type { MovePlanned, MoveTarget } from '@/repository/storage'
 
 export interface MovePlanning<Asked> {
+  asked?: Asked
   targets?: MoveTarget[]
   pending: boolean
   ask: (asked: Asked) => void
@@ -21,7 +22,10 @@ export function useMovePlan<Asked>(
   onPlan: ((asked: Asked) => Promise<MovePlanned>) | undefined,
   onRefused: (refusal: string) => void,
 ): MovePlanning<Asked> {
-  const [targets, setTargets] = useState<MoveTarget[]>()
+  const [planned, setPlanned] = useState<{
+    asked: Asked
+    targets: MoveTarget[]
+  }>()
   const [pending, startTransition] = useTransition()
 
   const ask = (asked: Asked) => {
@@ -38,17 +42,17 @@ export function useMovePlan<Asked>(
         return
       }
 
-      const found = targetsOf(answer.plan)
+      const targets = targetsOf(answer.plan)
 
-      if (found.length === 0) {
+      if (targets.length === 0) {
         onRefused(notMovedBecause(answer.plan))
 
         return
       }
 
-      setTargets(found)
+      setPlanned({ asked, targets })
     })
   }
 
-  return { targets, pending, ask, close: () => setTargets(undefined) }
+  return { ...planned, pending, ask, close: () => setPlanned(undefined) }
 }
