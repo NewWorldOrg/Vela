@@ -277,6 +277,7 @@ test('a disk is switched on unless something stands in the way, and always switc
   assert.equal(switchable(disk({ inUse: false })), true)
   assert.equal(switchable(disk({ inUse: false, reason: 'folderTaken' })), false)
   assert.equal(switchable(disk({ state: 'missing' })), true)
+  assert.equal(switchable(disk({ inUse: false, state: 'missing' })), false)
   assert.equal(
     switchable(disk({ state: 'notWritable', reason: 'noRoomLeft' })),
     true,

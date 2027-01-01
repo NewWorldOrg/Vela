@@ -232,8 +232,8 @@ export function reasonOf(
   return { text, tone: reasonToneOf(disk) }
 }
 
-export function switchable({ inUse, reason }: RecordingDisk): boolean {
-  return inUse || reason === undefined
+export function switchable({ inUse, state, reason }: RecordingDisk): boolean {
+  return inUse || (state !== 'missing' && reason === undefined)
 }
 
 export function runsShort({

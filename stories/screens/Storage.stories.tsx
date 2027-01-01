@@ -1280,6 +1280,12 @@ export const 移動に要るディスクは使わなくしても一覧に残る:
     await waitFor(() =>
       expect(theSwitchOf(canvasElement, 'hdd')).not.toBeChecked(),
     )
+    await waitFor(() =>
+      expect(theSwitchOf(canvasElement, 'hdd')).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      ),
+    )
     await expect(screen.queryByText(/また一覧に出ます。/)).toBeNull()
   },
 }
