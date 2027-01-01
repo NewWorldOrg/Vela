@@ -776,6 +776,19 @@ test('the move of one recording that was called off says so', () => {
   )
 })
 
+test('a file nobody recorded that stands in the way is said to belong to no recording', () => {
+  assert.deepEqual(
+    recordingMoveSaid(
+      oneMove({ state: 'failed', reason: 'targetHoldsAnotherFile' }),
+      [CONFIGURED, SHELF],
+    ),
+    {
+      text: 'shelf に、どの録画のものでもない同じ名前のファイルがあるため、移動できませんでした',
+      tone: 'failed',
+    },
+  )
+})
+
 test('every reason a recording was not moved has words of its own, and a later one is said without a reason', () => {
   const said = (reason: RecordingMoveFailure) =>
     recordingMoveSaid(oneMove({ state: 'failed', reason }), undefined).text
@@ -785,7 +798,8 @@ test('every reason a recording was not moved has words of its own, and a later o
   assert.equal(new Set(words).size, words.length)
 
   for (const one of words.filter((w) => w !== 'shelf へ移動できませんでした')) {
-    assert.match(one, /ため、shelf へ移動できませんでした$/)
+    assert.match(one, /shelf.*移動できませんでした$/)
+    assert.match(one, /ため、(shelf へ)?移動できませんでした$/)
   }
 
   assert.equal(

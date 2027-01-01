@@ -11,9 +11,12 @@ import {
 
 import {
   CALL_OFF,
+  INTEGRITY_HREF,
   MOVE_RECORDINGS,
+  SEE_THE_CHECK,
   STORAGE_HREF,
   WATCH_THE_MOVE,
+  blockedByAFileOfNoRecording,
   movesChosen,
   recordingMoveSaid,
   storageWriteRefusalOf,
@@ -132,6 +135,9 @@ export function useRecordingMove(
               </MoveWords>
             )}
           </div>
+          {blockedByAFileOfNoRecording(move) && (
+            <MoveLink href={INTEGRITY_HREF}>{SEE_THE_CHECK}</MoveLink>
+          )}
           {underWay && (
             <span className="flex items-center gap-3">
               <MoveLink href={STORAGE_HREF}>{WATCH_THE_MOVE}</MoveLink>

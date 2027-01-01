@@ -2101,6 +2101,12 @@ async function theControlsStandTogetherUnderTheWords(
   ).toBeLessThanOrEqual(1)
 }
 
+function theWayToTheCheck(canvasElement: HTMLElement): HTMLElement | null {
+  return within(canvasElement).queryByRole('link', {
+    name: '整合性チェックを見る',
+  })
+}
+
 const disksRead = fn<(disks: readonly RecordingDisk[] | undefined) => void>()
 
 function Changing(args: ComponentProps<typeof RecordingDetailView>) {
@@ -2419,6 +2425,7 @@ export const 移動できなかった録画: Story = {
     await expect(said).toBeVisible()
     await expect(said).toHaveAttribute('data-tone', 'failed')
     await expect(plain(said?.textContent ?? '')).toBe(why)
+    await expect(theWayToTheCheck(canvasElement)).toBeNull()
     await expect(
       plain((await diskRowOf(canvasElement)).textContent ?? ''),
     ).toBe(`保存先primary${why}`)
@@ -2427,6 +2434,51 @@ export const 移動できなかった録画: Story = {
     await expect(
       await screen.findByRole('dialog', { name: '録画を移動' }),
     ).toBeVisible()
+  },
+}
+
+const A_FILE_OF_NO_RECORDING =
+  'hdd に、どの録画のものでもない同じ名前のファイルがあるため、移動できませんでした'
+
+async function theFileOfNoRecordingIsSaid(
+  canvasElement: HTMLElement,
+): Promise<DOMRect[]> {
+  await afterTheArrival(canvasElement)
+
+  const page = canvasElement.ownerDocument.documentElement
+  const said = moveWordsIn(canvasElement) as HTMLElement
+  const way = theWayToTheCheck(canvasElement) as HTMLElement
+
+  await expect(said).toHaveAttribute('data-tone', 'failed')
+  await expect(plain(said.textContent)).toBe(A_FILE_OF_NO_RECORDING)
+  await expect(way).toBeVisible()
+  await expect(way).toHaveAttribute('href', '/settings/integrity')
+  await expect(
+    within(canvasElement).queryByRole('link', { name: '進み具合を見る' }),
+  ).toBeNull()
+  await expect(
+    within(canvasElement).queryByRole('button', { name: '中止' }),
+  ).toBeNull()
+  await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
+
+  return [said.getBoundingClientRect(), way.getBoundingClientRect()]
+}
+
+export const 移動先に知らないファイルがあって移動できなかった録画: Story = {
+  args: storedAt({
+    move: {
+      from: 'primary',
+      to: HDD,
+      state: 'failed',
+      reason: 'targetHoldsAnotherFile',
+      stopping: false,
+    },
+  }),
+  play: async ({ canvasElement }) => {
+    const [said, way] = await theFileOfNoRecordingIsSaid(canvasElement)
+
+    await expect(way.left).toBeGreaterThanOrEqual(said.right)
+    await expect(way.top).toBeLessThan(said.bottom)
   },
 }
 
@@ -2599,6 +2651,17 @@ export const 電話_移動できなかった録画: Story = {
     await expect(moveWordsIn(canvasElement)).toBeVisible()
   },
 }
+
+export const 電話_移動先に知らないファイルがあって移動できなかった録画: Story =
+  {
+    args: 移動先に知らないファイルがあって移動できなかった録画.args,
+    parameters: { screen: { width: 390, height: 844 }, coarse: true },
+    play: async ({ canvasElement }) => {
+      const [said, way] = await theFileOfNoRecordingIsSaid(canvasElement)
+
+      await expect(way.top).toBeGreaterThanOrEqual(said.bottom)
+    },
+  }
 
 export const 電話_移動を待つ録画は確かめてから削除する: Story = {
   args: 移動が始まっていて削除を断られた.args,

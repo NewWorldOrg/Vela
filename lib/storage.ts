@@ -54,7 +54,11 @@ export const WATCH_THE_MOVE = '進み具合を見る'
 
 export const SEE_THE_LIST = '一覧を見る'
 
+export const SEE_THE_CHECK = '整合性チェックを見る'
+
 export const STORAGE_HREF = '/settings/storage' as Route
+
+export const INTEGRITY_HREF = '/settings/integrity' as Route
 
 export const MOVE_CONFIRMED = '移動する'
 
@@ -419,10 +423,12 @@ export function moveSaid(
   return { text: `${text}${progressSaid(move)}`, tone }
 }
 
-const COULD_NOT_MOVE: Record<RecordingMoveFailure, string> = {
+const COULD_NOT_MOVE: Record<
+  Exclude<RecordingMoveFailure, 'targetHoldsAnotherFile'>,
+  string
+> = {
   noRoomLeft: '移動先の空きが足りないため、',
   sourceMissing: '録画ファイルが見つからないため、',
-  targetHoldsAnotherFile: '移動先に同じ名前のファイルがもうあるため、',
   targetNotInPlace: '移動先へコピーしたファイルが見つからないため、',
   mismatch: '移動先へコピーしたファイルが元のファイルと一致しないため、',
   copyFailed: '録画ファイルを移動先へコピーできないため、',
@@ -433,6 +439,18 @@ const COULD_NOT_MOVE: Record<RecordingMoveFailure, string> = {
   other: '',
 }
 
+function notMovedSaid(reason: RecordingMoveFailure, label: string): string {
+  return reason === 'targetHoldsAnotherFile'
+    ? `${label} に、どの録画のものでもない同じ名前のファイルがあるため、移動できませんでした`
+    : `${shapeFor(COULD_NOT_MOVE, reason, '')}${label} へ移動できませんでした`
+}
+
+export function blockedByAFileOfNoRecording(
+  move: RecordingMove | undefined,
+): boolean {
+  return move?.state === 'failed' && move.reason === 'targetHoldsAnotherFile'
+}
+
 export function recordingMoveSaid(
   { to, state, reason = 'other', stopping }: RecordingMove,
   disks: readonly RecordingDisk[] | undefined,
@@ -440,10 +458,7 @@ export function recordingMoveSaid(
   const label = diskSaid(to, disks)
 
   if (state === 'failed') {
-    return {
-      text: `${shapeFor(COULD_NOT_MOVE, reason, '')}${label} へ移動できませんでした`,
-      tone: 'failed',
-    }
+    return { text: notMovedSaid(reason, label), tone: 'failed' }
   }
 
   const tone = state === 'waiting' ? 'waiting' : 'working'
