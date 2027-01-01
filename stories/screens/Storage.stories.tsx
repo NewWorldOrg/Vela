@@ -1388,8 +1388,19 @@ export const 移動できなかった録画のあるディスクは使わなく�
       await waitFor(() =>
         expect(theSwitchOf(canvasElement, 'hdd')).not.toBeChecked(),
       )
+      await waitFor(() =>
+        expect(theSwitchOf(canvasElement, 'hdd')).toHaveAttribute(
+          'aria-disabled',
+          'true',
+        ),
+      )
       await expect(screen.queryByText(/また一覧に出ます。/)).toBeNull()
-      await expect(closeOn(canvasElement)).toBeVisible()
+      await expect(
+        within(slotted(disksOn(canvasElement)[1], 'disk-move')).getByRole(
+          'button',
+          { name: '閉じる' },
+        ),
+      ).toBeVisible()
     },
   }
 
