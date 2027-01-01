@@ -748,7 +748,7 @@ async function theReasonsAreSaid(canvasElement: HTMLElement): Promise<void> {
   await expect(reasonsOn(canvasElement)).toEqual([
     undefined,
     [
-      'Carina からこのフォルダが見えません。ほかに使えるディスクがあれば、そちらに録ります。',
+      'Carina からこのフォルダが見えません。使えるほかのディスクに録ります。',
       'warn',
     ],
     ['FAT32 は 4 GB を超える録画を置けません', 'mute'],
@@ -1571,7 +1571,7 @@ export const 新しい録画の保存先の説明: Story = {
     await theTipSays(
       canvasElement,
       '新しい録画の保存先',
-      '自動では、録画を始めるときに、使うディスクのうち空きがいちばん多いものを選びます。1 台に固定していても、そこに録れないときは、ほかのディスクに録ります。',
+      '自動では、録画を始めるときに空きがいちばん多いディスクを選びます。1 台に固定していても、そこに録れないときは、ほかのディスクに録ります。',
       [1, 1],
     )
   },

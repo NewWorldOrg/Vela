@@ -26,7 +26,7 @@ export const STORAGE = '保存先'
 export const NEW_RECORDINGS = '新しい録画の保存先'
 
 export const NEW_RECORDINGS_EXPLAINED =
-  '自動では、録画を始めるときに、使うディスクのうち空きがいちばん多いものを選びます。1 台に固定していても、そこに録れないときは、ほかのディスクに録ります。'
+  '自動では、録画を始めるときに空きがいちばん多いディスクを選びます。1 台に固定していても、そこに録れないときは、ほかのディスクに録ります。'
 
 export const DISKS = 'ディスク'
 
@@ -230,7 +230,7 @@ export function reasonOf(
   }
 
   const text = unseenByCarina(disk)
-    ? `${UNSEEN_BY_CARINA}。ほかに使えるディスクがあれば、そちらに録ります。`
+    ? `${UNSEEN_BY_CARINA}。使えるほかのディスクに録ります。`
     : shapeFor(REASONS, disk.reason, REASONS.other)(placeMeant(disks))
 
   return { text, tone: reasonToneOf(disk) }

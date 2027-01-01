@@ -13,6 +13,14 @@ const WORDS: Record<MoveTone, string> = {
   failed: 'text-warn-text',
 }
 
+const ENDS_WITH_AN_ASIDE = /^(.+?)(（[^（）]*）)$/u
+
+function asideOf(text: string): [string, string?] {
+  const [, before, aside] = ENDS_WITH_AN_ASIDE.exec(text) ?? []
+
+  return before ? [before, aside] : [text]
+}
+
 export function MoveLink({
   href,
   children,
@@ -41,6 +49,8 @@ export function MoveWords({
   className?: string
   children: string
 }) {
+  const [words, aside] = asideOf(children)
+
   return (
     <p
       id={id}
@@ -55,7 +65,12 @@ export function MoveWords({
     >
       {tone === 'working' && <Spinner size="control" />}
       <span className="min-w-0 [overflow-wrap:anywhere]">
-        <Phrases>{children}</Phrases>
+        <Phrases>{words}</Phrases>
+        {aside && (
+          <span className="inline-block max-w-full">
+            <Phrases>{aside}</Phrases>
+          </span>
+        )}
       </span>
     </p>
   )

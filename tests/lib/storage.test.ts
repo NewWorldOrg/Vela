@@ -193,7 +193,7 @@ test('a disk Carina cannot see is not marked as one it records to', () => {
   )
   assert.equal(
     reasonOf(disk({ reason: 'hiddenFromTheApp' }), [CONFIGURED])?.text,
-    'Carina からこのフォルダが見えません。ほかに使えるディスクがあれば、そちらに録ります。',
+    'Carina からこのフォルダが見えません。使えるほかのディスクに録ります。',
   )
   assert.equal(
     reasonOf(disk({ inUse: false, reason: 'hiddenFromTheApp' }), [CONFIGURED])
