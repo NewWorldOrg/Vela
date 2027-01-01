@@ -76,7 +76,7 @@ export function MoveLine({
               size="sm"
               aria-disabled={pending}
               aria-describedby={saidId}
-              onClick={() => press(onClose, from, CLOSE)}
+              onClick={() => press(onClose, from, '操作')}
             >
               {pending && <Spinner size="control" />}
               {CLOSE}

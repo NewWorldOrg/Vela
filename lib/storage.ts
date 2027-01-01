@@ -327,7 +327,9 @@ function canBeReadFrom({
     name !== undefined &&
     state !== 'missing' &&
     totalBytes !== undefined &&
-    (reason === undefined || reason === 'noRoomLeft')
+    (reason === undefined ||
+      reason === 'noRoomLeft' ||
+      reason === 'hiddenFromTheApp')
   )
 }
 

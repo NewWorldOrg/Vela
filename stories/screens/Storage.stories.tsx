@@ -784,7 +784,7 @@ export const 使えない理由のあるディスク: Story = {
     )
     await userEvent.click(usb)
     await expect(turned).not.toHaveBeenCalled()
-    await expect(movesOffered(canvasElement)).toEqual([])
+    await expect(movesOffered(canvasElement)).toEqual(['hdd'])
     await expect(hidden).toHaveAttribute('aria-disabled', 'false')
     await userEvent.click(hidden)
     await waitFor(() => expect(turned).toHaveBeenCalledWith(HDD_ASKED, false))

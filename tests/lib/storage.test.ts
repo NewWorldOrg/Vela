@@ -425,6 +425,20 @@ test('a disk nobody measured is not offered as a source, whatever state it says'
   )
 })
 
+test('a disk only Carina cannot see can be emptied, since the driver does the copying, but is never moved to', () => {
+  const hidden = disk({ name: 'hidden', reason: 'hiddenFromTheApp' })
+  const hdd = disk()
+  const all = [hidden, hdd]
+
+  assert.equal(movesFrom(hidden, all), true)
+  assert.equal(movesChosen([{ disk: 'hidden', bytes: GB }], all), true)
+  assert.equal(
+    notMovableBecause([{ disk: 'hidden', recording: false }], all),
+    undefined,
+  )
+  assert.equal(movesFrom(hdd, all), false)
+})
+
 test('a full disk can be emptied, and a move that left recordings behind can be asked again', () => {
   const full = disk({
     name: 'primary',
@@ -937,8 +951,12 @@ test('chosen recordings that cannot be moved together say why', () => {
   const primary = disk({ name: 'primary', inUse: false })
   const hdd = disk()
   const gone = disk({ name: 'gone', state: 'missing' })
-  const unseen = disk({ name: 'unseen', reason: 'hiddenFromTheApp' })
-  const all = [primary, hdd, gone, unseen]
+  const unread = disk({
+    name: 'unread',
+    state: 'notWritable',
+    reason: 'unmeasured',
+  })
+  const all = [primary, hdd, gone, unread]
   const on = (name: string, recording = false) => ({ disk: name, recording })
 
   assert.equal(notMovableBecause([on('primary')], all), undefined)
@@ -956,8 +974,8 @@ test('chosen recordings that cannot be moved together say why', () => {
     'left が未接続のため、移動できません。',
   )
   assert.equal(
-    notMovableBecause([on('unseen')], all),
-    'unseen の録画を読み取れないため、移動できません。',
+    notMovableBecause([on('unread')], all),
+    'unread の録画を読み取れないため、移動できません。',
   )
   assert.equal(
     notMovableBecause([on('hdd')], all),
