@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 
 import { cn } from '@/lib/utils'
 import type { Recording, RecordingDiscarded } from '@/repository/recordings'
+import type { RecordingDisk } from '@/repository/storage'
 import { DeleteRecordingDialog } from '@/components/recordings/delete-recording-dialog'
 import { RecordingRow } from '@/components/library/recording-row'
 import { WHEN_LABELS } from '@/lib/when-terms'
@@ -29,6 +30,7 @@ export function RecordingsTable({
   onPickStart,
   waiting = false,
   places,
+  disks,
   className,
 }: {
   items: Recording[]
@@ -38,6 +40,7 @@ export function RecordingsTable({
   onPickStart?: PickStarting
   waiting?: boolean
   places?: Readonly<Record<string, string>>
+  disks?: readonly RecordingDisk[]
   className?: string
 }) {
   const router = useRouter()
@@ -138,6 +141,7 @@ export function RecordingsTable({
       </table>
       <DeleteRecordingDialog
         recording={asked}
+        disks={disks}
         onOpenChange={(open) => !open && setAsked(null)}
         onDelete={onDelete}
       />

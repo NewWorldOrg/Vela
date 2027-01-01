@@ -114,7 +114,7 @@ const recording = (over: Over = {}) => ({
   resumeCount: 0,
   observedAt: '2026-08-09T14:31:00Z',
   fileSizeBytes: 3_650_722_201,
-  outputRoot: '/srv/recordings',
+  outputRoot: 'primary',
   fileName: 'a1.m2ts',
   tunerDeviceId: 'adapter1/frontend0',
   drops: drops(),
@@ -167,6 +167,7 @@ const detailOf = (one: unknown, over: Over = {}) => ({
   },
   interruptions: [],
   positions: { located: true, anchorPcr: 12, buckets: [], reanchors: [] },
+  move: null,
   ...over,
 })
 
@@ -1452,6 +1453,64 @@ test('a failure the server wrote nothing about still says when it was noticed', 
   assert.equal(
     detail?.failureReason?.noticedAt,
     formatMoment('2026-08-09T14:20:00Z'),
+  )
+})
+
+test('a recording says the disk it is on by the name the API gave the disk', async () => {
+  const one = await only([recording({ outputRoot: 'shelf-00000001' })])
+
+  assert.equal(one.disk, 'shelf-00000001')
+  assert.equal(one.fileName, 'a1.m2ts')
+})
+
+test('the library narrows to the recordings on one disk, and to none when nothing is on it', async () => {
+  const items = [
+    recording({ id: 'a1' }),
+    recording({ id: 'a2', outputRoot: 'shelf-00000001' }),
+  ]
+
+  standing(items)
+
+  const narrowed = await listRecordings({ disk: 'shelf-00000001' })
+  const none = await listRecordings({ disk: 'spare-00000002' })
+  const unasked = await listRecordings({ disk: '' })
+
+  assert.deepEqual(
+    narrowed.items.map(({ id }) => id),
+    ['a2'],
+  )
+  assert.equal(narrowed.filter.disk, 'shelf-00000001')
+  assert.equal(narrowed.total, 2)
+  assert.deepEqual(none.items, [])
+  assert.equal(none.filter.disk, 'spare-00000002')
+  assert.equal(unasked.items.length, 2)
+  assert.equal(unasked.filter.disk, undefined)
+})
+
+test('a recording carries where it is being moved to, and why it could not be', async () => {
+  const detailMoving = async (move: unknown) => {
+    standing()
+    store.detail = detailOf(recording(), { move })
+
+    return (await getRecording('d-moving'))?.move
+  }
+
+  assert.equal(await detailMoving(null), undefined)
+  assert.deepEqual(
+    await detailMoving({
+      to: 'shelf-00000001',
+      state: 'waiting',
+      reason: null,
+    }),
+    { to: 'shelf-00000001', state: 'waiting', reason: undefined },
+  )
+  assert.deepEqual(
+    await detailMoving({
+      to: 'shelf-00000001',
+      state: 'failed',
+      reason: 'noRoomLeft',
+    }),
+    { to: 'shelf-00000001', state: 'failed', reason: 'noRoomLeft' },
   )
 })
 

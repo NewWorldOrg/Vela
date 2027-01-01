@@ -33,8 +33,15 @@ const store = { status: 200 }
 
 const revalidated: string[] = []
 
-const answer = async () => ({
-  data: { data: { asked: 0, targets: [] } },
+const taken = (path: string) =>
+  path.endsWith('/plan')
+    ? { asked: 0, targets: [] }
+    : { to: 'shelf-00000001', total: 2, alreadyThere: 0 }
+
+const answer = async (path: string) => ({
+  ...(store.status < 400
+    ? { data: { data: taken(path) } }
+    : { error: { data: null } }),
   response: { status: store.status, ok: store.status < 400 },
 })
 
@@ -55,8 +62,10 @@ mock.module(CACHE, {
 const {
   callOffTheMove,
   moveEverything,
+  moveRecordings,
   placeNewRecordings,
   planMoveFrom,
+  planMoveOf,
   turnDisk,
 } = await import('@/app/(app)/settings/storage/actions')
 
@@ -74,14 +83,31 @@ const WRITES = {
 
 for (const [what, run] of Object.entries(WRITES)) {
   test(`the disks are read again after it was asked, taken or not: ${what}`, async () => {
-    assert.deepEqual(await run(), { state: 'ok' })
+    assert.equal((await run()).state, 'ok')
     store.status = 409
     assert.equal((await run()).state, 'rejected')
     assert.deepEqual(revalidated, ['/settings/storage', '/settings/storage'])
   })
 }
 
+test('the library and the screens of the recordings are read again after their move was asked, taken or not', async () => {
+  const again = [
+    '/settings/storage',
+    '/library',
+    '/recordings/re-1',
+    '/recordings/re-2',
+  ]
+  const move = () => moveRecordings(['re-1', 're-2'], 'shelf-00000001')
+
+  assert.deepEqual(await move(), { state: 'ok', recordings: 2 })
+  assert.deepEqual(revalidated, again)
+  store.status = 409
+  assert.equal((await move()).state, 'rejected')
+  assert.deepEqual(revalidated, [...again, ...again])
+})
+
 test('a plan changes nothing, so nothing is read again', async () => {
   assert.equal((await planMoveFrom('primary')).state, 'ok')
+  assert.equal((await planMoveOf(['re-1'])).state, 'ok')
   assert.deepEqual(revalidated, [])
 })

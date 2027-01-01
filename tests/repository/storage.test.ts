@@ -26,6 +26,7 @@ registerHooks({
 })
 
 interface Options {
+  signal?: AbortSignal
   body?: unknown
   params?: { path?: Record<string, string> }
 }
@@ -36,14 +37,17 @@ interface Sent extends Options {
 
 const sent: Sent[] = []
 
+const waited: (AbortSignal | undefined)[] = []
+
 const store: { status: number; data: unknown; thrown?: unknown } = {
   status: 200,
   data: null,
 }
 
 function answering(method: string) {
-  return async (path: string, options: Options = {}) => {
+  return async (path: string, { signal, ...options }: Options = {}) => {
     sent.push({ asked: `${method} ${path}`, ...options })
+    waited.push(signal)
 
     if (store.thrown !== undefined) {
       throw store.thrown
@@ -70,6 +74,7 @@ const {
   askMove,
   callOffMove,
   getRecordingStorage,
+  getStorageInTime,
   placeRecordings,
   planMove,
   switchDisk,
@@ -119,6 +124,7 @@ const SCREEN = {
 
 beforeEach(() => {
   sent.length = 0
+  waited.length = 0
   store.status = 200
   store.data = null
   store.thrown = undefined
@@ -517,11 +523,15 @@ test('a plan says for each disk how much would go there and what is short', asyn
 })
 
 test('a whole disk or chosen recordings are moved to a disk, and called off by where they were', async () => {
+  store.data = { to: 'shelf-00000001', total: '20', alreadyThere: 0 }
   assert.deepEqual(await askMove({ from: 'primary' }, 'shelf-00000001'), {
     state: 'ok',
+    recordings: 20,
   })
+  store.data = { to: 'primary', total: 1, alreadyThere: 1 }
   assert.deepEqual(await askMove({ ids: ['re-1', 're-2'] }, 'primary'), {
     state: 'ok',
+    recordings: 1,
   })
   assert.deepEqual(await callOffMove('primary'), { state: 'ok' })
   assert.deepEqual(sent, [
@@ -535,4 +545,29 @@ test('a whole disk or chosen recordings are moved to a disk, and called off by w
     },
     { asked: 'POST /api/storage/moves/stop', body: { from: 'primary' } },
   ])
+})
+
+test('a screen about recordings waits only so long for the disks, and goes on without them', async () => {
+  store.data = SCREEN
+
+  const storage = await getStorageInTime()
+
+  assert.deepEqual(
+    storage?.disks.map(({ label }) => label),
+    ['primary', 'shelf'],
+  )
+  assert.ok(waited[0] instanceof AbortSignal)
+
+  store.status = 503
+  store.data = null
+  assert.equal(await getStorageInTime(), undefined)
+
+  store.thrown = new DOMException('the wait is over', 'TimeoutError')
+  assert.equal(await getStorageInTime(), undefined)
+})
+
+test('the screen of the disks waits for them as long as they take', async () => {
+  await read(SCREEN)
+
+  assert.equal(waited[0], undefined)
 })

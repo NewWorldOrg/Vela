@@ -261,7 +261,7 @@ export const 通常: Story = {
     const dialog = within(await screen.findByRole('alertdialog'))
 
     await afterTheArrival(canvasElement)
-    await expect(dialog.getByText('/srv/recordings/1274.m2ts')).toBeVisible()
+    await expect(dialog.getByText('primary/1274.ts')).toBeVisible()
     await expect(dialog.getByText(/GB/)).toHaveTextContent(
       '3.4 GB (観測 08/09 23:31)',
     )

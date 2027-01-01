@@ -15,21 +15,7 @@ const NOT_SOURCE = new Set(['node_modules'])
 
 const ONLY_FOR_STORIES = /\.fixtures\.tsx?$/
 
-const NOT_FILLED_ON_PURPOSE: { because: string; fields: string[] }[] = [
-  {
-    because:
-      'the library and one recording do not read the recording disks yet, ' +
-      'so which disk a recording is on is drawn only in stories',
-    fields: [
-      'LibraryPlaces.disks',
-      'LibraryPlaces.only',
-      'LibraryPlaces.places',
-      'RecordingPlace.bytes',
-      'RecordingPlace.disk',
-      'RecordingPlace.disks',
-    ],
-  },
-]
+const NOT_FILLED_ON_PURPOSE: { because: string; fields: string[] }[] = []
 
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),

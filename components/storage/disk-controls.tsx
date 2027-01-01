@@ -47,11 +47,10 @@ export function DiskControls({
   const id = useId()
   const labelId = `${id}-label`
   const [shown, showAsIf] = useOptimistic(disk.inUse)
-  const [notSwitched, setNotSwitched] = useState<string>()
+  const [refusal, setRefusal] = useState<string>()
   const [switching, startTransition] = useTransition()
-  const plan = useMovePlan(actions.onPlan)
+  const plan = useMovePlan(actions.onPlan, setRefusal)
   const stuck = !switchable(disk)
-  const refusal = notSwitched ?? plan.refusal
 
   const turn = (next: boolean) => {
     if (switching || stuck) {
@@ -59,7 +58,7 @@ export function DiskControls({
     }
 
     plan.close()
-    setNotSwitched(undefined)
+    setRefusal(undefined)
 
     startTransition(async () => {
       showAsIf(next)
@@ -70,13 +69,13 @@ export function DiskControls({
       )
 
       if (result.state !== 'ok') {
-        setNotSwitched(storageWriteRefusalOf(result, SWITCHING))
+        setRefusal(storageWriteRefusalOf(result, SWITCHING))
       }
     })
   }
 
   const askToMove = (source: string) => {
-    setNotSwitched(undefined)
+    setRefusal(undefined)
     plan.ask(source)
   }
 

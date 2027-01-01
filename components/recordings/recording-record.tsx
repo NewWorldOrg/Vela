@@ -6,8 +6,9 @@ import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { formatBytes } from '@/lib/format'
 import { encodeRowOf } from '@/lib/encode'
-import { STORAGE } from '@/lib/storage'
+import { STORAGE, diskSaid, recordingMoveSaid } from '@/lib/storage'
 import type { RecordingDetail } from '@/repository/recordings'
+import type { RecordingDisk } from '@/repository/storage'
 import type { EncodeJob, EncodeWrite } from '@/repository/encode'
 import type { PlaybackPlan } from '@/repository/videos'
 import { CODEC_LABEL } from '@/repository/encode-terms'
@@ -52,9 +53,9 @@ export function RecordingRecord({
   onCallOffEncode,
   className,
   way = FROM_THE_LIBRARY,
-  storedOn,
+  disks,
 }: {
-  storedOn?: string
+  disks?: readonly RecordingDisk[]
   detail: RecordingDetail
   way?: WayBack
   plan?: PlaybackPlan
@@ -189,12 +190,7 @@ export function RecordingRecord({
             />
           </>
         )}
-        {storedOn !== undefined && (
-          <DetailKeyRow
-            label={STORAGE}
-            main={<span data-as-written>{storedOn}</span>}
-          />
-        )}
+        {disks && <DiskRow detail={d} disks={disks} />}
         {plan && <SourceRow detail={d} plan={plan} />}
         <DetailKeyRow
           label="エンコード"
@@ -225,6 +221,33 @@ export function RecordingRecord({
         )}
       </div>
     </details>
+  )
+}
+
+function DiskRow({
+  detail: { disk, move, otherDiskReason },
+  disks,
+}: {
+  detail: RecordingDetail
+  disks: readonly RecordingDisk[]
+}) {
+  const said = [move && recordingMoveSaid(move, disks), otherDiskReason].filter(
+    (one) => one !== undefined,
+  )
+
+  return (
+    <DetailKeyRow
+      label={STORAGE}
+      main={<span data-as-written>{diskSaid(disk, disks)}</span>}
+      sub={
+        said.length > 0 &&
+        said.map((one) => (
+          <span key={one} className="block">
+            {one}
+          </span>
+        ))
+      }
+    />
   )
 }
 

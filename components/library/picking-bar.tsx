@@ -124,8 +124,9 @@ export function PickingBar({
             'ml-3',
             action.variant === 'tone' && 'dark:bg-surface-3',
           )}
-          disabled={action.pending || said.enabled[at] !== '1'}
-          onClick={action.onPress}
+          disabled={said.enabled[at] !== '1'}
+          aria-disabled={action.pending}
+          onClick={() => !action.pending && action.onPress()}
         >
           {action.pending ? <Spinner size="control" /> : action.icon}
           {action.label}

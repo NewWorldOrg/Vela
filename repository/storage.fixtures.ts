@@ -2,7 +2,6 @@ import type {
   DiskMove,
   MovePlan,
   RecordingDisk,
-  RecordingPlace,
   RecordingStorage,
 } from '@/repository/storage'
 
@@ -238,8 +237,12 @@ export const PLAN_TOO_LARGE: MovePlan = {
   targets: PLAN_WITH_A_SHORTAGE.targets.slice(0, 1),
 }
 
-export const ON_PRIMARY: RecordingPlace = {
-  disk: 'primary',
-  bytes: 3.4 * GB,
-  disks: THREE_DISKS.disks,
+export const PLAN_TO_ONE_DISK: MovePlan = {
+  asked: 1,
+  targets: [{ ...PLAN_TO_HDD.targets[0], recordings: 1, bytes: 3.4 * GB }],
+}
+
+export const PLAN_ALREADY_MOVING: MovePlan = {
+  asked: 1,
+  targets: [{ ...PLAN_TO_HDD.targets[0], recordings: 0, bytes: 0 }],
 }

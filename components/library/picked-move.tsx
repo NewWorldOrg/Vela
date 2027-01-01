@@ -1,35 +1,33 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import {
+  MOST_MOVED_AT_ONCE,
   MOVE,
   STORAGE_HREF,
+  TOO_MANY_TO_MOVE,
   WATCH_THE_MOVE,
-  destinationsOf,
+  diskSaid,
   moveStartedSaid,
   movesChosen,
-  onlyDiskOf,
   sortsByDisk,
-  targetsAmong,
   type Placed,
+  type RecordingMoves,
 } from '@/lib/storage'
 import type { Recording } from '@/repository/recordings'
-import type { LibraryPlaces, StorageWrite } from '@/repository/storage'
+import type { MoveStarted, RecordingDisk } from '@/repository/storage'
+import { useMovePlan } from '@/hooks/useMovePlan'
 import { RelayIcon } from '@/components/vela/icons'
 import { useToast } from '@/components/vela/toasts'
 import type { PickedAction } from '@/components/library/picked-actions'
 import { MoveDialog } from '@/components/storage/move-dialog'
 
-export type MoveRecordings = (
-  ids: string[],
-  to: string,
-) => Promise<StorageWrite>
-
 export interface PickedMove {
   offered: boolean
   movable: boolean
+  pending: boolean
   ask: () => void
   dialog: ReactNode
 }
@@ -37,42 +35,52 @@ export interface PickedMove {
 const NOT_OFFERED: PickedMove = {
   offered: false,
   movable: false,
+  pending: false,
   ask: () => {},
   dialog: null,
 }
 
 export function usePickedMove(
   chosen: Recording[],
-  places: LibraryPlaces | undefined,
-  onMoveAll: MoveRecordings | undefined,
+  disks: readonly RecordingDisk[] | undefined,
+  moves: RecordingMoves | undefined,
   onDone: () => void,
 ): PickedMove {
-  const [asking, setAsking] = useState(false)
   const say = useToast()
   const router = useRouter()
+  const plan = useMovePlan(moves?.onPlan, (refusal) => say({ text: refusal }))
 
-  if (!sortsByDisk(places) || onMoveAll === undefined) {
+  if (!sortsByDisk(disks) || moves === undefined) {
     return NOT_OFFERED
   }
 
-  const placed: Placed[] = chosen.map((one) => ({
-    disk: places.places[one.id],
-    bytes: one.sizeBytes ?? 0,
+  const placed: Placed[] = chosen.map(({ disk, sizeBytes }) => ({
+    disk,
+    bytes: sizeBytes,
   }))
   const movable =
     chosen.every((one) => one.outcome !== 'recording') &&
-    movesChosen(placed, places.disks)
+    movesChosen(placed, disks)
 
-  const move = async (to: string): Promise<StorageWrite> => {
-    const going = chosen.filter((one) => places.places[one.id] !== to)
-    const result = await onMoveAll(
-      going.map((one) => one.id),
+  const ask = (): void => {
+    if (chosen.length > MOST_MOVED_AT_ONCE) {
+      say({ text: TOO_MANY_TO_MOVE })
+
+      return
+    }
+
+    plan.ask(chosen.map((one) => one.id))
+  }
+
+  const move = async (to: string): Promise<MoveStarted> => {
+    const result = await moves.onMove(
+      chosen.filter((one) => one.disk !== to).map((one) => one.id),
       to,
     )
 
     if (result.state === 'ok') {
       say({
-        text: moveStartedSaid(going.length, to),
+        text: moveStartedSaid(result.recordings, diskSaid(to, disks)),
         action: {
           label: WATCH_THE_MOVE,
           onPress: () => router.push(STORAGE_HREF),
@@ -87,16 +95,14 @@ export function usePickedMove(
   return {
     offered: true,
     movable,
-    ask: () => setAsking(true),
-    dialog: asking && movable && (
+    pending: plan.pending,
+    ask,
+    dialog: plan.targets && (
       <MoveDialog
         subject={{ chosen: placed }}
-        targets={targetsAmong(
-          { chosen: placed },
-          destinationsOf(onlyDiskOf(placed), places.disks),
-        )}
+        targets={plan.targets}
         open
-        onOpenChange={setAsking}
+        onOpenChange={plan.close}
         onMove={move}
       />
     ),
@@ -108,7 +114,7 @@ export function moveAction(move: PickedMove): PickedAction {
     label: MOVE,
     icon: <RelayIcon />,
     variant: 'process',
-    pending: false,
+    pending: move.pending,
     enabled: move.movable,
     onPress: move.ask,
   }

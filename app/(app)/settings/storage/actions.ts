@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import type {
   DiskAsked,
   MovePlanned,
+  MoveStarted,
   Placement,
   StorageWrite,
 } from '@/repository/storage'
@@ -58,6 +59,26 @@ export async function callOffTheMove(from: string): Promise<StorageWrite> {
   const result = await callOffMove(from)
 
   revalidatePath(STORAGE)
+
+  return result
+}
+
+export async function planMoveOf(ids: string[]): Promise<MovePlanned> {
+  return planMove({ ids })
+}
+
+export async function moveRecordings(
+  ids: string[],
+  to: string,
+): Promise<MoveStarted> {
+  const result = await askMove({ ids }, to)
+
+  revalidatePath(STORAGE)
+  revalidatePath('/library')
+
+  for (const id of ids) {
+    revalidatePath(`/recordings/${id}`)
+  }
 
   return result
 }

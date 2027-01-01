@@ -52,7 +52,7 @@ function shelfOf(
     startedAt: `${day}T${clock}:00+09:00`,
     recordedAtLabel: `${DAY_LABELS[day]} ${clock}`,
     recordedRange: `${day.replaceAll('-', '/')} ${clock}`,
-    filePath: `/srv/recordings/${id}.m2ts`,
+    fileName: `${id}.ts`,
     lengthSec,
     thumbnail: 'shot',
     thumbnailHref: stillOf(hue, (hue % 7) / 10 + 0.2),

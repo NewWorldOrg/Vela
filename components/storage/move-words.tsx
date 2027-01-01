@@ -1,0 +1,41 @@
+import type { MoveTone } from '@/lib/storage'
+import { cn } from '@/lib/utils'
+import { Phrases } from '@/components/vela/sentences'
+import { Spinner } from '@/components/vela/spinner'
+
+const WORDS: Record<MoveTone, string> = {
+  working: 'text-sky-text',
+  waiting: 'text-ink-2',
+  failed: 'text-warn-text',
+}
+
+export function MoveWords({
+  tone,
+  id,
+  className,
+  children,
+}: {
+  tone: MoveTone
+  id?: string
+  className?: string
+  children: string
+}) {
+  return (
+    <p
+      id={id}
+      role="status"
+      data-slot="move-words"
+      data-tone={tone}
+      className={cn(
+        'flex min-w-0 items-center gap-2 text-sub leading-[1.45] tabular-nums',
+        WORDS[tone],
+        className,
+      )}
+    >
+      {tone === 'working' && <Spinner size="control" />}
+      <span className="min-w-0">
+        <Phrases>{children}</Phrases>
+      </span>
+    </p>
+  )
+}

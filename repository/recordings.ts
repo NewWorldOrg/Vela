@@ -102,7 +102,8 @@ export interface Recording {
   expectedEndAt?: string
   sizeBytes?: number
   sizeObservedAt?: string
-  filePath: string
+  disk: string
+  fileName: string
   fileMissing?: boolean
   unfinishedDeletion?: UnfinishedDeletion
   outcome: RecordingOutcome
@@ -125,6 +126,7 @@ export interface RecordingsFilter {
   genre?: string
   state?: string
   ch?: string
+  disk?: string
 }
 
 function matchesState(r: Recording, state: string) {
@@ -189,6 +191,7 @@ export async function listRecordings(
         ? raw.state
         : undefined,
     ch: raw.ch && channels.includes(raw.ch) ? raw.ch : undefined,
+    disk: raw.disk || undefined,
   }
   const tokens = filter.q
     ? normalize(filter.q).split(/\s+/).filter(Boolean)
@@ -208,6 +211,9 @@ export async function listRecordings(
         return false
       }
       if (filter.ch && r.channel !== filter.ch) {
+        return false
+      }
+      if (filter.disk && r.disk !== filter.disk) {
         return false
       }
       return true
@@ -264,6 +270,18 @@ export async function listRecordingNames(): Promise<
   return names
 }
 
+export type RecordingMoveState = components['schemas']['RecordingMoveState']
+
+export type RecordingMoveFailure = NonNullable<
+  components['schemas']['RecordingMoveFailure']
+>
+
+export interface RecordingMove {
+  to: string
+  state: RecordingMoveState
+  reason?: RecordingMoveFailure
+}
+
 export interface QualitySpot {
   at: string
   packets: string
@@ -282,6 +300,7 @@ export interface RecordingDetail extends Recording {
   stopReason?: string
   failureReason?: FailureReason
   otherDiskReason?: string
+  move?: RecordingMove
   thumbnailState?: { main: string; sub?: string }
   qualityRatio?: string
   qualityTotal?: string
@@ -674,7 +693,8 @@ export function toRecording(
     expectedEndAt: outcome === 'recording' ? r.expectedWindow.end : undefined,
     sizeBytes,
     sizeObservedAt: observedLabelOf(r.observedAt),
-    filePath: `${r.outputRoot.replace(/\/+$/, '')}/${r.fileName}`,
+    disk: r.outputRoot,
+    fileName: r.fileName,
     unfinishedDeletion: r.unfinishedDeletion
       ? { filesLeft: counted(r.unfinishedDeletion.filesLeft) }
       : undefined,
@@ -745,6 +765,13 @@ function toDetail(
     stopReason: stopReasonOf(d),
     failureReason: failureReasonOf(base.outcome, standing),
     otherDiskReason: otherDiskReasonOf(standing),
+    move: d.move
+      ? {
+          to: d.move.to,
+          state: d.move.state,
+          reason: d.move.reason ?? undefined,
+        }
+      : undefined,
     thumbnailState: shapeFor(
       THUMBNAIL_ROWS,
       r.thumbnail.state,
@@ -1066,19 +1093,16 @@ function otherDiskReasonOf(detail: FaultResponder[]): string | undefined {
   return named && faultSaid(named.fault)
 }
 
-function failureBodyOf({
-  fault,
-  tuneFailure,
-}: FaultResponder): string | undefined {
-  if (fault !== 'tuneFailed') {
-    return wordsOf(fault)?.body
+function failureBodyOf(named: FaultResponder): string | undefined {
+  if (named.fault !== 'tuneFailed') {
+    return wordsOf(named.fault)?.body
   }
 
-  if (!tuneFailure) {
+  if (!named.tuneFailure) {
     return undefined
   }
 
-  const classed = shapeFor(TUNE_FAILURES, tuneFailure, undefined)
+  const classed = shapeFor(TUNE_FAILURES, named.tuneFailure, undefined)
 
   return classed ? numbered(classed) : NOT_YET_IN_THIS_BUILD
 }

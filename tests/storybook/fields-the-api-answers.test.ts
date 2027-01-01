@@ -27,11 +27,10 @@ const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
   },
   {
     because:
-      'where one recording is being moved to belongs beside the disk it is on, and no screen asks for the disk of one recording yet',
+      'a move is asked for from a dialog that already said where to and how many recordings are there, so the answer is read only for how many it took',
     fields: [
-      'RecordingMoveResponder.reason',
-      'RecordingMoveResponder.state',
-      'RecordingMoveResponder.to',
+      'RecordingMovesAskedResponder.alreadyThere',
+      'RecordingMovesAskedResponder.to',
     ],
   },
   {
@@ -60,7 +59,6 @@ const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
       'BaseResponderOfNotificationRemovalResponder.data',
       'BaseResponderOfNotificationRuleResponder.data',
       'BaseResponderOfQualityThresholdResponder.data',
-      'BaseResponderOfRecordingMovesAskedResponder.data',
       'BaseResponderOfRecordingMovesStoppedResponder.data',
       'BaseResponderOfRecordingStopResponder.data',
       'BaseResponderOfScanApplicationResponder.data',

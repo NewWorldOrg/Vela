@@ -61,18 +61,6 @@ export type StorageRead =
   | { state: 'unauthenticated' }
   | { state: 'unavailable'; message: string }
 
-export interface RecordingPlace {
-  disk: string
-  bytes: number
-  disks: RecordingDisk[]
-}
-
-export interface LibraryPlaces {
-  disks: RecordingDisk[]
-  places: Record<string, string>
-  only?: string
-}
-
 export type Moved = { from: string } | { ids: string[] }
 
 export interface MoveTarget {
@@ -95,6 +83,8 @@ type StorageRefused =
 export type StorageWrite = { state: 'ok' } | StorageRefused
 
 export type MovePlanned = { state: 'ok'; plan: MovePlan } | StorageRefused
+
+export type MoveStarted = { state: 'ok'; recordings: number } | StorageRefused
 
 interface Answered {
   error?: unknown
@@ -164,6 +154,18 @@ async function write(
   }
 }
 
+async function moving<Done>(
+  ask: () => Promise<Done | StorageRefused>,
+): Promise<Done | StorageRefused> {
+  try {
+    return await ask()
+  } catch (error) {
+    unstable_rethrow(error)
+
+    return { state: 'rejected', message: couldNot(MOVING.could) }
+  }
+}
+
 function labelOf({ name, folder }: Pick<DiskResponder, 'name' | 'folder'>) {
   return folder ?? name ?? EMPTY_VALUE
 }
@@ -217,10 +219,14 @@ function toStorage(answer: DisksResponder): RecordingStorage {
   }
 }
 
-export async function getRecordingStorage(): Promise<StorageRead> {
+export async function getRecordingStorage(
+  signal?: AbortSignal,
+): Promise<StorageRead> {
   try {
-    const { data, error, response } =
-      await carinaClient().GET('/api/storage/disks')
+    const { data, error, response } = await carinaClient().GET(
+      '/api/storage/disks',
+      { signal },
+    )
 
     if (data?.data) {
       return { state: 'ok', storage: toStorage(data.data) }
@@ -234,6 +240,16 @@ export async function getRecordingStorage(): Promise<StorageRead> {
 
     return { state: 'unavailable', message: couldNot(READING.could) }
   }
+}
+
+const GIVEN_UP_AFTER_MS = 2_000
+
+export async function getStorageInTime(): Promise<
+  RecordingStorage | undefined
+> {
+  const read = await getRecordingStorage(AbortSignal.timeout(GIVEN_UP_AFTER_MS))
+
+  return read.state === 'ok' ? read.storage : undefined
 }
 
 export async function placeRecordings(
@@ -286,26 +302,29 @@ function toPlan({ asked, targets }: PlanResponder): MovePlan {
 }
 
 export async function planMove(moved: Moved): Promise<MovePlanned> {
-  try {
-    const { data, error, response } = await carinaClient().POST(
-      '/api/storage/moves/plan',
-      { body: moved },
-    )
+  return moving(async () => {
+    const answered = await carinaClient().POST('/api/storage/moves/plan', {
+      body: moved,
+    })
+    const plan = answered.data?.data
 
-    return data?.data
-      ? { state: 'ok', plan: toPlan(data.data) }
-      : refusedBy(MOVING, { error, response })
-  } catch (error) {
-    unstable_rethrow(error)
-
-    return { state: 'rejected', message: couldNot(MOVING.could) }
-  }
+    return plan
+      ? { state: 'ok', plan: toPlan(plan) }
+      : refusedBy(MOVING, answered)
+  })
 }
 
-export async function askMove(moved: Moved, to: string): Promise<StorageWrite> {
-  return write(MOVING, () =>
-    carinaClient().POST('/api/storage/moves', { body: { ...moved, to } }),
-  )
+export async function askMove(moved: Moved, to: string): Promise<MoveStarted> {
+  return moving(async () => {
+    const answered = await carinaClient().POST('/api/storage/moves', {
+      body: { ...moved, to },
+    })
+    const asked = answered.data?.data
+
+    return asked
+      ? { state: 'ok', recordings: toInt(asked.total) }
+      : refusedBy(MOVING, answered)
+  })
 }
 
 export async function callOffMove(from: string): Promise<StorageWrite> {

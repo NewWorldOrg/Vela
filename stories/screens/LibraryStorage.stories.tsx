@@ -2,13 +2,15 @@ import type { Meta, StoryObj } from '@storybook/nextjs'
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import { getRouter } from '@storybook/nextjs/navigation.mock'
 
-import type { Recording } from '@/repository/recordings'
-import type { StorageWrite } from '@/repository/storage'
-import { RECORDING_FIXTURES } from '@/stories/fixtures/recordings'
+import type { Recording, RecordingDiscarded } from '@/repository/recordings'
+import type { MovePlanned, MoveStarted } from '@/repository/storage'
 import {
-  SHELVED_ON_ONE_DISK,
-  SHELVED_ON_THREE_DISKS,
-} from '@/stories/fixtures/library-places'
+  MOVE_RUNNING,
+  ONE_DISK,
+  THREE_DISKS,
+} from '@/repository/storage.fixtures'
+import { RECORDING_FIXTURES } from '@/stories/fixtures/recordings'
+import { diskSaid } from '@/lib/storage'
 import { inProgressFirst } from '@/lib/recordings'
 import { formatClock } from '@/lib/format'
 import { LibraryView } from '@/components/library/library-view'
@@ -38,7 +40,11 @@ function resultOf(items: Recording[]) {
   }
 }
 
-const PLACES = SHELVED_ON_THREE_DISKS.places
+const HDD = 'hdd-00000001'
+
+function diskOf(one: Recording): string {
+  return diskSaid(one.disk, THREE_DISKS.disks)
+}
 
 function recorded(id: string): Recording {
   const found = all.find((one) => one.id === id)
@@ -54,9 +60,44 @@ const ON_PRIMARY = [recorded('1274'), recorded('1270'), recorded('1266')]
 
 const ON_BOTH = [recorded('1274'), recorded('1270'), recorded('1247')]
 
-const moved = fn<(ids: string[], to: string) => Promise<StorageWrite>>(
-  async () => ({ state: 'ok' }),
+const moved = fn<(ids: string[], to: string) => Promise<MoveStarted>>(
+  async (ids) => ({ state: 'ok', recordings: ids.length }),
 )
+
+const GB = 1024 ** 3
+
+function planTo(
+  hdd: { recordings: number; bytes: number },
+  asked: number,
+): MovePlanned {
+  return {
+    state: 'ok',
+    plan: {
+      asked,
+      targets: [
+        {
+          name: HDD,
+          label: 'hdd',
+          freeBytes: 797 * GB,
+          shortBytes: 0,
+          ...hdd,
+        },
+      ],
+    },
+  }
+}
+
+const planned = fn<(ids: string[]) => Promise<MovePlanned>>(async (ids) => {
+  const going = ids.map(recorded).filter((one) => one.disk !== HDD)
+
+  return planTo(
+    {
+      recordings: going.length,
+      bytes: going.reduce((sum, one) => sum + (one.sizeBytes ?? 0), 0),
+    },
+    ids.length,
+  )
+})
 
 const meta = {
   title: 'Screens/ライブラリ/ライブラリの保存先',
@@ -69,7 +110,10 @@ const meta = {
     result: resultOf(all),
     filter: {},
     view: { by: 'date', as: 'table' },
-    onDelete: async () => ({ state: 'ok', filesRemoved: 1 }) as const,
+    onDelete: async (): Promise<RecordingDiscarded> => ({
+      state: 'ok',
+      filesRemoved: 1,
+    }),
     onDeleteAll: async (ids: string[]) =>
       ({ state: 'ok', done: ids.length }) as const,
     onRemakeThumbnails: async (ids: string[]) =>
@@ -77,8 +121,8 @@ const meta = {
         state: 'ok',
         items: ids.map((id) => ({ id, outcome: 'queued' })),
       }) as const,
-    places: SHELVED_ON_THREE_DISKS,
-    onMoveAll: (ids: string[], to: string) => moved(ids, to),
+    disks: THREE_DISKS.disks,
+    moves: { onPlan: planned, onMove: moved },
   },
   decorators: [inTheApp],
 } satisfies Meta<typeof LibraryView>
@@ -274,7 +318,7 @@ export const 表に保存先が並ぶ: Story = {
         '[data-slot="recording-disk"]',
       )!
 
-      await expect(plain(cell.textContent)).toBe(PLACES[one.id])
+      await expect(plain(cell.textContent)).toBe(diskOf(one))
       await expect(cell.getBoundingClientRect().right).toBeLessThanOrEqual(
         container.getBoundingClientRect().right,
       )
@@ -301,23 +345,23 @@ export const 保存先で絞る: Story = {
       within(list)
         .getAllByRole('option')
         .map((one) => plain(one.textContent)),
-    ).toEqual(['すべて', 'primary', 'hdd', 'ssd'])
+    ).toEqual(['すべて', 'primary', 'hdd'])
     await userEvent.click(within(list).getByRole('option', { name: 'hdd' }))
     await waitFor(() =>
       expect(getRouter().replace).toHaveBeenCalledWith(
-        expect.stringContaining('disk=hdd'),
+        expect.stringContaining(`disk=${HDD}`),
         { scroll: false },
       ),
     )
   },
 }
 
-const ONLY_ON_HDD = all.filter((one) => PLACES[one.id] === 'hdd')
+const ONLY_ON_HDD = all.filter((one) => one.disk === HDD)
 
 export const 保存先で絞ったところ: Story = {
   args: {
     result: resultOf(ONLY_ON_HDD),
-    places: { ...SHELVED_ON_THREE_DISKS, only: 'hdd' },
+    filter: { disk: HDD },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -404,7 +448,7 @@ export const 選んだ録画を移動する: Story = {
       within(dialog).getByRole('button', { name: '移動する' }),
     )
     await waitFor(() =>
-      expect(moved).toHaveBeenCalledWith(['1274', '1270', '1266'], 'hdd'),
+      expect(moved).toHaveBeenCalledWith(['1274', '1270', '1266'], HDD),
     )
     await expect(moved).toHaveBeenCalledTimes(1)
     await expect(
@@ -466,7 +510,7 @@ export const 移動先にもうある録画は動かさない: Story = {
       within(dialog).getByRole('button', { name: '移動する' }),
     )
     await waitFor(() =>
-      expect(moved).toHaveBeenCalledWith(['1274', '1270'], 'hdd'),
+      expect(moved).toHaveBeenCalledWith(['1274', '1270'], HDD),
     )
     await expect(
       await screen.findByText(saying('2 件を hdd へ移動します。')),
@@ -477,7 +521,10 @@ export const 移動先にもうある録画は動かさない: Story = {
 
 export const 移動を始められなかった: Story = {
   args: {
-    onMoveAll: async () => ({ state: 'unauthenticated' }) as const,
+    moves: {
+      onPlan: planned,
+      onMove: async () => ({ state: 'unauthenticated' }) as const,
+    },
   },
   play: async ({ canvasElement }) => {
     const dialog = await askToMove(canvasElement, ON_PRIMARY)
@@ -497,6 +544,153 @@ export const 移動を始められなかった: Story = {
         hidden: true,
       }),
     ).toHaveTextContent('3 件を選択')
+  },
+}
+
+async function pressMove(
+  canvasElement: HTMLElement,
+  chosen: Recording[],
+): Promise<HTMLElement> {
+  const bar = await choose(canvasElement, chosen)
+  const press = within(bar).getByRole('button', { name: '移動' })
+
+  await userEvent.click(press)
+
+  return press
+}
+
+export const 移動先を調べているあいだ: Story = {
+  args: {
+    moves: {
+      onPlan: () => new Promise<MovePlanned>(() => {}),
+      onMove: moved,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const press = await pressMove(canvasElement, ON_PRIMARY)
+
+    await waitFor(() => expect(press).toHaveAttribute('aria-disabled', 'true'))
+    await expect(press).toBeEnabled()
+    await expect(press).toHaveFocus()
+    await expect(
+      press.querySelector('[data-slot="spinner"]'),
+    ).toBeInTheDocument()
+    await expect(screen.queryByRole('dialog')).toBeNull()
+  },
+}
+
+export const 移動先を調べられなかった: Story = {
+  args: {
+    moves: {
+      onPlan: async () =>
+        ({
+          state: 'rejected',
+          message: 'driver に接続できないため、移動できませんでした。',
+        }) as const,
+      onMove: moved,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await pressMove(canvasElement, ON_PRIMARY)
+    await expect(
+      await screen.findByText(
+        saying('driver に接続できないため、移動できませんでした。'),
+      ),
+    ).toBeVisible()
+    await expect(screen.queryByRole('dialog')).toBeNull()
+    await expect(pickingRow(canvasElement)).toHaveTextContent('3 件を選択')
+  },
+}
+
+export const もう移動中の録画だけを選んだ: Story = {
+  args: {
+    moves: {
+      onPlan: async (ids: string[]) =>
+        planTo({ recordings: 0, bytes: 0 }, ids.length),
+      onMove: moved,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await pressMove(canvasElement, ON_PRIMARY)
+    await expect(
+      await screen.findByText(
+        saying('もう移動待ちか移動中のため、移動できませんでした。'),
+      ),
+    ).toBeVisible()
+    await expect(screen.queryByRole('dialog')).toBeNull()
+  },
+}
+
+export const もう移動中の録画が混ざる対話: Story = {
+  args: {
+    moves: {
+      onPlan: async (ids: string[]) =>
+        planTo({ recordings: 1, bytes: 3.4 * GB }, ids.length),
+      onMove: moved,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const dialog = await askToMove(canvasElement, ON_BOTH)
+
+    await expect(stayingIn(dialog)).toBe(
+      '1 件は、もう hdd にあります。1 件は、もう移動待ちか移動中です。移動するのは 1 件（3.4 GB）です。',
+    )
+  },
+}
+
+export const 移動を頼めた件数はサーバーの答えで言う: Story = {
+  args: {
+    moves: {
+      onPlan: planned,
+      onMove: async () => ({ state: 'ok', recordings: 2 }) as const,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const dialog = await askToMove(canvasElement, ON_PRIMARY)
+
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: '移動する' }),
+    )
+    await expect(
+      await screen.findByText(saying('2 件を hdd へ移動します。')),
+    ).toBeVisible()
+  },
+}
+
+const MORE_THAN_AT_ONCE = Array.from({ length: 101 }, (_, at) => ({
+  ...recorded('1274'),
+  id: `9${String(at).padStart(3, '0')}`,
+}))
+
+export const 百件を超えて選ぶと移動を頼まない: Story = {
+  args: { result: resultOf(MORE_THAN_AT_ONCE) },
+  play: async ({ canvasElement }) => {
+    planned.mockClear()
+    await afterTheArrival(canvasElement)
+    await startWith(canvasElement, MORE_THAN_AT_ONCE[0])
+
+    const bar = within(pickingRow(canvasElement))
+
+    await userEvent.click(bar.getByRole('button', { name: 'すべて選択' }))
+    await expect(pickingRow(canvasElement)).toHaveTextContent('101 件を選択')
+    await userEvent.click(bar.getByRole('button', { name: '移動' }))
+    await expect(
+      await screen.findByText(saying('一度に移動できるのは 100 件までです。')),
+    ).toBeVisible()
+    await expect(planned).not.toHaveBeenCalled()
+    await expect(screen.queryByRole('dialog')).toBeNull()
+  },
+}
+
+export const ディスクを読めなければ移動を出さない: Story = {
+  args: { disks: undefined, moves: undefined },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+    await expect(headsOf(theTable(canvasElement))).not.toContain('保存先')
+
+    const bar = await choose(canvasElement, ON_PRIMARY)
+
+    await expect(within(bar).queryByRole('button', { name: '移動' })).toBeNull()
   },
 }
 
@@ -544,14 +738,14 @@ export const 格子でも帯に移動が並ぶ: Story = {
       await expect(
         plain(placeOf(canvasElement, one).textContent ?? ''),
       ).toContain(
-        `${one.channel} · ${formatClock(new Date(one.startedAt).getTime())} · ${PLACES[one.id]}`,
+        `${one.channel} · ${formatClock(new Date(one.startedAt).getTime())} · ${diskOf(one)}`,
       )
     }
   },
 }
 
 export const ディスクが1つなら格子にも保存先を出さない: Story = {
-  args: { places: SHELVED_ON_ONE_DISK, view: { by: 'date', as: 'grid' } },
+  args: { disks: ONE_DISK.disks, view: { by: 'date', as: 'grid' } },
   play: async ({ canvasElement }) => {
     await afterTheArrival(canvasElement)
 
@@ -564,7 +758,7 @@ export const ディスクが1つなら格子にも保存先を出さない: Stor
 }
 
 export const ディスクが1つなら保存先を出さない: Story = {
-  args: { places: SHELVED_ON_ONE_DISK },
+  args: { disks: ONE_DISK.disks },
   play: async ({ canvasElement }) => {
     await afterTheArrival(canvasElement)
     await expect(headsOf(theTable(canvasElement))).not.toContain('保存先')
@@ -603,7 +797,7 @@ export const 電話_行に保存先が並ぶ: Story = {
       await expect(
         plain(phoneRowOf(canvasElement, one).textContent ?? ''),
       ).toContain(
-        `${one.channel} · ${formatClock(new Date(one.startedAt).getTime())} · ${PLACES[one.id]}`,
+        `${one.channel} · ${formatClock(new Date(one.startedAt).getTime())} · ${diskOf(one)}`,
       )
     }
 
@@ -613,6 +807,36 @@ export const 電話_行に保存先が並ぶ: Story = {
     await userEvent.click(canvas.getByRole('button', { name: '絞り込み' }))
     await expect(narrowing(canvasElement)).toBeVisible()
     await expect(canvas.getAllByRole('combobox').filter(drawn)).toHaveLength(4)
+  },
+}
+
+export const 電話_移動中のディスクの録画は確かめてから削除する: Story = {
+  args: {
+    disks: MOVE_RUNNING.disks,
+    onDelete: async () => ({
+      state: 'rejected',
+      message:
+        'この録画は別のディスクへ移動中のため、削除できませんでした。移動を中止するか、終わってから削除してください。',
+    }),
+  },
+  parameters: { screen: PHONE },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const row = within(phoneRowOf(canvasElement, recorded('1274')))
+
+    await userEvent.click(row.getByRole('button', { name: 'この録画の操作' }))
+    await userEvent.click(row.getByRole('button', { name: '削除' }))
+
+    const dialog = within(await screen.findByRole('alertdialog'))
+
+    await expect(screen.queryByText(saying('録画を削除しました'))).toBeNull()
+    await userEvent.click(dialog.getByRole('button', { name: '削除する' }))
+    await expect(
+      await dialog.findByText(
+        /この録画は別のディスクへ移動中のため、削除できませんでした。/,
+      ),
+    ).toBeVisible()
   },
 }
 

@@ -8,7 +8,9 @@ import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { formatClock } from '@/lib/format'
 import { byDay, dayHeadingOf, watchStateOf } from '@/lib/library-days'
+import { mayBeMoving } from '@/lib/storage'
 import type { Recording, RecordingDiscarded } from '@/repository/recordings'
+import type { RecordingDisk } from '@/repository/storage'
 import { Button } from '@/components/ui/button'
 import { ChevronUpIcon, MoreIcon, TrashIcon } from '@/components/vela/icons'
 import { InlineAlert } from '@/components/vela/inline-alert'
@@ -18,6 +20,7 @@ import { Picture } from '@/components/library/picture'
 import { type Picking } from '@/lib/library-tiles'
 import { PickMark } from '@/components/library/pick-mark'
 import { PickShade } from '@/components/library/pick-shade'
+import { DeleteRecordingDialog } from '@/components/recordings/delete-recording-dialog'
 import { AttentionChips } from '@/components/library/attention-chips'
 import { holdDeletion, releaseDeletion } from '@/hooks/useHeldDeletions'
 
@@ -31,14 +34,17 @@ export function PhoneRecordingRows({
   picking,
   onDelete,
   places,
+  disks,
 }: {
   recordings: Recording[]
   now: Date
   picking?: Picking
   onDelete: (id: string) => Promise<RecordingDiscarded>
   places?: Readonly<Record<string, string>>
+  disks?: readonly RecordingDisk[]
 }) {
   const [open, setOpen] = useState<string>()
+  const [asked, setAsked] = useState<Recording | null>(null)
   const say = useToast()
   const router = useRouter()
 
@@ -140,7 +146,11 @@ export function PhoneRecordingRows({
                             ? '録画中のため、削除できません。'
                             : undefined
                         }
-                        onClick={() => deleteWhenTheToastLeaves(recording)}
+                        onClick={() =>
+                          mayBeMoving(recording.disk, disks)
+                            ? setAsked(recording)
+                            : deleteWhenTheToastLeaves(recording)
+                        }
                       >
                         <TrashIcon />
                         削除
@@ -153,6 +163,12 @@ export function PhoneRecordingRows({
           </section>
         )
       })}
+      <DeleteRecordingDialog
+        recording={asked}
+        disks={disks}
+        onOpenChange={(open) => !open && setAsked(null)}
+        onDelete={onDelete}
+      />
     </div>
   )
 }

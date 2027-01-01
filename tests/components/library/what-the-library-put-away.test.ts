@@ -12,7 +12,7 @@ const ANOTHER_SCREEN = new Set(['integrity'])
 
 const WHERE_THE_FILTER_IS_DECLARED = 'repository/recordings.ts'
 
-const WHAT_THE_LIBRARY_IS_ASKED = ['q', 'year', 'genre', 'state', 'ch']
+const WHAT_THE_LIBRARY_IS_ASKED = ['q', 'year', 'genre', 'state', 'ch', 'disk']
 
 const PUT_AWAY: { what: string; spelt: RegExp; caught: string }[] = [
   {

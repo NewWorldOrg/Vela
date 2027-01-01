@@ -5,17 +5,18 @@ import { useRouter } from 'next/navigation'
 
 import type {
   Recording,
+  RecordingDetail,
   RecordingDiscarded,
   RecordingStopped,
   ThumbnailWrite,
 } from '@/repository/recordings'
 import type { EncodeMaking } from '@/repository/encode'
-import type { RecordingPlace, StorageWrite } from '@/repository/storage'
+import type { RecordingDisk } from '@/repository/storage'
 import type { TicketWrite } from '@/repository/tickets'
 import type { PlaybackPlan } from '@/repository/videos'
 import { Button } from '@/components/ui/button'
 import { ActionRow } from '@/components/vela/action-row'
-import { RelayIcon, TrashIcon } from '@/components/vela/icons'
+import { TrashIcon } from '@/components/vela/icons'
 import { useToast } from '@/components/vela/toasts'
 import { useOnAPhone } from '@/hooks/usePhone'
 import { holdDeletion, releaseDeletion } from '@/hooks/useHeldDeletions'
@@ -32,12 +33,21 @@ import {
   redrawsThumbnail,
   ThumbnailButton,
 } from '@/components/recordings/thumbnail-button'
-import { MoveDialog } from '@/components/storage/move-dialog'
-import { MOVE_RECORDINGS, destinationsOf, targetsAmong } from '@/lib/storage'
+import { useRecordingMove } from '@/components/recordings/recording-move'
+import type { RecordingMoves } from '@/lib/storage'
 import { FROM_THE_LIBRARY, backOf } from '@/lib/way-back'
 import type { WayBack } from '@/lib/way-back'
 
-export type MoveStorage = (id: string, to: string) => Promise<StorageWrite>
+function refusingToDelete(
+  { outcome }: Recording,
+  moving: boolean,
+): string | undefined {
+  if (outcome === 'recording') {
+    return '録画中のため、削除できません。'
+  }
+
+  return moving ? '移動中のため、削除できません。' : undefined
+}
 
 export function RecordingActions({
   recording,
@@ -50,14 +60,14 @@ export function RecordingActions({
   plan,
   laid = 'page',
   way = FROM_THE_LIBRARY,
-  place,
-  onMoveStorage,
+  disks,
+  moves,
 }: {
-  place?: RecordingPlace
-  onMoveStorage?: MoveStorage
+  disks?: readonly RecordingDisk[]
+  moves?: RecordingMoves
   laid?: 'page' | 'face'
   way?: WayBack
-  recording: Recording
+  recording: RecordingDetail
   onStop: (id: string) => Promise<RecordingStopped>
   onDelete: (id: string) => Promise<RecordingDiscarded>
   onRemakeThumbnail: (id: string) => Promise<ThumbnailWrite>
@@ -66,17 +76,10 @@ export function RecordingActions({
   encodeMaking: EncodeMaking
   plan?: PlaybackPlan
 }) {
-  const deletable = recording.outcome !== 'recording'
   const router = useRouter()
   const [asked, setAsked] = useState<Recording | null>(null)
-  const [moving, setMoving] = useState(false)
-  const destinations = place ? destinationsOf(place.disk, place.disks) : []
-  const moves =
-    place !== undefined &&
-    onMoveStorage !== undefined &&
-    deletable &&
-    destinations.length > 0
-
+  const move = useRecordingMove(recording, disks, moves)
+  const stuck = refusingToDelete(recording, move.moving)
   const say = useToast()
   const phone = useOnAPhone()
 
@@ -151,18 +154,15 @@ export function RecordingActions({
               onRemake={onRemakeThumbnail}
             />
           )}
-          {moves && (
-            <Button variant="process" onClick={() => setMoving(true)}>
-              <RelayIcon />
-              {MOVE_RECORDINGS}
-            </Button>
-          )}
+          {move.button}
           <Button
             variant="danger"
-            disabled={!deletable}
-            title={deletable ? undefined : '録画中のため、削除できません。'}
+            disabled={stuck !== undefined}
+            title={stuck}
             onClick={() =>
-              phone ? deleteWhenTheToastLeaves() : setAsked(recording)
+              phone && !move.underWay
+                ? deleteWhenTheToastLeaves()
+                : setAsked(recording)
             }
           >
             <TrashIcon />
@@ -173,20 +173,14 @@ export function RecordingActions({
           <UnfinishedDeletionChip recording={recording} />
         </span>
       </div>
+      {move.words}
       <DeleteRecordingDialog
         recording={asked}
+        disks={disks}
         onOpenChange={(open) => !open && setAsked(null)}
         onDelete={remove}
       />
-      {moves && moving && (
-        <MoveDialog
-          subject={{ bytes: place.bytes }}
-          targets={targetsAmong({ bytes: place.bytes }, destinations)}
-          open
-          onOpenChange={setMoving}
-          onMove={(to) => onMoveStorage(recording.id, to)}
-        />
-      )}
+      {move.dialog}
     </>
   )
 }

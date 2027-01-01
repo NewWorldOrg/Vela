@@ -3,6 +3,7 @@ import { getRouter } from '@storybook/nextjs/navigation.mock'
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import type {
+  RecordingDetail,
   RecordingDiscarded,
   ThumbnailWrite,
 } from '@/repository/recordings'
@@ -22,8 +23,12 @@ import {
   WAITING_FOR_A_VIEWER_JOB,
 } from '@/repository/encode.fixtures'
 import type { EncodeStanding } from '@/repository/encode-terms'
-import type { StorageWrite } from '@/repository/storage'
-import { ON_PRIMARY } from '@/repository/storage.fixtures'
+import type { RecordingMoves } from '@/lib/storage'
+import {
+  PLAN_ALREADY_MOVING,
+  PLAN_TO_ONE_DISK,
+  THREE_DISKS,
+} from '@/repository/storage.fixtures'
 import { RECORDING_DETAIL_FIXTURES } from '@/stories/fixtures/recording-details'
 import { RecordingDetailView } from '@/components/recordings/recording-detail-view'
 import { skipNoted } from '@/stories/noted-skips'
@@ -264,7 +269,7 @@ export const 完全: Story = {
 
     await afterTheArrival(canvasElement)
 
-    await expect(dialog.getByText('/srv/recordings/1274.m2ts')).toBeVisible()
+    await expect(dialog.getByText('primary/1274.ts')).toBeVisible()
     await expect(asked).toEqual([])
 
     await userEvent.click(dialog.getByRole('button', { name: '削除する' }))
@@ -2017,27 +2022,48 @@ export const 横向きの電話_外部の面にURLのコピーを出す: Story =
   },
 }
 
-const movedTo: [string, string][] = []
+const movedTo: [string[], string][] = []
 
-async function movingTheStorage(id: string, to: string): Promise<StorageWrite> {
-  movedTo.push([id, to])
+const HDD = 'hdd-00000001'
 
-  return { state: 'ok' }
+const MOVES: RecordingMoves = {
+  onPlan: async () => ({ state: 'ok', plan: PLAN_TO_ONE_DISK }),
+  onMove: async (ids, to) => {
+    movedTo.push([ids, to])
+
+    return { state: 'ok', recordings: ids.length }
+  },
+}
+
+function storedAt(more: Partial<RecordingDetail> = {}): Story['args'] {
+  return {
+    detail: { ...detail('1274'), ...more },
+    disks: THREE_DISKS.disks,
+    moves: MOVES,
+  }
+}
+
+function moveWordsIn(canvasElement: HTMLElement): HTMLElement | undefined {
+  return (
+    canvasElement.querySelector<HTMLElement>('[data-slot="move-words"]') ??
+    undefined
+  )
+}
+
+async function diskRowOf(canvasElement: HTMLElement): Promise<HTMLElement> {
+  const canvas = within(canvasElement)
+
+  await userEvent.click(canvas.getByText('技術情報'))
+
+  return canvas.getByText('保存先').parentElement as HTMLElement
 }
 
 export const 保存先のある録画: Story = {
-  args: {
-    detail: detail('1274'),
-    place: ON_PRIMARY,
-    onMoveStorage: movingTheStorage,
-  },
+  args: storedAt(),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-
     await afterTheArrival(canvasElement)
-    await userEvent.click(canvas.getByText('技術情報'))
 
-    const row = canvas.getByText('保存先').parentElement as HTMLElement
+    const row = await diskRowOf(canvasElement)
 
     await expect(row).toBeVisible()
     await expect(plain(row.textContent)).toBe('保存先primary')
@@ -2088,7 +2114,7 @@ export const 録画を移動: Story = {
     await userEvent.click(
       within(dialog).getByRole('button', { name: '移動する' }),
     )
-    await waitFor(() => expect(movedTo).toEqual([['1274', 'hdd-00000001']]))
+    await waitFor(() => expect(movedTo).toEqual([[['1274'], HDD]]))
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     )
@@ -2105,6 +2131,162 @@ export const 録画を移動する対話を開いたところ: Story = {
     await expect(
       await screen.findByRole('dialog', { name: '録画を移動' }),
     ).toBeVisible()
+  },
+}
+
+export const 移動を待っている録画: Story = {
+  args: storedAt({ move: { to: HDD, state: 'waiting' } }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await afterTheArrival(canvasElement)
+
+    const said = moveWordsIn(canvasElement)
+    const press = canvas.getByRole('button', { name: '録画を移動' })
+
+    await expect(said).toBeVisible()
+    await expect(said).toHaveAttribute('data-tone', 'waiting')
+    await expect(plain(said?.textContent ?? '')).toBe(
+      'hdd への移動を待っています',
+    )
+    await expect(press).toHaveAttribute('aria-disabled', 'true')
+    await expect(press).toHaveAttribute('aria-describedby', said?.id)
+    await userEvent.click(press)
+    await expect(screen.queryByRole('dialog')).toBeNull()
+    await expect(canvas.getByRole('button', { name: '削除' })).toBeEnabled()
+  },
+}
+
+export const 移動中の録画は削除を押せない: Story = {
+  args: storedAt({ move: { to: HDD, state: 'moving' } }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await afterTheArrival(canvasElement)
+
+    const said = moveWordsIn(canvasElement)
+
+    await expect(said).toBeVisible()
+    await expect(said).toHaveAttribute('data-tone', 'working')
+    await expect(plain(said?.textContent ?? '')).toBe(
+      'hdd へ移動中（終わるまで削除できません）',
+    )
+    await expect(
+      canvas.getByRole('button', { name: '録画を移動' }),
+    ).toHaveAttribute('aria-disabled', 'true')
+
+    const remove = canvas.getByRole('button', { name: '削除' })
+
+    await expect(remove).toBeDisabled()
+    await expect(remove).toHaveAttribute(
+      'title',
+      '移動中のため、削除できません。',
+    )
+    await expect(
+      plain((await diskRowOf(canvasElement)).textContent ?? ''),
+    ).toBe('保存先primaryhdd へ移動中')
+  },
+}
+
+export const 移動できなかった録画: Story = {
+  args: storedAt({
+    move: { to: HDD, state: 'failed', reason: 'noRoomLeft' },
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const why = '移動先の空きが足りないため、hdd へ移動できませんでした'
+
+    await afterTheArrival(canvasElement)
+
+    const said = moveWordsIn(canvasElement)
+
+    await expect(said).toBeVisible()
+    await expect(said).toHaveAttribute('data-tone', 'failed')
+    await expect(plain(said?.textContent ?? '')).toBe(why)
+    await expect(
+      plain((await diskRowOf(canvasElement)).textContent ?? ''),
+    ).toBe(`保存先primary${why}`)
+    await expect(canvas.getByRole('button', { name: '削除' })).toBeEnabled()
+    await userEvent.click(canvas.getByRole('button', { name: '録画を移動' }))
+    await expect(
+      await screen.findByRole('dialog', { name: '録画を移動' }),
+    ).toBeVisible()
+  },
+}
+
+export const 移動先を調べられなかった録画: Story = {
+  args: {
+    ...storedAt(),
+    moves: {
+      ...MOVES,
+      onPlan: async () => ({ state: 'ok', plan: PLAN_ALREADY_MOVING }),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: '録画を移動' }),
+    )
+    await expect(
+      await within(canvasElement).findByText(
+        saying('もう移動待ちか移動中のため、移動できませんでした。'),
+      ),
+    ).toBeVisible()
+    await expect(screen.queryByRole('dialog')).toBeNull()
+  },
+}
+
+const BEING_MOVED =
+  'この録画は別のディスクへ移動中のため、削除できませんでした。移動を中止するか、終わってから削除してください。'
+
+async function refusesWhileItMoves(canvasElement: HTMLElement) {
+  const router = getRouter()
+
+  router.push.mockClear()
+  await afterTheArrival(canvasElement)
+  await userEvent.click(
+    within(canvasElement).getByRole('button', { name: '削除' }),
+  )
+
+  const dialog = within(await screen.findByRole('alertdialog'))
+
+  await userEvent.click(dialog.getByRole('button', { name: '削除する' }))
+  await expect(await dialog.findByText(saying(BEING_MOVED))).toBeVisible()
+  await expect(screen.queryByText(saying('録画を削除しました'))).toBeNull()
+  await expect(router.push).not.toHaveBeenCalled()
+}
+
+export const 移動が始まっていて削除を断られた: Story = {
+  args: {
+    ...storedAt({ move: { to: HDD, state: 'waiting' } }),
+    onDelete: async () => ({ state: 'rejected', message: BEING_MOVED }),
+  },
+  play: async ({ canvasElement }) => refusesWhileItMoves(canvasElement),
+}
+
+export const 固定したディスクに録れなかった録画: Story = {
+  args: storedAt({
+    otherDiskReason: '固定したディスクの空きが足りず、ほかのディスクに録った',
+  }),
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const row = await diskRowOf(canvasElement)
+
+    await expect(plain(row.textContent ?? '')).toBe(
+      '保存先primary固定したディスクの空きが足りず、ほかのディスクに録った',
+    )
+    await expect(moveWordsIn(canvasElement)).toBeUndefined()
+  },
+}
+
+export const 録画中は移動を出さない: Story = {
+  args: { ...storedAt(), detail: detail('1291') },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+    await expect(
+      within(canvasElement).queryByRole('button', { name: '録画を移動' }),
+    ).toBeNull()
   },
 }
 
@@ -2145,4 +2327,40 @@ export const 電話_保存先のある録画: Story = {
       Math.round(actions.getBoundingClientRect().width),
     )
   },
+}
+
+export const 電話_移動中の録画: Story = {
+  args: 移動中の録画は削除を押せない.args,
+  parameters: { screen: { width: 390, height: 844 }, coarse: true },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const page = canvasElement.ownerDocument.documentElement
+    const said = moveWordsIn(canvasElement)
+
+    await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
+    await expect(said).toBeVisible()
+    await expect(
+      within(canvasElement).getByRole('button', { name: '削除' }),
+    ).toBeDisabled()
+  },
+}
+
+export const 電話_移動できなかった録画: Story = {
+  args: 移動できなかった録画.args,
+  parameters: { screen: { width: 390, height: 844 }, coarse: true },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const page = canvasElement.ownerDocument.documentElement
+
+    await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
+    await expect(moveWordsIn(canvasElement)).toBeVisible()
+  },
+}
+
+export const 電話_移動を待つ録画は確かめてから削除する: Story = {
+  args: 移動が始まっていて削除を断られた.args,
+  parameters: { screen: { width: 390, height: 844 }, coarse: true },
+  play: async ({ canvasElement }) => refusesWhileItMoves(canvasElement),
 }

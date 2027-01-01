@@ -24,8 +24,14 @@ import type {
 } from '@/repository/recordings'
 import { cn } from '@/lib/utils'
 import { RECORDING_STATE_FILTERS } from '@/lib/recordings'
-import { STORAGE, diskChoicesOf, sortsByDisk } from '@/lib/storage'
-import type { LibraryPlaces } from '@/repository/storage'
+import {
+  STORAGE,
+  diskChoicesOf,
+  shelvesOf,
+  sortsByDisk,
+  type RecordingMoves,
+} from '@/lib/storage'
+import type { RecordingDisk } from '@/repository/storage'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/vela/empty-state'
@@ -47,11 +53,7 @@ import {
   usePickedDeletion,
   usePickedRemake,
 } from '@/components/library/picked-actions'
-import {
-  moveAction,
-  usePickedMove,
-  type MoveRecordings,
-} from '@/components/library/picked-move'
+import { moveAction, usePickedMove } from '@/components/library/picked-move'
 import { PickingBand } from '@/components/library/picking-band'
 import { PickingBar } from '@/components/library/picking-bar'
 import { PickToggle } from '@/components/library/pick-toggle'
@@ -101,8 +103,8 @@ export function LibraryView({
   onDelete,
   onDeleteAll,
   onRemakeThumbnails,
-  places,
-  onMoveAll,
+  disks,
+  moves,
 }: {
   result: RecordingsResult
   filter: RecordingsFilter
@@ -110,8 +112,8 @@ export function LibraryView({
   onDelete: (id: string) => Promise<RecordingDiscarded>
   onDeleteAll: (ids: string[]) => Promise<RecordingBatch>
   onRemakeThumbnails: (ids: string[]) => Promise<ThumbnailRemakes>
-  places?: LibraryPlaces
-  onMoveAll?: MoveRecordings
+  disks?: readonly RecordingDisk[]
+  moves?: RecordingMoves
 }) {
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
   const [picking, setPicking] = useState(false)
@@ -165,14 +167,15 @@ export function LibraryView({
   const { total, channels, years, genres } = result
   const items = result.items.filter((one) => !held.has(one.id))
   const chosen = items.filter((one) => picked.has(one.id))
-  const sorted = sortsByDisk(places) ? places : undefined
-  const diskChoices = sorted && diskChoicesOf(sorted.disks)
+  const sorted = sortsByDisk(disks) ? disks : undefined
+  const diskChoices = sorted && diskChoicesOf(sorted)
+  const places = sorted && shelvesOf(items, sorted)
   const narrowed = [
     filter.year,
     filter.genre,
     filter.state,
     filter.ch,
-    sorted?.only,
+    filter.disk,
   ].filter(Boolean).length
   const hasFilter = Boolean(filter.q) || narrowed > 0
   const foldedOnAPhone = foldedFiltersOf(filtersOpen, 'handheld')
@@ -211,7 +214,7 @@ export function LibraryView({
       )
     },
   )
-  const move = usePickedMove(chosen, sorted, onMoveAll, () => {
+  const move = usePickedMove(chosen, disks, moves, () => {
     settle(new Set())
   })
   const pickingCards: Picking | undefined = picking
@@ -452,7 +455,7 @@ export function LibraryView({
             <FilterSelect
               quiet
               label={STORAGE}
-              value={sorted?.only}
+              value={filter.disk}
               options={diskChoices}
               onChange={(next) => onFiltersChange({ disk: next })}
             />
@@ -508,7 +511,7 @@ export function LibraryView({
             {diskChoices && (
               <FilterSelect
                 label={STORAGE}
-                value={sorted?.only}
+                value={filter.disk}
                 options={diskChoices}
                 onChange={(next) => onFiltersChange({ disk: next })}
               />
@@ -586,7 +589,8 @@ export function LibraryView({
               now={new Date()}
               picking={pickingCards}
               onDelete={onDelete}
-              places={sorted?.places}
+              places={places}
+              disks={disks}
             />
           </div>
         </OnAPhone>
@@ -619,7 +623,8 @@ export function LibraryView({
                   onDelete={onDelete}
                   picking={pickingCards}
                   onPickStart={onPickStart}
-                  places={sorted?.places}
+                  places={places}
+                  disks={disks}
                   className={cn(picking && ROOM_FOR_THE_BAR)}
                 />
               </>
@@ -629,7 +634,7 @@ export function LibraryView({
                 now={now}
                 picking={pickingCards}
                 onPickStart={onPickStart}
-                places={sorted?.places}
+                places={places}
               />
             ) : (
               <>
@@ -642,7 +647,7 @@ export function LibraryView({
                   now={now}
                   picking={pickingCards}
                   onPickStart={onPickStart}
-                  places={sorted?.places}
+                  places={places}
                 />
               </>
             )}

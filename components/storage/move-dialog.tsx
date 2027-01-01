@@ -11,7 +11,6 @@ import {
   destinationSaid,
   moveAsked,
   shortageSaid,
-  stayingOf,
   stayingSaid,
   storageWriteRefusalOf,
   type MoveSubject,
@@ -65,10 +64,10 @@ export function MoveDialog({
   }
 
   const asked = moveAsked(subject, target)
-  const staying = stayingOf(subject, target)
+  const staying = stayingSaid(subject, target)
   const fits = target.shortBytes <= 0
-  const described = [staying > 0 && STAYING_ID, !fits && SHORTAGE_ID].filter(
-    (id) => id !== false,
+  const described = [staying && STAYING_ID, !fits && SHORTAGE_ID].filter(
+    Boolean,
   )
 
   const move = () => {
@@ -129,9 +128,9 @@ export function MoveDialog({
               ))}
             </SelectContent>
           </Select>
-          {staying > 0 && (
+          {staying && (
             <FieldHint id={STAYING_ID} className="tabular-nums">
-              {stayingSaid(staying, target)}
+              {staying}
             </FieldHint>
           )}
         </Field>

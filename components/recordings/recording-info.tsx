@@ -13,7 +13,8 @@ import type {
   RecordingStopped,
   ThumbnailWrite,
 } from '@/repository/recordings'
-import type { RecordingPlace } from '@/repository/storage'
+import type { RecordingMoves } from '@/lib/storage'
+import type { RecordingDisk } from '@/repository/storage'
 import type { PlaybackRead } from '@/repository/videos'
 import type { TicketWrite } from '@/repository/tickets'
 import type { EncodeMaking, EncodeJob, EncodeWrite } from '@/repository/encode'
@@ -23,10 +24,7 @@ import { OutcomeChip } from '@/components/recordings/outcome-chip'
 import { QualityChip } from '@/components/recordings/quality-chip'
 import { EncodeChip } from '@/components/recordings/encode-chip'
 import type { QueueEncode } from '@/components/recordings/encode-button'
-import {
-  RecordingActions,
-  type MoveStorage,
-} from '@/components/recordings/recording-actions'
+import { RecordingActions } from '@/components/recordings/recording-actions'
 import { RecordingRecord } from '@/components/recordings/recording-record'
 import { OnAnUprightPhone } from '@/components/vela/on-an-upright-phone'
 import { FROM_THE_LIBRARY } from '@/lib/way-back'
@@ -62,11 +60,11 @@ export function RecordingInfo({
   onCallOffEncode,
   withLogs = false,
   way = FROM_THE_LIBRARY,
-  place,
-  onMoveStorage,
+  disks,
+  moves,
 }: {
-  place?: RecordingPlace
-  onMoveStorage?: MoveStorage
+  disks?: readonly RecordingDisk[]
+  moves?: RecordingMoves
   detail: RecordingDetail
   playback: PlaybackRead
   laid: InfoLaid
@@ -168,7 +166,7 @@ export function RecordingInfo({
       plan={playback.state === 'planned' ? playback.plan : undefined}
       encodeJob={encodeJob}
       onCallOffEncode={onCallOffEncode}
-      storedOn={place?.disk}
+      disks={disks}
     />
   )
 
@@ -223,8 +221,8 @@ export function RecordingInfo({
             onQueueEncode={onQueueEncode}
             encodeMaking={encodeMaking}
             laid="face"
-            place={place}
-            onMoveStorage={onMoveStorage}
+            disks={disks}
+            moves={moves}
           />
         </div>
         {failure}
@@ -288,8 +286,8 @@ export function RecordingInfo({
             onQueueEncode={onQueueEncode}
             encodeMaking={encodeMaking}
             plan={plan}
-            place={place}
-            onMoveStorage={onMoveStorage}
+            disks={disks}
+            moves={moves}
           />
         </div>
         {d.synopsis && (

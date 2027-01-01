@@ -44,8 +44,9 @@ export function PickingBand({
             key={action.label}
             variant={action.variant}
             className={BAND_PRESS}
-            disabled={action.pending || !action.enabled}
-            onClick={action.onPress}
+            disabled={!action.enabled}
+            aria-disabled={action.pending}
+            onClick={() => !action.pending && action.onPress()}
           >
             {action.pending ? <Spinner size="control" /> : action.icon}
             {action.short ?? action.label}

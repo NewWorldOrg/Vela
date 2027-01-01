@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 
 import {
   MOVE,
-  NO_DESTINATION,
+  notMovedBecause,
   storageWriteRefusalOf,
   targetsOf,
 } from '@/lib/storage'
@@ -12,36 +12,28 @@ import type { MovePlanned, MoveTarget } from '@/repository/storage'
 
 export interface MovePlanning<Asked> {
   targets?: MoveTarget[]
-  refusal?: string
   pending: boolean
   ask: (asked: Asked) => void
   close: () => void
 }
 
 export function useMovePlan<Asked>(
-  onPlan: (asked: Asked) => Promise<MovePlanned>,
+  onPlan: ((asked: Asked) => Promise<MovePlanned>) | undefined,
+  onRefused: (refusal: string) => void,
 ): MovePlanning<Asked> {
   const [targets, setTargets] = useState<MoveTarget[]>()
-  const [refusal, setRefusal] = useState<string>()
   const [pending, startTransition] = useTransition()
 
-  const close = () => {
-    setTargets(undefined)
-    setRefusal(undefined)
-  }
-
   const ask = (asked: Asked) => {
-    if (pending) {
+    if (pending || onPlan === undefined) {
       return
     }
-
-    close()
 
     startTransition(async () => {
       const answer = await onPlan(asked)
 
       if (answer.state !== 'ok') {
-        setRefusal(storageWriteRefusalOf(answer, MOVE))
+        onRefused(storageWriteRefusalOf(answer, MOVE))
 
         return
       }
@@ -49,7 +41,7 @@ export function useMovePlan<Asked>(
       const found = targetsOf(answer.plan)
 
       if (found.length === 0) {
-        setRefusal(NO_DESTINATION)
+        onRefused(notMovedBecause(answer.plan))
 
         return
       }
@@ -58,5 +50,5 @@ export function useMovePlan<Asked>(
     })
   }
 
-  return { targets, refusal, pending, ask, close }
+  return { targets, pending, ask, close: () => setTargets(undefined) }
 }
