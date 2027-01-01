@@ -1360,6 +1360,39 @@ export const 使わなくしたディスクが一覧から消えたらキーボ�
     },
   }
 
+const LEFT_SOME_WHILE_IN_USE: RecordingStorage = {
+  ...MOVE_LEFT_SOME_ON_A_DISK_AWAY,
+  disks: MOVE_LEFT_SOME_ON_A_DISK_AWAY.disks.map((disk) =>
+    disk.name === NAME_OF_HDD ? { ...disk, inUse: true } : disk,
+  ),
+}
+
+export const 移動できなかった録画のあるディスクは使わなくしても一覧に残る: Story =
+  {
+    render: () => (
+      <Changing
+        first={LEFT_SOME_WHILE_IN_USE}
+        actions={{
+          ...ACTIONS,
+          onUse: async () => {
+            shown(MOVE_LEFT_SOME_ON_A_DISK_AWAY)
+
+            return DONE
+          },
+        }}
+      />
+    ),
+    play: async ({ canvasElement }) => {
+      await afterTheArrival(canvasElement)
+      await userEvent.click(theSwitchOf(canvasElement, 'hdd'))
+      await waitFor(() =>
+        expect(theSwitchOf(canvasElement, 'hdd')).not.toBeChecked(),
+      )
+      await expect(screen.queryByText(/また一覧に出ます。/)).toBeNull()
+      await expect(closeOn(canvasElement)).toBeVisible()
+    },
+  }
+
 const NEEDED_WHILE_AWAY: RecordingStorage = {
   ...MOVE_WITHOUT_ITS_DESTINATION,
   disks: MOVE_WITHOUT_ITS_DESTINATION.disks.map((disk) =>

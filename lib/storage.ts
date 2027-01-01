@@ -670,15 +670,13 @@ export function rowKeyOf(
   return disk === holder ? `folder/${disk.folder}` : `name/${disk.name}`
 }
 
-function isNeededByAMove(
+function isAwaitedByAMove(
   disk: RecordingDisk,
   disks: readonly RecordingDisk[],
 ): boolean {
-  return [disk, ...disks].some(
-    (one) =>
-      one.move !== undefined &&
-      one.move.state !== 'ended' &&
-      (one.name === disk.name || one.move.to === disk.name),
+  return disks.some(
+    ({ move }) =>
+      move !== undefined && move.state !== 'ended' && move.to === disk.name,
   )
 }
 
@@ -686,7 +684,11 @@ export function leavesTheList(
   disk: RecordingDisk,
   disks: readonly RecordingDisk[],
 ): boolean {
-  return disk.state === 'missing' && !isNeededByAMove(disk, disks)
+  return (
+    disk.state === 'missing' &&
+    disk.move === undefined &&
+    !isAwaitedByAMove(disk, disks)
+  )
 }
 
 export function leftTheListSaid(label: string): string {

@@ -576,6 +576,17 @@ test('a disk that is away leaves the list when it is switched off, unless a move
   assert.equal(leavesTheList(CONFIGURED, [CONFIGURED]), false)
 })
 
+test('a disk that is away stays on the list while recordings could not be moved from it, until that is closed', () => {
+  const away = { ...SHELF, state: 'missing' } as const
+  const ended = moving({ to: 'primary', state: 'ended', failed: 2 })
+
+  assert.equal(
+    leavesTheList({ ...away, move: ended }, [CONFIGURED, away]),
+    false,
+  )
+  assert.equal(leavesTheList(away, [CONFIGURED, away]), true)
+})
+
 test('the dialog says what it moves', () => {
   assert.deepEqual(moveAsked({ from: 'primary', bytes: 82 * GB }, target()), {
     name: 'primary',
