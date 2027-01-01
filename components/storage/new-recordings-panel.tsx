@@ -42,7 +42,7 @@ export function NewRecordingsPanel({
   const [shown, showAsIf] = useOptimistic(placementValueOf(storage.placement))
   const [refusal, setRefusal] = useState<string>()
   const [pending, startTransition] = useTransition()
-  const only = storage.disks.at(0)?.name
+  const only = storage.next ?? storage.disks.at(0)?.label
 
   const place = (next: string) => {
     if (pending) {

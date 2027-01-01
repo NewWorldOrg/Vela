@@ -33,7 +33,7 @@ import {
   ThumbnailButton,
 } from '@/components/recordings/thumbnail-button'
 import { MoveDialog } from '@/components/storage/move-dialog'
-import { MOVE_RECORDINGS, destinationsOf } from '@/lib/storage'
+import { MOVE_RECORDINGS, destinationsOf, targetsAmong } from '@/lib/storage'
 import { FROM_THE_LIBRARY, backOf } from '@/lib/way-back'
 import type { WayBack } from '@/lib/way-back'
 
@@ -181,7 +181,7 @@ export function RecordingActions({
       {moves && moving && (
         <MoveDialog
           subject={{ bytes: place.bytes }}
-          destinations={destinations}
+          targets={targetsAmong({ bytes: place.bytes }, destinations)}
           open
           onOpenChange={setMoving}
           onMove={(to) => onMoveStorage(recording.id, to)}

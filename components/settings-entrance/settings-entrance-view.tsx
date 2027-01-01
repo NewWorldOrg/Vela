@@ -51,7 +51,6 @@ const TILE = {
 export interface SettingsEntranceValues {
   viewing?: string
   display?: string
-  storage?: string
   logs?: { errors24h: number }
 }
 
@@ -193,17 +192,13 @@ function groupsOf(
       icon: ChannelIcon,
       tile: TILE.channels,
     },
-  ]
-
-  if (values.storage !== undefined) {
-    devices.push({
-      href: '/settings/storage' as Route,
+    {
+      href: '/settings/storage',
       label: '保存先',
       icon: MarkPanel,
       tile: TILE.storage,
-      value: values.storage,
-    })
-  }
+    },
+  ]
 
   if (values.logs) {
     keeping.push({

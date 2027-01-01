@@ -10,14 +10,13 @@ import {
   WAITS_FOR_RECORDINGS,
   destinationSaid,
   moveAsked,
-  movingTo,
-  shortageOf,
   shortageSaid,
+  stayingOf,
   stayingSaid,
   storageWriteRefusalOf,
   type MoveSubject,
 } from '@/lib/storage'
-import type { RecordingDisk, StorageWrite } from '@/repository/storage'
+import type { MoveTarget, StorageWrite } from '@/repository/storage'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -45,34 +44,32 @@ const STAYING_ID = 'move-staying'
 
 export function MoveDialog({
   subject,
-  destinations,
+  targets,
   open,
   onOpenChange,
   onMove,
 }: {
   subject: MoveSubject
-  destinations: readonly RecordingDisk[]
+  targets: readonly MoveTarget[]
   open: boolean
   onOpenChange: (open: boolean) => void
   onMove: (to: string) => Promise<StorageWrite>
 }) {
-  const [to, setTo] = useState(destinations.at(0)?.name)
+  const [to, setTo] = useState(targets.at(0)?.name)
   const [refusal, setRefusal] = useState<string>()
   const [pending, startTransition] = useTransition()
-  const asked = moveAsked(subject)
-  const destination = destinations.find(({ name }) => name === to)
-  const moving =
-    destination === undefined ? undefined : movingTo(subject, destination.name)
-  const shortage =
-    destination === undefined || moving === undefined
-      ? undefined
-      : shortageOf(moving.bytes, destination)
-  const staying = moving?.staying ?? 0
-  const fits = destination !== undefined && shortage === undefined
-  const described = [
-    staying > 0 && STAYING_ID,
-    shortage !== undefined && SHORTAGE_ID,
-  ].filter((id) => id !== false)
+  const target = targets.find(({ name }) => name === to) ?? targets.at(0)
+
+  if (target === undefined) {
+    return null
+  }
+
+  const asked = moveAsked(subject, target)
+  const staying = stayingOf(subject, target)
+  const fits = target.shortBytes <= 0
+  const described = [staying > 0 && STAYING_ID, !fits && SHORTAGE_ID].filter(
+    (id) => id !== false,
+  )
 
   const move = () => {
     if (pending || !fits) {
@@ -82,7 +79,7 @@ export function MoveDialog({
     setRefusal(undefined)
 
     startTransition(async () => {
-      const result = await onMove(destination.name)
+      const result = await onMove(target.name)
 
       if (result.state === 'ok') {
         onOpenChange(false)
@@ -112,7 +109,7 @@ export function MoveDialog({
 
         <Field>
           <FieldLabel htmlFor={DESTINATION_ID}>{DESTINATION}</FieldLabel>
-          <Select value={to} onValueChange={setTo}>
+          <Select value={target.name} onValueChange={setTo}>
             <SelectTrigger
               id={DESTINATION_ID}
               aria-describedby={described.join(' ') || undefined}
@@ -121,7 +118,7 @@ export function MoveDialog({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {destinations.map((one) => (
+              {targets.map((one) => (
                 <SelectItem
                   key={one.name}
                   value={one.name}
@@ -132,24 +129,20 @@ export function MoveDialog({
               ))}
             </SelectContent>
           </Select>
-          {moving !== undefined && staying > 0 && destination !== undefined && (
+          {staying > 0 && (
             <FieldHint id={STAYING_ID} className="tabular-nums">
-              {stayingSaid(moving, destination.name)}
+              {stayingSaid(staying, target)}
             </FieldHint>
           )}
         </Field>
 
         <span
           aria-live="polite"
-          className={
-            shortage !== undefined || refusal
-              ? 'flex flex-col gap-2'
-              : 'sr-only'
-          }
+          className={!fits || refusal ? 'flex flex-col gap-2' : 'sr-only'}
         >
-          {shortage !== undefined && (
+          {!fits && (
             <InlineAlert id={SHORTAGE_ID} tone="warn">
-              {shortageSaid(shortage)}
+              {shortageSaid(target.shortBytes)}
             </InlineAlert>
           )}
           {refusal && <InlineAlert tone="warn">{refusal}</InlineAlert>}
@@ -161,7 +154,7 @@ export function MoveDialog({
           </Button>
           <Button
             aria-disabled={!fits || pending}
-            aria-describedby={shortage === undefined ? undefined : SHORTAGE_ID}
+            aria-describedby={fits ? undefined : SHORTAGE_ID}
             onClick={move}
           >
             {MOVE_CONFIRMED}

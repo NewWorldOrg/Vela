@@ -22,6 +22,11 @@ const WHAT_THE_ENDPOINT_ANSWERS = 'data'
 const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
   {
     because:
+      'a disk counts the recordings it holds, and how many programmes are being recorded right now is said by the system screen',
+    fields: ['StorageDiskResponder.recordingsInFlight'],
+  },
+  {
+    because:
       'where one recording is being moved to belongs beside the disk it is on, and no screen asks for the disk of one recording yet',
     fields: [
       'RecordingMoveResponder.reason',
@@ -55,10 +60,14 @@ const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
       'BaseResponderOfNotificationRemovalResponder.data',
       'BaseResponderOfNotificationRuleResponder.data',
       'BaseResponderOfQualityThresholdResponder.data',
+      'BaseResponderOfRecordingMovesAskedResponder.data',
+      'BaseResponderOfRecordingMovesStoppedResponder.data',
       'BaseResponderOfRecordingStopResponder.data',
       'BaseResponderOfScanApplicationResponder.data',
       'BaseResponderOfScanRefusedResponder.data',
       'BaseResponderOfServiceReachSettingsResponder.data',
+      'BaseResponderOfStorageDestinationResponder.data',
+      'BaseResponderOfStorageDiskResponder.data',
       'BaseResponderOfTunerObservationResponder.data',
       'BaseResponderOfstring.data',
       'IntegrityFindingThrownAwayResponder.fileRemoved',

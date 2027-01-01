@@ -12,6 +12,7 @@ import {
   movesChosen,
   onlyDiskOf,
   sortsByDisk,
+  targetsAmong,
   type Placed,
 } from '@/lib/storage'
 import type { Recording } from '@/repository/recordings'
@@ -90,7 +91,10 @@ export function usePickedMove(
     dialog: asking && movable && (
       <MoveDialog
         subject={{ chosen: placed }}
-        destinations={destinationsOf(onlyDiskOf(placed), places.disks)}
+        targets={targetsAmong(
+          { chosen: placed },
+          destinationsOf(onlyDiskOf(placed), places.disks),
+        )}
         open
         onOpenChange={setAsking}
         onMove={move}

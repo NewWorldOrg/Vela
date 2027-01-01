@@ -1,0 +1,538 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { registerHooks } from 'node:module'
+import { beforeEach, mock, test } from 'node:test'
+
+const NAVIGATION = 'next/navigation'
+
+const STOOD_IN = 'vela-stand-in:next/navigation'
+
+registerHooks({
+  resolve(specifier, context, next) {
+    return specifier === NAVIGATION
+      ? { url: STOOD_IN, shortCircuit: true }
+      : next(specifier, context)
+  },
+  load(url, context, next) {
+    return url === STOOD_IN
+      ? {
+          format: 'module',
+          source:
+            'export const unstable_rethrow = (error) => { if (error?.redirects) { throw error } }',
+          shortCircuit: true,
+        }
+      : next(url, context)
+  },
+})
+
+interface Options {
+  body?: unknown
+  params?: { path?: Record<string, string> }
+}
+
+interface Sent extends Options {
+  asked: string
+}
+
+const sent: Sent[] = []
+
+const store: { status: number; data: unknown; thrown?: unknown } = {
+  status: 200,
+  data: null,
+}
+
+function answering(method: string) {
+  return async (path: string, options: Options = {}) => {
+    sent.push({ asked: `${method} ${path}`, ...options })
+
+    if (store.thrown !== undefined) {
+      throw store.thrown
+    }
+
+    const response = { status: store.status, ok: store.status < 400 }
+    const body = { status: response.ok, message: '', data: store.data }
+
+    return response.ok ? { data: body, response } : { error: body, response }
+  }
+}
+
+const client = () => ({
+  GET: answering('GET'),
+  POST: answering('POST'),
+  PUT: answering('PUT'),
+})
+
+mock.module('@/repository/client/carina', {
+  namedExports: { carinaClient: client, revalidatingCarinaClient: client },
+})
+
+const {
+  askMove,
+  callOffMove,
+  getRecordingStorage,
+  placeRecordings,
+  planMove,
+  switchDisk,
+} = await import('@/repository/storage')
+
+const CONTRACT = JSON.parse(
+  readFileSync(
+    new URL('../../repository/client/carina.json', import.meta.url),
+    'utf8',
+  ),
+) as { components: { schemas: Record<string, { enum?: string[] }> } }
+
+const REFUSALS = CONTRACT.components.schemas.StorageRefusal.enum ?? []
+
+const GB = 1024 ** 3
+
+const PRIMARY = {
+  name: 'primary',
+  folder: null,
+  inUse: true,
+  state: 'inUse',
+  reason: null,
+  freeBytes: 31 * GB,
+  totalBytes: 1024 * GB,
+  recordings: 20,
+  recordingBytes: 82 * GB,
+  recordingsInFlight: 1,
+  move: null,
+}
+
+const SHELF = {
+  ...PRIMARY,
+  name: 'shelf-00000001',
+  folder: 'shelf',
+  freeBytes: `${797 * GB}`,
+  totalBytes: `${3700 * GB}`,
+  recordings: '22',
+  recordingBytes: `${96 * GB}`,
+}
+
+const SCREEN = {
+  canFind: true,
+  fixed: null,
+  next: 'shelf-00000001',
+  disks: [PRIMARY, SHELF],
+}
+
+beforeEach(() => {
+  sent.length = 0
+  store.status = 200
+  store.data = null
+  store.thrown = undefined
+})
+
+async function read(screen: unknown) {
+  store.data = screen
+
+  const answer = await getRecordingStorage()
+
+  assert.equal(answer.state, 'ok')
+
+  return answer.state === 'ok' ? answer.storage : assert.fail()
+}
+
+test('a disk is shown by its folder, and asked for by the name the API gave it', async () => {
+  const storage = await read(SCREEN)
+
+  assert.deepEqual(
+    sent.map(({ asked }) => asked),
+    ['GET /api/storage/disks'],
+  )
+  assert.deepEqual(storage, {
+    choosable: true,
+    placement: { mode: 'auto' },
+    next: 'shelf',
+    disks: [
+      {
+        name: 'primary',
+        folder: undefined,
+        label: 'primary',
+        inUse: true,
+        state: 'inUse',
+        reason: undefined,
+        freeBytes: 31 * GB,
+        totalBytes: 1024 * GB,
+        recordings: 20,
+        recordingBytes: 82 * GB,
+        move: undefined,
+      },
+      {
+        name: 'shelf-00000001',
+        folder: 'shelf',
+        label: 'shelf',
+        inUse: true,
+        state: 'inUse',
+        reason: undefined,
+        freeBytes: 797 * GB,
+        totalBytes: 3700 * GB,
+        recordings: 22,
+        recordingBytes: 96 * GB,
+        move: undefined,
+      },
+    ],
+  })
+})
+
+test('a disk never used has no name to be asked for by', async () => {
+  const { disks } = await read({
+    ...SCREEN,
+    disks: [
+      PRIMARY,
+      {
+        ...SHELF,
+        name: null,
+        inUse: false,
+        state: 'notInUse',
+        reason: 'notWritable',
+      },
+    ],
+  })
+
+  assert.equal(disks[1].name, undefined)
+  assert.equal(disks[1].label, 'shelf')
+  assert.equal(disks[1].reason, 'notWritable')
+})
+
+test('a disk nobody measured has no room to say', async () => {
+  const { disks } = await read({
+    ...SCREEN,
+    disks: [{ ...SHELF, state: 'missing', freeBytes: 0, totalBytes: 0 }],
+  })
+
+  assert.equal(disks[0].freeBytes, undefined)
+  assert.equal(disks[0].totalBytes, undefined)
+})
+
+test('a full disk has no room left, which is not the same as unmeasured', async () => {
+  const { disks } = await read({
+    ...SCREEN,
+    disks: [{ ...SHELF, freeBytes: 0 }],
+  })
+
+  assert.equal(disks[0].freeBytes, 0)
+  assert.equal(disks[0].totalBytes, 3700 * GB)
+})
+
+test('a move says the folder it goes to, how far it is and what was left behind', async () => {
+  const { disks } = await read({
+    ...SCREEN,
+    disks: [
+      {
+        ...PRIMARY,
+        move: {
+          to: 'shelf-00000001',
+          total: '20',
+          done: 3,
+          failed: 1,
+          state: 'moving',
+        },
+      },
+      SHELF,
+    ],
+  })
+
+  assert.deepEqual(disks[0].move, {
+    to: 'shelf',
+    total: 20,
+    done: 3,
+    failed: 1,
+    state: 'moving',
+  })
+})
+
+test('a disk that left the list is still called by the name the API gave it', async () => {
+  const storage = await read({
+    ...SCREEN,
+    next: 'gone-00000002',
+    disks: [
+      {
+        ...PRIMARY,
+        move: {
+          to: 'gone-00000002',
+          total: 1,
+          done: 0,
+          failed: 0,
+          state: 'moving',
+        },
+      },
+    ],
+  })
+
+  assert.equal(storage.next, 'gone-00000002')
+  assert.equal(storage.disks[0].move?.to, 'gone-00000002')
+})
+
+test('new recordings fixed on a disk keep the name it is asked for by', async () => {
+  const { placement } = await read({ ...SCREEN, fixed: 'shelf-00000001' })
+
+  assert.deepEqual(placement, { mode: 'fixed', disk: 'shelf-00000001' })
+})
+
+test('an old driver leaves nothing to choose, and no next disk is no next disk', async () => {
+  const { choosable, next } = await read({
+    ...SCREEN,
+    canFind: false,
+    next: null,
+  })
+
+  assert.equal(choosable, false)
+  assert.equal(next, undefined)
+})
+
+test('a reading that was refused says what the driver did', async () => {
+  store.status = 503
+  store.data = { refusal: 'driverUnreachable' }
+
+  assert.deepEqual(await getRecordingStorage(), {
+    state: 'unavailable',
+    message: 'driver に接続できないため、ディスクを確認できませんでした。',
+  })
+
+  store.status = 502
+  store.data = { refusal: 'driverRefused' }
+
+  assert.deepEqual(await getRecordingStorage(), {
+    state: 'unavailable',
+    message: 'driver に断られたため、ディスクを確認できませんでした。',
+  })
+})
+
+const LATER =
+  'ディスクを確認できませんでした。時間をおいてからもう一度お試しください。'
+
+test('a reading that failed without saying why asks to try again later', async () => {
+  store.status = 500
+
+  assert.deepEqual(await getRecordingStorage(), {
+    state: 'unavailable',
+    message: LATER,
+  })
+
+  store.status = 200
+  store.thrown = new Error('the API is not there')
+
+  assert.deepEqual(await getRecordingStorage(), {
+    state: 'unavailable',
+    message: LATER,
+  })
+})
+
+const WRITES = [
+  {
+    what: 'where new recordings go',
+    run: () => placeRecordings({ mode: 'fixed', disk: 'shelf-00000001' }),
+    asked: 'PUT /api/storage/destination',
+    could: '変更できませんでした',
+  },
+  {
+    what: 'whether a disk is used',
+    run: () => switchDisk({ name: 'shelf-00000001', folder: 'shelf' }, false),
+    asked: 'PUT /api/storage/disks/{name}',
+    could: '切り替えられませんでした',
+  },
+  {
+    what: 'the plan of a move',
+    run: () => planMove({ from: 'primary' }),
+    asked: 'POST /api/storage/moves/plan',
+    could: '移動できませんでした',
+  },
+  {
+    what: 'a move',
+    run: () => askMove({ from: 'primary' }, 'shelf-00000001'),
+    asked: 'POST /api/storage/moves',
+    could: '移動できませんでした',
+  },
+  {
+    what: 'calling a move off',
+    run: () => callOffMove('primary'),
+    asked: 'POST /api/storage/moves/stop',
+    could: '中止できませんでした',
+  },
+]
+
+for (const { what, run, asked, could } of WRITES) {
+  test(`a session that ended is told apart from a refusal: ${what}`, async () => {
+    store.status = 401
+
+    assert.deepEqual(await run(), { state: 'unauthenticated' })
+    assert.deepEqual(
+      sent.map((one) => one.asked),
+      [asked],
+    )
+  })
+
+  test(`every refusal of the contract has words of its own: ${what}`, async () => {
+    const said = new Set<string>()
+
+    for (const refusal of REFUSALS) {
+      store.status = 409
+      store.data = { refusal }
+
+      const answer = await run()
+
+      assert.equal(answer.state, 'rejected', refusal)
+
+      const message = answer.state === 'rejected' ? answer.message : ''
+
+      assert.match(message, new RegExp(`ため、${could}。$`), refusal)
+      said.add(message)
+    }
+
+    assert.ok(REFUSALS.length >= 10)
+    assert.equal(said.size, REFUSALS.length)
+  })
+
+  test(`a refusal of a later version asks to try again: ${what}`, async () => {
+    const later = {
+      state: 'rejected',
+      message: `${could}。時間をおいてからもう一度お試しください。`,
+    }
+
+    store.status = 409
+    store.data = { refusal: 'somethingNewer' }
+    assert.deepEqual(await run(), later)
+
+    store.status = 400
+    store.data = null
+    assert.deepEqual(await run(), later)
+
+    store.thrown = new Error('the API is not there')
+    assert.deepEqual(await run(), later)
+  })
+
+  test(`being sent to sign in is not swallowed: ${what}`, async () => {
+    store.thrown = { redirects: true }
+
+    await assert.rejects(run, { redirects: true })
+  })
+}
+
+test('being sent to sign in is not swallowed: reading the disks', async () => {
+  store.thrown = { redirects: true }
+
+  await assert.rejects(getRecordingStorage, { redirects: true })
+})
+
+test('new recordings are fixed by name and set free with nothing', async () => {
+  assert.deepEqual(
+    await placeRecordings({ mode: 'fixed', disk: 'shelf-00000001' }),
+    { state: 'ok' },
+  )
+  assert.deepEqual(await placeRecordings({ mode: 'auto' }), { state: 'ok' })
+  assert.deepEqual(
+    sent.map(({ body }) => body),
+    [{ fixed: 'shelf-00000001' }, { fixed: null }],
+  )
+})
+
+test('a disk that was found is taken into use by its folder', async () => {
+  await switchDisk({ folder: 'shelf' }, true)
+  await switchDisk({ name: 'shelf-00000001', folder: 'shelf' }, true)
+
+  assert.deepEqual(sent, [
+    { asked: 'POST /api/storage/disks', body: { folder: 'shelf' } },
+    { asked: 'POST /api/storage/disks', body: { folder: 'shelf' } },
+  ])
+})
+
+test('a disk without a folder, and every disk that is switched off, goes by its name', async () => {
+  await switchDisk({ name: 'primary' }, true)
+  await switchDisk({ name: 'shelf-00000001', folder: 'shelf' }, false)
+
+  assert.deepEqual(sent, [
+    {
+      asked: 'PUT /api/storage/disks/{name}',
+      params: { path: { name: 'primary' } },
+      body: { inUse: true },
+    },
+    {
+      asked: 'PUT /api/storage/disks/{name}',
+      params: { path: { name: 'shelf-00000001' } },
+      body: { inUse: false },
+    },
+  ])
+})
+
+test('a disk with neither a name nor a folder is not asked about', async () => {
+  assert.deepEqual(await switchDisk({}, false), {
+    state: 'rejected',
+    message: 'ディスクが見つからないため、切り替えられませんでした。',
+  })
+  assert.deepEqual(sent, [])
+})
+
+test('a plan says for each disk how much would go there and what is short', async () => {
+  store.data = {
+    asked: 20,
+    targets: [
+      {
+        name: 'shelf-00000001',
+        folder: 'shelf',
+        freeBytes: `${797 * GB}`,
+        count: '20',
+        bytes: 82 * GB,
+        shortBytes: 0,
+      },
+      {
+        name: 'spare',
+        folder: null,
+        freeBytes: 70 * GB,
+        count: 20,
+        bytes: 82 * GB,
+        shortBytes: 12 * GB,
+      },
+    ],
+  }
+
+  assert.deepEqual(await planMove({ from: 'primary' }), {
+    state: 'ok',
+    plan: {
+      asked: 20,
+      targets: [
+        {
+          name: 'shelf-00000001',
+          label: 'shelf',
+          freeBytes: 797 * GB,
+          recordings: 20,
+          bytes: 82 * GB,
+          shortBytes: 0,
+        },
+        {
+          name: 'spare',
+          label: 'spare',
+          freeBytes: 70 * GB,
+          recordings: 20,
+          bytes: 82 * GB,
+          shortBytes: 12 * GB,
+        },
+      ],
+    },
+  })
+  assert.deepEqual(sent, [
+    { asked: 'POST /api/storage/moves/plan', body: { from: 'primary' } },
+  ])
+})
+
+test('a whole disk or chosen recordings are moved to a disk, and called off by where they were', async () => {
+  assert.deepEqual(await askMove({ from: 'primary' }, 'shelf-00000001'), {
+    state: 'ok',
+  })
+  assert.deepEqual(await askMove({ ids: ['re-1', 're-2'] }, 'primary'), {
+    state: 'ok',
+  })
+  assert.deepEqual(await callOffMove('primary'), { state: 'ok' })
+  assert.deepEqual(sent, [
+    {
+      asked: 'POST /api/storage/moves',
+      body: { from: 'primary', to: 'shelf-00000001' },
+    },
+    {
+      asked: 'POST /api/storage/moves',
+      body: { ids: ['re-1', 're-2'], to: 'primary' },
+    },
+    { asked: 'POST /api/storage/moves/stop', body: { from: 'primary' } },
+  ])
+})

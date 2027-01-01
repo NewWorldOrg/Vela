@@ -2088,7 +2088,7 @@ export const 録画を移動: Story = {
     await userEvent.click(
       within(dialog).getByRole('button', { name: '移動する' }),
     )
-    await waitFor(() => expect(movedTo).toEqual([['1274', 'hdd']]))
+    await waitFor(() => expect(movedTo).toEqual([['1274', 'hdd-00000001']]))
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     )

@@ -1,19 +1,21 @@
 import {
   diskMarkOf,
   fullnessOf,
-  destinationsOf,
   movesFrom,
+  reasonOf,
   recordingsSaid,
   roomSaid,
+  runsShort,
   type DiskTone,
+  type ReasonTone,
 } from '@/lib/storage'
 import type { RecordingDisk } from '@/repository/storage'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { ChipDot } from '@/components/vela/chip-dot'
 import { ProgressBar } from '@/components/vela/progress-bar'
-import { DiskUseSwitch } from '@/components/storage/disk-use-switch'
-import { MoveControl } from '@/components/storage/move-control'
+import { Phrases } from '@/components/vela/sentences'
+import { DiskControls } from '@/components/storage/disk-controls'
 import { MoveLine } from '@/components/storage/move-line'
 import type { StorageActions } from '@/components/storage/storage-view'
 
@@ -21,6 +23,12 @@ const CHIP: Record<DiskTone, 'ok' | 'mute' | 'err'> = {
   ok: 'ok',
   mute: 'mute',
   err: 'err',
+}
+
+const REASON: Record<ReasonTone, string> = {
+  err: 'text-rec-text',
+  warn: 'text-warn-text',
+  mute: 'text-ink-2',
 }
 
 const VALUE = 'text-sub leading-[1.45] text-ink-2 tabular-nums'
@@ -41,7 +49,8 @@ export function DiskLine({
   const mark = diskMarkOf(disk)
   const room = roomSaid(disk)
   const fullness = fullnessOf(disk)
-  const moves = choosable && movesFrom(disk, disks)
+  const reason = reasonOf(disk, disks)
+  const reasonId = reason && `${nameId}-reason`
 
   return (
     <div
@@ -63,7 +72,7 @@ export function DiskLine({
             data-as-written
             className="font-code text-ui leading-5 font-medium [overflow-wrap:anywhere] text-ink"
           >
-            {disk.name}
+            {disk.label}
           </p>
           {room !== undefined && (
             <p data-slot="disk-room" className={cn(VALUE, 'mt-1')}>
@@ -74,7 +83,7 @@ export function DiskLine({
             <ProgressBar
               role="meter"
               value={fullness}
-              tone={disk.short ? 'warn' : 'brand'}
+              tone={runsShort(disk) ? 'warn' : 'brand'}
               aria-labelledby={nameId}
               aria-valuetext={room}
               className="mt-1.5 max-w-[calc(240rem/16)]"
@@ -83,6 +92,19 @@ export function DiskLine({
           <p data-slot="disk-recordings" className={cn(VALUE, 'mt-1.5')}>
             {recordingsSaid(disk)}
           </p>
+          {reason && (
+            <p
+              id={reasonId}
+              data-slot="disk-reason"
+              data-tone={reason.tone}
+              className={cn(
+                'mt-1.5 text-sub leading-[1.45]',
+                REASON[reason.tone],
+              )}
+            >
+              <Phrases>{reason.text}</Phrases>
+            </p>
+          )}
         </div>
         <div className="col-start-1 row-start-2 min-w-0 @[36rem]/line:col-start-2 @[36rem]/line:row-start-1">
           <Badge variant={CHIP[mark.tone]} className="font-bold">
@@ -91,27 +113,14 @@ export function DiskLine({
           </Badge>
         </div>
         {choosable && (
-          <DiskUseSwitch
+          <DiskControls
             nameId={nameId}
-            disk={disk.name}
-            checked={disk.inUse}
-            onUse={actions.onUse}
+            reasonId={reasonId}
+            disk={disk}
+            from={movesFrom(disk, disks) ? disk.name : undefined}
+            actions={actions}
             className="col-start-2 row-start-2 flex items-center justify-end gap-5 @[36rem]/line:col-start-3 @[36rem]/line:row-start-1"
-          >
-            {moves && (
-              <MoveControl
-                describedBy={nameId}
-                from={disk.name}
-                subject={{
-                  from: disk.name,
-                  recordings: disk.recordings,
-                  bytes: disk.recordingBytes,
-                }}
-                destinations={destinationsOf(disk.name, disks)}
-                onMove={actions.onMove}
-              />
-            )}
-          </DiskUseSwitch>
+          />
         )}
         {disk.move && (
           <MoveLine

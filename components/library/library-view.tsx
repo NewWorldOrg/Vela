@@ -24,7 +24,7 @@ import type {
 } from '@/repository/recordings'
 import { cn } from '@/lib/utils'
 import { RECORDING_STATE_FILTERS } from '@/lib/recordings'
-import { STORAGE, sortsByDisk } from '@/lib/storage'
+import { STORAGE, diskChoicesOf, sortsByDisk } from '@/lib/storage'
 import type { LibraryPlaces } from '@/repository/storage'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -166,10 +166,7 @@ export function LibraryView({
   const items = result.items.filter((one) => !held.has(one.id))
   const chosen = items.filter((one) => picked.has(one.id))
   const sorted = sortsByDisk(places) ? places : undefined
-  const diskChoices = sorted?.disks.map(({ name }) => ({
-    value: name,
-    label: name,
-  }))
+  const diskChoices = sorted && diskChoicesOf(sorted.disks)
   const narrowed = [
     filter.year,
     filter.genre,

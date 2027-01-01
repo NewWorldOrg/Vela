@@ -1,9 +1,15 @@
 import type { Route } from 'next'
 
+import { NOT_YET_IN_THIS_BUILD, shapeFor } from '@/lib/not-yet-in-this-build'
 import { signedOut } from '@/lib/signed-out'
 import type {
   DiskMove,
+  DiskMoveState,
+  DiskReason,
+  DiskState,
   LibraryPlaces,
+  MovePlan,
+  MoveTarget,
   Placement,
   RecordingDisk,
   StorageWrite,
@@ -20,7 +26,9 @@ export const DISKS = 'ディスク'
 
 export const USED_FOR_RECORDING = '録画に使う'
 
-export const DISKS_EXPLAINED = `録画は、「${USED_FOR_RECORDING}」を入れたほかのディスクへ移動できます。移動を中止すると、済んだ録画は移動先に、まだの録画は元のディスクに残ります。ディスクを追加する手順は README にあります。`
+export const ADDING_A_DISK = 'ディスクを追加する手順は README にあります。'
+
+export const DISKS_EXPLAINED = `録画は、「${USED_FOR_RECORDING}」を入れたほかのディスクへ移動できます。移動を中止すると、済んだ録画は移動先に、まだの録画は元のディスクに残ります。${ADDING_A_DISK}`
 
 export const MOVE = '移動'
 
@@ -45,6 +53,11 @@ export const DISKS_SLOT = 'recording-disks'
 
 export const AUTO = 'auto'
 
+export const NO_DISKS = 'ディスクがありません'
+
+export const NO_DESTINATION =
+  '移動先のディスクが見つからないため、移動できませんでした。'
+
 const AUTO_LABEL = '自動（空きがいちばん多いディスク）'
 
 const FIXED = 'fixed:'
@@ -53,6 +66,8 @@ const STEP = 1024
 
 const UNITS = ['B', 'KB', 'MB', 'GB', 'TB']
 
+const LITTLE_ROOM = 0.1
+
 export type DiskTone = 'ok' | 'mute' | 'err'
 
 export interface DiskMark {
@@ -60,23 +75,52 @@ export interface DiskMark {
   tone: DiskTone
 }
 
+const MARKS: Record<DiskState, DiskMark> = {
+  inUse: { word: '録画可', tone: 'ok' },
+  notInUse: { word: '使わない', tone: 'mute' },
+  missing: { word: '未接続', tone: 'err' },
+  notWritable: { word: '書込不可', tone: 'err' },
+}
+
+const UNKNOWN_MARK: DiskMark = { word: NOT_YET_IN_THIS_BUILD, tone: 'mute' }
+
+const ANOTHER_PLACE = 'ほかの保存先'
+
+const CANNOT_BE_USED = 'driver がこのディスクを使えないと答えています'
+
+const REASONS: Record<DiskReason, (place: string) => string> = {
+  noRoomLeft: () => '空きがありません',
+  notWritable: () => '読み取り専用か、書き込みに失敗しました',
+  unmeasured: () => 'ディスクから応答がありません',
+  sharesADisk: (place) => `${place}と同じディスクです`,
+  insideAnotherPlace: (place) => `${place}のフォルダの中にあります`,
+  nameUsedTwice: () => '同じ中身のディスクがもう 1 台つながっています',
+  folderTaken: () => 'carina のフォルダに別のファイルがあります',
+  filesUpTo4GB: () => 'FAT32 のため使えません',
+  hiddenFromTheApp: () => 'app からこのフォルダが見えません',
+  nameReserved: () => 'ディスクの名前がほかの保存場所と同じです',
+  other: () => CANNOT_BE_USED,
+}
+
+export type ReasonTone = 'err' | 'warn' | 'mute'
+
+export interface DiskReasonSaid {
+  text: string
+  tone: ReasonTone
+}
+
 export interface Placed {
   disk?: string
   bytes: number
 }
 
-export type MoveSubject =
-  | { from: string; recordings: number; bytes: number }
-  | { bytes: number }
-  | { chosen: readonly Placed[] }
+export type InHand = { bytes: number } | { chosen: readonly Placed[] }
 
-export interface Moving {
-  recordings: number
-  bytes: number
-  staying: number
-}
+export type MoveSubject = { from: string } | InHand
 
-export interface PlacementChoice {
+export type Moving = Pick<MoveTarget, 'recordings' | 'bytes'>
+
+export interface DiskChoice {
   value: string
   label: string
 }
@@ -102,18 +146,46 @@ export function formatDiskSize(bytes: number): string {
   return `${unit === 0 ? Math.round(value) : shown(value)} ${UNITS[unit]}`
 }
 
-export function diskMarkOf({ state, inUse }: RecordingDisk): DiskMark {
-  if (state === 'missing') {
-    return { word: '未接続', tone: 'err' }
+export function diskMarkOf({ state }: RecordingDisk): DiskMark {
+  return shapeFor(MARKS, state, UNKNOWN_MARK)
+}
+
+function placeMeant(disks: readonly RecordingDisk[]): string {
+  const places = disks.filter(({ folder }) => folder === undefined)
+
+  return places.length === 1 ? `${places[0].label} ` : ANOTHER_PLACE
+}
+
+function reasonToneOf({ state, inUse }: RecordingDisk): ReasonTone {
+  if (!inUse) {
+    return 'mute'
   }
 
-  if (state === 'unwritable') {
-    return { word: '書込不可', tone: 'err' }
-  }
+  return state === 'inUse' ? 'warn' : 'err'
+}
 
-  return inUse
-    ? { word: '録画可', tone: 'ok' }
-    : { word: '使わない', tone: 'mute' }
+export function reasonOf(
+  disk: RecordingDisk,
+  disks: readonly RecordingDisk[],
+): DiskReasonSaid | undefined {
+  return disk.reason === undefined
+    ? undefined
+    : {
+        text: shapeFor(REASONS, disk.reason, REASONS.other)(placeMeant(disks)),
+        tone: reasonToneOf(disk),
+      }
+}
+
+export function switchable({ inUse, reason }: RecordingDisk): boolean {
+  return inUse || reason === undefined
+}
+
+export function runsShort({ freeBytes, totalBytes }: RecordingDisk): boolean {
+  return (
+    freeBytes !== undefined &&
+    totalBytes !== undefined &&
+    freeBytes < totalBytes * LITTLE_ROOM
+  )
 }
 
 export function roomSaid({
@@ -158,15 +230,31 @@ export function recordingsSaid({
     : `録画 ${recordings} 件・${formatDiskSize(recordingBytes)}`
 }
 
+function canReceive({ name, state, reason }: RecordingDisk): boolean {
+  return name !== undefined && state === 'inUse' && reason === undefined
+}
+
 export function destinationsOf(
   from: string | undefined,
   disks: readonly RecordingDisk[],
 ): RecordingDisk[] {
   return disks
-    .filter(
-      ({ name, state, inUse }) => name !== from && state === 'found' && inUse,
-    )
+    .filter((one) => canReceive(one) && one.name !== from)
     .sort((a, b) => (b.freeBytes ?? 0) - (a.freeBytes ?? 0))
+}
+
+function canBeReadFrom({
+  name,
+  state,
+  reason,
+  totalBytes,
+}: RecordingDisk): boolean {
+  return (
+    name !== undefined &&
+    state !== 'missing' &&
+    totalBytes !== undefined &&
+    (reason === undefined || reason === 'noRoomLeft')
+  )
 }
 
 export function movesFrom(
@@ -174,11 +262,18 @@ export function movesFrom(
   disks: readonly RecordingDisk[],
 ): boolean {
   return (
-    disk.state === 'found' &&
+    canBeReadFrom(disk) &&
     disk.recordings > 0 &&
-    disk.move === undefined &&
+    (disk.move === undefined || disk.move.state === 'ended') &&
     destinationsOf(disk.name, disks).length > 0
   )
+}
+
+const MOVES: Record<DiskMoveState, (move: DiskMove) => string> = {
+  moving: (move) => `${move.to} へ移動中${progressSaid(move)}`,
+  waitingForRecording: (move) =>
+    `番組を録画中のため、${move.to} への移動を待っています${progressSaid(move)}`,
+  ended: ({ failed }) => `移動できなかった録画が ${failed} 件あります`,
 }
 
 function progressSaid({ total, done }: DiskMove): string {
@@ -186,16 +281,36 @@ function progressSaid({ total, done }: DiskMove): string {
 }
 
 export function moveSaid(move: DiskMove): string {
-  return move.waiting
-    ? `番組を録画中のため、${move.to} への移動を待っています${progressSaid(move)}`
-    : `${move.to} へ移動中${progressSaid(move)}`
+  return shapeFor(MOVES, move.state, MOVES.moving)(move)
+}
+
+export type MoveTone = 'working' | 'waiting' | 'failed'
+
+const MOVE_TONES: Record<DiskMoveState, MoveTone> = {
+  moving: 'working',
+  waitingForRecording: 'waiting',
+  ended: 'failed',
+}
+
+export function moveToneOf({ state }: DiskMove): MoveTone {
+  return shapeFor(MOVE_TONES, state, 'working')
 }
 
 function sizeOf(placed: readonly Placed[]): number {
   return placed.reduce((sum, { bytes }) => sum + bytes, 0)
 }
 
-export function moveAsked(subject: MoveSubject): MoveAsked {
+export function moveAsked(
+  subject: MoveSubject,
+  { recordings, bytes }: Moving,
+): MoveAsked {
+  if ('from' in subject) {
+    return {
+      name: subject.from,
+      rest: ` の録画 ${recordings} 件（${formatDiskSize(bytes)}）を移動します。`,
+    }
+  }
+
   if ('chosen' in subject) {
     const size = formatDiskSize(sizeOf(subject.chosen))
 
@@ -204,39 +319,60 @@ export function moveAsked(subject: MoveSubject): MoveAsked {
     }
   }
 
-  const size = formatDiskSize(subject.bytes)
-
-  return 'from' in subject
-    ? {
-        name: subject.from,
-        rest: ` の録画 ${subject.recordings} 件（${size}）を移動します。`,
-      }
-    : { rest: `この録画（${size}）を移動します。` }
+  return { rest: `この録画（${formatDiskSize(subject.bytes)}）を移動します。` }
 }
 
-export function movingTo(subject: MoveSubject, to: string): Moving {
-  if ('chosen' in subject) {
-    const going = subject.chosen.filter(({ disk }) => disk !== to)
+export function targetsOf({ targets }: MovePlan): MoveTarget[] {
+  return targets
+    .filter(({ recordings }) => recordings > 0)
+    .sort((a, b) => b.freeBytes - a.freeBytes)
+}
 
-    return {
-      recordings: going.length,
-      bytes: sizeOf(going),
-      staying: subject.chosen.length - going.length,
+export function movingTo(inHand: InHand, to: string): Moving {
+  if (!('chosen' in inHand)) {
+    return { recordings: 1, bytes: inHand.bytes }
+  }
+
+  const going = inHand.chosen.filter(({ disk }) => disk !== to)
+
+  return { recordings: going.length, bytes: sizeOf(going) }
+}
+
+export function targetsAmong(
+  inHand: InHand,
+  destinations: readonly RecordingDisk[],
+): MoveTarget[] {
+  return destinations.flatMap(({ name, label, freeBytes = 0 }) => {
+    if (name === undefined) {
+      return []
     }
-  }
 
-  return {
-    recordings: 'from' in subject ? subject.recordings : 1,
-    bytes: subject.bytes,
-    staying: 0,
-  }
+    const going = movingTo(inHand, name)
+
+    return [
+      {
+        name,
+        label,
+        freeBytes,
+        ...going,
+        shortBytes: Math.max(0, going.bytes - freeBytes),
+      },
+    ]
+  })
+}
+
+export function stayingOf(
+  subject: MoveSubject,
+  { recordings }: Moving,
+): number {
+  return 'chosen' in subject ? subject.chosen.length - recordings : 0
 }
 
 export function stayingSaid(
-  { staying, recordings, bytes }: Moving,
-  disk: string,
+  staying: number,
+  { label, recordings, bytes }: MoveTarget,
 ): string {
-  return `${staying} 件は、もう ${disk} にあります。移動するのは ${recordings} 件（${formatDiskSize(bytes)}）です。`
+  return `${staying} 件は、もう ${label} にあります。移動するのは ${recordings} 件（${formatDiskSize(bytes)}）です。`
 }
 
 export function moveStartedSaid(count: number, to: string): string {
@@ -253,13 +389,11 @@ export function movesChosen(
   chosen: readonly Placed[],
   disks: readonly RecordingDisk[],
 ): boolean {
-  const found = new Set(
-    disks.filter(({ state }) => state === 'found').map(({ name }) => name),
-  )
+  const readable = new Set(disks.filter(canBeReadFrom).map(({ name }) => name))
 
   return (
     chosen.length > 0 &&
-    chosen.every(({ disk }) => disk !== undefined && found.has(disk)) &&
+    chosen.every(({ disk }) => disk !== undefined && readable.has(disk)) &&
     destinationsOf(onlyDiskOf(chosen), disks).length > 0
   )
 }
@@ -270,19 +404,8 @@ export function sortsByDisk(
   return places !== undefined && places.disks.length > 1
 }
 
-export function destinationSaid({ name, freeBytes }: RecordingDisk): string {
-  return freeBytes === undefined
-    ? name
-    : `${name}（空き ${formatDiskSize(freeBytes)}）`
-}
-
-export function shortageOf(
-  bytes: number,
-  { freeBytes }: RecordingDisk,
-): number | undefined {
-  return freeBytes === undefined || freeBytes >= bytes
-    ? undefined
-    : bytes - freeBytes
+export function destinationSaid({ label, freeBytes }: MoveTarget): string {
+  return `${label}（空き ${formatDiskSize(freeBytes)}）`
 }
 
 export function shortageSaid(bytes: number): string {
@@ -299,20 +422,26 @@ export function placementOf(value: string): Placement {
     : { mode: 'auto' }
 }
 
+export function diskChoicesOf(disks: readonly RecordingDisk[]): DiskChoice[] {
+  return disks.flatMap(({ name, label }) =>
+    name === undefined ? [] : [{ value: name, label }],
+  )
+}
+
 export function placementChoices(
   disks: readonly RecordingDisk[],
   placement: Placement,
-): PlacementChoice[] {
+): DiskChoice[] {
   const held = placement.mode === 'fixed' ? placement.disk : undefined
 
   return [
     { value: AUTO, label: AUTO_LABEL },
-    ...disks
-      .filter(({ name, inUse }) => inUse || name === held)
-      .map(({ name }) => ({
-        value: `${FIXED}${name}`,
-        label: `${name} に固定`,
-      })),
+    ...diskChoicesOf(
+      disks.filter(({ name, inUse }) => inUse || name === held),
+    ).map(({ value, label }) => ({
+      value: `${FIXED}${value}`,
+      label: `${label} に固定`,
+    })),
   ]
 }
 

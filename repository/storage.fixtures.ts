@@ -1,5 +1,6 @@
 import type {
   DiskMove,
+  MovePlan,
   RecordingDisk,
   RecordingPlace,
   RecordingStorage,
@@ -11,20 +12,27 @@ const TB = 1024 ** 4
 
 const PRIMARY: RecordingDisk = {
   name: 'primary',
-  state: 'found',
+  label: 'primary',
+  state: 'notInUse',
   inUse: false,
-  short: true,
   freeBytes: 31 * GB,
   totalBytes: 1 * TB,
   recordings: 20,
   recordingBytes: 82 * GB,
 }
 
-const HDD: RecordingDisk = {
-  name: 'hdd',
-  state: 'found',
+const PRIMARY_IN_USE: RecordingDisk = {
+  ...PRIMARY,
+  state: 'inUse',
   inUse: true,
-  short: false,
+}
+
+const HDD: RecordingDisk = {
+  name: 'hdd-00000001',
+  folder: 'hdd',
+  label: 'hdd',
+  state: 'inUse',
+  inUse: true,
   freeBytes: 797 * GB,
   totalBytes: 3.7 * TB,
   recordings: 22,
@@ -32,39 +40,46 @@ const HDD: RecordingDisk = {
 }
 
 const SSD: RecordingDisk = {
-  name: 'ssd',
-  state: 'found',
+  folder: 'ssd',
+  label: 'ssd',
+  state: 'notInUse',
   inUse: false,
-  short: false,
   freeBytes: 178 * GB,
   totalBytes: 466 * GB,
   recordings: 0,
   recordingBytes: 0,
 }
 
-const THREE_MOVED: Pick<DiskMove, 'to' | 'total' | 'done'> = {
-  to: 'hdd',
-  total: 20,
-  done: 3,
+const SSD_IN_USE: RecordingDisk = {
+  ...SSD,
+  name: 'ssd-00000002',
+  state: 'inUse',
+  inUse: true,
 }
 
-function moving(waiting: boolean): RecordingStorage {
+const MOVED_SO_FAR: RecordingDisk[] = [
+  {
+    ...PRIMARY,
+    recordings: 17,
+    recordingBytes: 70 * GB,
+    freeBytes: 43 * GB,
+  },
+  {
+    ...HDD,
+    recordings: 25,
+    recordingBytes: 108 * GB,
+    freeBytes: 785 * GB,
+  },
+  SSD,
+]
+
+function moving(move: Pick<DiskMove, 'state'>): RecordingStorage {
+  const [from, ...others] = MOVED_SO_FAR
+
   return {
     disks: [
-      {
-        ...PRIMARY,
-        recordings: 17,
-        recordingBytes: 70 * GB,
-        freeBytes: 43 * GB,
-        move: { ...THREE_MOVED, waiting },
-      },
-      {
-        ...HDD,
-        recordings: 25,
-        recordingBytes: 108 * GB,
-        freeBytes: 785 * GB,
-      },
-      SSD,
+      { ...from, move: { to: 'hdd', total: 20, done: 3, failed: 0, ...move } },
+      ...others,
     ],
     placement: { mode: 'auto' },
     next: 'hdd',
@@ -73,9 +88,15 @@ function moving(waiting: boolean): RecordingStorage {
 }
 
 export const ONE_DISK: RecordingStorage = {
-  disks: [{ ...PRIMARY, inUse: true }],
+  disks: [PRIMARY_IN_USE],
   placement: { mode: 'auto' },
   next: 'primary',
+  choosable: true,
+}
+
+export const NO_DISK: RecordingStorage = {
+  disks: [],
+  placement: { mode: 'auto' },
   choosable: true,
 }
 
@@ -88,23 +109,36 @@ export const THREE_DISKS: RecordingStorage = {
 
 export const FIXED_ON_HDD: RecordingStorage = {
   ...THREE_DISKS,
-  placement: { mode: 'fixed', disk: 'hdd' },
+  placement: { mode: 'fixed', disk: 'hdd-00000001' },
 }
 
-export const MOVE_RUNNING = moving(false)
+export const MOVE_RUNNING = moving({ state: 'moving' })
 
-export const MOVE_WAITING = moving(true)
+export const MOVE_WAITING = moving({ state: 'waitingForRecording' })
+
+export const MOVE_LEFT_SOME: RecordingStorage = {
+  ...THREE_DISKS,
+  disks: [
+    {
+      ...PRIMARY,
+      recordings: 2,
+      recordingBytes: 9 * GB,
+      freeBytes: 104 * GB,
+      move: { to: 'hdd', total: 20, done: 18, failed: 2, state: 'ended' },
+    },
+    HDD,
+    SSD,
+  ],
+}
 
 export const DISK_NOT_FOUND: RecordingStorage = {
   disks: [
-    { ...PRIMARY, inUse: true },
+    PRIMARY_IN_USE,
     {
-      name: 'hdd',
+      ...HDD,
       state: 'missing',
-      inUse: true,
-      short: false,
-      recordings: 22,
-      recordingBytes: 96 * GB,
+      freeBytes: undefined,
+      totalBytes: undefined,
     },
     SSD,
   ],
@@ -114,24 +148,94 @@ export const DISK_NOT_FOUND: RecordingStorage = {
 }
 
 export const DISK_NOT_WRITABLE: RecordingStorage = {
-  disks: [{ ...PRIMARY, inUse: true }, { ...HDD, state: 'unwritable' }, SSD],
+  disks: [
+    PRIMARY_IN_USE,
+    { ...HDD, state: 'notWritable', reason: 'notWritable' },
+    SSD,
+  ],
   placement: { mode: 'auto' },
   next: 'primary',
   choosable: true,
 }
 
+export const DISK_FULL: RecordingStorage = {
+  disks: [
+    {
+      ...PRIMARY_IN_USE,
+      state: 'notWritable',
+      reason: 'noRoomLeft',
+      freeBytes: 0,
+    },
+    HDD,
+  ],
+  placement: { mode: 'auto' },
+  next: 'hdd',
+  choosable: true,
+}
+
+export const DISKS_THAT_CANNOT_BE_USED: RecordingStorage = {
+  disks: [
+    PRIMARY_IN_USE,
+    { ...HDD, reason: 'hiddenFromTheApp' },
+    { ...SSD, folder: 'usb1', label: 'usb1', reason: 'filesUpTo4GB' },
+    { ...SSD, folder: 'usb2', label: 'usb2', reason: 'sharesADisk' },
+  ],
+  placement: { mode: 'auto' },
+  next: 'primary',
+  choosable: true,
+}
+
+export const OLD_DRIVER: RecordingStorage = {
+  disks: [PRIMARY_IN_USE],
+  placement: { mode: 'auto' },
+  next: 'primary',
+  choosable: false,
+}
+
+export const PLAN_TO_HDD: MovePlan = {
+  asked: 20,
+  targets: [
+    {
+      name: 'hdd-00000001',
+      label: 'hdd',
+      freeBytes: 797 * GB,
+      recordings: 20,
+      bytes: 82 * GB,
+      shortBytes: 0,
+    },
+  ],
+}
+
+export const TWO_TARGETS: RecordingStorage = {
+  ...THREE_DISKS,
+  disks: [PRIMARY, HDD, { ...SSD_IN_USE, freeBytes: 70 * GB }],
+}
+
+export const PLAN_WITH_A_SHORTAGE: MovePlan = {
+  asked: 20,
+  targets: [
+    {
+      name: 'ssd-00000002',
+      label: 'ssd',
+      freeBytes: 70 * GB,
+      recordings: 20,
+      bytes: 82 * GB,
+      shortBytes: 12 * GB,
+    },
+    ...PLAN_TO_HDD.targets,
+  ],
+}
+
 export const TOO_LITTLE_ROOM: RecordingStorage = {
-  disks: [PRIMARY, { ...SSD, inUse: true, freeBytes: 70 * GB, short: true }],
+  disks: [PRIMARY, { ...SSD_IN_USE, freeBytes: 70 * GB }],
   placement: { mode: 'auto' },
   next: 'ssd',
   choosable: true,
 }
 
-export const OLD_DRIVER: RecordingStorage = {
-  disks: [{ ...PRIMARY, inUse: true }],
-  placement: { mode: 'auto' },
-  next: 'primary',
-  choosable: false,
+export const PLAN_TOO_LARGE: MovePlan = {
+  asked: 20,
+  targets: PLAN_WITH_A_SHORTAGE.targets.slice(0, 1),
 }
 
 export const ON_PRIMARY: RecordingPlace = {
