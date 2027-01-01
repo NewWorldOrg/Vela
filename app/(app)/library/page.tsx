@@ -9,6 +9,7 @@ import {
 import { listRecordings, type RecordingsFilter } from '@/repository/recordings'
 import { getStorageInTime } from '@/repository/storage'
 import { LIBRARY_LAYOUT_COOKIE, libraryViewOf } from '@/lib/library-view'
+import { ReadAgain } from '@/components/vela/read-again'
 import { RefreshOnSignal } from '@/components/vela/refresh-on-signal'
 import { LibraryView } from '@/components/library/library-view'
 import {
@@ -50,6 +51,7 @@ export default async function Page({
       <RefreshOnSignal
         events={[RECORDINGS_EVENT, ENCODE_JOBS_EVENT, QUALITY_EVENT]}
       />
+      {storage === undefined && <ReadAgain />}
       <LibraryView
         result={result}
         filter={result.filter}
