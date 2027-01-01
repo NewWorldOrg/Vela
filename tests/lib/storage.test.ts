@@ -466,7 +466,7 @@ const WAITS_BECAUSE: Record<
 > = {
   waitingForRecording: '番組を録画中のため、',
   waitingForAStart: 'まもなく番組の録画が始まるため、',
-  waitingForUse: '移動する録画がエンコード中か再生中のため、',
+  waitingForUse: '移動する録画をエンコード中か解析中のため、',
   waitingForCheck: '整合性チェック中のため、',
   waitingForAnotherMove: 'ほかのディスクの録画を移動中のため、',
 }

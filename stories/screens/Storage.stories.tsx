@@ -585,12 +585,12 @@ export const 移動先が未接続になった移動: Story = {
   },
 }
 
-export const エンコードか再生が終わるのを待っている: Story = {
+export const エンコードか解析が終わるのを待っている: Story = {
   args: { read: answered(MOVE_WAITING_FOR_USE) },
   play: async ({ canvasElement }) => {
     await theMoveSays(
       canvasElement,
-      '移動する録画がエンコード中か再生中のため、hdd への移動を待っています（20 件中 3 件が済み）',
+      '移動する録画をエンコード中か解析中のため、hdd への移動を待っています（20 件中 3 件が済み）',
       false,
     )
   },
