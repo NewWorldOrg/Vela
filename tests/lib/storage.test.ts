@@ -726,11 +726,11 @@ test('one recording says where it is going and whether it waits, moves, or staye
   const all = [CONFIGURED, SHELF]
 
   assert.deepEqual(recordingMoveSaid(oneMove({ state: 'waiting' }), all), {
-    text: 'shelf への移動を待っています',
+    text: 'この録画は shelf への移動を待っています',
     tone: 'waiting',
   })
   assert.deepEqual(recordingMoveSaid(oneMove({ state: 'moving' }), all), {
-    text: 'shelf へ移動中',
+    text: 'この録画を shelf へ移動中',
     tone: 'working',
   })
   assert.deepEqual(
@@ -768,11 +768,11 @@ test('the move of one recording is said from its own state, whatever the disks a
 test('the move of one recording that was called off says so', () => {
   assert.deepEqual(
     recordingMoveSaid(oneMove({ state: 'moving', stopping: true }), undefined),
-    { text: '移動を中止しています', tone: 'working' },
+    { text: 'この録画の移動を中止しています', tone: 'working' },
   )
   assert.deepEqual(
     recordingMoveSaid(oneMove({ state: 'waiting', stopping: true }), undefined),
-    { text: '移動を中止しています', tone: 'waiting' },
+    { text: 'この録画の移動を中止しています', tone: 'waiting' },
   )
 })
 

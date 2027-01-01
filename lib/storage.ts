@@ -391,8 +391,6 @@ function heldUpSaid(
     : `${away} が未接続のため、移動を待っています`
 }
 
-const STOPPING = '移動を中止しています'
-
 export function moveSaid(
   move: DiskMove,
   from: RecordingDisk,
@@ -410,7 +408,7 @@ export function moveSaid(
   const tone = state === 'moving' ? 'working' : 'waiting'
 
   if (stopping) {
-    return { text: STOPPING, tone }
+    return { text: '移動を中止しています', tone }
   }
 
   const text =
@@ -451,14 +449,14 @@ export function recordingMoveSaid(
   const tone = state === 'waiting' ? 'waiting' : 'working'
 
   if (stopping) {
-    return { text: STOPPING, tone }
+    return { text: 'この録画の移動を中止しています', tone }
   }
 
   return {
     text:
       tone === 'waiting'
-        ? `${label} への移動を待っています`
-        : `${label} へ移動中`,
+        ? `この録画は ${label} への移動を待っています`
+        : `この録画を ${label} へ移動中`,
     tone,
   }
 }

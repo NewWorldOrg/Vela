@@ -125,7 +125,7 @@ export function useRecordingMove(
             said && 'mt-2.5',
           )}
         >
-          <div aria-live="polite" className="min-w-0">
+          <div aria-live="polite" className="min-w-0 phone:w-full">
             {said && (
               <MoveWords id={saidId} tone={said.tone}>
                 {`${said.text}${moving ? NOT_DELETED_MEANWHILE : ''}`}
