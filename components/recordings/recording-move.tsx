@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useContext,
   useId,
   useRef,
   useState,
@@ -16,6 +17,7 @@ import {
   SEE_THE_CHECK,
   STORAGE_HREF,
   WATCH_THE_MOVE,
+  arrivalSaid,
   blockedByAFileOfNoRecording,
   movesChosen,
   recordingMoveSaid,
@@ -30,6 +32,7 @@ import { Button } from '@/components/ui/button'
 import { RelayIcon } from '@/components/vela/icons'
 import { InlineAlert } from '@/components/vela/inline-alert'
 import { Spinner } from '@/components/vela/spinner'
+import { ShownMove } from '@/components/recordings/keeps-the-shown-move'
 import { MoveDialog } from '@/components/storage/move-dialog'
 import { MoveLink, MoveWords } from '@/components/storage/move-words'
 
@@ -65,7 +68,10 @@ export function useRecordingMove(
   const [refusal, setRefusal] = useState<string>()
   const [callingOff, startCallingOff] = useTransition()
   const plan = useMovePlan(moves, disks, setRefusal)
-  const said = move && recordingMoveSaid(move, disk, disks)
+  const shown = useContext(ShownMove)
+  const said = move
+    ? recordingMoveSaid(move, disk, disks)
+    : arrivalSaid(shown, disk, disks)
   const underWay = move !== undefined && move.state !== 'failed'
   const moving = underWay && move.state !== 'waiting'
   const stopping = callingOff || move?.stopping === true

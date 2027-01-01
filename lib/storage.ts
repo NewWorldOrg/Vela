@@ -343,7 +343,7 @@ export function movesFrom(
   )
 }
 
-export type MoveTone = 'working' | 'waiting' | 'failed'
+export type MoveTone = 'working' | 'waiting' | 'ok' | 'failed'
 
 export interface MoveSaid {
   text: string
@@ -496,20 +496,14 @@ export function recordingMoveSaid(
   }
 }
 
-export function hasArrived(
+export function arrivalSaid(
   shown: RecordingMove | undefined,
-  { disk, move }: { disk: string; move?: RecordingMove },
-): boolean {
-  return (
-    shown !== undefined &&
-    shown.state !== 'failed' &&
-    move === undefined &&
-    disk === shown.to
-  )
-}
-
-export function movedSaid(label: string): string {
-  return `${label} へ移動しました`
+  disk: string,
+  disks: readonly RecordingDisk[] | undefined,
+): MoveSaid | undefined {
+  return shown === undefined || shown.state === 'failed' || shown.to !== disk
+    ? undefined
+    : { text: `この録画を ${diskSaid(disk, disks)} へ移動しました`, tone: 'ok' }
 }
 
 function sizeOf(placed: readonly Placed[]): number | undefined {

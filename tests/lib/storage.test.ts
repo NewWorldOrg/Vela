@@ -6,6 +6,7 @@ import {
   AUTO,
   MOST_MOVED_AT_ONCE,
   TOO_MANY_TO_MOVE,
+  arrivalSaid,
   blockedByAFileOfNoRecording,
   destinationSaid,
   destinationsOf,
@@ -13,12 +14,10 @@ import {
   diskMarkOf,
   diskSaid,
   formatDiskSize,
-  hasArrived,
   fullnessOf,
   leavesTheList,
   moveAsked,
   moveSaid,
-  movedSaid,
   moveStartedSaid,
   movesChosen,
   movesFrom,
@@ -847,20 +846,29 @@ test('a file of the recording itself on its new disk is never said to belong to 
   assert.equal(blockedByAFileOfNoRecording(undefined, 'primary'), false)
 })
 
-test('a recording has arrived when the move that was shown is over and it is where the move went', () => {
+test('the move that was shown is said to be over once it has gone and the recording is where it went', () => {
   const [from, to] = ['primary', 'shelf-00000001']
+  const all = [CONFIGURED, SHELF]
   const moving = oneMove({ state: 'moving' })
-  const failed = oneMove({ state: 'failed', reason: 'other' })
+  const over = { text: 'この録画を shelf へ移動しました', tone: 'ok' }
 
-  assert.equal(hasArrived(moving, { disk: to }), true)
-  assert.equal(hasArrived(oneMove({ state: 'waiting' }), { disk: to }), true)
-  assert.equal(hasArrived(undefined, { disk: to }), false)
-  assert.equal(hasArrived(moving, { disk: to, move: moving }), false)
-  assert.equal(hasArrived(moving, { disk: from, move: failed }), false)
-  assert.equal(hasArrived(moving, { disk: to, move: failed }), false)
-  assert.equal(hasArrived({ ...moving, stopping: true }, { disk: from }), false)
-  assert.equal(hasArrived(failed, { disk: to }), false)
-  assert.equal(movedSaid('shelf'), 'shelf へ移動しました')
+  assert.deepEqual(arrivalSaid(moving, to, all), over)
+  assert.deepEqual(arrivalSaid(oneMove({ state: 'waiting' }), to, all), over)
+  assert.deepEqual(arrivalSaid({ ...moving, stopping: true }, to, all), over)
+  assert.deepEqual(arrivalSaid(moving, to, undefined), over)
+  assert.equal(arrivalSaid(moving, from, all), undefined)
+  assert.equal(arrivalSaid({ ...moving, stopping: true }, from, all), undefined)
+  assert.equal(arrivalSaid(moving, 'third-00000003', all), undefined)
+})
+
+test('nothing is said to be over when no move was shown, or the one that was shown had failed', () => {
+  const to = 'shelf-00000001'
+
+  assert.equal(arrivalSaid(undefined, to, [CONFIGURED, SHELF]), undefined)
+  assert.equal(
+    arrivalSaid(oneMove({ state: 'failed', reason: 'other' }), to, undefined),
+    undefined,
+  )
 })
 
 test('every reason a recording was not moved has words of its own, and a later one is said without a reason', () => {

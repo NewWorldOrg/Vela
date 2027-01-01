@@ -36,6 +36,7 @@ import { RECORDING_DETAIL_FIXTURES } from '@/stories/fixtures/recording-details'
 import { RecordingDetailView } from '@/components/recordings/recording-detail-view'
 import { skipNoted } from '@/stories/noted-skips'
 import { seekNoted } from '@/stories/noted-seeks'
+import { useToast } from '@/components/vela/toasts'
 import { afterTheArrival } from '@/stories/after-the-arrival'
 import {
   RECORDING_SERIES_FOLDED,
@@ -2293,34 +2294,166 @@ export const 画面から移動を中止する: Story = {
   },
 }
 
-export const 移動が終わったら知らせる: Story = {
-  args: storedAt({ move: WAITING_FOR_HDD }),
+async function theMoveIsSaidToBeOver(
+  canvasElement: HTMLElement,
+  disk: string,
+): Promise<void> {
+  await waitFor(() =>
+    expect(moveWordsIn(canvasElement)).toHaveAttribute('data-tone', 'ok'),
+  )
+
+  const canvas = within(canvasElement)
+  const said = moveWordsIn(canvasElement) as HTMLElement
+
+  await expect(said).toBeVisible()
+  await expect(plain(said.textContent)).toBe(
+    `この録画を ${disk} へ移動しました`,
+  )
+  await expect(said.closest('[aria-live="polite"]')).not.toBeNull()
+  await expect(said.querySelector('[data-slot="spinner"]')).toBeNull()
+  await expect(
+    canvas.queryByRole('link', { name: '進み具合を見る' }),
+  ).toBeNull()
+  await expect(canvas.queryByRole('button', { name: '中止' })).toBeNull()
+  await expect(canvas.getByRole('button', { name: '削除' })).toBeEnabled()
+}
+
+const BACK_TO_PRIMARY: RecordingMove = {
+  from: HDD,
+  to: 'primary',
+  state: 'waiting',
+  stopping: false,
+}
+
+const PRIMARY_TAKES_RECORDINGS = THREE_DISKS.disks.map((one) =>
+  one.name === 'primary'
+    ? { ...one, state: 'inUse' as const, inUse: true }
+    : one,
+)
+
+export const 移動が終わったら移動先を言う: Story = {
+  args: {
+    ...storedAt({ move: WAITING_FOR_HDD }),
+    disks: PRIMARY_TAKES_RECORDINGS,
+  },
   render: (args) => <MovingOn {...args} />,
   play: async ({ canvasElement }) => {
     await afterTheArrival(canvasElement)
-    moveRead(MOVING_TO_HDD)
-    await waitFor(() =>
-      expect(moveWordsIn(canvasElement)).toHaveAttribute(
-        'data-tone',
-        'working',
-      ),
-    )
-    await expect(toastOn(canvasElement)).toBeUndefined()
-    moveRead(undefined, HDD)
-    await waitFor(() =>
-      expect(toastOn(canvasElement)).toBe('hdd へ移動しました'),
-    )
-    await expect(moveWordsIn(canvasElement)).toBeUndefined()
 
-    const toast = canvasElement.querySelector('[data-slot="toast"]')
+    const said = moveWordsIn(canvasElement)
+
+    moveRead(MOVING_TO_HDD)
+    await waitFor(() => expect(said).toHaveAttribute('data-tone', 'working'))
+    moveRead(undefined, HDD)
+    await theMoveIsSaidToBeOver(canvasElement, 'hdd')
+    await expect(moveWordsIn(canvasElement)).toBe(said)
+    await expect(toastOn(canvasElement)).toBeUndefined()
+    await expect(
+      within(canvasElement).getByRole('button', { name: '録画を移動' }),
+    ).toHaveAttribute('aria-disabled', 'false')
+    await expect(
+      plain((await diskRowOf(canvasElement)).textContent ?? ''),
+    ).toBe('保存先hdd')
 
     moveRead(undefined, HDD)
     await afterTheArrival(canvasElement)
-    await expect(canvasElement.querySelector('[data-slot="toast"]')).toBe(toast)
+    await theMoveIsSaidToBeOver(canvasElement, 'hdd')
+
+    moveRead(BACK_TO_PRIMARY, HDD)
+    await waitFor(() => expect(said).toHaveAttribute('data-tone', 'waiting'))
+    await expect(plain(said?.textContent ?? '')).toBe(
+      'この録画は primary への移動を待っています',
+    )
+    moveRead(undefined, HDD)
+    await waitFor(() => expect(moveWordsIn(canvasElement)).toBeUndefined())
   },
 }
 
-export const 移動できなかったときは移動したと知らせない: Story = {
+export const 移動先に移ったあとで中止した: Story = {
+  args: {
+    ...storedAt({ move: MOVING_TO_HDD }),
+    disks: PRIMARY_TAKES_RECORDINGS,
+  },
+  render: (args) => <MovingOn {...args} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    moveCalledOff.mockClear()
+    await afterTheArrival(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: '中止' }))
+    await waitFor(() => expect(moveCalledOff).toHaveBeenCalledWith('1274'))
+    moveRead({ ...MOVING_TO_HDD, stopping: true }, HDD)
+    await waitFor(() =>
+      expect(canvas.getByRole('button', { name: '中止' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      ),
+    )
+    moveRead(undefined, HDD)
+    await theMoveIsSaidToBeOver(canvasElement, 'hdd')
+    await expect(
+      canvas.getByRole('button', { name: '録画を移動' }),
+    ).toHaveFocus()
+  },
+}
+
+const deletedAfterAll = fn<() => void>()
+
+function WithAStandingToast(args: ComponentProps<typeof RecordingDetailView>) {
+  const say = useToast()
+
+  useEffect(() => {
+    say({
+      text: '録画を削除しました',
+      action: { label: '元に戻す', onPress: () => undefined },
+      onExpire: deletedAfterAll,
+    })
+  }, [say])
+
+  return <MovingOn {...args} />
+}
+
+export const 移動が終わっても出ている知らせは残る: Story = {
+  args: storedAt({ move: MOVING_TO_HDD }),
+  render: (args) => <WithAStandingToast {...args} />,
+  play: async ({ canvasElement }) => {
+    deletedAfterAll.mockClear()
+    await waitFor(() =>
+      expect(toastOn(canvasElement)).toBe('録画を削除しました元に戻す'),
+    )
+    moveRead(undefined, HDD)
+    await theMoveIsSaidToBeOver(canvasElement, 'hdd')
+    await expect(toastOn(canvasElement)).toBe('録画を削除しました元に戻す')
+    await expect(deletedAfterAll).not.toHaveBeenCalled()
+  },
+}
+
+export const 横向きの電話_移動が終わったあとに開いた番組の面でも移動先を言う: Story =
+  {
+    args: storedAt({ move: MOVING_TO_HDD }),
+    render: (args) => <MovingOn {...args} />,
+    parameters: { screen: ON_ITS_SIDE, coarse: true },
+    play: async ({ canvasElement }) => {
+      await afterTheArrival(canvasElement)
+      moveRead(undefined, HDD)
+      await waitFor(() =>
+        expect(moveWordsIn(canvasElement)).toHaveAttribute('data-tone', 'ok'),
+      )
+      await userEvent.click(
+        within(drawnAs(canvasElement, 'player-strip')).getByRole('button', {
+          name: '番組',
+        }),
+      )
+
+      const face = await within(canvasElement).findByRole('region', {
+        name: '番組',
+      })
+
+      await theMoveIsSaidToBeOver(face, 'hdd')
+    },
+  }
+
+export const 移動できなかったときは移動したと言わない: Story = {
   args: storedAt({ move: MOVING_TO_HDD }),
   render: (args) => <MovingOn {...args} />,
   play: async ({ canvasElement }) => {
@@ -2329,7 +2462,6 @@ export const 移動できなかったときは移動したと知らせない: St
     await waitFor(() =>
       expect(moveWordsIn(canvasElement)).toHaveAttribute('data-tone', 'failed'),
     )
-    await expect(toastOn(canvasElement)).toBeUndefined()
     moveRead(undefined, HDD)
     await waitFor(() => expect(moveWordsIn(canvasElement)).toBeUndefined())
     await expect(toastOn(canvasElement)).toBeUndefined()
@@ -2677,9 +2809,7 @@ export const 電話_移動中の録画: Story = {
       disk: HDD,
       move: { from: HDD, to: 'primary', state: 'moving', stopping: false },
     }),
-    disks: THREE_DISKS.disks.map((one) =>
-      one.name === 'primary' ? { ...one, state: 'inUse', inUse: true } : one,
-    ),
+    disks: PRIMARY_TAKES_RECORDINGS,
   },
   parameters: { screen: { width: 390, height: 844 }, coarse: true },
   play: async ({ canvasElement }) => {
@@ -2693,16 +2823,43 @@ export const 電話_移動中の録画: Story = {
   },
 }
 
-export const 電話_移動が終わったら知らせる: Story = {
+const A_LONG_NAME = 'recordings_of_the_living_room_and_the_study_2026_2027'
+
+export const 電話_移動が終わったら長い名前の移動先も全部言う: Story = {
+  args: {
+    ...storedAt({ move: MOVING_TO_HDD }),
+    disks: THREE_DISKS.disks.map((one) =>
+      one.name === HDD
+        ? { ...one, folder: A_LONG_NAME, label: A_LONG_NAME }
+        : one,
+    ),
+  },
+  render: (args) => <MovingOn {...args} />,
+  parameters: { screen: { width: 390, height: 844 }, coarse: true },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+    moveRead(undefined, HDD)
+    await theMoveIsSaidToBeOver(canvasElement, A_LONG_NAME)
+
+    const page = canvasElement.ownerDocument.documentElement
+    const said = moveWordsIn(canvasElement) as HTMLElement
+
+    await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
+    await expect(said.scrollWidth).toBeLessThanOrEqual(said.clientWidth)
+  },
+}
+
+export const 電話_移動が終わったら移動先を言う: Story = {
   args: storedAt({ move: MOVING_TO_HDD }),
   render: (args) => <MovingOn {...args} />,
   parameters: { screen: { width: 390, height: 844 }, coarse: true },
   play: async ({ canvasElement }) => {
     await afterTheArrival(canvasElement)
     moveRead(undefined, HDD)
-    await waitFor(() =>
-      expect(toastOn(canvasElement)).toBe('hdd へ移動しました'),
-    )
+    await theMoveIsSaidToBeOver(canvasElement, 'hdd')
+    await expect(linesOf(moveWordsIn(canvasElement) as HTMLElement)).toEqual([
+      'この録画を hdd へ移動しました',
+    ])
   },
 }
 

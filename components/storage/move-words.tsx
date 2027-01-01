@@ -9,6 +9,7 @@ import { Spinner } from '@/components/vela/spinner'
 const WORDS: Record<MoveTone, string> = {
   working: 'text-sky-text',
   waiting: 'text-ink-2',
+  ok: 'text-acc-text',
   failed: 'text-warn-text',
 }
 
@@ -53,7 +54,7 @@ export function MoveWords({
       )}
     >
       {tone === 'working' && <Spinner size="control" />}
-      <span className="min-w-0">
+      <span className="min-w-0 [overflow-wrap:anywhere]">
         <Phrases>{children}</Phrases>
       </span>
     </p>
