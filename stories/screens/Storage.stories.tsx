@@ -263,7 +263,9 @@ async function closeTheList(): Promise<void> {
 
 function movesOffered(canvasElement: HTMLElement): string[] {
   return disksOn(canvasElement)
-    .filter((line) => within(line).queryByRole('button', { name: '移動' }))
+    .filter((line) =>
+      within(line).queryByRole('button', { name: '録画を移動' }),
+    )
     .map((line) => diskSays(line)[0] ?? '')
 }
 
@@ -290,7 +292,9 @@ export const ディスクが3つで自動: Story = {
     ])
     await expect(movesOffered(canvasElement)).toEqual(['primary'])
     await expect(
-      within(disksOn(canvasElement)[0]).getByRole('button', { name: '移動' }),
+      within(disksOn(canvasElement)[0]).getByRole('button', {
+        name: '録画を移動',
+      }),
     ).toHaveAttribute('data-variant', 'process')
     await expect(disksOn(canvasElement).map(fullnessOf)).toEqual([97, 79, 62])
     await expect(
@@ -900,7 +904,9 @@ export const 移動できなかった録画の知らせを閉じられなかっ�
 async function askToMove(canvasElement: HTMLElement): Promise<HTMLElement> {
   await afterTheArrival(canvasElement)
   await userEvent.click(
-    within(disksOn(canvasElement)[0]).getByRole('button', { name: '移動' }),
+    within(disksOn(canvasElement)[0]).getByRole('button', {
+      name: '録画を移動',
+    }),
   )
 
   const dialog = await screen.findByRole('dialog', { name: '録画を移動' })
@@ -1004,7 +1010,7 @@ export const 移動の見積もりを待つあいだ: Story = {
     await afterTheArrival(canvasElement)
 
     const line = disksOn(canvasElement)[0]
-    const button = within(line).getByRole('button', { name: '移動' })
+    const button = within(line).getByRole('button', { name: '録画を移動' })
 
     await userEvent.click(button)
     await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'))
@@ -1046,7 +1052,9 @@ export const 移動先がなくなっていた: Story = {
 
     const line = disksOn(canvasElement)[0]
 
-    await userEvent.click(within(line).getByRole('button', { name: '移動' }))
+    await userEvent.click(
+      within(line).getByRole('button', { name: '録画を移動' }),
+    )
     await expect(
       plain((await within(line).findByRole('status')).textContent),
     ).toBe('移動先のディスクが見つからないため、移動できませんでした。')
@@ -1386,7 +1394,9 @@ export const driverが古い: Story = {
     )
     await expect(canvas.queryByRole('combobox')).toBeNull()
     await expect(canvas.queryByRole('switch')).toBeNull()
-    await expect(canvas.queryByRole('button', { name: '移動' })).toBeNull()
+    await expect(
+      canvas.queryByRole('button', { name: '録画を移動' }),
+    ).toBeNull()
   },
 }
 
@@ -1482,6 +1492,15 @@ export const 電話_ディスクが3つ: Story = {
     await expect(
       group.right - placement.getBoundingClientRect().right,
     ).toBeLessThanOrEqual(label.left - group.left)
+
+    const [primary] = disksOn(canvasElement)
+    const mark = slotted(primary, 'badge').getBoundingClientRect()
+    const press = within(primary)
+      .getByRole('button', { name: '録画を移動' })
+      .getBoundingClientRect()
+
+    await expect(press.left).toBeGreaterThanOrEqual(mark.right)
+    await expect(press.top).toBeLessThan(mark.bottom)
   },
 }
 

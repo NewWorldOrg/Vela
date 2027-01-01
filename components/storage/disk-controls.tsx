@@ -3,7 +3,7 @@
 import { useId, useOptimistic, useState, useTransition } from 'react'
 
 import {
-  MOVE,
+  MOVE_RECORDINGS,
   USED_FOR_RECORDING,
   diskSaid,
   leavesTheList,
@@ -112,7 +112,7 @@ export function DiskControls({
             onClick={() => askToMove(from)}
           >
             {plan.pending && <Spinner size="control" />}
-            {MOVE}
+            {MOVE_RECORDINGS}
           </Button>
         )}
         <span className="flex items-center gap-2">
