@@ -532,7 +532,7 @@ export const 録画が終わるのを待っている: Story = {
   play: async ({ canvasElement }) => {
     await theMoveSays(
       canvasElement,
-      '番組を録画中のため、hdd への移動を待っています（20 件中 3 件が済み）',
+      '番組を録画中です。hdd への移動を待っています（20 件中 3 件が済み）',
       false,
       MOVING_WHILE_RECORDING,
     )
@@ -566,7 +566,7 @@ export const まもなく録画が始まるのを待っている: Story = {
   play: async ({ canvasElement }) => {
     await theMoveSays(
       canvasElement,
-      'まもなく番組の録画が始まるため、hdd への移動を待っています（20 件中 3 件が済み）',
+      'まもなく番組の録画が始まります。hdd への移動を待っています（20 件中 3 件が済み）',
       false,
     )
   },
@@ -581,7 +581,7 @@ export const 移動先が未接続になった移動: Story = {
     const said = line.getByRole('status')
 
     await expect(plain(said.textContent)).toBe(
-      'hdd が未接続のため、移動を待っています（20 件中 3 件が済み）',
+      'hdd が未接続です。移動を待っています（20 件中 3 件が済み）',
     )
     await expect(said.querySelector('[data-slot="spinner"]')).toBeNull()
     await expect(line.getByRole('button', { name: '中止' })).toBeVisible()
@@ -593,7 +593,7 @@ export const エンコードか解析が終わるのを待っている: Story = 
   play: async ({ canvasElement }) => {
     await theMoveSays(
       canvasElement,
-      '移動する録画のエンコードか解析が終わっていないため、hdd への移動を待っています（20 件中 3 件が済み）',
+      'エンコードか解析が終わっていません。hdd への移動を待っています（20 件中 3 件が済み）',
       false,
     )
   },
@@ -604,7 +604,7 @@ export const 整合性チェックが終わるのを待っている: Story = {
   play: async ({ canvasElement }) => {
     await theMoveSays(
       canvasElement,
-      '整合性チェック中のため、hdd への移動を待っています（20 件中 3 件が済み）',
+      '整合性チェック中です。hdd への移動を待っています（20 件中 3 件が済み）',
       false,
     )
   },
@@ -615,7 +615,7 @@ export const ほかのディスクの移動が終わるのを待っている: St
   play: async ({ canvasElement }) => {
     await theMoveSays(
       canvasElement,
-      'ほかのディスクの録画を移動中のため、hdd への移動を待っています（20 件中 3 件が済み）',
+      'ほかのディスクの録画を移動中です。hdd への移動を待っています（20 件中 3 件が済み）',
       false,
     )
   },
@@ -626,7 +626,7 @@ export const ディスクを読み書きできるのを待っている: Story = 
   play: async ({ canvasElement }) => {
     await theMoveSays(
       canvasElement,
-      'ディスクを読み書きできないため、移動を待っています（20 件中 3 件が済み）',
+      'ディスクを読み書きできません。移動を待っています（20 件中 3 件が済み）',
       false,
     )
   },
@@ -1655,13 +1655,30 @@ export const 電話_移動中: Story = {
   },
 }
 
+const STILL_WAITING = 'hdd への移動を待っています'
+const SO_FAR = '（20 件中 3 件が済み）'
+
+async function theWaitIsSaidInWholeLines(
+  canvasElement: HTMLElement,
+  why: string,
+): Promise<void> {
+  await afterTheArrival(canvasElement)
+
+  const lines = linesOf(within(theMove(canvasElement)).getByRole('status'))
+
+  await expect([
+    [why, `${STILL_WAITING}${SO_FAR}`],
+    [why, STILL_WAITING, SO_FAR],
+  ]).toContainEqual(lines)
+}
+
 export const 電話_録画が終わるのを待っている: Story = {
   args: { read: answered(MOVE_WAITING) },
   parameters: { screen: PHONE },
   play: async ({ canvasElement }) => {
     await theMoveSays(
       canvasElement,
-      '番組を録画中のため、hdd への移動を待っています（20 件中 3 件が済み）',
+      '番組を録画中です。hdd への移動を待っています（20 件中 3 件が済み）',
       false,
       MOVING_WHILE_RECORDING,
     )
@@ -1677,6 +1694,29 @@ export const 電話_録画が終わるのを待っている: Story = {
     await expect(Math.abs(stop.right - row.right)).toBeLessThanOrEqual(1)
     await expect(Math.abs(said.left - row.left)).toBeLessThanOrEqual(1)
     await expect(said.width).toBeGreaterThan(row.width - 1)
+    await theWaitIsSaidInWholeLines(canvasElement, '番組を録画中です。')
+  },
+}
+
+export const 電話_ほかの移動を待っている: Story = {
+  args: { read: answered(MOVE_WAITING_FOR_ANOTHER) },
+  parameters: { screen: PHONE },
+  play: async ({ canvasElement }) => {
+    await theWaitIsSaidInWholeLines(
+      canvasElement,
+      'ほかのディスクの録画を移動中です。',
+    )
+  },
+}
+
+export const 電話_録画の使用が終わるのを待っている: Story = {
+  args: { read: answered(MOVE_WAITING_FOR_USE) },
+  parameters: { screen: PHONE },
+  play: async ({ canvasElement }) => {
+    await theWaitIsSaidInWholeLines(
+      canvasElement,
+      'エンコードか解析が終わっていません。',
+    )
   },
 }
 

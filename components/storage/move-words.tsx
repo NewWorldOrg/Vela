@@ -3,7 +3,7 @@ import type { Route } from 'next'
 
 import type { MoveTone } from '@/lib/storage'
 import { cn } from '@/lib/utils'
-import { Phrases } from '@/components/vela/sentences'
+import { Phrases, Sentences } from '@/components/vela/sentences'
 import { Spinner } from '@/components/vela/spinner'
 
 const WORDS: Record<MoveTone, string> = {
@@ -65,12 +65,14 @@ export function MoveWords({
     >
       {tone === 'working' && <Spinner size="control" />}
       <span className="min-w-0 [overflow-wrap:anywhere]">
-        <Phrases>{words}</Phrases>
-        {aside && (
-          <span className="inline-block max-w-full">
-            <Phrases>{aside}</Phrases>
-          </span>
-        )}
+        <Sentences>
+          {words}
+          {aside && (
+            <span className="inline-block max-w-full">
+              <Phrases>{aside}</Phrases>
+            </span>
+          )}
+        </Sentences>
       </span>
     </p>
   )

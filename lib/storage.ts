@@ -376,11 +376,11 @@ const HELD_UP_BY: Record<
   Exclude<DiskMoveState, 'moving' | 'ended' | 'waitingForDisk'>,
   string
 > = {
-  waitingForRecording: '番組を録画中のため、',
-  waitingForAStart: 'まもなく番組の録画が始まるため、',
-  waitingForUse: '移動する録画のエンコードか解析が終わっていないため、',
-  waitingForCheck: '整合性チェック中のため、',
-  waitingForAnotherMove: 'ほかのディスクの録画を移動中のため、',
+  waitingForRecording: '番組を録画中です。',
+  waitingForAStart: 'まもなく番組の録画が始まります。',
+  waitingForUse: 'エンコードか解析が終わっていません。',
+  waitingForCheck: '整合性チェック中です。',
+  waitingForAnotherMove: 'ほかのディスクの録画を移動中です。',
 }
 
 function diskHeldUpSaid(
@@ -390,9 +390,9 @@ function diskHeldUpSaid(
 ): string {
   const away = awayDiskOf(move, from, disks)
   const why =
-    away === undefined ? 'ディスクを読み書きできない' : `${away} が未接続の`
+    away === undefined ? 'ディスクを読み書きできません' : `${away} が未接続です`
 
-  return `${why}ため、移動を待っています`
+  return `${why}。移動を待っています`
 }
 
 function heldUpSaid(

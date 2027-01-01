@@ -466,11 +466,11 @@ const WAITS_BECAUSE: Record<
   Exclude<DiskMoveState, 'moving' | 'ended' | 'waitingForDisk'>,
   string
 > = {
-  waitingForRecording: '番組を録画中のため、',
-  waitingForAStart: 'まもなく番組の録画が始まるため、',
-  waitingForUse: '移動する録画のエンコードか解析が終わっていないため、',
-  waitingForCheck: '整合性チェック中のため、',
-  waitingForAnotherMove: 'ほかのディスクの録画を移動中のため、',
+  waitingForRecording: '番組を録画中です。',
+  waitingForAStart: 'まもなく番組の録画が始まります。',
+  waitingForUse: 'エンコードか解析が終わっていません。',
+  waitingForCheck: '整合性チェック中です。',
+  waitingForAnotherMove: 'ほかのディスクの録画を移動中です。',
 }
 
 for (const [state, because] of Object.entries(WAITS_BECAUSE)) {
@@ -494,7 +494,7 @@ test('a move that waits for a disk says which one is away', () => {
   const unplugged = { ...SHELF, state: 'missing' } as const
   const away = { ...CONFIGURED, state: 'missing' } as const
   const waits = (name: string) => ({
-    text: `${name} が未接続のため、移動を待っています（20 件中 3 件が済み）`,
+    text: `${name} が未接続です。移動を待っています（20 件中 3 件が済み）`,
     tone: 'waiting',
   })
 
@@ -513,7 +513,7 @@ test('a move that waits for a disk the list shows as connected says that a disk 
       SHELF,
     ]),
     {
-      text: 'ディスクを読み書きできないため、移動を待っています（20 件中 3 件が済み）',
+      text: 'ディスクを読み書きできません。移動を待っています（20 件中 3 件が済み）',
       tone: 'waiting',
     },
   )
