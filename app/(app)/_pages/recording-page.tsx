@@ -38,6 +38,7 @@ import {
   theSourceAsked,
 } from '@/lib/playback-source'
 import type { WayBack } from '@/lib/way-back'
+import { ReadAgain } from '@/components/vela/read-again'
 import { RefreshOnSignal } from '@/components/vela/refresh-on-signal'
 import { RecordingDetailView } from '@/components/recordings/recording-detail-view'
 import {
@@ -154,6 +155,7 @@ export async function RecordingPage({
       <RefreshOnSignal
         events={[RECORDINGS_EVENT, ENCODE_JOBS_EVENT, QUALITY_EVENT]}
       />
+      {storage === undefined && <ReadAgain />}
       <RecordingDetailView
         detail={detail}
         way={way}
