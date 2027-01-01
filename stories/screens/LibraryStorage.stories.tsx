@@ -372,6 +372,7 @@ export const 保存先で絞る: Story = {
         { scroll: false },
       ),
     )
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
   },
 }
 
@@ -454,6 +455,7 @@ export const 移動できなかった録画の絞り込みは状態から外せ�
         scroll: false,
       }),
     )
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
   },
 }
 
