@@ -11,14 +11,14 @@ import {
   WATCH_THE_MOVE,
   diskSaid,
   moveStartedSaid,
-  movesChosen,
+  notMovableBecause,
   sortsByDisk,
   type Placed,
   type RecordingMoves,
 } from '@/lib/storage'
 import type { Recording } from '@/repository/recordings'
 import type { MoveStarted, RecordingDisk } from '@/repository/storage'
-import { useMovePlan } from '@/hooks/useMovePlan'
+import { useMovePlan, type OpenPlan } from '@/hooks/useMovePlan'
 import { RelayIcon } from '@/components/vela/icons'
 import { useToast } from '@/components/vela/toasts'
 import type { PickedAction } from '@/components/library/picked-actions'
@@ -26,22 +26,32 @@ import { MoveDialog } from '@/components/storage/move-dialog'
 
 export interface PickedMove {
   offered: boolean
-  movable: boolean
+  reason?: string
+  enabled: boolean
   pending: boolean
   ask: () => void
   dialog: ReactNode
 }
 
-const NOT_OFFERED: PickedMove = {
-  offered: false,
-  movable: false,
-  pending: false,
-  ask: () => {},
-  dialog: null,
-}
-
 function placed(recordings: readonly Recording[]): Placed[] {
   return recordings.map(({ disk, sizeBytes }) => ({ disk, bytes: sizeBytes }))
+}
+
+function idsOf(recordings: readonly Recording[]): string[] {
+  return recordings.map(({ id }) => id)
+}
+
+function whyNot(
+  chosen: readonly Recording[],
+  disks: readonly RecordingDisk[],
+): string | undefined {
+  return notMovableBecause(
+    chosen.map(({ disk, outcome }) => ({
+      disk,
+      recording: outcome === 'recording',
+    })),
+    disks,
+  )
 }
 
 export function usePickedMove(
@@ -53,18 +63,15 @@ export function usePickedMove(
   const say = useToast()
   const router = useRouter()
   const plan = useMovePlan(
-    moves && ((asked: Recording[]) => moves.onPlan(asked.map((one) => one.id))),
+    moves && {
+      onPlan: (asked: Recording[]) => moves.onPlan(idsOf(asked)),
+      onMove: (asked: Recording[], to: string) =>
+        moves.onMove(idsOf(asked.filter(({ disk }) => disk !== to)), to),
+    },
+    disks,
     (refusal) => say({ text: refusal }),
   )
-
-  if (!sortsByDisk(disks) || moves === undefined) {
-    return NOT_OFFERED
-  }
-
-  const going = plan.asked ?? []
-  const movable =
-    chosen.every((one) => one.outcome !== 'recording') &&
-    movesChosen(placed(chosen), disks)
+  const offered = sortsByDisk(disks) && moves !== undefined
 
   const ask = (): void => {
     if (chosen.length > MOST_MOVED_AT_ONCE) {
@@ -76,15 +83,17 @@ export function usePickedMove(
     plan.ask(chosen)
   }
 
-  const move = async (to: string): Promise<MoveStarted> => {
-    const result = await moves.onMove(
-      going.filter((one) => one.disk !== to).map((one) => one.id),
-      to,
-    )
+  const move = async (
+    { onMove, targets }: OpenPlan<Recording[]>,
+    to: string,
+  ): Promise<MoveStarted> => {
+    const result = await onMove(to)
 
-    if (result.state === 'ok') {
+    if (result.state === 'ok' && result.recordings > 0) {
+      const label = targets.find(({ name }) => name === to)?.label
+
       say({
-        text: moveStartedSaid(result.recordings, diskSaid(to, disks)),
+        text: moveStartedSaid(result.recordings, label ?? diskSaid(to, disks)),
         action: {
           label: WATCH_THE_MOVE,
           onPress: () => router.push(STORAGE_HREF),
@@ -96,18 +105,21 @@ export function usePickedMove(
     return result
   }
 
+  const { open } = plan
+
   return {
-    offered: true,
-    movable,
+    offered,
+    reason: offered ? whyNot(chosen, disks) : undefined,
+    enabled: offered && chosen.length > 0,
     pending: plan.pending,
     ask,
-    dialog: plan.targets && (
+    dialog: open && (
       <MoveDialog
-        subject={{ chosen: placed(going) }}
-        targets={plan.targets}
+        subject={{ chosen: placed(open.asked) }}
+        targets={open.targets}
         open
         onOpenChange={plan.close}
-        onMove={move}
+        onMove={(to) => move(open, to)}
       />
     ),
   }
@@ -119,7 +131,8 @@ export function moveAction(move: PickedMove): PickedAction {
     icon: <RelayIcon />,
     variant: 'process',
     pending: move.pending,
-    enabled: move.movable,
+    enabled: move.enabled,
+    reason: move.reason,
     onPress: move.ask,
   }
 }

@@ -6,16 +6,28 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { CloseIcon } from '@/components/vela/icons'
 import { iconButtonVariants } from '@/components/vela/icon-button'
-import { Spinner } from '@/components/vela/spinner'
 import {
   type PickedAction,
   type PickingControls,
   whatItDoes,
 } from '@/components/library/picked-actions'
 import { PickedCount } from '@/components/library/picked-count'
+import { PickedPress } from '@/components/library/picked-press'
 
-function enabledOf(actions: readonly PickedAction[]): string {
-  return actions.map((one) => (one.enabled ? '1' : '0')).join('')
+type Press = Pick<PickedAction, 'enabled' | 'reason'>
+
+function pressesOf(actions: readonly PickedAction[]): Press[] {
+  return actions.map(({ enabled, reason }) => ({ enabled, reason }))
+}
+
+function sameAs(said: readonly Press[], now: readonly Press[]): boolean {
+  return (
+    said.length === now.length &&
+    said.every(
+      ({ enabled, reason }, at) =>
+        enabled === now[at].enabled && reason === now[at].reason,
+    )
+  )
 }
 
 export function PickingBar({
@@ -38,7 +50,7 @@ export function PickingBar({
   const [said, setSaid] = useState({
     count,
     everyPicked,
-    enabled: enabledOf(actions),
+    presses: pressesOf(actions),
   })
   const barRef = useRef<HTMLDivElement>(null)
 
@@ -50,9 +62,9 @@ export function PickingBar({
     shown &&
     (said.count !== count ||
       said.everyPicked !== everyPicked ||
-      said.enabled !== enabledOf(actions))
+      !sameAs(said.presses, actions))
   ) {
-    setSaid({ count, everyPicked, enabled: enabledOf(actions) })
+    setSaid({ count, everyPicked, presses: pressesOf(actions) })
   }
 
   useEffect(() => {
@@ -117,20 +129,16 @@ export function PickingBar({
         {said.everyPicked ? 'すべて外す' : 'すべて選択'}
       </Button>
       {actions.map((action, at) => (
-        <Button
+        <PickedPress
           key={action.label}
-          variant={action.variant}
+          action={action}
+          enabled={said.presses[at]?.enabled ?? false}
+          reason={said.presses[at]?.reason}
           className={cn(
             'ml-3',
             action.variant === 'tone' && 'dark:bg-surface-3',
           )}
-          disabled={said.enabled[at] !== '1'}
-          aria-disabled={action.pending}
-          onClick={() => !action.pending && action.onPress()}
-        >
-          {action.pending ? <Spinner size="control" /> : action.icon}
-          {action.label}
-        </Button>
+        />
       ))}
     </div>
   )

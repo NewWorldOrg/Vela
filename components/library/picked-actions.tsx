@@ -118,6 +118,7 @@ export interface PickedAction {
   variant: 'danger' | 'redo' | 'process' | 'tone'
   pending: boolean
   enabled: boolean
+  reason?: string
   onPress: () => void
 }
 

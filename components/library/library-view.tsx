@@ -26,7 +26,7 @@ import { cn } from '@/lib/utils'
 import { RECORDING_STATE_FILTERS } from '@/lib/recordings'
 import {
   STORAGE,
-  diskChoicesOf,
+  narrowingOf,
   shelvesOf,
   sortsByDisk,
   type RecordingMoves,
@@ -168,7 +168,11 @@ export function LibraryView({
   const items = result.items.filter((one) => !held.has(one.id))
   const chosen = items.filter((one) => picked.has(one.id))
   const sorted = sortsByDisk(disks) ? disks : undefined
-  const diskChoices = sorted && diskChoicesOf(sorted)
+  const diskChoices = narrowingOf(
+    sorted,
+    items.map(({ disk }) => disk),
+    filter.disk,
+  )
   const places = sorted && shelvesOf(items, sorted)
   const narrowed = [
     filter.year,

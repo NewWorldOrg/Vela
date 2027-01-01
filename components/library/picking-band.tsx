@@ -2,12 +2,12 @@
 
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { Spinner } from '@/components/vela/spinner'
 import {
   type PickingControls,
   whatItDoes,
 } from '@/components/library/picked-actions'
 import { PickedCount } from '@/components/library/picked-count'
+import { PickedPress } from '@/components/library/picked-press'
 
 const BAND_PRESS = 'h-[calc(38rem/16)] px-3 text-ui @max-[24.3rem]/band:px-2'
 
@@ -40,17 +40,14 @@ export function PickingBand({
           {everyPicked ? 'すべて外す' : 'すべて選択'}
         </Button>
         {actions.map((action) => (
-          <Button
+          <PickedPress
             key={action.label}
-            variant={action.variant}
+            action={action}
+            enabled={action.enabled}
+            reason={action.reason}
+            short
             className={BAND_PRESS}
-            disabled={!action.enabled}
-            aria-disabled={action.pending}
-            onClick={() => !action.pending && action.onPress()}
-          >
-            {action.pending ? <Spinner size="control" /> : action.icon}
-            {action.short ?? action.label}
-          </Button>
+          />
         ))}
       </span>
     </div>
