@@ -6,6 +6,7 @@ import {
   MOVE,
   USED_FOR_RECORDING,
   diskSaid,
+  leavesTheList,
   leftTheListSaid,
   movesFrom,
   storageWriteRefusalOf,
@@ -79,7 +80,7 @@ export function DiskControls({
 
       if (result.state !== 'ok') {
         setRefusal(storageWriteRefusalOf(result, SWITCHING))
-      } else if (!next && disk.state === 'missing') {
+      } else if (!next && leavesTheList(disk, disks)) {
         say({ text: leftTheListSaid(disk.label) })
       }
     })

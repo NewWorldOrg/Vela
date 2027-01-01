@@ -11,7 +11,7 @@ import type {
   ThumbnailWrite,
 } from '@/repository/recordings'
 import type { EncodeMaking } from '@/repository/encode'
-import type { RecordingDisk } from '@/repository/storage'
+import type { RecordingDisk, StorageWrite } from '@/repository/storage'
 import type { TicketWrite } from '@/repository/tickets'
 import type { PlaybackPlan } from '@/repository/videos'
 import { Button } from '@/components/ui/button'
@@ -34,7 +34,7 @@ import {
   ThumbnailButton,
 } from '@/components/recordings/thumbnail-button'
 import { useRecordingMove } from '@/components/recordings/recording-move'
-import type { MovesOfOneRecording } from '@/lib/storage'
+import type { RecordingMoves } from '@/lib/storage'
 import { FROM_THE_LIBRARY, backOf } from '@/lib/way-back'
 import type { WayBack } from '@/lib/way-back'
 
@@ -62,9 +62,11 @@ export function RecordingActions({
   way = FROM_THE_LIBRARY,
   disks,
   moves,
+  onCallOffMove,
 }: {
   disks?: readonly RecordingDisk[]
-  moves?: MovesOfOneRecording
+  moves?: RecordingMoves
+  onCallOffMove: (id: string) => Promise<StorageWrite>
   laid?: 'page' | 'face'
   way?: WayBack
   recording: RecordingDetail
@@ -78,7 +80,7 @@ export function RecordingActions({
 }) {
   const router = useRouter()
   const [asked, setAsked] = useState<Recording | null>(null)
-  const move = useRecordingMove(recording, disks, moves)
+  const move = useRecordingMove(recording, disks, moves, onCallOffMove)
   const stuck = refusingToDelete(recording, move.moving)
   const say = useToast()
   const phone = useOnAPhone()

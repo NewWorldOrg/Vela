@@ -31,6 +31,8 @@ registerHooks({
 
 const store = { status: 200 }
 
+const sent: unknown[] = []
+
 const revalidated: string[] = []
 
 const taken = (path: string) =>
@@ -38,12 +40,16 @@ const taken = (path: string) =>
     ? { asked: 0, targets: [] }
     : { to: 'shelf-00000001', total: 2, alreadyThere: 0 }
 
-const answer = async (path: string) => ({
-  ...(store.status < 400
-    ? { data: { data: taken(path) } }
-    : { error: { data: null } }),
-  response: { status: store.status, ok: store.status < 400 },
-})
+const answer = async (path: string, { body }: { body?: unknown } = {}) => {
+  sent.push(body)
+
+  return {
+    ...(store.status < 400
+      ? { data: { data: taken(path) } }
+      : { error: { data: null } }),
+    response: { status: store.status, ok: store.status < 400 },
+  }
+}
 
 const client = () => ({ POST: answer, PUT: answer })
 
@@ -72,6 +78,7 @@ const {
 
 beforeEach(() => {
   revalidated.length = 0
+  sent.length = 0
   store.status = 200
 })
 
@@ -111,11 +118,12 @@ test('the library and the screens of the recordings are read again after their m
   assert.deepEqual(revalidated, [...again, ...again])
 })
 
-test('the screen of a recording is read again after its move was called off from there, taken or not', async () => {
+test('only the recording whose move is called off from its screen is stopped, and it is read again, taken or not', async () => {
   const again = ['/settings/storage', '/library', '/recordings/re-1']
-  const callOff = () => callOffTheMoveOf('re-1', 'shelf-00000001')
+  const callOff = () => callOffTheMoveOf('re-1')
 
   assert.deepEqual(await callOff(), { state: 'ok' })
+  assert.deepEqual(sent, [{ ids: ['re-1'] }])
   assert.deepEqual(revalidated, again)
   store.status = 409
   assert.equal((await callOff()).state, 'rejected')

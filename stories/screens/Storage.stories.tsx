@@ -12,7 +12,12 @@ import {
   MOVE_ABOUT_TO_WAIT,
   MOVE_LEFT_SOME,
   MOVE_RUNNING,
+  MOVE_STOPPING,
   MOVE_WAITING,
+  MOVE_WAITING_FOR_ANOTHER,
+  MOVE_WAITING_FOR_A_CHECK,
+  MOVE_WAITING_FOR_A_DISK,
+  MOVE_WAITING_FOR_USE,
   MOVE_WITHOUT_ITS_DESTINATION,
   NOWHERE_TO_RECORD,
   NO_DISK,
@@ -571,11 +576,68 @@ export const 移動先が未接続になった移動: Story = {
   },
 }
 
-const ASKED_FOR_MORE: RecordingStorage = {
-  ...MOVE_RUNNING,
-  disks: MOVE_RUNNING.disks.map((disk) =>
-    disk.move ? { ...disk, move: { ...disk.move, total: 24 } } : disk,
-  ),
+export const エンコードか再生が終わるのを待っている: Story = {
+  args: { read: answered(MOVE_WAITING_FOR_USE) },
+  play: async ({ canvasElement }) => {
+    await theMoveSays(
+      canvasElement,
+      '移動する録画がエンコード中か再生中のため、hdd への移動を待っています（20 件中 3 件が済み）',
+      false,
+    )
+  },
+}
+
+export const 整合性チェックが終わるのを待っている: Story = {
+  args: { read: answered(MOVE_WAITING_FOR_A_CHECK) },
+  play: async ({ canvasElement }) => {
+    await theMoveSays(
+      canvasElement,
+      '整合性チェック中のため、hdd への移動を待っています（20 件中 3 件が済み）',
+      false,
+    )
+  },
+}
+
+export const ほかのディスクの移動が終わるのを待っている: Story = {
+  args: { read: answered(MOVE_WAITING_FOR_ANOTHER) },
+  play: async ({ canvasElement }) => {
+    await theMoveSays(
+      canvasElement,
+      'ほかのディスクの録画を移動中のため、hdd への移動を待っています（20 件中 3 件が済み）',
+      false,
+    )
+  },
+}
+
+export const ディスクを確認できるのを待っている: Story = {
+  args: { read: answered(MOVE_WAITING_FOR_A_DISK) },
+  play: async ({ canvasElement }) => {
+    await theMoveSays(
+      canvasElement,
+      'ディスクを確認できないため、hdd への移動を待っています（20 件中 3 件が済み）',
+      false,
+    )
+  },
+}
+
+export const 中止している移動: Story = {
+  args: { read: answered(MOVE_STOPPING) },
+  play: async ({ canvasElement }) => {
+    await theMoveSays(
+      canvasElement,
+      '移動を中止しています（20 件中 3 件が済み）',
+      true,
+    )
+
+    const stop = within(theMove(canvasElement)).getByRole('button', {
+      name: '中止',
+    })
+
+    callOff.mockClear()
+    await expect(stop).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(stop)
+    await expect(callOff).not.toHaveBeenCalled()
+  },
 }
 
 export const 中止を押すと中止していることを言う: Story = {
@@ -588,6 +650,8 @@ export const 中止を押すと中止していることを言う: Story = {
     const stop = line.getByRole('button', { name: '中止' })
 
     await userEvent.click(stop)
+    await waitFor(() => expect(callOff).toHaveBeenCalledWith('primary'))
+    shown(MOVE_STOPPING)
     await waitFor(() =>
       expect(plain(line.getByRole('status').textContent)).toBe(
         '移動を中止しています（20 件中 3 件が済み）',
@@ -596,13 +660,9 @@ export const 中止を押すと中止していることを言う: Story = {
     await expect(stop).toHaveAttribute('aria-disabled', 'true')
     await userEvent.click(stop)
     await expect(callOff).toHaveBeenCalledTimes(1)
-    shown(ASKED_FOR_MORE)
-    await waitFor(() =>
-      expect(plain(line.getByRole('status').textContent)).toBe(
-        'hdd へ移動中（24 件中 3 件が済み）',
-      ),
-    )
-    await expect(stop).toHaveAttribute('aria-disabled', 'false')
+    await expect(stop).toHaveFocus()
+    shown(MOVE_RUNNING)
+    await waitFor(() => expect(stop).toHaveAttribute('aria-disabled', 'false'))
   },
 }
 
@@ -1120,6 +1180,37 @@ export const つないでいないディスクを使わなくする: Story = {
   },
 }
 
+const NEEDED_WHILE_AWAY: RecordingStorage = {
+  ...MOVE_WITHOUT_ITS_DESTINATION,
+  disks: MOVE_WITHOUT_ITS_DESTINATION.disks.map((disk) =>
+    disk.name === NAME_OF_HDD ? { ...disk, inUse: false } : disk,
+  ),
+}
+
+export const 移動に要るディスクは使わなくしても一覧に残る: Story = {
+  render: () => (
+    <Changing
+      first={MOVE_WITHOUT_ITS_DESTINATION}
+      actions={{
+        ...ACTIONS,
+        onUse: async () => {
+          shown(NEEDED_WHILE_AWAY)
+
+          return DONE
+        },
+      }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+    await userEvent.click(theSwitchOf(canvasElement, 'hdd'))
+    await waitFor(() =>
+      expect(theSwitchOf(canvasElement, 'hdd')).not.toBeChecked(),
+    )
+    await expect(screen.queryByText(/また一覧に出ます。/)).toBeNull()
+  },
+}
+
 export const ディスクが無い: Story = {
   args: { read: answered(NO_DISK) },
   play: async ({ canvasElement }) => {
@@ -1259,8 +1350,8 @@ export const ディスクの説明: Story = {
     await theTipSays(
       canvasElement,
       'ディスク',
-      '録画は、「録画に使う」を入れたほかのディスクへ移動できます。移動を中止すると、済んだ録画は移動先に、まだの録画は元のディスクに残ります。エンコード中や再生中の録画は、終わってから移動します。ディスクを追加する手順は Pyxis の README にあります。',
-      [1, 1, 1, 1],
+      '録画は、「録画に使う」を入れたほかのディスクへ移動できます。移動を中止すると、済んだ録画は移動先に、まだの録画は元のディスクに残ります。ディスクを追加する手順は Pyxis の README にあります。',
+      [1, 1, 1],
     )
   },
 }

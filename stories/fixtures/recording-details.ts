@@ -1,7 +1,7 @@
-import type { RecordingDetail } from '@/repository/recordings'
+import type { Recording, RecordingDetail } from '@/repository/recordings'
 import { RECORDING_FIXTURES } from '@/stories/fixtures/recordings'
 
-function base(id: string) {
+function base(id: string): Omit<Recording, 'move'> {
   const found = RECORDING_FIXTURES.find((r) => r.id === id)
   if (!found) {
     throw new Error(`fixture ${id} not found`)

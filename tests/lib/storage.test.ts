@@ -11,7 +11,7 @@ import {
   diskSaid,
   formatDiskSize,
   fullnessOf,
-  mayBeMoving,
+  leavesTheList,
   moveAsked,
   moveSaid,
   moveStartedSaid,
@@ -37,9 +37,7 @@ import {
   shortageSaid,
   sortsByDisk,
   stayingSaid,
-  stoppingSaid,
   storageWriteRefusalOf,
-  strandedOn,
   targetsOf,
   switchable,
 } from '@/lib/storage'
@@ -115,6 +113,7 @@ function moving(changed: Partial<DiskMove> = {}): DiskMove {
     done: 3,
     failed: 0,
     state: 'moving',
+    stopping: false,
     ...changed,
   }
 }
@@ -440,30 +439,35 @@ test('a move says where it goes and how far it is', () => {
   )
 })
 
-test('a move that waits says a programme is being recorded only when one is', () => {
-  const waiting = { ...TO_SHELF, state: 'waitingForRecording' } as const
-  const recordingHere = { ...CONFIGURED, recordingsInFlight: 1 }
-  const recordingThere = { ...SHELF, recordingsInFlight: 1 }
-  const recorded = {
-    text: '番組を録画中のため、shelf への移動を待っています（20 件中 3 件が済み）',
-    tone: 'waiting',
-  }
+const WAITS_BECAUSE: Record<
+  Exclude<DiskMoveState, 'moving' | 'ended' | 'waitingForDisk'>,
+  string
+> = {
+  waitingForRecording: '番組を録画中のため、',
+  waitingForAStart: 'まもなく番組の録画が始まるため、',
+  waitingForUse: '移動する録画がエンコード中か再生中のため、',
+  waitingForCheck: '整合性チェック中のため、',
+  waitingForAnotherMove: 'ほかのディスクの録画を移動中のため、',
+}
 
-  assert.deepEqual(
-    moveSaid(waiting, recordingHere, [recordingHere, SHELF]),
-    recorded,
-  )
-  assert.deepEqual(
-    moveSaid(waiting, CONFIGURED, [CONFIGURED, recordingThere]),
-    recorded,
-  )
-  assert.deepEqual(moveSaid(waiting, CONFIGURED, [CONFIGURED, SHELF]), {
-    text: 'まもなく番組の録画が始まるため、shelf への移動を待っています（20 件中 3 件が済み）',
-    tone: 'waiting',
+for (const [state, because] of Object.entries(WAITS_BECAUSE)) {
+  test(`a move that is held up says by what: ${state}`, () => {
+    assert.deepEqual(
+      moveSaid(
+        { ...TO_SHELF, state: state as keyof typeof WAITS_BECAUSE },
+        CONFIGURED,
+        [CONFIGURED, SHELF],
+      ),
+      {
+        text: `${because}shelf への移動を待っています（20 件中 3 件が済み）`,
+        tone: 'waiting',
+      },
+    )
   })
-})
+}
 
-test('a move with one of its disks away is not said to be going on', () => {
+test('a move that waits for a disk says which one is away', () => {
+  const held = { ...TO_SHELF, state: 'waitingForDisk' } as const
   const unplugged = { ...SHELF, state: 'missing' } as const
   const away = { ...CONFIGURED, state: 'missing' } as const
   const waits = (name: string) => ({
@@ -472,14 +476,27 @@ test('a move with one of its disks away is not said to be going on', () => {
   })
 
   assert.deepEqual(
-    moveSaid(TO_SHELF, CONFIGURED, [CONFIGURED, unplugged]),
+    moveSaid(held, CONFIGURED, [CONFIGURED, unplugged]),
     waits('shelf'),
   )
-  assert.deepEqual(moveSaid(TO_SHELF, CONFIGURED, [CONFIGURED]), waits('shelf'))
-  assert.deepEqual(moveSaid(TO_SHELF, away, [away, SHELF]), waits('primary'))
+  assert.deepEqual(moveSaid(held, CONFIGURED, [CONFIGURED]), waits('shelf'))
+  assert.deepEqual(moveSaid(held, away, [away, SHELF]), waits('primary'))
 })
 
-test('every state a move can be in has words, and a state of a later version is said as moving', () => {
+test('a move that waits for a disk the list shows as connected says the disk could not be looked at', () => {
+  assert.deepEqual(
+    moveSaid({ ...TO_SHELF, state: 'waitingForDisk' }, CONFIGURED, [
+      CONFIGURED,
+      SHELF,
+    ]),
+    {
+      text: 'ディスクを確認できないため、shelf への移動を待っています（20 件中 3 件が済み）',
+      tone: 'waiting',
+    },
+  )
+})
+
+test('every state a move can be in has words, and a state of a later version is said as waiting', () => {
   const said = (state: DiskMoveState) =>
     moveSaid({ ...TO_SHELF, state }, CONFIGURED, [CONFIGURED, SHELF])
   const words = valuesOf<DiskMoveState>('DiskMoveState').map(
@@ -487,14 +504,53 @@ test('every state a move can be in has words, and a state of a later version is 
   )
 
   assert.equal(new Set(words).size, words.length)
-  assert.deepEqual(said('somethingNewer' as DiskMoveState), said('moving'))
+  assert.deepEqual(said('somethingNewer' as DiskMoveState), {
+    text: 'shelf への移動を待っています（20 件中 3 件が済み）',
+    tone: 'waiting',
+  })
+})
+
+test('only a move that goes on is drawn as going on', () => {
+  const all = [CONFIGURED, SHELF]
+  const working = valuesOf<DiskMoveState>('DiskMoveState').filter((state) =>
+    [false, true].some(
+      (stopping) =>
+        moveSaid({ ...TO_SHELF, state, stopping }, CONFIGURED, all).tone ===
+        'working',
+    ),
+  )
+
+  assert.deepEqual(working, ['moving'])
 })
 
 test('a move that was called off says so until nothing is under way', () => {
-  assert.deepEqual(stoppingSaid(moving()), {
-    text: '移動を中止しています（20 件中 3 件が済み）',
-    tone: 'working',
-  })
+  const said = (state: DiskMoveState) =>
+    moveSaid({ ...TO_SHELF, state, stopping: true }, CONFIGURED, [
+      CONFIGURED,
+      SHELF,
+    ])
+  const stopping = '移動を中止しています（20 件中 3 件が済み）'
+
+  assert.deepEqual(said('moving'), { text: stopping, tone: 'working' })
+  assert.deepEqual(said('waitingForUse'), { text: stopping, tone: 'waiting' })
+  assert.equal(said('ended').tone, 'failed')
+})
+
+test('a disk that is away leaves the list when it is switched off, unless a move still needs it', () => {
+  const away = { ...SHELF, state: 'missing' } as const
+  const ended = moving({ ...TO_SHELF, state: 'ended', failed: 2 })
+
+  assert.equal(leavesTheList(away, [CONFIGURED, away]), true)
+  assert.equal(
+    leavesTheList(away, [{ ...CONFIGURED, move: TO_SHELF }, away]),
+    false,
+  )
+  assert.equal(leavesTheList({ ...away, move: moving() }, [away]), false)
+  assert.equal(
+    leavesTheList(away, [{ ...CONFIGURED, move: ended }, away]),
+    true,
+  )
+  assert.equal(leavesTheList(CONFIGURED, [CONFIGURED]), false)
 })
 
 test('the dialog says what it moves', () => {
@@ -634,13 +690,10 @@ test('nothing is said to stay when everything chosen moves, or nothing was chose
   assert.equal(stayingSaid({ bytes: GB }, target({ recordings: 1 })), undefined)
 })
 
-const ON_PRIMARY = 'primary'
-
 function oneMove(
   move: Partial<RecordingMove> & Pick<RecordingMove, 'state'>,
-  disk = ON_PRIMARY,
-) {
-  return { disk, move: { to: 'shelf-00000001', ...move } }
+): RecordingMove {
+  return { to: 'shelf-00000001', stopping: false, ...move }
 }
 
 test('one recording says where it is going and whether it waits, moves, or stayed behind', () => {
@@ -667,61 +720,33 @@ test('one recording says where it is going and whether it waits, moves, or staye
   )
 })
 
-test('a recording whose move waits for a disk that is away says which disk', () => {
+test('the move of one recording is said from its own state, whatever the disks are at', () => {
   const unplugged = { ...SHELF, state: 'missing' } as const
   const away = { ...CONFIGURED, state: 'missing' } as const
 
   for (const state of ['waiting', 'moving'] as const) {
-    assert.deepEqual(
-      recordingMoveSaid(oneMove({ state }), [CONFIGURED, unplugged]),
-      { text: 'shelf が未接続のため、移動を待っています', tone: 'waiting' },
-    )
+    const alone = recordingMoveSaid(oneMove({ state }), undefined)
 
-    for (const disks of [[away, SHELF], [SHELF]]) {
-      assert.deepEqual(recordingMoveSaid(oneMove({ state }), disks), {
-        text: 'primary が未接続のため、shelf への移動を待っています',
-        tone: 'waiting',
-      })
+    for (const disks of [
+      [CONFIGURED, SHELF],
+      [CONFIGURED, unplugged],
+      [away, SHELF],
+      [SHELF],
+      [],
+    ]) {
+      assert.deepEqual(recordingMoveSaid(oneMove({ state }), disks), alone)
     }
   }
 })
 
-test('a recording already at its destination says the move is not over while the disk it left is away', () => {
-  const there = oneMove({ state: 'moving' }, 'shelf-00000001')
-  const leaving = { ...CONFIGURED, move: TO_SHELF }
-  const unfinished = {
-    text: '元のディスクが未接続のため、shelf への移動が終わっていません',
-    tone: 'waiting',
-  }
-
-  assert.deepEqual(recordingMoveSaid(there, [leaving, SHELF]), {
-    text: 'shelf へ移動中',
-    tone: 'working',
-  })
-  assert.deepEqual(recordingMoveSaid(there, [CONFIGURED, SHELF]), unfinished)
+test('the move of one recording that was called off says so', () => {
   assert.deepEqual(
-    recordingMoveSaid(there, [{ ...leaving, state: 'missing' }, SHELF]),
-    unfinished,
+    recordingMoveSaid(oneMove({ state: 'moving', stopping: true }), undefined),
+    { text: '移動を中止しています', tone: 'working' },
   )
-})
-
-test('a recording whose disks were not read says no more than its own state', () => {
-  assert.deepEqual(recordingMoveSaid(oneMove({ state: 'moving' }), undefined), {
-    text: 'shelf へ移動中',
-    tone: 'working',
-  })
-})
-
-test('a move can be called off from the recording only when no row of a disk offers it', () => {
-  const waiting = oneMove({ state: 'waiting' })
-
-  assert.equal(strandedOn(waiting, [SHELF]), 'primary')
-  assert.equal(strandedOn(waiting, [CONFIGURED, SHELF]), undefined)
-  assert.equal(strandedOn(waiting, undefined), undefined)
-  assert.equal(strandedOn(oneMove({ state: 'failed' }), [SHELF]), undefined)
-  assert.equal(
-    strandedOn(oneMove({ state: 'moving' }, 'shelf-00000001'), [SHELF]),
-    undefined,
+  assert.deepEqual(
+    recordingMoveSaid(oneMove({ state: 'waiting', stopping: true }), undefined),
+    { text: '移動を中止しています', tone: 'waiting' },
   )
 })
 
@@ -852,28 +877,6 @@ test('a recording is said to be on a disk by the folder of the disk, also when t
     ),
     { a1: 'shelf', a2: 'gone' },
   )
-})
-
-test('a recording may be moving while its disk is being moved from, or is not among the disks', () => {
-  const primary = disk({ name: 'primary' })
-
-  assert.equal(mayBeMoving('primary', [primary]), false)
-  assert.equal(
-    mayBeMoving('primary', [{ ...primary, move: moving() }, disk()]),
-    true,
-  )
-  assert.equal(
-    mayBeMoving('hdd', [{ ...primary, move: moving() }, disk()]),
-    false,
-  )
-  assert.equal(
-    mayBeMoving('primary', [
-      { ...primary, move: moving({ failed: 2, state: 'ended' }) },
-    ]),
-    false,
-  )
-  assert.equal(mayBeMoving('primary'), false)
-  assert.equal(mayBeMoving('shelf-00000009', [primary]), true)
 })
 
 test('the disks to sort by are the ones with a name, shown by their folders', () => {

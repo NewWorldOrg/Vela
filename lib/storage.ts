@@ -8,6 +8,7 @@ import type {
 } from '@/repository/recordings'
 import type {
   DiskMove,
+  DiskMoveState,
   DiskReason,
   DiskState,
   MovePlan,
@@ -34,7 +35,7 @@ export const USED_FOR_RECORDING = '録画に使う'
 export const ADDING_A_DISK =
   'ディスクを追加する手順は Pyxis の README にあります。'
 
-export const DISKS_EXPLAINED = `録画は、「${USED_FOR_RECORDING}」を入れたほかのディスクへ移動できます。移動を中止すると、済んだ録画は移動先に、まだの録画は元のディスクに残ります。エンコード中や再生中の録画は、終わってから移動します。${ADDING_A_DISK}`
+export const DISKS_EXPLAINED = `録画は、「${USED_FOR_RECORDING}」を入れたほかのディスクへ移動できます。移動を中止すると、済んだ録画は移動先に、まだの録画は元のディスクに残ります。${ADDING_A_DISK}`
 
 export const MOVE = '移動'
 
@@ -152,10 +153,6 @@ export type MoveSubject =
 export interface RecordingMoves {
   onPlan: (ids: string[]) => Promise<MovePlanned>
   onMove: (ids: string[], to: string) => Promise<MoveStarted>
-}
-
-export interface MovesOfOneRecording extends RecordingMoves {
-  onCallOff: (id: string, from: string) => Promise<StorageWrite>
 }
 
 export interface DiskChoice {
@@ -369,53 +366,57 @@ function awayDiskOf(
   return isAway(to, disks) ? diskSaid(to, disks) : undefined
 }
 
-function heldSaid(
-  { to }: DiskMove,
+const HELD_UP_BY: Record<Exclude<DiskMoveState, 'moving' | 'ended'>, string> = {
+  waitingForRecording: '番組を録画中のため、',
+  waitingForAStart: 'まもなく番組の録画が始まるため、',
+  waitingForDisk: 'ディスクを確認できないため、',
+  waitingForUse: '移動する録画がエンコード中か再生中のため、',
+  waitingForCheck: '整合性チェック中のため、',
+  waitingForAnotherMove: 'ほかのディスクの録画を移動中のため、',
+}
+
+function heldUpSaid(
+  state: keyof typeof HELD_UP_BY,
+  move: DiskMove,
   from: RecordingDisk,
   disks: readonly RecordingDisk[],
 ): string {
-  const held = [from, ...disks.filter(({ name }) => name === to)].some(
-    ({ recordingsInFlight }) => recordingsInFlight > 0,
-  )
+  const away =
+    state === 'waitingForDisk' ? awayDiskOf(move, from, disks) : undefined
 
-  return held ? '番組を録画中のため、' : 'まもなく番組の録画が始まるため、'
+  return away === undefined
+    ? `${shapeFor(HELD_UP_BY, state, '')}${diskSaid(move.to, disks)} への移動を待っています`
+    : `${away} が未接続のため、移動を待っています`
 }
+
+const STOPPING = '移動を中止しています'
 
 export function moveSaid(
   move: DiskMove,
   from: RecordingDisk,
   disks: readonly RecordingDisk[],
 ): MoveSaid {
-  if (move.state === 'ended') {
+  const { state, stopping, failed } = move
+
+  if (state === 'ended') {
     return {
-      text: `移動できなかった録画が ${move.failed} 件あります`,
+      text: `移動できなかった録画が ${failed} 件あります`,
       tone: 'failed',
     }
   }
 
-  const away = awayDiskOf(move, from, disks)
-  const to = diskSaid(move.to, disks)
+  const tone = state === 'moving' ? 'working' : 'waiting'
 
-  if (away !== undefined) {
-    return {
-      text: `${away} が未接続のため、移動を待っています${progressSaid(move)}`,
-      tone: 'waiting',
-    }
+  if (stopping) {
+    return { text: `${STOPPING}${progressSaid(move)}`, tone }
   }
 
-  return move.state === 'waitingForRecording'
-    ? {
-        text: `${heldSaid(move, from, disks)}${to} への移動を待っています${progressSaid(move)}`,
-        tone: 'waiting',
-      }
-    : { text: `${to} へ移動中${progressSaid(move)}`, tone: 'working' }
-}
+  const text =
+    state === 'moving'
+      ? `${diskSaid(move.to, disks)} へ移動中`
+      : heldUpSaid(state, move, from, disks)
 
-export function stoppingSaid(move: DiskMove): MoveSaid {
-  return {
-    text: `移動を中止しています${progressSaid(move)}`,
-    tone: 'working',
-  }
+  return { text: `${text}${progressSaid(move)}`, tone }
 }
 
 const COULD_NOT_MOVE: Record<RecordingMoveFailure, string> = {
@@ -432,47 +433,10 @@ const COULD_NOT_MOVE: Record<RecordingMoveFailure, string> = {
   other: '',
 }
 
-export interface RecordingOnTheMove {
-  disk: string
-  move: RecordingMove
-}
-
-function movedFromAnAwayDisk(
-  to: string,
-  disks: readonly RecordingDisk[],
-): boolean {
-  return !disks.some(
-    ({ state, move }) =>
-      state !== 'missing' && move?.to === to && move.state !== 'ended',
-  )
-}
-
-function heldByAnAwayDisk(
-  { disk, move: { to } }: RecordingOnTheMove,
-  disks: readonly RecordingDisk[],
-): string | undefined {
-  const label = diskSaid(to, disks)
-
-  if (isAway(to, disks)) {
-    return `${label} が未接続のため、移動を待っています`
-  }
-
-  if (disk !== to) {
-    return isAway(disk, disks)
-      ? `${diskSaid(disk, disks)} が未接続のため、${label} への移動を待っています`
-      : undefined
-  }
-
-  return movedFromAnAwayDisk(to, disks)
-    ? `元のディスクが未接続のため、${label} への移動が終わっていません`
-    : undefined
-}
-
 export function recordingMoveSaid(
-  moving: RecordingOnTheMove,
+  { to, state, reason = 'other', stopping }: RecordingMove,
   disks: readonly RecordingDisk[] | undefined,
 ): MoveSaid {
-  const { to, state, reason = 'other' } = moving.move
   const label = diskSaid(to, disks)
 
   if (state === 'failed') {
@@ -482,26 +446,19 @@ export function recordingMoveSaid(
     }
   }
 
-  const held = disks && heldByAnAwayDisk(moving, disks)
+  const tone = state === 'waiting' ? 'waiting' : 'working'
 
-  if (held) {
-    return { text: held, tone: 'waiting' }
+  if (stopping) {
+    return { text: STOPPING, tone }
   }
 
-  return state === 'waiting'
-    ? { text: `${label} への移動を待っています`, tone: 'waiting' }
-    : { text: `${label} へ移動中`, tone: 'working' }
-}
-
-export function strandedOn(
-  { disk, move }: RecordingOnTheMove,
-  disks: readonly RecordingDisk[] | undefined,
-): string | undefined {
-  const listed = disks?.some(({ name }) => name === disk) ?? true
-
-  return listed || move.state === 'failed' || disk === move.to
-    ? undefined
-    : disk
+  return {
+    text:
+      tone === 'waiting'
+        ? `${label} への移動を待っています`
+        : `${label} へ移動中`,
+    tone,
+  }
 }
 
 function sizeOf(placed: readonly Placed[]): number | undefined {
@@ -668,6 +625,25 @@ export function rowKeyOf(
   return disk === holder ? `folder/${disk.folder}` : `name/${disk.name}`
 }
 
+function isNeededByAMove(
+  disk: RecordingDisk,
+  disks: readonly RecordingDisk[],
+): boolean {
+  return [disk, ...disks].some(
+    (one) =>
+      one.move !== undefined &&
+      one.move.state !== 'ended' &&
+      (one.name === disk.name || one.move.to === disk.name),
+  )
+}
+
+export function leavesTheList(
+  disk: RecordingDisk,
+  disks: readonly RecordingDisk[],
+): boolean {
+  return disk.state === 'missing' && !isNeededByAMove(disk, disks)
+}
+
 export function leftTheListSaid(label: string): string {
   return `${label} を録画に使うのをやめました。つなぐと、また一覧に出ます。`
 }
@@ -683,19 +659,6 @@ export function diskSaid(
   return (
     disks.find((one) => one.name === name)?.label ?? calledPlainly(name, disks)
   )
-}
-
-export function mayBeMoving(
-  name: string,
-  disks: readonly RecordingDisk[] = [],
-): boolean {
-  const disk = disks.find((one) => one.name === name)
-
-  if (disk === undefined) {
-    return disks.length > 0
-  }
-
-  return disk.move !== undefined && disk.move.state !== 'ended'
 }
 
 export function shelvesOf(

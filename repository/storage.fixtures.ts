@@ -79,14 +79,23 @@ const MOVED_SO_FAR: RecordingDisk[] = [
   SSD,
 ]
 
-function moving(move: Pick<DiskMove, 'state'>): RecordingStorage {
+function moving(
+  move: Pick<DiskMove, 'state'> & Partial<DiskMove>,
+): RecordingStorage {
   const [from, ...others] = MOVED_SO_FAR
 
   return {
     disks: [
       {
         ...from,
-        move: { to: HDD_NAME, total: 20, done: 3, failed: 0, ...move },
+        move: {
+          to: HDD_NAME,
+          total: 20,
+          done: 3,
+          failed: 0,
+          stopping: false,
+          ...move,
+        },
       },
       ...others,
     ],
@@ -123,9 +132,21 @@ export const FIXED_ON_HDD: RecordingStorage = {
 
 export const MOVE_RUNNING = moving({ state: 'moving' })
 
-const WAITING = moving({ state: 'waitingForRecording' })
+export const MOVE_STOPPING = moving({ state: 'moving', stopping: true })
 
-export const MOVE_ABOUT_TO_WAIT = WAITING
+export const MOVE_ABOUT_TO_WAIT = moving({ state: 'waitingForAStart' })
+
+export const MOVE_WAITING_FOR_USE = moving({ state: 'waitingForUse' })
+
+export const MOVE_WAITING_FOR_A_CHECK = moving({ state: 'waitingForCheck' })
+
+export const MOVE_WAITING_FOR_ANOTHER = moving({
+  state: 'waitingForAnotherMove',
+})
+
+export const MOVE_WAITING_FOR_A_DISK = moving({ state: 'waitingForDisk' })
+
+const WAITING = moving({ state: 'waitingForRecording' })
 
 export const MOVE_WAITING: RecordingStorage = {
   ...WAITING,
@@ -135,8 +156,8 @@ export const MOVE_WAITING: RecordingStorage = {
 }
 
 export const MOVE_WITHOUT_ITS_DESTINATION: RecordingStorage = {
-  ...MOVE_RUNNING,
-  disks: MOVE_RUNNING.disks.map((disk) =>
+  ...MOVE_WAITING_FOR_A_DISK,
+  disks: MOVE_WAITING_FOR_A_DISK.disks.map((disk) =>
     disk.name === HDD_NAME
       ? {
           ...disk,
@@ -156,7 +177,14 @@ export const MOVE_LEFT_SOME: RecordingStorage = {
       recordings: 2,
       recordingBytes: 9 * GB,
       freeBytes: 104 * GB,
-      move: { to: HDD_NAME, total: 20, done: 18, failed: 2, state: 'ended' },
+      move: {
+        to: HDD_NAME,
+        total: 20,
+        done: 18,
+        failed: 2,
+        state: 'ended',
+        stopping: false,
+      },
     },
     HDD,
     SSD,

@@ -73,6 +73,7 @@ mock.module('@/repository/client/carina', {
 const {
   askMove,
   callOffMove,
+  forgetMoves,
   getRecordingStorage,
   getStorageInTime,
   placeRecordings,
@@ -236,6 +237,7 @@ test('a move says the disk it goes to by its name, how far it is and what was le
           done: 3,
           failed: 1,
           state: 'moving',
+          stopping: true,
         },
       },
       SHELF,
@@ -248,6 +250,7 @@ test('a move says the disk it goes to by its name, how far it is and what was le
     done: 3,
     failed: 1,
     state: 'moving',
+    stopping: true,
   })
 })
 
@@ -264,6 +267,7 @@ test('a disk that left the list is still called by the name the API gave it', as
           done: 0,
           failed: 0,
           state: 'moving',
+          stopping: false,
         },
       },
     ],
@@ -378,10 +382,22 @@ const WRITES = [
     could: '移動できませんでした',
   },
   {
-    what: 'calling a move off',
-    run: () => callOffMove('primary'),
+    what: 'calling the move of a disk off',
+    run: () => callOffMove({ from: 'primary' }),
     asked: 'POST /api/storage/moves/stop',
     could: '中止できませんでした',
+  },
+  {
+    what: 'calling the move of one recording off',
+    run: () => callOffMove({ ids: ['re-1'] }),
+    asked: 'POST /api/storage/moves/stop',
+    could: '中止できませんでした',
+  },
+  {
+    what: 'forgetting what was not moved',
+    run: () => forgetMoves({ from: 'primary' }),
+    asked: 'POST /api/storage/moves/forget',
+    could: '閉じられませんでした',
   },
 ]
 
@@ -548,7 +564,7 @@ test('a plan says for each disk how much would go there and what is short', asyn
   ])
 })
 
-test('a whole disk or chosen recordings are moved to a disk, and called off by where they were', async () => {
+test('a whole disk or chosen recordings are moved to a disk, and called off the same way', async () => {
   store.data = { to: 'shelf-00000001', total: '20', alreadyThere: 0 }
   assert.deepEqual(await askMove({ from: 'primary' }, 'shelf-00000001'), {
     state: 'ok',
@@ -561,7 +577,8 @@ test('a whole disk or chosen recordings are moved to a disk, and called off by w
     recordings: 1,
     alreadyThere: 1,
   })
-  assert.deepEqual(await callOffMove('primary'), { state: 'ok' })
+  assert.deepEqual(await callOffMove({ from: 'primary' }), { state: 'ok' })
+  assert.deepEqual(await callOffMove({ ids: ['re-1'] }), { state: 'ok' })
   assert.deepEqual(sent, [
     {
       asked: 'POST /api/storage/moves',
@@ -572,6 +589,15 @@ test('a whole disk or chosen recordings are moved to a disk, and called off by w
       body: { ids: ['re-1', 're-2'], to: 'primary' },
     },
     { asked: 'POST /api/storage/moves/stop', body: { from: 'primary' } },
+    { asked: 'POST /api/storage/moves/stop', body: { ids: ['re-1'] } },
+  ])
+})
+
+test('what was not moved from a disk is forgotten by the name of that disk', async () => {
+  store.data = { from: 'primary', forgotten: '2' }
+  assert.deepEqual(await forgetMoves({ from: 'primary' }), { state: 'ok' })
+  assert.deepEqual(sent, [
+    { asked: 'POST /api/storage/moves/forget', body: { from: 'primary' } },
   ])
 })
 

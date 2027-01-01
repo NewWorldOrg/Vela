@@ -126,6 +126,7 @@ const recording = (over: Over = {}) => ({
   descrambledAt: null,
   gaps: [],
   missedMs: 0,
+  move: null,
   ...over,
 })
 
@@ -1487,6 +1488,13 @@ test('the library narrows to the recordings on one disk, and to none when nothin
   assert.equal(unasked.filter.disk, undefined)
 })
 
+test('a row of the library says where its recording is being moved to and how that stands', async () => {
+  const waiting = { to: 'shelf-00000001', state: 'waiting' }
+
+  assert.equal((await only()).move, undefined)
+  assert.deepEqual((await only([recording({ move: waiting })])).move, waiting)
+})
+
 test('a recording carries where it is being moved to, and why it could not be', async () => {
   const detailMoving = async (move: unknown) => {
     standing()
@@ -1501,16 +1509,45 @@ test('a recording carries where it is being moved to, and why it could not be', 
       to: 'shelf-00000001',
       state: 'waiting',
       reason: null,
+      from: 'primary',
+      stopping: false,
     }),
-    { to: 'shelf-00000001', state: 'waiting', reason: undefined },
+    {
+      to: 'shelf-00000001',
+      state: 'waiting',
+      reason: undefined,
+      stopping: false,
+    },
+  )
+  assert.deepEqual(
+    await detailMoving({
+      to: 'shelf-00000001',
+      state: 'moving',
+      reason: null,
+      from: 'primary',
+      stopping: true,
+    }),
+    {
+      to: 'shelf-00000001',
+      state: 'moving',
+      reason: undefined,
+      stopping: true,
+    },
   )
   assert.deepEqual(
     await detailMoving({
       to: 'shelf-00000001',
       state: 'failed',
       reason: 'noRoomLeft',
+      from: 'primary',
+      stopping: false,
     }),
-    { to: 'shelf-00000001', state: 'failed', reason: 'noRoomLeft' },
+    {
+      to: 'shelf-00000001',
+      state: 'failed',
+      reason: 'noRoomLeft',
+      stopping: false,
+    },
   )
 })
 
@@ -1933,6 +1970,16 @@ test('every refusal the endpoint can give is said in words of its own', async ()
   }
 
   assert.equal(said.size, REFUSALS.length)
+})
+
+test('a recording that is being moved is refused with the press that stops it, which is on its own screen', async () => {
+  discarding(409, { recordingId: 're-1', refusal: 'beingMoved' })
+
+  assert.deepEqual(await discardRecording('re-1'), {
+    state: 'rejected',
+    message:
+      'この録画は別のディスクへ移動中のため、削除できませんでした。録画の画面の「中止」を押すか、移動が終わってから削除してください。',
+  })
 })
 
 test('two refusals that share a status are still told apart', async () => {

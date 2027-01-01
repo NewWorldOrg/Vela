@@ -114,6 +114,7 @@ export interface Recording {
   scrambledShare?: number
   encode: EncodeStanding
   encodeWhenRecorded: boolean
+  move?: RecordingMoveMark
   thumbnail: ThumbnailState
   thumbnailLabel?: string
   thumbnailHref?: string
@@ -276,10 +277,14 @@ export type RecordingMoveFailure = NonNullable<
   components['schemas']['RecordingMoveFailure']
 >
 
-export interface RecordingMove {
+export interface RecordingMoveMark {
   to: string
   state: RecordingMoveState
+}
+
+export interface RecordingMove extends RecordingMoveMark {
   reason?: RecordingMoveFailure
+  stopping: boolean
 }
 
 export interface QualitySpot {
@@ -446,7 +451,7 @@ const DISCARD_REFUSAL: Record<RecordingRefusal, string> = {
   beingEncoded:
     'この録画はエンコードの待機中か実行中のため、削除できませんでした。エンコードを中止するか、終わってから削除してください。',
   beingMoved:
-    'この録画は別のディスクへ移動中のため、削除できませんでした。設定の「保存先」で移動を中止するか、終わってから削除してください。',
+    'この録画は別のディスクへ移動中のため、削除できませんでした。録画の画面の「中止」を押すか、移動が終わってから削除してください。',
   oneIsAlreadyBeingDiscarded:
     '別の録画の削除が進行中のため、削除できませんでした。削除は同時に 1 件までです。終わってからもう一度お試しください。',
   rootOutOfReach:
@@ -704,6 +709,7 @@ export function toRecording(
     quality,
     encode: r.encode.standing,
     encodeWhenRecorded: r.encode.whenRecorded,
+    move: r.move ? { to: r.move.to, state: r.move.state } : undefined,
     scrambleQuality: r.drops.scrambleQuality,
     scrambledShare:
       scrambled == null || totalPackets === 0
@@ -770,6 +776,7 @@ function toDetail(
           to: d.move.to,
           state: d.move.state,
           reason: d.move.reason ?? undefined,
+          stopping: d.move.stopping,
         }
       : undefined,
     thumbnailState: shapeFor(

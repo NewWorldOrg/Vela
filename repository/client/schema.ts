@@ -317,6 +317,22 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/storage/moves/forget': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['forgetRecordingMoves']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/storage': {
     parameters: {
       query?: never
@@ -2438,6 +2454,11 @@ export interface components {
       message: string
       data: null | components['schemas']['RecordingMovesAskedResponder']
     }
+    BaseResponderOfRecordingMovesForgottenResponder: {
+      status: boolean
+      message: string
+      data: null | components['schemas']['RecordingMovesForgottenResponder']
+    }
     BaseResponderOfRecordingMovesStoppedResponder: {
       status: boolean
       message: string
@@ -2945,7 +2966,15 @@ export interface components {
     DeviceDetection:
       'unspecified' | 'detected' | 'busy' | 'permissionDenied' | 'unreadable'
     /** @enum {string} */
-    DiskMoveState: 'moving' | 'waitingForRecording' | 'ended'
+    DiskMoveState:
+      | 'moving'
+      | 'waitingForRecording'
+      | 'ended'
+      | 'waitingForAStart'
+      | 'waitingForDisk'
+      | 'waitingForUse'
+      | 'waitingForCheck'
+      | 'waitingForAnotherMove'
     /** @enum {null|string} */
     DiskReason:
       | 'noRoomLeft'
@@ -3259,6 +3288,10 @@ export interface components {
       serviceId?: null | number | string
       confirm?: null | string
       meansIt?: boolean
+    }
+    ForgetRecordingMovesRequest: {
+      from?: null | string
+      ids?: null | string[]
     }
     GuideResponder: {
       services: components['schemas']['GuideServiceResponder'][]
@@ -4558,6 +4591,10 @@ export interface components {
       | 'recordingNotOnEitherDisk'
       | 'other'
       | null
+    RecordingMoveMarkResponder: {
+      to: string
+      state: components['schemas']['RecordingMoveState']
+    }
     RecordingMovePlanResponder: {
       /** Format: int32 */
       asked: number | string
@@ -4567,6 +4604,10 @@ export interface components {
       to: string
       state: components['schemas']['RecordingMoveState']
       reason: null | components['schemas']['RecordingMoveFailure']
+      /** @description The name of the disk the recording is moved from. */
+      from: string
+      /** @description Whether the move was asked to stop and is still being put away. The move goes from the answer once it is. */
+      stopping: boolean
     }
     RecordingMovesAskedResponder: {
       to: string
@@ -4575,8 +4616,13 @@ export interface components {
       /** Format: int32 */
       alreadyThere: number | string
     }
+    RecordingMovesForgottenResponder: {
+      from: null | string
+      /** Format: int32 */
+      forgotten: number | string
+    }
     RecordingMovesStoppedResponder: {
-      from: string
+      from: null | string
       /** Format: int32 */
       stopped: number | string
     }
@@ -4680,6 +4726,7 @@ export interface components {
        * @description How many seconds into the recording the signed-in viewer got to, as the position a player reports keeps it and as the playback plan's resumeAtSec gives it back. Null for a recording this viewer has not watched.
        */
       watchedPositionSec: null | number | string
+      move: null | components['schemas']['RecordingMoveMarkResponder']
     }
     RecordingSegmentResponder: {
       /** Format: double */
@@ -5459,6 +5506,7 @@ export interface components {
     }
     StopRecordingMovesRequest: {
       from?: null | string
+      ids?: null | string[]
     }
     StopRecordingRequest: {
       reason?: null | string
@@ -5475,7 +5523,10 @@ export interface components {
       done: number | string
       /** Format: int32 */
       failed: number | string
+      /** @description Moving while a recording of the disk is being copied or its old file removed, or can be at the next look. Otherwise the one thing that the recording nearest to going on waits for: a disk that is away, a programme being recorded on either disk, the recording being encoded or played, a programme about to start, a ledger check, or the copy of a recording of another disk. Ended once only failures are left. */
       state: components['schemas']['DiskMoveState']
+      /** @description Whether every recording of the disk whose move is not finished was asked to stop and is still being put away. */
+      stopping: boolean
     }
     StorageDiskResponder: {
       name: null | string
@@ -6930,6 +6981,67 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
+        }
+      }
+    }
+  }
+  forgetRecordingMoves: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json':
+          null | components['schemas']['ForgetRecordingMovesRequest']
+        'application/*+json':
+          null | components['schemas']['ForgetRecordingMovesRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfRecordingMovesForgottenResponder']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfRecordingMovesForgottenResponder']
+        }
+      }
+      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfStorageRefusedResponder']
+        }
+      }
+      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfRecordingMovesForgottenResponder']
         }
       }
     }

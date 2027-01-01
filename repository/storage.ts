@@ -29,6 +29,7 @@ export interface DiskMove {
   done: number
   failed: number
   state: DiskMoveState
+  stopping: boolean
 }
 
 export interface RecordingDisk {
@@ -134,6 +135,8 @@ const MOVING_CHOSEN: Attempt = {
 
 const CALLING_OFF: Attempt = { could: '中止できませんでした' }
 
+const FORGETTING: Attempt = { could: '閉じられませんでした' }
+
 function movingOf(moved: Moved): Attempt {
   return 'ids' in moved && moved.ids.length > 1 ? MOVING_CHOSEN : MOVING
 }
@@ -213,6 +216,7 @@ function toMove(move: NonNullable<DiskResponder['move']>): DiskMove {
     done: toInt(move.done),
     failed: toInt(move.failed),
     state: move.state,
+    stopping: move.stopping,
   }
 }
 
@@ -362,8 +366,14 @@ export async function askMove(moved: Moved, to: string): Promise<MoveStarted> {
   })
 }
 
-export async function callOffMove(from: string): Promise<StorageWrite> {
+export async function callOffMove(moved: Moved): Promise<StorageWrite> {
   return write(CALLING_OFF, () =>
-    carinaClient().POST('/api/storage/moves/stop', { body: { from } }),
+    carinaClient().POST('/api/storage/moves/stop', { body: moved }),
+  )
+}
+
+export async function forgetMoves(moved: Moved): Promise<StorageWrite> {
+  return write(FORGETTING, () =>
+    carinaClient().POST('/api/storage/moves/forget', { body: moved }),
   )
 }

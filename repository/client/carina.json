@@ -1512,6 +1512,87 @@
         }
       }
     },
+    "/api/storage/moves/forget": {
+      "post": {
+        "tags": [
+          "storage"
+        ],
+        "operationId": "forgetRecordingMoves",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ForgetRecordingMovesRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ForgetRecordingMovesRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfRecordingMovesForgottenResponder"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfRecordingMovesForgottenResponder"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfStorageRefusedResponder"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
+          },
+          "500": {
+            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfRecordingMovesForgottenResponder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/storage": {
       "get": {
         "tags": [
@@ -11009,6 +11090,8 @@
             ]
           },
           "ids": {
+            "maxItems": 1000,
+            "minItems": 1,
             "type": [
               "null",
               "array"
@@ -13070,6 +13153,32 @@
               },
               {
                 "$ref": "#/components/schemas/RecordingMovesAskedResponder"
+              }
+            ]
+          }
+        }
+      },
+      "BaseResponderOfRecordingMovesForgottenResponder": {
+        "required": [
+          "status",
+          "message",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RecordingMovesForgottenResponder"
               }
             ]
           }
@@ -15386,7 +15495,12 @@
         "enum": [
           "moving",
           "waitingForRecording",
-          "ended"
+          "ended",
+          "waitingForAStart",
+          "waitingForDisk",
+          "waitingForUse",
+          "waitingForCheck",
+          "waitingForAnotherMove"
         ],
         "type": "string"
       },
@@ -16576,6 +16690,28 @@
           },
           "meansIt": {
             "type": "boolean"
+          }
+        }
+      },
+      "ForgetRecordingMovesRequest": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ids": {
+            "maxItems": 1000,
+            "minItems": 1,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -18953,6 +19089,8 @@
             ]
           },
           "ids": {
+            "maxItems": 1000,
+            "minItems": 1,
             "type": [
               "null",
               "array"
@@ -21640,6 +21778,21 @@
           "string"
         ]
       },
+      "RecordingMoveMarkResponder": {
+        "required": [
+          "to",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RecordingMoveState"
+          }
+        }
+      },
       "RecordingMovePlanResponder": {
         "required": [
           "asked",
@@ -21667,7 +21820,9 @@
         "required": [
           "to",
           "state",
-          "reason"
+          "reason",
+          "from",
+          "stopping"
         ],
         "type": "object",
         "properties": {
@@ -21686,6 +21841,14 @@
                 "$ref": "#/components/schemas/RecordingMoveFailure"
               }
             ]
+          },
+          "from": {
+            "type": "string",
+            "description": "The name of the disk the recording is moved from."
+          },
+          "stopping": {
+            "type": "boolean",
+            "description": "Whether the move was asked to stop and is still being put away. The move goes from the answer once it is."
           }
         }
       },
@@ -21718,6 +21881,29 @@
           }
         }
       },
+      "RecordingMovesForgottenResponder": {
+        "required": [
+          "from",
+          "forgotten"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "forgotten": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "RecordingMovesStoppedResponder": {
         "required": [
           "from",
@@ -21726,7 +21912,10 @@
         "type": "object",
         "properties": {
           "from": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "stopped": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -22007,7 +22196,8 @@
           "descrambledAt",
           "gaps",
           "missedMs",
-          "watchedPositionSec"
+          "watchedPositionSec",
+          "move"
         ],
         "type": "object",
         "properties": {
@@ -22167,6 +22357,17 @@
             ],
             "description": "How many seconds into the recording the signed-in viewer got to, as the position a player reports keeps it and as the playback plan's resumeAtSec gives it back. Null for a recording this viewer has not watched.",
             "format": "double"
+          },
+          "move": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The disk this recording is being moved to, and whether that move waits, is under way or failed. Null for a recording nobody asked to move and for one whose move is done.",
+                "$ref": "#/components/schemas/RecordingMoveMarkResponder"
+              }
+            ]
           }
         }
       },
@@ -25209,6 +25410,17 @@
               "null",
               "string"
             ]
+          },
+          "ids": {
+            "maxItems": 1000,
+            "minItems": 1,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -25250,7 +25462,8 @@
           "total",
           "done",
           "failed",
-          "state"
+          "state",
+          "stopping"
         ],
         "type": "object",
         "properties": {
@@ -25282,7 +25495,12 @@
             "format": "int32"
           },
           "state": {
+            "description": "Moving while a recording of the disk is being copied or its old file removed, or can be at the next look. Otherwise the one thing that the recording nearest to going on waits for: a disk that is away, a programme being recorded on either disk, the recording being encoded or played, a programme about to start, a ledger check, or the copy of a recording of another disk. Ended once only failures are left.",
             "$ref": "#/components/schemas/DiskMoveState"
+          },
+          "stopping": {
+            "type": "boolean",
+            "description": "Whether every recording of the disk whose move is not finished was asked to stop and is still being put away."
           }
         }
       },

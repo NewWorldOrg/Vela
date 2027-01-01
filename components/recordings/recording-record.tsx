@@ -232,7 +232,7 @@ function DiskRow({
   disks: readonly RecordingDisk[]
 }) {
   const said = [
-    move && recordingMoveSaid({ disk, move }, disks).text,
+    move && recordingMoveSaid(move, disks).text,
     otherDiskReason,
   ].filter((one) => one !== undefined)
 

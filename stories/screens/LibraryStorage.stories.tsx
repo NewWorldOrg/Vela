@@ -19,6 +19,8 @@ import { diskSaid } from '@/lib/storage'
 import { inProgressFirst } from '@/lib/recordings'
 import { formatClock } from '@/lib/format'
 import { LibraryView } from '@/components/library/library-view'
+import { moveAction, usePickedMove } from '@/components/library/picked-move'
+import { PickingBar } from '@/components/library/picking-bar'
 import { afterTheArrival } from '@/stories/after-the-arrival'
 import { inTheApp } from '@/stories/frames'
 import { NARROW_PHONE, PHONE } from '@/stories/rows-as-cards'
@@ -818,27 +820,40 @@ export const 移動を頼めた件数はサーバーの答えで言う: Story = 
   },
 }
 
-const MORE_THAN_AT_ONCE = [
-  recorded('1274'),
-  ...Array.from({ length: 100 }, (_, at) => ({
-    ...recorded('1270'),
-    id: `9${String(at).padStart(3, '0')}`,
-  })),
-]
+const MORE_THAN_AT_ONCE = Array.from({ length: 101 }, (_, at) => ({
+  ...recorded('1270'),
+  id: `9${String(at).padStart(3, '0')}`,
+}))
+
+function ChosenAtOnce({ chosen }: { chosen: Recording[] }) {
+  const move = usePickedMove(
+    chosen,
+    THREE_DISKS.disks,
+    { onPlan: planned, onMove: moved },
+    () => {},
+  )
+
+  return (
+    <PickingBar
+      shown
+      subject="録画"
+      count={chosen.length}
+      everyPicked
+      onEvery={() => {}}
+      onClose={() => {}}
+      actions={[moveAction(move)]}
+    />
+  )
+}
 
 export const 百件を超えて選ぶと移動を頼まない: Story = {
-  args: {
-    result: resultOf(MORE_THAN_AT_ONCE),
-    view: { by: 'series', as: 'grid' },
-  },
+  render: () => <ChosenAtOnce chosen={MORE_THAN_AT_ONCE} />,
   play: async ({ canvasElement }) => {
     planned.mockClear()
     await afterTheArrival(canvasElement)
-    await startWith(canvasElement, MORE_THAN_AT_ONCE[0])
 
     const bar = within(pickingRow(canvasElement))
 
-    await userEvent.click(bar.getByRole('button', { name: 'すべて選択' }))
     await expect(pickingRow(canvasElement)).toHaveTextContent('101 件を選択')
     await userEvent.click(bar.getByRole('button', { name: '移動' }))
     await expect(
@@ -991,13 +1006,20 @@ export const 電話_行に保存先が並ぶ: Story = {
   },
 }
 
-export const 電話_移動中のディスクの録画は確かめてから削除する: Story = {
+export const 電話_移動中の録画は確かめてから削除する: Story = {
   args: {
+    result: resultOf(
+      all.map((one) =>
+        one.id === '1274'
+          ? { ...one, move: { to: HDD, state: 'moving' } }
+          : one,
+      ),
+    ),
     disks: MOVE_RUNNING.disks,
     onDelete: async () => ({
       state: 'rejected',
       message:
-        'この録画は別のディスクへ移動中のため、削除できませんでした。設定の「保存先」で移動を中止するか、終わってから削除してください。',
+        'この録画は別のディスクへ移動中のため、削除できませんでした。録画の画面の「中止」を押すか、移動が終わってから削除してください。',
     }),
   },
   parameters: { screen: PHONE },

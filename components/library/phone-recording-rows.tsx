@@ -8,7 +8,6 @@ import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { formatClock } from '@/lib/format'
 import { byDay, dayHeadingOf, watchStateOf } from '@/lib/library-days'
-import { mayBeMoving } from '@/lib/storage'
 import type { Recording, RecordingDiscarded } from '@/repository/recordings'
 import type { RecordingDisk } from '@/repository/storage'
 import { Button } from '@/components/ui/button'
@@ -26,6 +25,10 @@ import { holdDeletion, releaseDeletion } from '@/hooks/useHeldDeletions'
 
 function recordingHref(id: string): Route {
   return `/recordings/${id}` as Route
+}
+
+function isOnTheMove({ move }: Recording): boolean {
+  return move !== undefined && move.state !== 'failed'
 }
 
 export function PhoneRecordingRows({
@@ -147,7 +150,7 @@ export function PhoneRecordingRows({
                             : undefined
                         }
                         onClick={() =>
-                          mayBeMoving(recording.disk, disks)
+                          isOnTheMove(recording)
                             ? setAsked(recording)
                             : deleteWhenTheToastLeaves(recording)
                         }

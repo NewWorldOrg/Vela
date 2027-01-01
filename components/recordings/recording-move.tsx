@@ -1,6 +1,13 @@
 'use client'
 
-import { useId, useState, useTransition, type ReactNode } from 'react'
+import {
+  useCallback,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from 'react'
 
 import {
   CALL_OFF,
@@ -10,12 +17,11 @@ import {
   movesChosen,
   recordingMoveSaid,
   storageWriteRefusalOf,
-  strandedOn,
-  type MovesOfOneRecording,
+  type RecordingMoves,
 } from '@/lib/storage'
 import { cn } from '@/lib/utils'
 import type { RecordingDetail } from '@/repository/recordings'
-import type { RecordingDisk } from '@/repository/storage'
+import type { RecordingDisk, StorageWrite } from '@/repository/storage'
 import { useMovePlan } from '@/hooks/useMovePlan'
 import { Button } from '@/components/ui/button'
 import { RelayIcon } from '@/components/vela/icons'
@@ -37,16 +43,29 @@ export interface RecordingMoveParts {
 export function useRecordingMove(
   { id, disk, sizeBytes, outcome, move }: RecordingDetail,
   disks: readonly RecordingDisk[] | undefined,
-  moves: MovesOfOneRecording | undefined,
+  moves: RecordingMoves | undefined,
+  onCallOff: (id: string) => Promise<StorageWrite>,
 ): RecordingMoveParts {
   const saidId = useId()
+  const askRef = useRef<HTMLButtonElement>(null)
+  const wordsRef = useRef<HTMLDivElement>(null)
+  const callOffRef = useCallback(
+    (pressed: HTMLButtonElement) => () => {
+      if (pressed === pressed.ownerDocument.activeElement) {
+        const into = askRef.current ?? wordsRef.current
+
+        into?.focus({ preventScroll: true })
+      }
+    },
+    [],
+  )
   const [refusal, setRefusal] = useState<string>()
-  const [stopping, startStopping] = useTransition()
+  const [callingOff, startCallingOff] = useTransition()
   const plan = useMovePlan(moves, disks, setRefusal)
-  const said = move && recordingMoveSaid({ disk, move }, disks)
-  const stranded = move && strandedOn({ disk, move }, disks)
+  const said = move && recordingMoveSaid(move, disks)
   const underWay = move !== undefined && move.state !== 'failed'
   const moving = underWay && move.state !== 'waiting'
+  const stopping = callingOff || move?.stopping === true
   const held = underWay || plan.pending
   const offered =
     moves !== undefined &&
@@ -62,15 +81,15 @@ export function useRecordingMove(
     plan.ask([id])
   }
 
-  const callOff = (ways: MovesOfOneRecording, from: string) => {
+  const callOff = () => {
     if (stopping) {
       return
     }
 
     setRefusal(undefined)
 
-    startStopping(async () => {
-      const result = await ways.onCallOff(id, from)
+    startCallingOff(async () => {
+      const result = await onCallOff(id)
 
       if (result.state !== 'ok') {
         setRefusal(storageWriteRefusalOf(result, CALL_OFF))
@@ -78,27 +97,12 @@ export function useRecordingMove(
     })
   }
 
-  const wayOn =
-    stranded !== undefined && moves ? (
-      <Button
-        variant="danger"
-        size="sm"
-        aria-disabled={stopping}
-        aria-describedby={saidId}
-        onClick={() => callOff(moves, stranded)}
-      >
-        {stopping && <Spinner size="control" />}
-        {CALL_OFF}
-      </Button>
-    ) : (
-      underWay && <MoveLink href={STORAGE_HREF}>{WATCH_THE_MOVE}</MoveLink>
-    )
-
   return {
     moving,
     underWay,
     button: offered && (
       <Button
+        ref={askRef}
         variant="process"
         aria-disabled={held}
         aria-describedby={move ? saidId : undefined}
@@ -109,7 +113,12 @@ export function useRecordingMove(
       </Button>
     ),
     words: (
-      <div data-slot="recording-move">
+      <div
+        ref={wordsRef}
+        data-slot="recording-move"
+        tabIndex={-1}
+        className="outline-none"
+      >
         <div
           className={cn(
             'flex flex-wrap items-center gap-x-3 gap-y-2',
@@ -123,7 +132,22 @@ export function useRecordingMove(
               </MoveWords>
             )}
           </div>
-          {wayOn}
+          {underWay && (
+            <span className="flex items-center gap-3">
+              <MoveLink href={STORAGE_HREF}>{WATCH_THE_MOVE}</MoveLink>
+              <Button
+                ref={callOffRef}
+                variant="danger"
+                size="sm"
+                aria-disabled={stopping}
+                aria-describedby={saidId}
+                onClick={callOff}
+              >
+                {callingOff && <Spinner size="control" />}
+                {CALL_OFF}
+              </Button>
+            </span>
+          )}
         </div>
         <div aria-live="polite">
           {refusal && (

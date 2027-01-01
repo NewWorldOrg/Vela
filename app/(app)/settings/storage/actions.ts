@@ -65,18 +65,15 @@ export async function moveEverything(
 }
 
 export async function callOffTheMove(from: string): Promise<StorageWrite> {
-  const result = await callOffMove(from)
+  const result = await callOffMove({ from })
 
   revalidatePath(STORAGE)
 
   return result
 }
 
-export async function callOffTheMoveOf(
-  id: string,
-  from: string,
-): Promise<StorageWrite> {
-  const result = await callOffMove(from)
+export async function callOffTheMoveOf(id: string): Promise<StorageWrite> {
+  const result = await callOffMove({ ids: [id] })
 
   readTheRecordingsAgain([id])
 

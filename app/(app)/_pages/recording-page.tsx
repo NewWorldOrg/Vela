@@ -62,11 +62,7 @@ import {
   takeTicket,
 } from '@/app/(app)/recordings/[id]/actions'
 
-const MOVES = {
-  onPlan: planMoveOf,
-  onMove: moveRecordings,
-  onCallOff: callOffTheMoveOf,
-}
+const MOVES = { onPlan: planMoveOf, onMove: moveRecordings }
 
 export async function recordingMetadata(id: string): Promise<Metadata> {
   const detail = isRecordingId(id) ? await getRecording(id) : undefined
@@ -188,6 +184,7 @@ export async function RecordingPage({
         onNoteSeek={noteTheSeek}
         disks={storage?.disks}
         moves={storage?.choosable ? MOVES : undefined}
+        onCallOffMove={callOffTheMoveOf}
         episodes={episodes}
         seriesFolded={flagOf(
           jar.get(RECORDING_SERIES_FOLDED)?.value,

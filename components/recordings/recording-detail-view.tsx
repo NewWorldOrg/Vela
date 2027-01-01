@@ -48,8 +48,8 @@ import {
   PLAYER_GLYPH_BUTTON,
 } from '@/lib/player-palette'
 import type { ViewingSettings } from '@/lib/viewing'
-import type { MovesOfOneRecording } from '@/lib/storage'
-import type { RecordingDisk } from '@/repository/storage'
+import type { RecordingMoves } from '@/lib/storage'
+import type { RecordingDisk, StorageWrite } from '@/repository/storage'
 import type { Reading } from '@/repository/system'
 import { PlayerSeat } from '@/components/recordings/player-seat'
 import type { Player } from '@/components/recordings/player'
@@ -241,10 +241,12 @@ export function RecordingDetailView({
   way = FROM_THE_LIBRARY,
   disks,
   moves,
+  onCallOffMove,
   ...standIns
 }: PlayerStandIns & {
   disks?: readonly RecordingDisk[]
-  moves?: MovesOfOneRecording
+  moves?: RecordingMoves
+  onCallOffMove: (id: string) => Promise<StorageWrite>
   way?: WayBack
   detail: RecordingDetail
   episodes?: readonly Recording[]
@@ -473,6 +475,7 @@ export function RecordingDetailView({
                           withLogs={withLogs}
                           disks={disks}
                           moves={moves}
+                          onCallOffMove={onCallOffMove}
                         />
                       </div>
                     ),
@@ -549,6 +552,7 @@ export function RecordingDetailView({
               withLogs={withLogs}
               disks={disks}
               moves={moves}
+              onCallOffMove={onCallOffMove}
             />
           </div>
         </div>

@@ -22,6 +22,11 @@ const WHAT_THE_ENDPOINT_ANSWERS = 'data'
 const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
   {
     because:
+      'a recording says where it goes and not where it leaves, which its own row of the record already names',
+    fields: ['RecordingMoveResponder.from'],
+  },
+  {
+    because:
       'a move is asked for from a dialog that already said where to, so the answer is read only for how many it took and how many were there',
     fields: ['RecordingMovesAskedResponder.to'],
   },
@@ -56,6 +61,7 @@ const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
       'BaseResponderOfNotificationRemovalResponder.data',
       'BaseResponderOfNotificationRuleResponder.data',
       'BaseResponderOfQualityThresholdResponder.data',
+      'BaseResponderOfRecordingMovesForgottenResponder.data',
       'BaseResponderOfRecordingMovesStoppedResponder.data',
       'BaseResponderOfRecordingStopResponder.data',
       'BaseResponderOfScanApplicationResponder.data',
