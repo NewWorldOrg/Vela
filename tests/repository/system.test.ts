@@ -172,6 +172,7 @@ test('the room for recordings is added up over every disk that is used, and not 
     {
       disks: 2,
       troubled: 0,
+      unseen: 0,
       freeBytes: 1000 * GB,
       totalBytes: 2000 * GB,
       inFlight: 1,
@@ -190,12 +191,20 @@ test('a used disk that cannot be recorded to is counted as troubled and has no r
     {
       disks: 3,
       troubled: 2,
+      unseen: 0,
       freeBytes: 400 * GB,
       totalBytes: 2000 * GB,
       inFlight: 0,
       short: false,
     },
   )
+})
+
+test('a used disk Carina cannot see is counted apart from the healthy ones', async () => {
+  const storage = await storageOf(disk(), disk({ reason: 'hiddenFromTheApp' }))
+
+  assert.equal(typeof storage === 'object' && storage.unseen, 1)
+  assert.equal(typeof storage === 'object' && storage.troubled, 0)
 })
 
 test('the disks together run short below a tenth', async () => {

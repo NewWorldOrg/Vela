@@ -1,4 +1,4 @@
-import { runsShort } from '@/lib/storage'
+import { runsShort, unseenByCarina } from '@/lib/storage'
 import { TRY_AGAIN_LATER } from '@/lib/try-again'
 import { unstable_rethrow } from 'next/navigation'
 
@@ -56,6 +56,7 @@ export interface TunerCensus {
 export interface StorageCensus {
   disks: number
   troubled: number
+  unseen: number
   freeBytes: number
   totalBytes: number
   inFlight: number
@@ -205,6 +206,7 @@ async function readStorage(
       value: {
         disks: disks.length,
         troubled: disks.length - taking.length,
+        unseen: taking.filter(unseenByCarina).length,
         freeBytes,
         totalBytes,
         inFlight: sumOf(found, (disk) => disk.recordingsInFlight),
