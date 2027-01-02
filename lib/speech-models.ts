@@ -1,6 +1,7 @@
 import { signedOut } from '@/lib/signed-out'
 import { couldNot } from '@/lib/try-again'
 import type {
+  SpeechModel,
   SpeechModelId,
   SpeechModelRefusal,
   SpeechModelStanding,
@@ -42,7 +43,7 @@ export const SPEECH_MODEL: Record<SpeechModelId, Introduction> = {
 }
 
 export const SPEECH_MODELS_EXPLAINED =
-  'CM の前後の話し声を文字にして、CM かどうかを見分けています。替えると、ダウンロードが終わってから切り替わり、これまでの録画も聞き取り直します。まだ聞き取り直していない録画では、前のモデルの結果を使います。音声をサーバーの外へ送ることはありません。'
+  'CM の前後の話し声を文字にして、CM かどうかを見分けています。替えると、ダウンロードが終わってから切り替わります。これまでの録画も聞き取り直します。まだ聞き取り直していない録画では、前のモデルの結果を使います。音声をサーバーの外へ送ることはありません。'
 
 const BYTES_IN_AN_MB = 1024 ** 2
 
@@ -55,19 +56,29 @@ export function percentDownloaded(received: number, bytes: number): number {
 }
 
 export function heardSoFarOf(
-  standing: SpeechModelStanding,
+  { id, standing }: SpeechModel,
+  chosen: string,
 ): string | undefined {
-  return standing.state === 'inUse' && standing.heard < standing.recordings
+  return id === chosen &&
+    standing.state === 'inUse' &&
+    standing.heard < standing.recordings
     ? `録画を聞き取り中（${standing.recordings} 件中 ${standing.heard} 件が済み）`
     : undefined
 }
 
 export function isStillMoving({ chosen, models }: SpeechModels): boolean {
   return models.some(
-    ({ id, standing }) =>
-      standing.state === 'downloading' ||
-      (standing.state === 'idle' && id === chosen) ||
-      heardSoFarOf(standing) !== undefined,
+    (model) =>
+      model.id === chosen &&
+      (model.standing.state === 'idle' ||
+        model.standing.state === 'downloading' ||
+        heardSoFarOf(model, chosen) !== undefined),
+  )
+}
+
+export function hasFailed({ chosen, models }: SpeechModels): boolean {
+  return models.some(
+    ({ id, standing }) => id === chosen && standing.state === 'failed',
   )
 }
 

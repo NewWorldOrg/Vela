@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 
 const EVERY_MS = 5000
 
-export function RefreshTicker({ active }: { active: boolean }) {
+export function EncodeTicker({ active }: { active: boolean }) {
   const router = useRouter()
 
   useEffect(() => {

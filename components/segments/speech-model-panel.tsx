@@ -3,6 +3,7 @@
 import { useId, useOptimistic, useState, useTransition } from 'react'
 
 import {
+  hasFailed,
   heardSoFarOf,
   isStillMoving,
   megabytesOf,
@@ -16,6 +17,7 @@ import type {
   SpeechModel,
   SpeechModelId,
   SpeechModels,
+  SpeechModelStanding,
   SpeechModelWrite,
 } from '@/repository/speech-models'
 import { StateSay } from '@/components/recordings/state-say'
@@ -23,7 +25,7 @@ import { Button } from '@/components/ui/button'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { InlineAlert } from '@/components/vela/inline-alert'
 import { ProgressBar } from '@/components/vela/progress-bar'
-import { RefreshTicker } from '@/components/vela/refresh-ticker'
+import { ReadAgain } from '@/components/vela/read-again'
 import { Sentences } from '@/components/vela/sentences'
 import { SettingsGroup } from '@/components/vela/settings-group'
 
@@ -62,18 +64,21 @@ export function SpeechModelPanel({
 
   return (
     <div aria-busy={pending}>
-      <RefreshTicker active={isStillMoving(speech)} />
+      {isStillMoving(speech) && <ReadAgain everyMs={5000} />}
+      {hasFailed(speech) && <ReadAgain />}
       <SettingsGroup data-slot={SPEECH_MODEL_SLOT} className="px-4 py-1.5">
         <RadioGroup
           aria-labelledby={labelledBy}
           value={chosen}
+          aria-disabled={pending}
           onValueChange={(next) => choose(next as SpeechModelId)}
-          className="gap-0"
+          className="gap-0 aria-disabled:opacity-45 aria-disabled:**:cursor-not-allowed"
         >
           {speech.models.map((model) => (
             <ModelRow
               key={model.id}
               model={model}
+              heardSoFar={heardSoFarOf(model, speech.chosen)}
               onTryAgain={() => choose(model.id)}
             />
           ))}
@@ -93,15 +98,16 @@ export function SpeechModelPanel({
 
 function ModelRow({
   model,
+  heardSoFar,
   onTryAgain,
 }: {
   model: SpeechModel
+  heardSoFar: string | undefined
   onTryAgain: () => void
 }) {
   const id = useId()
   const { name, maker, accuracy, time } = SPEECH_MODEL[model.id]
   const { standing } = model
-  const heardSoFar = heardSoFarOf(standing)
 
   return (
     <div className="border-b border-hair py-2.5 last:border-b-0">
@@ -142,15 +148,27 @@ function ModelRow({
         </p>
       )}
       {standing.state === 'failed' && (
-        <div className="mt-1 ml-[calc(30rem/16)] flex items-center justify-between gap-3 text-sub tabular-nums text-ink">
-          <div className="min-w-0">
-            <Sentences>{whyNotDownloaded(standing)}</Sentences>
-          </div>
-          <Button size="sm" onClick={onTryAgain}>
-            再試行
-          </Button>
-        </div>
+        <NotDownloaded standing={standing} onTryAgain={onTryAgain} />
       )}
+    </div>
+  )
+}
+
+function NotDownloaded({
+  standing,
+  onTryAgain,
+}: {
+  standing: Extract<SpeechModelStanding, { state: 'failed' }>
+  onTryAgain: () => void
+}) {
+  return (
+    <div className="mt-1 ml-[calc(30rem/16)] flex items-center justify-between gap-3 text-sub tabular-nums text-ink">
+      <div className="min-w-0">
+        <Sentences>{whyNotDownloaded(standing)}</Sentences>
+      </div>
+      <Button size="sm" onClick={onTryAgain}>
+        再試行
+      </Button>
     </div>
   )
 }

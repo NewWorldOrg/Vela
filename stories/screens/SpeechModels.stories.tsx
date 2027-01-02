@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs'
+import { getRouter } from '@storybook/nextjs/navigation.mock'
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import {
@@ -79,6 +80,17 @@ async function standsAs(
   await expect(standing && plain(standing.textContent)).toBe(said)
 }
 
+async function readsAgainAfter(ms: number, times: number): Promise<void> {
+  const { refresh } = getRouter()
+  const { now } = Date
+
+  refresh.mockClear()
+  Date.now = () => now() + ms
+  document.dispatchEvent(new Event('visibilitychange'))
+  Date.now = now
+  await expect(refresh).toHaveBeenCalledTimes(times)
+}
+
 export const Whisperを使っている: Story = {
   play: async ({ canvasElement }) => {
     await afterTheArrival(canvasElement)
@@ -93,6 +105,7 @@ export const Whisperを使っている: Story = {
     await standsAs(canvasElement, WHISPER, '使用中')
     await standsAs(canvasElement, KANARIA, null)
     await expect(within(canvasElement).queryByRole('progressbar')).toBeNull()
+    await readsAgainAfter(30_000, 0)
   },
 }
 
@@ -108,6 +121,7 @@ export const Kanariaをダウンロードしている: Story = {
         name: 'Kanaria のダウンロード',
       }),
     ).toHaveAttribute('aria-valuenow', '42')
+    await readsAgainAfter(5_000, 1)
   },
 }
 
@@ -122,6 +136,7 @@ export const Kanariaで聞き取り直している: Story = {
         saying('録画を聞き取り中（40 件中 12 件が済み）'),
       ),
     ).toBeVisible()
+    await readsAgainAfter(5_000, 1)
   },
 }
 
@@ -135,6 +150,8 @@ function failing(said: string): Story['play'] {
     const row = within(rowOf(canvasElement, KANARIA))
 
     await expect(row.getByText(saying(said))).toBeVisible()
+    await readsAgainAfter(5_000, 0)
+    await readsAgainAfter(30_000, 1)
     await userEvent.click(row.getByRole('button', { name: '再試行' }))
     await waitFor(() => expect(chooseModel).toHaveBeenCalledWith('kanaria'))
     await expect(chooseModel).toHaveBeenCalledTimes(1)
@@ -171,7 +188,7 @@ export const 説明: Story = {
     const tip = await screen.findByRole('tooltip')
 
     await expect(plain(tip.textContent)).toBe(
-      'CM の前後の話し声を文字にして、CM かどうかを見分けています。替えると、ダウンロードが終わってから切り替わり、これまでの録画も聞き取り直します。まだ聞き取り直していない録画では、前のモデルの結果を使います。音声をサーバーの外へ送ることはありません。',
+      'CM の前後の話し声を文字にして、CM かどうかを見分けています。替えると、ダウンロードが終わってから切り替わります。これまでの録画も聞き取り直します。まだ聞き取り直していない録画では、前のモデルの結果を使います。音声をサーバーの外へ送ることはありません。',
     )
     await expect(
       linesTaken(
@@ -179,7 +196,7 @@ export const 説明: Story = {
           '[data-slot="tooltip-content"] > [data-slot="sentences"]',
         ),
       ),
-    ).toEqual([1, 1, 1, 1])
+    ).toEqual([1, 1, 1, 1, 1])
   },
 }
 
@@ -197,6 +214,7 @@ const heldChoice = fn<(id: SpeechModelId) => Promise<SpeechModelWrite>>()
 
 export const 保存を待つあいだ: Story = {
   args: {
+    status: speechAs(KANARIA_HEARING_AGAIN),
     actions: {
       ...ACTIONS,
       onChooseSpeechModel: (id: SpeechModelId) => heldChoice(id),
@@ -209,15 +227,29 @@ export const 保存を待つあいだ: Story = {
     heldChoice.mockReturnValue(promise)
     await afterTheArrival(canvasElement)
 
-    await userEvent.click(theModel(canvasElement, KANARIA))
-    await waitFor(() => expect(theModel(canvasElement, KANARIA)).toBeChecked())
+    const choices = within(canvasElement).getByRole('radiogroup')
+
+    await expect(choices).toHaveAttribute('aria-disabled', 'false')
+    await userEvent.click(theModel(canvasElement, WHISPER))
+    await waitFor(() => expect(theModel(canvasElement, WHISPER)).toBeChecked())
+    await expect(choices).toHaveAttribute('aria-disabled', 'true')
+    await expect(getComputedStyle(choices).opacity).toBe('0.45')
+    await expect(
+      getComputedStyle(theModel(canvasElement, 'chibi-asr')).cursor,
+    ).toBe('not-allowed')
+    await expect(
+      within(rowOf(canvasElement, KANARIA)).getByText(
+        saying('録画を聞き取り中（40 件中 12 件が済み）'),
+      ),
+    ).toBeVisible()
     await userEvent.click(theModel(canvasElement, 'chibi-asr'))
-    await expect(theModel(canvasElement, KANARIA)).toBeChecked()
+    await expect(theModel(canvasElement, WHISPER)).toBeChecked()
     await expect(heldChoice).toHaveBeenCalledTimes(1)
 
     resolve({ state: 'notSaved' })
 
-    await waitFor(() => expect(theModel(canvasElement, WHISPER)).toBeChecked())
+    await waitFor(() => expect(theModel(canvasElement, KANARIA)).toBeChecked())
+    await expect(choices).toHaveAttribute('aria-disabled', 'false')
     await expect(
       await within(canvasElement).findByText(
         saying(
