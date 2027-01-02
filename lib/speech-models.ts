@@ -43,7 +43,7 @@ export const SPEECH_MODEL: Record<SpeechModelId, Introduction> = {
 }
 
 export const SPEECH_MODELS_EXPLAINED =
-  'CM の前後の話し声を文字にして、CM かどうかを見分けています。替えると、ダウンロードが終わってから切り替わります。これまでの録画も聞き取り直します。まだ聞き取り直していない録画では、前のモデルの結果を使います。音声をサーバーの外へ送ることはありません。'
+  'CM の前後の話し声を文字にして、CM かどうかを見分けています。ダウンロードしたモデルから選べます。替えると、これまでの録画も聞き取り直します。まだ聞き取り直していない録画では、前のモデルの結果を使います。音声をサーバーの外へ送ることはありません。'
 
 const BYTES_IN_AN_MB = 1024 ** 2
 
@@ -66,12 +66,58 @@ export function heardSoFarOf(
     : undefined
 }
 
+export type SpeechModelPress = 'download' | 'callOff' | 'tryAgain' | 'remove'
+
+export function pressOf(
+  { id, standing }: SpeechModel,
+  chosen: string,
+): SpeechModelPress | undefined {
+  switch (standing.state) {
+    case 'missing':
+      return 'download'
+    case 'waiting':
+    case 'downloading':
+      return 'callOff'
+    case 'failed':
+      return 'tryAgain'
+    case 'ready':
+      return id === chosen ? undefined : 'remove'
+    default:
+      return undefined
+  }
+}
+
+export function canBeChosen(
+  { id, standing }: SpeechModel,
+  chosen: string,
+): boolean {
+  return (
+    id === chosen || standing.state === 'ready' || standing.state === 'inUse'
+  )
+}
+
+export function tabStopOf({
+  chosen,
+  models,
+}: SpeechModels): SpeechModelId | undefined {
+  const stop =
+    models.find(({ id }) => id === chosen) ??
+    models.find((model) => canBeChosen(model, chosen))
+
+  return stop?.id
+}
+
+const ON_ITS_WAY: readonly SpeechModelStanding['state'][] = [
+  'waiting',
+  'downloading',
+  'checking',
+]
+
 export function isStillMoving({ chosen, models }: SpeechModels): boolean {
   return models.some(
-    (model) =>
-      model.standing.state === 'downloading' ||
-      (model.id === chosen && model.standing.state === 'idle') ||
-      heardSoFarOf(model, chosen) !== undefined,
+    ({ id, standing }) =>
+      ON_ITS_WAY.includes(standing.state) ||
+      (id === chosen && standing.state === 'missing'),
   )
 }
 
@@ -96,8 +142,33 @@ export function whyNotDownloaded(
   }
 }
 
-export function speechModelRefusalOf(refusal: SpeechModelRefusal): string {
-  return refusal === 'unauthenticated'
-    ? signedOut('保存')
-    : couldNot('保存できませんでした')
+export type SpeechModelAsked = '保存' | 'ダウンロード' | '中止' | '削除'
+
+function heldBack(asked: SpeechModelAsked): string {
+  switch (asked) {
+    case '保存':
+      return '選んだモデルがまだ使えないため、保存できませんでした。'
+    case '削除':
+      return '削除できませんでした。使用中かダウンロード中になっていないかを確認してください。'
+    default:
+      return couldNot(`${asked}できませんでした`)
+  }
+}
+
+export function speechModelRefusalOf(
+  refusal: SpeechModelRefusal,
+  asked: SpeechModelAsked,
+): string {
+  switch (refusal) {
+    case 'unauthenticated':
+      return signedOut(asked)
+    case 'notFound':
+      return `このモデルが見つからないため、${asked}できませんでした。`
+    case 'conflict':
+      return heldBack(asked)
+    case 'notDeleted':
+      return couldNot('サーバーのファイルを削除できませんでした')
+    case 'notSaved':
+      return couldNot(`${asked}できませんでした`)
+  }
 }

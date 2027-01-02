@@ -16,11 +16,11 @@ const KNOWN = [
 export type SpeechModelId = (typeof KNOWN)[number]
 
 export type SpeechModelStanding =
-  | { state: 'idle' }
-  | { state: 'inUse'; recordings: number; heard: number }
+  | { state: 'missing' | 'waiting' | 'checking' | 'ready' }
   | { state: 'downloading'; received: number }
   | { state: 'failed'; reason: 'noSpace'; short: number }
   | { state: 'failed'; reason: 'unreachable' | 'notWritable' | 'damaged' }
+  | { state: 'inUse'; recordings: number; heard: number }
 
 export interface SpeechModel {
   id: SpeechModelId
@@ -33,7 +33,8 @@ export interface SpeechModels {
   models: SpeechModel[]
 }
 
-export type SpeechModelRefusal = 'unauthenticated' | 'notSaved'
+export type SpeechModelRefusal =
+  'unauthenticated' | 'notFound' | 'conflict' | 'notDeleted' | 'notSaved'
 
 export type SpeechModelWrite = { state: 'ok' } | { state: SpeechModelRefusal }
 
@@ -58,8 +59,12 @@ function standingOf(
       return model.failure === 'noSpace'
         ? { state: 'failed', reason: 'noSpace', short: Number(model.short) }
         : { state: 'failed', reason: model.failure ?? 'unreachable' }
+    case 'waiting':
+    case 'checking':
+    case 'ready':
+      return { state: model.state }
     default:
-      return { state: 'idle' }
+      return { state: 'missing' }
   }
 }
 
@@ -81,22 +86,79 @@ export function speechModelsOf(
   return models.length > 0 ? { chosen: speech.chosen, models } : undefined
 }
 
-export async function chooseSpeechModel(
-  speechModel: SpeechModelId,
-): Promise<SpeechModelWrite> {
+type Refused =
+  components['schemas']['BaseResponderOfSpeechModelRefusedResponder']
+
+interface Answered {
+  error?: unknown
+  response: Response
+}
+
+function heldBackBy(error: unknown): SpeechModelRefusal {
+  const refusal = (error as Refused | undefined)?.data?.refusal
+
+  return refusal === 'notDeleted' ? 'notDeleted' : 'conflict'
+}
+
+function refusalOf({ error, response }: Answered): SpeechModelRefusal {
+  switch (response.status) {
+    case 401:
+      return 'unauthenticated'
+    case 404:
+      return 'notFound'
+    case 409:
+      return heldBackBy(error)
+    default:
+      return 'notSaved'
+  }
+}
+
+async function write(ask: () => Promise<Answered>): Promise<SpeechModelWrite> {
   try {
-    const { response } = await carinaClient().PATCH('/api/segments/settings', {
-      body: { speechModel },
-    })
+    const answered = await ask()
 
-    if (response.ok) {
-      return { state: 'ok' }
-    }
-
-    return { state: response.status === 401 ? 'unauthenticated' : 'notSaved' }
+    return { state: answered.response.ok ? 'ok' : refusalOf(answered) }
   } catch (error) {
     unstable_rethrow(error)
 
     return { state: 'notSaved' }
   }
+}
+
+export async function chooseSpeechModel(
+  speechModel: SpeechModelId,
+): Promise<SpeechModelWrite> {
+  return write(() =>
+    carinaClient().PATCH('/api/segments/settings', { body: { speechModel } }),
+  )
+}
+
+export async function downloadSpeechModel(
+  id: SpeechModelId,
+): Promise<SpeechModelWrite> {
+  return write(() =>
+    carinaClient().POST('/api/segments/speech-models/{id}/download', {
+      params: { path: { id } },
+    }),
+  )
+}
+
+export async function callOffSpeechModel(
+  id: SpeechModelId,
+): Promise<SpeechModelWrite> {
+  return write(() =>
+    carinaClient().DELETE('/api/segments/speech-models/{id}/download', {
+      params: { path: { id } },
+    }),
+  )
+}
+
+export async function removeSpeechModel(
+  id: SpeechModelId,
+): Promise<SpeechModelWrite> {
+  return write(() =>
+    carinaClient().DELETE('/api/segments/speech-models/{id}', {
+      params: { path: { id } },
+    }),
+  )
 }

@@ -26,12 +26,13 @@ registerHooks({
 interface Sent {
   method: string
   path: string
+  ids?: Record<string, string>
   body?: Record<string, unknown>
 }
 
 const sent: Sent[] = []
 
-const store: { status: number; throwing: boolean } = {
+const store: { status: number; throwing: boolean; refusal?: string } = {
   status: 200,
   throwing: false,
 }
@@ -51,7 +52,11 @@ function answer(data: unknown) {
 
   if (store.status >= 400) {
     return {
-      error: { status: false, message: 'refused', data: null },
+      error: {
+        status: false,
+        message: 'refused',
+        data: store.refusal ? { refusal: store.refusal } : null,
+      },
       response: answered(store.status),
     }
   }
@@ -62,8 +67,23 @@ function answer(data: unknown) {
   }
 }
 
+interface Options {
+  params?: { path: Record<string, string> }
+  body?: Record<string, unknown>
+}
+
+const asked =
+  (method: string) =>
+  async (path: string, { params }: Options = {}) => {
+    sent.push({ method, path, ids: params?.path })
+
+    return answer(null)
+  }
+
 const client = () => ({
-  PATCH: async (path: string, options?: { body?: Record<string, unknown> }) => {
+  POST: asked('POST'),
+  DELETE: asked('DELETE'),
+  PATCH: async (path: string, options?: Options) => {
     sent.push({ method: 'PATCH', path, body: options?.body })
 
     return answer({ ...SETTINGS, ...options?.body })
@@ -74,21 +94,27 @@ mock.module('@/repository/client/carina', {
   namedExports: { carinaClient: client, revalidatingCarinaClient: client },
 })
 
-const { chooseSpeechModel, speechModelsOf } =
-  await import('@/repository/speech-models')
+const {
+  callOffSpeechModel,
+  chooseSpeechModel,
+  downloadSpeechModel,
+  removeSpeechModel,
+  speechModelsOf,
+} = await import('@/repository/speech-models')
 
 beforeEach(() => {
   sent.length = 0
   store.status = 200
   store.throwing = false
+  store.refusal = undefined
 })
 
 type Speech = Parameters<typeof speechModelsOf>[0]
 
-const IDLE = {
+const MISSING = {
   id: 'whisperLargeV3Turbo',
   bytes: 100,
-  state: 'idle',
+  state: 'missing',
   received: null,
   failure: null,
   short: null,
@@ -97,7 +123,7 @@ const IDLE = {
 function speech(...models: Partial<Speech['models'][number]>[]): Speech {
   return {
     chosen: 'kanaria',
-    models: models.map((model) => ({ ...IDLE, ...model })),
+    models: models.map((model) => ({ ...MISSING, ...model })),
     recordings: 40,
     heard: 12,
   }
@@ -134,17 +160,68 @@ test('a model that was not kept says whether it was for the session', async () =
   assert.deepEqual(await chooseSpeechModel('kanaria'), { state: 'notSaved' })
 })
 
+test('a download is asked for, called off and removed by the id of its model', async () => {
+  const ids = { id: 'kanaria' }
+
+  assert.deepEqual(await downloadSpeechModel('kanaria'), { state: 'ok' })
+  assert.deepEqual(await callOffSpeechModel('kanaria'), { state: 'ok' })
+  assert.deepEqual(await removeSpeechModel('kanaria'), { state: 'ok' })
+  assert.deepEqual(sent, [
+    {
+      method: 'POST',
+      path: '/api/segments/speech-models/{id}/download',
+      ids,
+    },
+    {
+      method: 'DELETE',
+      path: '/api/segments/speech-models/{id}/download',
+      ids,
+    },
+    { method: 'DELETE', path: '/api/segments/speech-models/{id}', ids },
+  ])
+})
+
+test('every press tells a model that is not there and one that is held back from the rest', async () => {
+  for (const press of [
+    chooseSpeechModel,
+    downloadSpeechModel,
+    callOffSpeechModel,
+    removeSpeechModel,
+  ]) {
+    store.throwing = false
+
+    for (const [status, state] of [
+      [401, 'unauthenticated'],
+      [404, 'notFound'],
+      [409, 'conflict'],
+      [500, 'notSaved'],
+    ] as const) {
+      store.status = status
+      assert.deepEqual(await press('kanaria'), { state })
+    }
+
+    store.throwing = true
+    assert.deepEqual(await press('kanaria'), { state: 'notSaved' })
+  }
+})
+
 test('what each model is doing is read, and only the one in use carries how far it has heard', () => {
   assert.deepEqual(
     standingsOf(
       { state: 'inUse' },
       { state: 'downloading', received: 42 },
-      { state: 'idle' },
+      { state: 'missing' },
+      { state: 'waiting' },
+      { state: 'checking' },
+      { state: 'ready' },
     ),
     [
       { state: 'inUse', recordings: 40, heard: 12 },
       { state: 'downloading', received: 42 },
-      { state: 'idle' },
+      { state: 'missing' },
+      { state: 'waiting' },
+      { state: 'checking' },
+      { state: 'ready' },
     ],
   )
 })
@@ -178,4 +255,20 @@ test('a model this build has no words for is left out', () => {
 test('without a model that can listen there is nothing to choose', () => {
   assert.equal(speechModelsOf(speech()), undefined)
   assert.equal(speechModelsOf(speech({ id: 'laterModel' })), undefined)
+})
+
+test('a file the server could not delete is told apart from a model that is still wanted', async () => {
+  store.status = 409
+
+  for (const [refusal, state] of [
+    ['notDeleted', 'notDeleted'],
+    ['chosen', 'conflict'],
+    ['inUse', 'conflict'],
+    ['downloading', 'conflict'],
+    ['waiting', 'conflict'],
+    ['somethingNewer', 'conflict'],
+  ] as const) {
+    store.refusal = refusal
+    assert.deepEqual(await removeSpeechModel('kanaria'), { state })
+  }
 })

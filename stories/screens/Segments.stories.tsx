@@ -23,9 +23,14 @@ const settleThreshold = fn<(threshold: number) => Promise<SkipThresholdWrite>>(
   async () => ({ state: 'ok' }),
 )
 
+const done = async () => ({ state: 'ok' }) as const
+
 const ACTIONS = {
   onSettleSkipThreshold: (threshold: number) => settleThreshold(threshold),
-  onChooseSpeechModel: async () => ({ state: 'ok' }) as const,
+  onChooseSpeechModel: done,
+  onDownloadSpeechModel: done,
+  onCallOffSpeechModel: done,
+  onRemoveSpeechModel: done,
 }
 
 const meta = {

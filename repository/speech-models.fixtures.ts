@@ -34,40 +34,98 @@ function speechModels(
     models: ORDER.map((id): SpeechModel => ({
       id,
       bytes: BYTES[id],
-      standing: standing[id] ?? { state: 'idle' },
+      standing: standing[id] ?? { state: 'missing' },
     })),
   }
 }
 
-export const WHISPER_IN_USE = speechModels('whisperLargeV3Turbo', {
-  whisperLargeV3Turbo: EVERY_RECORDING,
+const WAITING: SpeechModelStanding = { state: 'waiting' }
+
+const READY: SpeechModelStanding = { state: 'ready' }
+
+const KANARIA_ON_ITS_WAY: SpeechModelStanding = {
+  state: 'downloading',
+  received: 120_330_000,
+}
+
+const OUT_OF_REACH: SpeechModelStanding = {
+  state: 'failed',
+  reason: 'unreachable',
+}
+
+function besideWhisper(
+  standing: Partial<Record<SpeechModelId, SpeechModelStanding>> = {},
+): SpeechModels {
+  return speechModels('whisperLargeV3Turbo', {
+    whisperLargeV3Turbo: EVERY_RECORDING,
+    ...standing,
+  })
+}
+
+export const WHISPER_IN_USE = besideWhisper()
+
+export const KANARIA_DOWNLOADING = besideWhisper({
+  kanaria: KANARIA_ON_ITS_WAY,
+  parakeetJa: WAITING,
 })
 
-export const KANARIA_DOWNLOADING = speechModels('kanaria', {
-  whisperLargeV3Turbo: EVERY_RECORDING,
-  kanaria: { state: 'downloading', received: 120_330_000 },
+export const KANARIA_BEING_CHECKED = besideWhisper({
+  kanaria: { state: 'checking' },
+  parakeetJa: { state: 'downloading', received: 0 },
 })
 
-export const KANARIA_HEARING_AGAIN = speechModels('kanaria', {
-  kanaria: { state: 'inUse', recordings: 40, heard: 12 },
-})
+export const KANARIA_READY = besideWhisper({ kanaria: READY })
 
-export const KANARIA_WITHOUT_ROOM = speechModels('kanaria', {
-  whisperLargeV3Turbo: EVERY_RECORDING,
+export const KANARIA_WITHOUT_ROOM = besideWhisper({
   kanaria: { state: 'failed', reason: 'noSpace', short: 125_829_120 },
 })
 
-export const KANARIA_OUT_OF_REACH = speechModels('kanaria', {
-  whisperLargeV3Turbo: EVERY_RECORDING,
-  kanaria: { state: 'failed', reason: 'unreachable' },
-})
+export const KANARIA_OUT_OF_REACH = besideWhisper({ kanaria: OUT_OF_REACH })
 
-export const KANARIA_DAMAGED = speechModels('kanaria', {
-  whisperLargeV3Turbo: EVERY_RECORDING,
+export const KANARIA_DAMAGED = besideWhisper({
   kanaria: { state: 'failed', reason: 'damaged' },
 })
 
-export const KANARIA_NOT_WRITTEN = speechModels('kanaria', {
-  whisperLargeV3Turbo: EVERY_RECORDING,
+export const KANARIA_NOT_WRITTEN = besideWhisper({
   kanaria: { state: 'failed', reason: 'notWritable' },
 })
+
+export const KANARIA_HEARING_AGAIN = speechModels('kanaria', {
+  whisperLargeV3Turbo: READY,
+  kanaria: { state: 'inUse', recordings: 40, heard: 12 },
+  chibiAsr: READY,
+})
+
+export const CHOSEN_MISSING = speechModels('whisperLargeV3Turbo', {})
+
+export const CHOSEN_READY = speechModels('whisperLargeV3Turbo', {
+  whisperLargeV3Turbo: READY,
+})
+
+export const CHOSEN_OUT_OF_REACH = speechModels('kanaria', {
+  whisperLargeV3Turbo: EVERY_RECORDING,
+  kanaria: OUT_OF_REACH,
+})
+
+export const CHOSEN_OUT_OF_REACH_WHILE_ANOTHER_DOWNLOADS = speechModels(
+  'kanaria',
+  {
+    whisperLargeV3Turbo: EVERY_RECORDING,
+    kanaria: OUT_OF_REACH,
+    parakeetJa: { state: 'downloading', received: 0 },
+  },
+)
+
+export const THE_LONGEST_NAME_IN_EVERY_STATE: SpeechModels[] = (
+  [
+    { state: 'missing' },
+    WAITING,
+    { state: 'downloading', received: BYTES.whisperLargeV3Turbo },
+    { state: 'checking' },
+    READY,
+    EVERY_RECORDING,
+    OUT_OF_REACH,
+  ] satisfies SpeechModelStanding[]
+).map((whisperLargeV3Turbo) =>
+  speechModels('kanaria', { whisperLargeV3Turbo, kanaria: READY }),
+)

@@ -63,6 +63,7 @@ const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
       'BaseResponderOfScanRefusedResponder.data',
       'BaseResponderOfSegmentSettingsResponder.data',
       'BaseResponderOfServiceReachSettingsResponder.data',
+      'BaseResponderOfSpeechModelResponder.data',
       'BaseResponderOfStorageDestinationResponder.data',
       'BaseResponderOfStorageDiskResponder.data',
       'BaseResponderOfTunerObservationResponder.data',

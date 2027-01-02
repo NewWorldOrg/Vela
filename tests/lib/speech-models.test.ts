@@ -2,11 +2,15 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
+  canBeChosen,
   hasFailed,
   heardSoFarOf,
   isStillMoving,
   megabytesOf,
   percentDownloaded,
+  pressOf,
+  speechModelRefusalOf,
+  tabStopOf,
   whyNotDownloaded,
 } from '@/lib/speech-models'
 import type {
@@ -30,6 +34,35 @@ function heardByWhisper(standing: SpeechModelStanding): string | undefined {
 }
 
 const FAILED: SpeechModelStanding = { state: 'failed', reason: 'unreachable' }
+
+const IN_USE: SpeechModelStanding = {
+  state: 'inUse',
+  recordings: 40,
+  heard: 40,
+}
+
+const EVERY_STANDING: SpeechModelStanding[] = [
+  { state: 'missing' },
+  { state: 'waiting' },
+  { state: 'downloading', received: 1 },
+  FAILED,
+  { state: 'checking' },
+  { state: 'ready' },
+  IN_USE,
+]
+
+function forEveryStanding<T>(
+  ask: (model: SpeechModels['models'][number], chosen: string) => T,
+  chosen: boolean,
+): Record<string, T> {
+  return Object.fromEntries(
+    EVERY_STANDING.map((standing) => {
+      const speech = whisper(standing, chosen)
+
+      return [standing.state, ask(speech.models[0], speech.chosen)]
+    }),
+  )
+}
 
 const KANARIA_FAILED_WHILE_WHISPER_IS_IN_USE: SpeechModels = {
   chosen: 'kanaria',
@@ -64,7 +97,7 @@ test('how far it has heard is told only until every recording is done', () => {
     heardByWhisper({ state: 'inUse', recordings: 40, heard: 40 }),
     undefined,
   )
-  assert.equal(heardByWhisper({ state: 'idle' }), undefined)
+  assert.equal(heardByWhisper({ state: 'ready' }), undefined)
 })
 
 test('a model in use that is not the chosen one hears no recording again, so it tells nothing and does not move', () => {
@@ -74,42 +107,123 @@ test('a model in use that is not the chosen one hears no recording again, so it 
   assert.equal(isStillMoving(KANARIA_FAILED_WHILE_WHISPER_IS_IN_USE), false)
 })
 
-test('the screen reads again while a model is on its way or recordings are left', () => {
-  assert.equal(
-    isStillMoving(whisper({ state: 'downloading', received: 1 })),
-    true,
-  )
-  assert.equal(isStillMoving(whisper({ state: 'idle' })), true)
-  assert.equal(
-    isStillMoving(whisper({ state: 'inUse', recordings: 40, heard: 12 })),
-    true,
-  )
+test('the screen reads again while any model is on its way', () => {
+  for (const chosen of [true, false]) {
+    assert.equal(isStillMoving(whisper({ state: 'waiting' }, chosen)), true)
+    assert.equal(
+      isStillMoving(whisper({ state: 'downloading', received: 1 }, chosen)),
+      true,
+    )
+    assert.equal(isStillMoving(whisper({ state: 'checking' }, chosen)), true)
+  }
 })
 
-test('a download that Carina has not stopped yet is read again after the choice goes back', () => {
-  assert.equal(
-    isStillMoving(whisper({ state: 'downloading', received: 1 }, false)),
-    true,
-  )
+test('a missing model is on its way only when it is the chosen one, which Carina downloads by itself', () => {
+  assert.equal(isStillMoving(whisper({ state: 'missing' })), true)
+  assert.equal(isStillMoving(whisper({ state: 'missing' }, false)), false)
 })
 
-test('the screen rests when nothing is going to change by itself', () => {
-  assert.equal(
-    isStillMoving(whisper({ state: 'inUse', recordings: 40, heard: 40 })),
-    false,
-  )
-  assert.equal(isStillMoving(whisper({ state: 'idle' }, false)), false)
-  assert.equal(hasFailed(whisper({ state: 'idle' }, false)), false)
-  assert.equal(
-    hasFailed(whisper({ state: 'inUse', recordings: 40, heard: 40 })),
-    false,
-  )
+test('the screen rests when no model is on its way, recordings left to hear included', () => {
+  for (const standing of [
+    IN_USE,
+    { state: 'inUse', recordings: 40, heard: 12 },
+    { state: 'ready' },
+  ] satisfies SpeechModelStanding[]) {
+    assert.equal(isStillMoving(whisper(standing)), false)
+    assert.equal(hasFailed(whisper(standing)), false)
+  }
 })
 
 test('a failed download is not moving, but Carina tries it again by itself, so it is told apart from rest', () => {
   assert.equal(isStillMoving(whisper(FAILED)), false)
   assert.equal(hasFailed(whisper(FAILED)), true)
   assert.equal(hasFailed(KANARIA_FAILED_WHILE_WHISPER_IS_IN_USE), true)
+})
+
+test('a failed download that is not the chosen one waits for a person, so nothing is read again', () => {
+  assert.equal(isStillMoving(whisper(FAILED, false)), false)
+  assert.equal(hasFailed(whisper(FAILED, false)), false)
+})
+
+test('a model can be chosen once it is downloaded and verified, and the chosen one always', () => {
+  assert.deepEqual(forEveryStanding(canBeChosen, false), {
+    missing: false,
+    waiting: false,
+    downloading: false,
+    failed: false,
+    checking: false,
+    ready: true,
+    inUse: true,
+  })
+  assert.ok(Object.values(forEveryStanding(canBeChosen, true)).every(Boolean))
+})
+
+test('each state offers the one press that answers it', () => {
+  assert.deepEqual(forEveryStanding(pressOf, false), {
+    missing: 'download',
+    waiting: 'callOff',
+    downloading: 'callOff',
+    failed: 'tryAgain',
+    checking: undefined,
+    ready: 'remove',
+    inUse: undefined,
+  })
+})
+
+test('the chosen model is never offered for removal', () => {
+  const offered = forEveryStanding(pressOf, true)
+
+  assert.equal(offered.ready, undefined)
+  assert.equal(offered.inUse, undefined)
+  assert.equal(offered.downloading, 'callOff')
+})
+
+test('the keyboard enters the list at the chosen model, or at the first that can be chosen', () => {
+  const two = (chosen: string): SpeechModels => ({
+    chosen,
+    models: [
+      { id: 'whisperLargeV3Turbo', bytes: 100, standing: { state: 'missing' } },
+      { id: 'kanaria', bytes: 100, standing: { state: 'ready' } },
+    ],
+  })
+
+  assert.equal(tabStopOf(two('whisperLargeV3Turbo')), 'whisperLargeV3Turbo')
+  assert.equal(tabStopOf(two('kanaria')), 'kanaria')
+  assert.equal(tabStopOf(two('laterModel')), 'kanaria')
+})
+
+test('a press that did not work says what was not done', () => {
+  assert.equal(
+    speechModelRefusalOf('notSaved', '保存'),
+    '保存できませんでした。時間をおいてからもう一度お試しください。',
+  )
+  assert.equal(
+    speechModelRefusalOf('notSaved', 'ダウンロード'),
+    'ダウンロードできませんでした。時間をおいてからもう一度お試しください。',
+  )
+  assert.equal(
+    speechModelRefusalOf('unauthenticated', '中止'),
+    'サインインが切れているため、中止できませんでした。',
+  )
+  assert.equal(
+    speechModelRefusalOf('notFound', '削除'),
+    'このモデルが見つからないため、削除できませんでした。',
+  )
+})
+
+test('a model whose state moved meanwhile says why it could not be chosen or removed', () => {
+  assert.equal(
+    speechModelRefusalOf('conflict', '保存'),
+    '選んだモデルがまだ使えないため、保存できませんでした。',
+  )
+  assert.equal(
+    speechModelRefusalOf('conflict', '削除'),
+    '削除できませんでした。使用中かダウンロード中になっていないかを確認してください。',
+  )
+  assert.equal(
+    speechModelRefusalOf('notDeleted', '削除'),
+    'サーバーのファイルを削除できませんでした。時間をおいてからもう一度お試しください。',
+  )
 })
 
 test('why it was not downloaded is said in one sentence', () => {

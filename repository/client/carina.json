@@ -2770,6 +2770,16 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfSegmentSettingsResponder"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthenticated. The default-deny middleware answers with an empty body."
           },
@@ -2779,6 +2789,173 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BaseResponderOfSegmentSettingsResponder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/segments/speech-models/{id}/download": {
+      "post": {
+        "tags": [
+          "segments"
+        ],
+        "operationId": "downloadSpeechModel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfSpeechModelResponder"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfSpeechModelRefusedResponder"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
+          },
+          "500": {
+            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfSpeechModelResponder"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "segments"
+        ],
+        "operationId": "stopSpeechModelDownload",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfSpeechModelResponder"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfSpeechModelRefusedResponder"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
+          },
+          "500": {
+            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfSpeechModelResponder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/segments/speech-models/{id}": {
+      "delete": {
+        "tags": [
+          "segments"
+        ],
+        "operationId": "deleteSpeechModel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfSpeechModelResponder"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfSpeechModelRefusedResponder"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfSpeechModelRefusedResponder"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated. The default-deny middleware answers with an empty body."
+          },
+          "500": {
+            "description": "The request failed before it could answer for itself. The body carries the usual envelope with no data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseResponderOfSpeechModelResponder"
                 }
               }
             }
@@ -13829,6 +14006,58 @@
               },
               {
                 "$ref": "#/components/schemas/SegmentSettingsResponder"
+              }
+            ]
+          }
+        }
+      },
+      "BaseResponderOfSpeechModelResponder": {
+        "required": [
+          "status",
+          "message",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SpeechModelResponder"
+              }
+            ]
+          }
+        }
+      },
+      "BaseResponderOfSpeechModelRefusedResponder": {
+        "required": [
+          "status",
+          "message",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SpeechModelRefusedResponder"
               }
             ]
           }
@@ -25351,6 +25580,29 @@
           "string"
         ]
       },
+      "SpeechModelRefusal": {
+        "type": "string",
+        "enum": [
+          "noSuchModel",
+          "notReady",
+          "chosen",
+          "inUse",
+          "downloading",
+          "waiting",
+          "notDeleted"
+        ]
+      },
+      "SpeechModelRefusedResponder": {
+        "type": "object",
+        "required": [
+          "refusal"
+        ],
+        "properties": {
+          "refusal": {
+            "$ref": "#/components/schemas/SpeechModelRefusal"
+          }
+        }
+      },
       "SpeechModelResponder": {
         "required": [
           "id",
@@ -25408,10 +25660,13 @@
       },
       "SpeechModelState": {
         "enum": [
-          "idle",
-          "inUse",
+          "missing",
+          "waiting",
           "downloading",
-          "failed"
+          "failed",
+          "checking",
+          "ready",
+          "inUse"
         ],
         "type": "string"
       },

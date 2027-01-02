@@ -20,7 +20,7 @@ import {
 } from '@/components/segments/theme-learning-panel'
 import {
   SpeechModelPanel,
-  type ChooseSpeechModel,
+  type SpeechModelActions,
 } from '@/components/segments/speech-model-panel'
 import { UnreadSurface } from '@/components/segments/unread-surface'
 
@@ -40,9 +40,8 @@ const SPEECH_NAME = 'speech-model-name'
 
 const LATER = 'mt-[calc(26rem/16)]'
 
-export interface SegmentsActions {
+export interface SegmentsActions extends SpeechModelActions {
   onSettleSkipThreshold: SettleSkipThreshold
-  onChooseSpeechModel: ChooseSpeechModel
 }
 
 export function SegmentsView({
@@ -87,17 +86,17 @@ export function SegmentsView({
         )}
       </section>
 
-      <SpeechSection status={status} onChoose={actions.onChooseSpeechModel} />
+      <SpeechSection status={status} actions={actions} />
     </>
   )
 }
 
 function SpeechSection({
   status,
-  onChoose,
+  actions,
 }: {
   status: Reading<SegmentStatus>
-  onChoose: ChooseSpeechModel
+  actions: SpeechModelActions
 }) {
   const speech = status.state === 'ok' ? status.value.speech : undefined
 
@@ -115,7 +114,7 @@ function SpeechSection({
         <SpeechModelPanel
           speech={speech}
           labelledBy={SPEECH_NAME}
-          onChoose={onChoose}
+          actions={actions}
         />
       )}
       {status.state !== 'ok' && (

@@ -525,6 +525,38 @@ export interface paths {
     patch: operations['patchSegmentSettings']
     trace?: never
   }
+  '/api/segments/speech-models/{id}/download': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['downloadSpeechModel']
+    delete: operations['stopSpeechModelDownload']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/segments/speech-models/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete: operations['deleteSpeechModel']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/segments/status': {
     parameters: {
       query?: never
@@ -2583,6 +2615,16 @@ export interface components {
       status: boolean
       message: string
       data: null | components['schemas']['SegmentSettingsResponder']
+    }
+    BaseResponderOfSpeechModelResponder: {
+      status: boolean
+      message: string
+      data: null | components['schemas']['SpeechModelResponder']
+    }
+    BaseResponderOfSpeechModelRefusedResponder: {
+      status: boolean
+      message: string
+      data: null | components['schemas']['SpeechModelRefusedResponder']
     }
     BaseResponderOfSegmentStatusResponder: {
       status: boolean
@@ -5492,6 +5534,18 @@ export interface components {
     /** @enum {null|string} */
     SpeechModelFailure:
       'noSpace' | 'unreachable' | 'notWritable' | 'damaged' | null
+    /** @enum {string} */
+    SpeechModelRefusal:
+      | 'noSuchModel'
+      | 'notReady'
+      | 'chosen'
+      | 'inUse'
+      | 'downloading'
+      | 'waiting'
+      | 'notDeleted'
+    SpeechModelRefusedResponder: {
+      refusal: components['schemas']['SpeechModelRefusal']
+    }
     SpeechModelResponder: {
       id: string
       /** Format: int64 */
@@ -5504,7 +5558,14 @@ export interface components {
       short: null | number | string
     }
     /** @enum {string} */
-    SpeechModelState: 'idle' | 'inUse' | 'downloading' | 'failed'
+    SpeechModelState:
+      | 'missing'
+      | 'waiting'
+      | 'downloading'
+      | 'failed'
+      | 'checking'
+      | 'ready'
+      | 'inUse'
     SpeechResponder: {
       chosen: string
       models: components['schemas']['SpeechModelResponder'][]
@@ -7983,6 +8044,15 @@ export interface operations {
         }
         content?: never
       }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfSegmentSettingsResponder']
+        }
+      }
       /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
       500: {
         headers: {
@@ -7990,6 +8060,156 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['BaseResponderOfSegmentSettingsResponder']
+        }
+      }
+    }
+  }
+  downloadSpeechModel: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfSpeechModelResponder']
+        }
+      }
+      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfSpeechModelRefusedResponder']
+        }
+      }
+      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfSpeechModelResponder']
+        }
+      }
+    }
+  }
+  stopSpeechModelDownload: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfSpeechModelResponder']
+        }
+      }
+      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfSpeechModelRefusedResponder']
+        }
+      }
+      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfSpeechModelResponder']
+        }
+      }
+    }
+  }
+  deleteSpeechModel: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfSpeechModelResponder']
+        }
+      }
+      /** @description Unauthenticated. The default-deny middleware answers with an empty body. */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfSpeechModelRefusedResponder']
+        }
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfSpeechModelRefusedResponder']
+        }
+      }
+      /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BaseResponderOfSpeechModelResponder']
         }
       }
     }
