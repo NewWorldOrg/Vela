@@ -2,15 +2,15 @@
 
 import { useCallback } from 'react'
 
-export function useFocusLeftInTheList(
+export function useFocusLeftInTheList<Left extends HTMLElement>(
   headingId: string,
-): (row: HTMLDivElement) => () => void {
+): (left: Left) => () => void {
   return useCallback(
-    (row) => () => {
-      const page = row.ownerDocument
+    (left) => () => {
+      const page = left.ownerDocument
 
-      if (row.contains(page.activeElement)) {
-        page.getElementById(headingId)?.focus()
+      if (left.contains(page.activeElement)) {
+        page.getElementById(headingId)?.focus({ preventScroll: true })
       }
     },
     [headingId],

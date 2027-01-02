@@ -2,7 +2,8 @@ import {
   LEARNING_EXPLAINED,
   SKIPPABLE_EXPLAINED,
 } from '@/lib/segment-detection'
-import { THEME_LEARNING_SLOT } from '@/lib/segments-wording'
+import { SPEECH_MODEL_SLOT, THEME_LEARNING_SLOT } from '@/lib/segments-wording'
+import { SPEECH_MODELS_EXPLAINED } from '@/lib/speech-models'
 import type { SegmentStatus } from '@/repository/segment-status'
 import type { Reading } from '@/repository/system'
 import { Crumb, CrumbCurrent } from '@/components/vela/crumb'
@@ -17,6 +18,10 @@ import {
   ThemeLearningPanel,
   type SettleSkipThreshold,
 } from '@/components/segments/theme-learning-panel'
+import {
+  SpeechModelPanel,
+  type SpeechModelActions,
+} from '@/components/segments/speech-model-panel'
 import { UnreadSurface } from '@/components/segments/unread-surface'
 
 const SEGMENTS = 'CM・OP・ED の検出'
@@ -29,9 +34,13 @@ const LEARNING = 'アニメの OP・ED の自動学習'
 
 const LEARNING_NAME = 'theme-learning-name'
 
+const SPEECH = 'CM の見分けに使う音声認識モデル'
+
+const SPEECH_NAME = 'speech-model-name'
+
 const LATER = 'mt-[calc(26rem/16)]'
 
-export interface SegmentsActions {
+export interface SegmentsActions extends SpeechModelActions {
   onSettleSkipThreshold: SettleSkipThreshold
 }
 
@@ -76,6 +85,41 @@ export function SegmentsView({
           <UnreadSurface slot={THEME_LEARNING_SLOT} reading={status} />
         )}
       </section>
+
+      <SpeechSection status={status} actions={actions} />
     </>
+  )
+}
+
+function SpeechSection({
+  status,
+  actions,
+}: {
+  status: Reading<SegmentStatus>
+  actions: SpeechModelActions
+}) {
+  const speech = status.state === 'ok' ? status.value.speech : undefined
+
+  if (status.state === 'ok' && !speech) {
+    return null
+  }
+
+  return (
+    <section className={LATER}>
+      <SectionHeading aria-labelledby={SPEECH_NAME}>
+        <span id={SPEECH_NAME}>{SPEECH}</span>
+        <RowTip name={SPEECH}>{SPEECH_MODELS_EXPLAINED}</RowTip>
+      </SectionHeading>
+      {speech && (
+        <SpeechModelPanel
+          speech={speech}
+          labelledBy={SPEECH_NAME}
+          actions={actions}
+        />
+      )}
+      {status.state !== 'ok' && (
+        <UnreadSurface slot={SPEECH_MODEL_SLOT} reading={status} />
+      )}
+    </section>
   )
 }

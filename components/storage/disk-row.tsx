@@ -14,7 +14,7 @@ export function DiskRow({
 }) {
   return (
     <div
-      ref={useFocusLeftInTheList(headingId)}
+      ref={useFocusLeftInTheList<HTMLDivElement>(headingId)}
       data-slot={DISK_LINE_SLOT}
       className="@container/line relative before:absolute before:top-0 before:right-0 before:left-4 before:h-px before:bg-hair first:before:hidden"
     >
