@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { mock, test } from 'node:test'
 import { formatMoment, formatMomentSpan, formatMomentUntil } from '@/lib/format'
 
@@ -113,7 +114,7 @@ const recording = (over: Over = {}) => ({
   resumeCount: 0,
   observedAt: '2026-08-09T14:31:00Z',
   fileSizeBytes: 3_650_722_201,
-  outputRoot: '/srv/recordings',
+  outputRoot: 'primary',
   fileName: 'a1.m2ts',
   tunerDeviceId: 'adapter1/frontend0',
   drops: drops(),
@@ -125,6 +126,7 @@ const recording = (over: Over = {}) => ({
   descrambledAt: null,
   gaps: [],
   missedMs: 0,
+  move: null,
   ...over,
 })
 
@@ -166,6 +168,7 @@ const detailOf = (one: unknown, over: Over = {}) => ({
   },
   interruptions: [],
   positions: { located: true, anchorPcr: 12, buckets: [], reanchors: [] },
+  move: null,
   ...over,
 })
 
@@ -305,6 +308,7 @@ const {
   discardRecordings,
   stopRecording,
   stopRecordingOf,
+  faultSaid,
   getRecording,
   listRecordings,
   byReservationOf,
@@ -1453,6 +1457,245 @@ test('a failure the server wrote nothing about still says when it was noticed', 
   )
 })
 
+test('a recording says the disk it is on by the name the API gave the disk', async () => {
+  const one = await only([recording({ outputRoot: 'shelf-00000001' })])
+
+  assert.equal(one.disk, 'shelf-00000001')
+  assert.equal(one.fileName, 'a1.m2ts')
+})
+
+test('the library narrows to the recordings on one disk, and to none when nothing is on it', async () => {
+  const items = [
+    recording({ id: 'a1' }),
+    recording({ id: 'a2', outputRoot: 'shelf-00000001' }),
+  ]
+
+  standing(items)
+
+  const narrowed = await listRecordings({ disk: 'shelf-00000001' })
+  const none = await listRecordings({ disk: 'spare-00000002' })
+  const unasked = await listRecordings({ disk: '' })
+
+  assert.deepEqual(
+    narrowed.items.map(({ id }) => id),
+    ['a2'],
+  )
+  assert.equal(narrowed.filter.disk, 'shelf-00000001')
+  assert.equal(narrowed.total, 2)
+  assert.deepEqual(none.items, [])
+  assert.equal(none.filter.disk, 'spare-00000002')
+  assert.equal(unasked.items.length, 2)
+  assert.equal(unasked.filter.disk, undefined)
+})
+
+const LEFT_ON_PRIMARY = '移動できなかった録画:primary'
+
+const notMoved = (id: string, disk: string, from: string, to: string) =>
+  recording({ id, outputRoot: disk, move: { from, to, state: 'failed' } })
+
+test('a row of the library says where its recording is being moved from and to, and how that stands', async () => {
+  const waiting = { from: 'primary', to: 'shelf-00000001', state: 'waiting' }
+
+  assert.equal((await only([recording()])).move, undefined)
+  assert.deepEqual((await only([recording({ move: waiting })])).move, waiting)
+})
+
+test('the library narrows to the recordings that could not be moved from one disk, by what each row says', async () => {
+  const [primary, shelf, spare] = [
+    'primary',
+    'shelf-00000001',
+    'spare-00000002',
+  ]
+
+  standing([
+    notMoved('a1', primary, primary, shelf),
+    recording({ id: 'a2' }),
+    recording({
+      id: 'a3',
+      move: { from: primary, to: shelf, state: 'waiting' },
+    }),
+    notMoved('a4', spare, spare, shelf),
+    notMoved('a5', shelf, primary, shelf),
+    notMoved('a6', shelf, spare, shelf),
+  ])
+
+  const narrowed = await listRecordings({ state: LEFT_ON_PRIMARY })
+
+  assert.deepEqual(
+    narrowed.items.map(({ id }) => id),
+    ['a1', 'a5'],
+  )
+  assert.equal(narrowed.filter.state, LEFT_ON_PRIMARY)
+  assert.equal(narrowed.total, 6)
+  assert.deepEqual(
+    asked.filter(({ path }) => path === '/api/recordings/{id}'),
+    [],
+  )
+})
+
+test('a recording carries where it is being moved to, and why it could not be', async () => {
+  const detailMoving = async (move: unknown) => {
+    standing()
+    store.detail = detailOf(recording(), { move })
+
+    return (await getRecording('d-moving'))?.move
+  }
+
+  assert.equal(await detailMoving(null), undefined)
+  assert.deepEqual(
+    await detailMoving({
+      to: 'shelf-00000001',
+      state: 'waiting',
+      reason: null,
+      from: 'primary',
+      stopping: false,
+    }),
+    {
+      from: 'primary',
+      to: 'shelf-00000001',
+      state: 'waiting',
+      reason: undefined,
+      stopping: false,
+    },
+  )
+  assert.deepEqual(
+    await detailMoving({
+      to: 'shelf-00000001',
+      state: 'moving',
+      reason: null,
+      from: 'primary',
+      stopping: true,
+    }),
+    {
+      from: 'primary',
+      to: 'shelf-00000001',
+      state: 'moving',
+      reason: undefined,
+      stopping: true,
+    },
+  )
+  assert.deepEqual(
+    await detailMoving({
+      to: 'shelf-00000001',
+      state: 'failed',
+      reason: 'noRoomLeft',
+      from: 'primary',
+      stopping: false,
+    }),
+    {
+      from: 'primary',
+      to: 'shelf-00000001',
+      state: 'failed',
+      reason: 'noRoomLeft',
+      stopping: false,
+    },
+  )
+})
+
+const FAULTS = (
+  JSON.parse(
+    readFileSync(
+      new URL('../../repository/client/carina.json', import.meta.url),
+      'utf8',
+    ),
+  ) as { components: { schemas: Record<string, { enum?: string[] }> } }
+).components.schemas.RecordingFault.enum as Parameters<typeof faultSaid>[0][]
+
+const fault = (named: string, noticedAt = '2026-08-09T14:20:00Z') => ({
+  fault: named,
+  tuneFailure: null,
+  note: '',
+  noticedAt,
+})
+
+const detailWith = async (over: Over) => {
+  const one = recording(over)
+  standing([one])
+  store.detail = detailOf(one)
+
+  const detail = await getRecording('d-faults')
+
+  assert.ok(detail)
+
+  return detail
+}
+
+test('every reason the API can give for a recording has words of its own', () => {
+  const words = FAULTS.map(faultSaid)
+
+  assert.ok(FAULTS.length >= 24)
+  assert.ok(!words.includes('未知の値'))
+  assert.equal(new Set(words).size, FAULTS.length)
+})
+
+test('the reasons about the disks are said in the words the notifications use', () => {
+  const said = {
+    refusedByDiskPrecheck: 'ディスクの空き不足',
+    storageUnavailable: '録画の保存先に書けなくなった',
+    unconfirmedByDiskPrecheck:
+      '開始前にディスクへ書けることを確かめられなかった',
+    fixedDiskNotFound: '固定したディスクが見つからず、ほかのディスクに録った',
+    fixedDiskUnmeasured:
+      '固定したディスクの空きを測れず、ほかのディスクに録った',
+    fixedDiskNotWritable: '固定したディスクに書けず、ほかのディスクに録った',
+    fixedDiskShortOfRoom:
+      '固定したディスクの空きが足りず、ほかのディスクに録った',
+    fixedDiskStartUnanswered:
+      '固定したディスクでの開始に応答が無く、ほかのディスクに録った',
+  } as const
+
+  for (const [named, words] of Object.entries(said)) {
+    assert.equal(faultSaid(named as keyof typeof said), words, named)
+  }
+})
+
+test('a recording that failed of any reason but the disk it was put on names that reason', async () => {
+  const aboutTheDisk = FAULTS.filter((one) => one.startsWith('fixedDisk'))
+
+  assert.equal(aboutTheDisk.length, 5)
+
+  for (const named of FAULTS.filter((one) => !aboutTheDisk.includes(one))) {
+    const detail = await detailWith({
+      outcome: 'failed',
+      outcomeDetail: [fault(named)],
+    })
+
+    assert.equal(detail.failureReason?.title, faultSaid(named), named)
+  }
+})
+
+test('why a recording went to another disk is said of the disk, never as what it failed of', async () => {
+  const wentElsewhere = fault('fixedDiskShortOfRoom', '2026-08-09T14:00:00Z')
+  const whole = await detailWith({ outcomeDetail: [wentElsewhere] })
+  const failed = await detailWith({
+    outcome: 'failed',
+    outcomeDetail: [wentElsewhere, fault('nothingLanded')],
+  })
+  const stopped = await detailWith({
+    outcome: 'truncated',
+    outcomeDetail: [wentElsewhere, fault('stoppedByHand')],
+  })
+
+  for (const one of [whole, failed, stopped]) {
+    assert.equal(
+      one.otherDiskReason,
+      '固定したディスクの空きが足りず、ほかのディスクに録った',
+    )
+  }
+
+  assert.equal(whole.outcomeDetail, undefined)
+  assert.equal(whole.failureReason, undefined)
+  assert.equal(whole.stopReason, '終了時刻に到達')
+  assert.equal(failed.outcomeDetail, '0 バイトで終わった')
+  assert.equal(failed.failureReason?.title, '0 バイトで終わった')
+  assert.equal(stopped.stopReason, '手動停止')
+  assert.equal(stopped.outcomeDetail, undefined)
+})
+
+test('a recording put where it was asked to go says nothing about the disk', async () => {
+  assert.equal((await detailWith({})).otherDiskReason, undefined)
+})
+
 test('a failure with nothing recorded against it says nothing', async () => {
   const failed = recording({ outcome: 'failed', outcomeDetail: [] })
   standing([failed])
@@ -1742,6 +1985,7 @@ const REFUSALS = [
   ['notBeingWritten', 409],
   ['nowhereToPutPictures', 503],
   ['beingEncoded', 409],
+  ['beingMoved', 409],
 ] as const
 
 test('every refusal the endpoint can give is said in words of its own', async () => {
@@ -1758,10 +2002,25 @@ test('every refusal the endpoint can give is said in words of its own', async ()
 
     assert.notEqual(message, '', refusal)
     assert.doesNotMatch(message, /undefined/, refusal)
+    assert.notEqual(
+      message,
+      '録画を削除できませんでした。時間をおいてからもう一度お試しください。',
+      refusal,
+    )
     said.add(message)
   }
 
   assert.equal(said.size, REFUSALS.length)
+})
+
+test('a recording that is being moved is refused with the press that stops it, which is on its own screen', async () => {
+  discarding(409, { recordingId: 're-1', refusal: 'beingMoved' })
+
+  assert.deepEqual(await discardRecording('re-1'), {
+    state: 'rejected',
+    message:
+      'この録画は別のディスクへ移動中のため、削除できませんでした。録画の画面の「中止」を押すか、移動が終わってから削除してください。',
+  })
 })
 
 test('two refusals that share a status are still told apart', async () => {

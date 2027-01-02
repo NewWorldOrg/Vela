@@ -22,6 +22,16 @@ const WHAT_THE_ENDPOINT_ANSWERS = 'data'
 const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
   {
     because:
+      'a move is asked for from a dialog that already said where to, so the answer is read only for how many it took and how many were there',
+    fields: ['RecordingMovesAskedResponder.to'],
+  },
+  {
+    because:
+      'the system screen adds up the recording disks and says red or amber from their own state, so what one root lacks for the recordings under way is read by nothing',
+    fields: ['StorageRootResponder.shortfall'],
+  },
+  {
+    because:
       'detection lists what the driver finds attached to its own machine, so the machine a detected device belongs to is never another one to say',
     fields: ['DetectedDeviceResponder.machine'],
   },
@@ -46,10 +56,14 @@ const NOT_READ_ON_PURPOSE: { because: string; fields: string[] }[] = [
       'BaseResponderOfNotificationRemovalResponder.data',
       'BaseResponderOfNotificationRuleResponder.data',
       'BaseResponderOfQualityThresholdResponder.data',
+      'BaseResponderOfRecordingMovesForgottenResponder.data',
+      'BaseResponderOfRecordingMovesStoppedResponder.data',
       'BaseResponderOfRecordingStopResponder.data',
       'BaseResponderOfScanApplicationResponder.data',
       'BaseResponderOfScanRefusedResponder.data',
       'BaseResponderOfServiceReachSettingsResponder.data',
+      'BaseResponderOfStorageDestinationResponder.data',
+      'BaseResponderOfStorageDiskResponder.data',
       'BaseResponderOfTunerObservationResponder.data',
       'BaseResponderOfstring.data',
       'IntegrityFindingThrownAwayResponder.fileRemoved',

@@ -111,7 +111,7 @@ export function ScanRunPanel({
             </h2>
           </div>
           <Button
-            variant="tone"
+            variant="danger"
             size="sm"
             disabled={pending}
             onClick={() =>

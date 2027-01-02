@@ -1,10 +1,12 @@
 import { NOT_YET_IN_THIS_BUILD, shapeFor } from '@/lib/not-yet-in-this-build'
 import { QUALITY_LEVEL_LABEL, QUALITY_PILL_LABEL } from '@/lib/quality'
+import { diskSaid } from '@/lib/storage'
 import type {
   QualityLevel,
   Recording,
   RecordingDetail,
 } from '@/repository/recordings'
+import type { RecordingDisk } from '@/repository/storage'
 
 const RECORDING_ID = /^[0-9a-f]{32}$/i
 
@@ -19,6 +21,52 @@ export const RECORDING_STATE_FILTERS = [
   '尻切れ・失敗',
   '未計測',
 ] as const
+
+const NOT_MOVED_FROM = '移動できなかった録画:'
+
+export function notMovedFrom(disk: string): string {
+  return `${NOT_MOVED_FROM}${disk}`
+}
+
+export function diskNotMovedFrom(
+  state: string | undefined,
+): string | undefined {
+  return state?.startsWith(NOT_MOVED_FROM)
+    ? state.slice(NOT_MOVED_FROM.length) || undefined
+    : undefined
+}
+
+export function notMovedHref(disk: string): string {
+  return `/library?state=${encodeURIComponent(notMovedFrom(disk))}`
+}
+
+export function narrowsToAState(state: string): boolean {
+  return (
+    (RECORDING_STATE_FILTERS as readonly string[]).includes(state) ||
+    diskNotMovedFrom(state) !== undefined
+  )
+}
+
+export function recordingStateChoices(
+  state: string | undefined,
+  disks?: readonly RecordingDisk[],
+): { value: string; label: string }[] {
+  const plain = RECORDING_STATE_FILTERS.map((one) => ({
+    value: one,
+    label: one,
+  }))
+  const disk = diskNotMovedFrom(state)
+
+  return disk === undefined
+    ? plain
+    : [
+        ...plain,
+        {
+          value: notMovedFrom(disk),
+          label: `${diskSaid(disk, disks)} から移動できなかった録画`,
+        },
+      ]
+}
 
 export interface RecordingQualityShape {
   variant: 'ok' | 'warn' | 'err' | 'mute'

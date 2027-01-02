@@ -152,6 +152,7 @@ const meta = {
     onKeepPosition: async () => ({ state: 'ok' as const }),
     onQueueEncode: done,
     onCallOffEncode: done,
+    onCallOffMove: done,
     encodeMaking: ENCODE_MAKING,
     onNoteSkip: skipNoted,
     onNoteSeek: seekNoted,

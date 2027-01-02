@@ -5,11 +5,13 @@ import { useRouter } from 'next/navigation'
 
 import type {
   Recording,
+  RecordingDetail,
   RecordingDiscarded,
   RecordingStopped,
   ThumbnailWrite,
 } from '@/repository/recordings'
 import type { EncodeMaking } from '@/repository/encode'
+import type { RecordingDisk, StorageWrite } from '@/repository/storage'
 import type { TicketWrite } from '@/repository/tickets'
 import type { PlaybackPlan } from '@/repository/videos'
 import { Button } from '@/components/ui/button'
@@ -31,8 +33,21 @@ import {
   redrawsThumbnail,
   ThumbnailButton,
 } from '@/components/recordings/thumbnail-button'
+import { useRecordingMove } from '@/components/recordings/recording-move'
+import type { RecordingMoves } from '@/lib/storage'
 import { FROM_THE_LIBRARY, backOf } from '@/lib/way-back'
 import type { WayBack } from '@/lib/way-back'
+
+function refusingToDelete(
+  { outcome }: Recording,
+  moving: boolean,
+): string | undefined {
+  if (outcome === 'recording') {
+    return '録画中のため、削除できません。'
+  }
+
+  return moving ? '移動中のため、削除できません。' : undefined
+}
 
 export function RecordingActions({
   recording,
@@ -45,10 +60,16 @@ export function RecordingActions({
   plan,
   laid = 'page',
   way = FROM_THE_LIBRARY,
+  disks,
+  moves,
+  onCallOffMove,
 }: {
+  disks?: readonly RecordingDisk[]
+  moves?: RecordingMoves
+  onCallOffMove: (id: string) => Promise<StorageWrite>
   laid?: 'page' | 'face'
   way?: WayBack
-  recording: Recording
+  recording: RecordingDetail
   onStop: (id: string) => Promise<RecordingStopped>
   onDelete: (id: string) => Promise<RecordingDiscarded>
   onRemakeThumbnail: (id: string) => Promise<ThumbnailWrite>
@@ -57,10 +78,10 @@ export function RecordingActions({
   encodeMaking: EncodeMaking
   plan?: PlaybackPlan
 }) {
-  const deletable = recording.outcome !== 'recording'
   const router = useRouter()
   const [asked, setAsked] = useState<Recording | null>(null)
-
+  const move = useRecordingMove(recording, disks, moves, onCallOffMove)
+  const stuck = refusingToDelete(recording, move.moving)
   const say = useToast()
   const phone = useOnAPhone()
 
@@ -105,7 +126,7 @@ export function RecordingActions({
           className={
             laid === 'face'
               ? 'w-full grid-flow-row grid-cols-1 [&>div]:items-stretch'
-              : 'max-[900px]:w-full max-[900px]:grid-flow-row max-[900px]:grid-cols-2 max-[600px]:grid-cols-1 upright:grid-cols-2 [&>div]:items-stretch'
+              : 'max-[900px]:w-full max-[900px]:grid-flow-row max-[900px]:grid-cols-2 max-[600px]:grid-cols-1 upright:grid-cols-2 max-[900px]:[&>:last-child:nth-child(odd)]:col-span-full upright:[&>:last-child:nth-child(odd)]:col-span-full [&>div]:items-stretch'
           }
         >
           {recording.outcome === 'recording' && (
@@ -135,12 +156,15 @@ export function RecordingActions({
               onRemake={onRemakeThumbnail}
             />
           )}
+          {move.button}
           <Button
             variant="danger"
-            disabled={!deletable}
-            title={deletable ? undefined : '録画中のため、削除できません。'}
+            disabled={stuck !== undefined}
+            title={stuck}
             onClick={() =>
-              phone ? deleteWhenTheToastLeaves() : setAsked(recording)
+              phone && !move.underWay
+                ? deleteWhenTheToastLeaves()
+                : setAsked(recording)
             }
           >
             <TrashIcon />
@@ -151,11 +175,14 @@ export function RecordingActions({
           <UnfinishedDeletionChip recording={recording} />
         </span>
       </div>
+      {move.words}
       <DeleteRecordingDialog
         recording={asked}
+        disks={disks}
         onOpenChange={(open) => !open && setAsked(null)}
         onDelete={remove}
       />
+      {move.dialog}
     </>
   )
 }

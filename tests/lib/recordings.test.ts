@@ -8,6 +8,12 @@ import type {
 } from '@/repository/recordings'
 import { NOT_YET_IN_THIS_BUILD } from '@/lib/not-yet-in-this-build'
 import {
+  RECORDING_STATE_FILTERS,
+  diskNotMovedFrom,
+  narrowsToAState,
+  notMovedFrom,
+  notMovedHref,
+  recordingStateChoices,
   inProgressFirst,
   isLeftScrambled,
   isRecordingId,
@@ -257,4 +263,35 @@ test('the toast after making thumbnails again counts what was queued and what wa
     thumbnailRemakeSaying(1, 2),
     '1 件のサムネイルを作り直します、2 件はできませんでした。',
   )
+})
+
+test('the recordings that could not be moved from a disk are one of the states the library narrows to', () => {
+  const state = notMovedFrom('shelf-00000001')
+
+  assert.equal(
+    notMovedHref('shelf-00000001'),
+    `/library?state=${encodeURIComponent(state)}`,
+  )
+  assert.equal(narrowsToAState(state), true)
+  assert.equal(diskNotMovedFrom(state), 'shelf-00000001')
+  assert.equal(diskNotMovedFrom(RECORDING_STATE_FILTERS[0]), undefined)
+  assert.equal(diskNotMovedFrom(undefined), undefined)
+  assert.equal(narrowsToAState(notMovedFrom('')), false)
+  assert.equal(narrowsToAState('壊れた録画'), false)
+  assert.ok(RECORDING_STATE_FILTERS.every(narrowsToAState))
+})
+
+test('the state of the recordings left on a disk is offered only while it narrows, and names the disk', () => {
+  const plain = RECORDING_STATE_FILTERS.map((one) => ({
+    value: one,
+    label: one,
+  }))
+  const state = notMovedFrom('shelf-00000001')
+
+  assert.deepEqual(recordingStateChoices(undefined), plain)
+  assert.deepEqual(recordingStateChoices('未計測'), plain)
+  assert.deepEqual(recordingStateChoices(state), [
+    ...plain,
+    { value: state, label: 'shelf から移動できなかった録画' },
+  ])
 })

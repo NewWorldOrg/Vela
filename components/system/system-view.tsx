@@ -342,14 +342,19 @@ function StoragePart({ reading }: { reading: Reading<StorageCensus> }) {
   }
 
   const census = reading.value
-  const tone = census.unwritable > 0 ? 'err' : census.short ? 'warn' : 'ok'
+  const tone =
+    census.troubled === census.disks
+      ? 'err'
+      : census.troubled + census.unseen > 0 || census.short
+        ? 'warn'
+        : 'ok'
 
   return (
     <Part
       name="保存先"
       mark={MarkPanel}
       tone={tone}
-      href="/settings/integrity"
+      href="/settings/storage"
       head={<Figure>{formatBytes(census.freeBytes)}</Figure>}
       unit={`空き / ${formatBytes(census.totalBytes)}`}
     >

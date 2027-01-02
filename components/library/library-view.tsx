@@ -23,7 +23,15 @@ import type {
   ThumbnailRemakes,
 } from '@/repository/recordings'
 import { cn } from '@/lib/utils'
-import { RECORDING_STATE_FILTERS } from '@/lib/recordings'
+import { recordingStateChoices } from '@/lib/recordings'
+import {
+  STORAGE,
+  narrowingOf,
+  shelvesOf,
+  sortsByDisk,
+  type RecordingMoves,
+} from '@/lib/storage'
+import type { RecordingDisk } from '@/repository/storage'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/vela/empty-state'
@@ -45,6 +53,7 @@ import {
   usePickedDeletion,
   usePickedRemake,
 } from '@/components/library/picked-actions'
+import { moveAction, usePickedMove } from '@/components/library/picked-move'
 import { PickingBand } from '@/components/library/picking-band'
 import { PickingBar } from '@/components/library/picking-bar'
 import { PickToggle } from '@/components/library/pick-toggle'
@@ -94,6 +103,8 @@ export function LibraryView({
   onDelete,
   onDeleteAll,
   onRemakeThumbnails,
+  disks,
+  moves,
 }: {
   result: RecordingsResult
   filter: RecordingsFilter
@@ -101,6 +112,8 @@ export function LibraryView({
   onDelete: (id: string) => Promise<RecordingDiscarded>
   onDeleteAll: (ids: string[]) => Promise<RecordingBatch>
   onRemakeThumbnails: (ids: string[]) => Promise<ThumbnailRemakes>
+  disks?: readonly RecordingDisk[]
+  moves?: RecordingMoves
 }) {
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
   const [picking, setPicking] = useState(false)
@@ -154,9 +167,21 @@ export function LibraryView({
   const { total, channels, years, genres } = result
   const items = result.items.filter((one) => !held.has(one.id))
   const chosen = items.filter((one) => picked.has(one.id))
-  const narrowed = [filter.year, filter.genre, filter.state, filter.ch].filter(
-    Boolean,
-  ).length
+  const sorted = sortsByDisk(disks) ? disks : undefined
+  const diskChoices = narrowingOf(
+    sorted,
+    items.map(({ disk }) => disk),
+    filter.disk,
+  )
+  const stateChoices = recordingStateChoices(filter.state, disks)
+  const places = sorted && shelvesOf(items, sorted)
+  const narrowed = [
+    filter.year,
+    filter.genre,
+    filter.state,
+    filter.ch,
+    filter.disk,
+  ].filter(Boolean).length
   const hasFilter = Boolean(filter.q) || narrowed > 0
   const foldedOnAPhone = foldedFiltersOf(filtersOpen, 'handheld')
   const clearEveryCondition = (): void =>
@@ -166,6 +191,7 @@ export function LibraryView({
       genre: null,
       state: null,
       ch: null,
+      disk: null,
     })
 
   const hrefWith = (patch: Record<string, string | null>) =>
@@ -193,6 +219,9 @@ export function LibraryView({
       )
     },
   )
+  const move = usePickedMove(chosen, disks, moves, () => {
+    settle(new Set())
+  })
   const pickingCards: Picking | undefined = picking
     ? {
         picked,
@@ -222,7 +251,11 @@ export function LibraryView({
     count: chosen.length,
     everyPicked,
     onEvery: () => settle(withEveryShown(picked, shownIds)),
-    actions: [remakeAction(remake), deletionAction(deletion)],
+    actions: [
+      ...(move.offered ? [moveAction(move)] : []),
+      remakeAction(remake),
+      deletionAction(deletion),
+    ],
     subject: '録画',
   } as const
 
@@ -410,10 +443,7 @@ export function LibraryView({
             quiet
             label="状態"
             value={filter.state}
-            options={RECORDING_STATE_FILTERS.map((f) => ({
-              value: f,
-              label: f,
-            }))}
+            options={stateChoices}
             onChange={(next) => onFiltersChange({ state: next })}
           />
           <FilterSelect
@@ -423,6 +453,15 @@ export function LibraryView({
             options={channels.map((ch) => ({ value: ch, label: ch }))}
             onChange={(next) => onFiltersChange({ ch: next })}
           />
+          {diskChoices && (
+            <FilterSelect
+              quiet
+              label={STORAGE}
+              value={filter.disk}
+              options={diskChoices}
+              onChange={(next) => onFiltersChange({ disk: next })}
+            />
+          )}
           {hasFilter && (
             <Button
               variant="tone"
@@ -465,12 +504,17 @@ export function LibraryView({
             <FilterSelect
               label="状態"
               value={filter.state}
-              options={RECORDING_STATE_FILTERS.map((f) => ({
-                value: f,
-                label: f,
-              }))}
+              options={stateChoices}
               onChange={(next) => onFiltersChange({ state: next })}
             />
+            {diskChoices && (
+              <FilterSelect
+                label={STORAGE}
+                value={filter.disk}
+                options={diskChoices}
+                onChange={(next) => onFiltersChange({ disk: next })}
+              />
+            )}
             <span className="ml-auto text-sub whitespace-nowrap text-ink-2 max-[900px]:ml-0">
               {hasFilter ? (
                 <>
@@ -527,6 +571,7 @@ export function LibraryView({
         className="phone:hidden"
       />
       {deletion.dialog}
+      {move.dialog}
 
       {items.length > 0 && (
         <OnAPhone>
@@ -543,6 +588,8 @@ export function LibraryView({
               now={new Date()}
               picking={pickingCards}
               onDelete={onDelete}
+              places={places}
+              disks={disks}
             />
           </div>
         </OnAPhone>
@@ -575,6 +622,8 @@ export function LibraryView({
                   onDelete={onDelete}
                   picking={pickingCards}
                   onPickStart={onPickStart}
+                  places={places}
+                  disks={disks}
                   className={cn(picking && ROOM_FOR_THE_BAR)}
                 />
               </>
@@ -584,6 +633,7 @@ export function LibraryView({
                 now={now}
                 picking={pickingCards}
                 onPickStart={onPickStart}
+                places={places}
               />
             ) : (
               <>
@@ -596,6 +646,7 @@ export function LibraryView({
                   now={now}
                   picking={pickingCards}
                   onPickStart={onPickStart}
+                  places={places}
                 />
               </>
             )}
@@ -618,23 +669,23 @@ export function LibraryView({
               <Button variant="tone" size="sm" onClick={clearEveryCondition}>
                 条件を解除
               </Button>
-              {filter.q &&
-                (filter.year || filter.genre || filter.state || filter.ch) && (
-                  <Button
-                    variant="tone"
-                    size="sm"
-                    onClick={() =>
-                      onFiltersChange({
-                        year: null,
-                        genre: null,
-                        state: null,
-                        ch: null,
-                      })
-                    }
-                  >
-                    キーワード以外を解除
-                  </Button>
-                )}
+              {filter.q && narrowed > 0 && (
+                <Button
+                  variant="tone"
+                  size="sm"
+                  onClick={() =>
+                    onFiltersChange({
+                      year: null,
+                      genre: null,
+                      state: null,
+                      ch: null,
+                      disk: null,
+                    })
+                  }
+                >
+                  キーワード以外を解除
+                </Button>
+              )}
             </div>
           }
         />

@@ -6,6 +6,9 @@ import { MARK_PLACE, MARK_SIZE, PickMark } from '@/components/library/pick-mark'
 export const SHOWN_AT_REST =
   'opacity-0 transition-opacity duration-[140ms] ease-toy group-data-resting/pick:opacity-100 [[data-picks]:has([data-slot=pick-start]:focus-visible)_&]:opacity-100'
 
+export const ASIDE_AT_REST =
+  'transition-transform duration-[140ms] ease-toy group-data-resting/pick:translate-x-[calc(31rem/16)] group-data-resting/pick:translate-y-[calc(4rem/16)] [[data-picks]:has([data-slot=pick-start]:focus-visible)_&]:translate-x-[calc(31rem/16)] [[data-picks]:has([data-slot=pick-start]:focus-visible)_&]:translate-y-[calc(4rem/16)]'
+
 export function PickStart({
   title,
   size,

@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { formatClock } from '@/lib/format'
 import { byDay, dayHeadingOf, watchStateOf } from '@/lib/library-days'
 import type { Recording, RecordingDiscarded } from '@/repository/recordings'
+import type { RecordingDisk } from '@/repository/storage'
 import { Button } from '@/components/ui/button'
 import { ChevronUpIcon, MoreIcon, TrashIcon } from '@/components/vela/icons'
 import { InlineAlert } from '@/components/vela/inline-alert'
@@ -18,6 +19,7 @@ import { Picture } from '@/components/library/picture'
 import { type Picking } from '@/lib/library-tiles'
 import { PickMark } from '@/components/library/pick-mark'
 import { PickShade } from '@/components/library/pick-shade'
+import { DeleteRecordingDialog } from '@/components/recordings/delete-recording-dialog'
 import { AttentionChips } from '@/components/library/attention-chips'
 import { holdDeletion, releaseDeletion } from '@/hooks/useHeldDeletions'
 
@@ -25,18 +27,27 @@ function recordingHref(id: string): Route {
   return `/recordings/${id}` as Route
 }
 
+function isOnTheMove({ move }: Recording): boolean {
+  return move !== undefined && move.state !== 'failed'
+}
+
 export function PhoneRecordingRows({
   recordings,
   now,
   picking,
   onDelete,
+  places,
+  disks,
 }: {
   recordings: Recording[]
   now: Date
   picking?: Picking
   onDelete: (id: string) => Promise<RecordingDiscarded>
+  places?: Readonly<Record<string, string>>
+  disks?: readonly RecordingDisk[]
 }) {
   const [open, setOpen] = useState<string>()
+  const [asked, setAsked] = useState<Recording | null>(null)
   const say = useToast()
   const router = useRouter()
 
@@ -89,14 +100,21 @@ export function PhoneRecordingRows({
                   className="min-w-0"
                 >
                   {picking ? (
-                    <PickedRow recording={recording} picking={picking} />
+                    <PickedRow
+                      recording={recording}
+                      picking={picking}
+                      disk={places?.[recording.id]}
+                    />
                   ) : (
                     <div className="flex items-start">
                       <Link
                         href={recordingHref(recording.id)}
                         className="flex min-w-0 flex-1 items-start gap-3 py-3 pr-1 pl-4 text-ink no-underline outline-none focus-visible:shadow-ring"
                       >
-                        <RowFace recording={recording} />
+                        <RowFace
+                          recording={recording}
+                          disk={places?.[recording.id]}
+                        />
                       </Link>
                       <button
                         type="button"
@@ -131,7 +149,11 @@ export function PhoneRecordingRows({
                             ? '録画中のため、削除できません。'
                             : undefined
                         }
-                        onClick={() => deleteWhenTheToastLeaves(recording)}
+                        onClick={() =>
+                          isOnTheMove(recording)
+                            ? setAsked(recording)
+                            : deleteWhenTheToastLeaves(recording)
+                        }
                       >
                         <TrashIcon />
                         削除
@@ -144,6 +166,12 @@ export function PhoneRecordingRows({
           </section>
         )
       })}
+      <DeleteRecordingDialog
+        recording={asked}
+        disks={disks}
+        onOpenChange={(open) => !open && setAsked(null)}
+        onDelete={onDelete}
+      />
     </div>
   )
 }
@@ -152,17 +180,23 @@ function RowFace({
   recording,
   mark,
   said,
+  disk,
 }: {
   recording: Recording
   mark?: ReactNode
   said?: string
+  disk?: string
 }) {
   const state = watchStateOf(recording)
 
   return (
     <>
       <span className="w-[calc(120rem/16)] shrink-0">
-        <Picture recording={recording} corner="rounded-sm">
+        <Picture
+          recording={recording}
+          pick={mark === undefined ? undefined : 'phone'}
+          corner="rounded-sm"
+        >
           {mark}
         </Picture>
       </span>
@@ -183,10 +217,28 @@ function RowFace({
           )}
           {recording.title}
         </span>
-        <span className="mt-0.5 block text-sub text-ink-2">
-          {recording.channel} ·{' '}
-          <span className="font-code">
-            {formatClock(new Date(recording.startedAt).getTime())}
+        <span
+          data-slot="recording-facts"
+          className="mt-0.5 block overflow-hidden text-sub text-ink-2"
+        >
+          <span className="-ml-[0.9em] flex flex-wrap">
+            <span className="min-w-0 pl-[0.9em]">
+              {recording.channel} ·{' '}
+              <span className="font-code">
+                {formatClock(new Date(recording.startedAt).getTime())}
+              </span>
+            </span>
+            {disk !== undefined && (
+              <span className="flex min-w-0">
+                {' '}
+                <span aria-hidden="true" className="w-[0.9em] text-center">
+                  ·
+                </span>{' '}
+                <span data-slot="recording-disk" className="min-w-0">
+                  {disk}
+                </span>
+              </span>
+            )}
           </span>
         </span>
         <AttentionChips recording={recording} className="mt-1.5" />
@@ -203,9 +255,11 @@ function RowFace({
 function PickedRow({
   recording,
   picking,
+  disk,
 }: {
   recording: Recording
   picking: Picking
+  disk?: string
 }) {
   const taken = picking.picked.has(recording.id)
 
@@ -225,6 +279,7 @@ function PickedRow({
       <RowFace
         recording={recording}
         said={picking.said?.get(recording.id)}
+        disk={disk}
         mark={
           <>
             <PickShade />

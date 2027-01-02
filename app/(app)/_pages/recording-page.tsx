@@ -15,6 +15,7 @@ import {
 import { getRecording, listRecordings } from '@/repository/recordings'
 import { seriesNameOf } from '@/lib/library-series'
 import { getSegmentModelVersion } from '@/repository/recording-segments'
+import { getStorageInTime } from '@/repository/storage'
 import { DECODES_COOKIE, decodesOf } from '@/lib/browser-decodes'
 import { CAPTION_STYLE_COOKIE, captionStyleOf } from '@/lib/caption-style'
 import { FORMAT_COOKIE, formatChoiceOf } from '@/lib/playback-format'
@@ -37,6 +38,7 @@ import {
   theSourceAsked,
 } from '@/lib/playback-source'
 import type { WayBack } from '@/lib/way-back'
+import { ReadAgain } from '@/components/vela/read-again'
 import { RefreshOnSignal } from '@/components/vela/refresh-on-signal'
 import { RecordingDetailView } from '@/components/recordings/recording-detail-view'
 import {
@@ -44,6 +46,11 @@ import {
   throwRecordingAway,
 } from '@/app/(app)/library/actions'
 import { callOffJob } from '@/app/(app)/settings/encode/actions'
+import {
+  callOffTheMoveOf,
+  moveRecordings,
+  planMoveOf,
+} from '@/app/(app)/settings/storage/actions'
 import {
   askForTheSound,
   askWhichArtefact,
@@ -54,6 +61,8 @@ import {
   redrawThumbnail,
   takeTicket,
 } from '@/app/(app)/recordings/[id]/actions'
+
+const MOVES = { onPlan: planMoveOf, onMove: moveRecordings }
 
 export async function recordingMetadata(id: string): Promise<Metadata> {
   const detail = isRecordingId(id) ? await getRecording(id) : undefined
@@ -103,6 +112,7 @@ export async function RecordingPage({
     modelVersion,
     everyRecording,
     viewing,
+    storage,
   ] = await Promise.all([
     getRecording(id),
     decodesCarinaTakes(decodes).then((told) =>
@@ -124,6 +134,7 @@ export async function RecordingPage({
       return undefined
     }),
     getViewingSettings(),
+    getStorageInTime(),
   ])
 
   if (!detail) {
@@ -140,6 +151,7 @@ export async function RecordingPage({
       <RefreshOnSignal
         events={[RECORDINGS_EVENT, ENCODE_JOBS_EVENT, QUALITY_EVENT]}
       />
+      {storage === undefined && <ReadAgain />}
       <RecordingDetailView
         detail={detail}
         way={way}
@@ -170,6 +182,9 @@ export async function RecordingPage({
         }
         onNoteSkip={noteTheSkip}
         onNoteSeek={noteTheSeek}
+        disks={storage?.disks}
+        moves={storage?.choosable ? MOVES : undefined}
+        onCallOffMove={callOffTheMoveOf}
         episodes={episodes}
         seriesFolded={flagOf(
           jar.get(RECORDING_SERIES_FOLDED)?.value,

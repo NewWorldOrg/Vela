@@ -6,7 +6,11 @@ import { formatCalendarDate } from '@/lib/format'
 import { calendarDayOf, watchStateOf } from '@/lib/library-days'
 import { episodeOf, type Series } from '@/lib/library-series'
 import type { Recording } from '@/repository/recordings'
-import { type Picking, type PickStarting, clockOf } from '@/lib/library-tiles'
+import {
+  type Picking,
+  type PickStarting,
+  tileMetaOf,
+} from '@/lib/library-tiles'
 import { SeriesCard } from '@/components/library/series-card'
 import { RecordingTile } from '@/components/library/recording-tile'
 
@@ -40,11 +44,13 @@ export function SeriesGrid({
   now,
   picking,
   onPickStart,
+  places,
 }: {
   series: Series<Recording>[]
   now: Date
   picking?: Picking
   onPickStart?: PickStarting
+  places?: Readonly<Record<string, string>>
 }) {
   const grid = useRef<HTMLUListElement>(null)
   const columns = useColumnsOf(grid, 4)
@@ -88,6 +94,7 @@ export function SeriesGrid({
               now={now}
               picking={picking}
               onPickStart={onPickStart}
+              places={places}
             />
           </li>,
         ]
@@ -101,11 +108,13 @@ function SeriesOpen({
   now,
   picking,
   onPickStart,
+  places,
 }: {
   series: Series<Recording>
   now: Date
   picking?: Picking
   onPickStart?: PickStarting
+  places?: Readonly<Record<string, string>>
 }) {
   const unwatched = series.items.filter(
     (one) => watchStateOf(one) === 'unwatched',
@@ -140,7 +149,7 @@ function SeriesOpen({
                 episodeOf(recording.title) ??
                 formatCalendarDate(calendarDayOf(recording.startedAt), now)
               }
-              meta={`${recording.channel} · ${clockOf(recording)}`}
+              meta={tileMetaOf(recording, places?.[recording.id])}
               picking={picking}
               onPickStart={onPickStart}
             />

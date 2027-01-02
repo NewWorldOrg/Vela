@@ -59,7 +59,7 @@ export function CancelJobButton({
   return (
     <span className="inline-flex flex-col items-end gap-1">
       <Button
-        variant="tone"
+        variant="danger"
         size="sm"
         aria-disabled={pending}
         onClick={asks ? () => setAsking(true) : callOff}
@@ -97,7 +97,7 @@ export function CancelJobButton({
                 キャンセル
               </AlertDialogCancel>
               <AlertDialogAction
-                variant="default"
+                variant="danger"
                 disabled={pending}
                 onClick={(event) => {
                   event.preventDefault()
