@@ -2,7 +2,7 @@ FROM node:26.15.1-slim AS base
 
 RUN npm install -g corepack@0.36.0 && corepack enable
 
-FROM python:3.15.2-slim-bookworm AS marks
+FROM python:3.15.3-slim-bookworm AS marks
 
 WORKDIR /marks
 
