@@ -86,6 +86,13 @@ test('the screen reads again while a model is on its way or recordings are left'
   )
 })
 
+test('a download that Carina has not stopped yet is read again after the choice goes back', () => {
+  assert.equal(
+    isStillMoving(whisper({ state: 'downloading', received: 1 }, false)),
+    true,
+  )
+})
+
 test('the screen rests when nothing is going to change by itself', () => {
   assert.equal(
     isStillMoving(whisper({ state: 'inUse', recordings: 40, heard: 40 })),

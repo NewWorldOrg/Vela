@@ -69,10 +69,9 @@ export function heardSoFarOf(
 export function isStillMoving({ chosen, models }: SpeechModels): boolean {
   return models.some(
     (model) =>
-      model.id === chosen &&
-      (model.standing.state === 'idle' ||
-        model.standing.state === 'downloading' ||
-        heardSoFarOf(model, chosen) !== undefined),
+      model.standing.state === 'downloading' ||
+      (model.id === chosen && model.standing.state === 'idle') ||
+      heardSoFarOf(model, chosen) !== undefined,
   )
 }
 
