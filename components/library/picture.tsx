@@ -7,6 +7,7 @@ import { formatPlayerTime } from '@/lib/format'
 import { watchedShareOf, watchStateOf } from '@/lib/library-days'
 import { RECORDING_IN_PROGRESS_TERM } from '@/lib/state-terms'
 import type { Recording } from '@/repository/recordings'
+import { ASIDE_AT_REST } from '@/components/library/pick-start'
 import { RecordingThumb } from '@/components/library/recording-thumb'
 
 const GLASS =
@@ -31,8 +32,16 @@ function WatchedBar({ share }: { share: number | undefined }) {
   )
 }
 
+const RECORDING_MARK_PLACE = {
+  alone: 'top-1.5 left-1.5',
+  start: cn('top-1.5 left-1.5', ASIDE_AT_REST),
+  tile: 'top-[calc(10rem/16)] left-[calc(37rem/16)]',
+  phone: 'top-1.5 left-8',
+} as const
+
 export function Picture({
   recording,
+  pick,
   corner = 'rounded-md',
   lengthShown = true,
   watchedShown = true,
@@ -40,6 +49,7 @@ export function Picture({
   children,
 }: {
   recording: Recording
+  pick?: 'start' | 'tile' | 'phone'
   corner?: string
   lengthShown?: boolean
   watchedShown?: boolean
@@ -62,7 +72,14 @@ export function Picture({
         pictureClassName="group-hover:scale-[1.04]"
       />
       {recording.outcome === 'recording' && (
-        <span className={cn(GLASS, 'top-1.5 left-1.5 font-sans')}>
+        <span
+          data-slot="recording-mark"
+          className={cn(
+            GLASS,
+            RECORDING_MARK_PLACE[pick ?? 'alone'],
+            'font-sans',
+          )}
+        >
           <span className="breathes size-1.5 rounded-full bg-rec" />
           {RECORDING_IN_PROGRESS_TERM.label}
         </span>

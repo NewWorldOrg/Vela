@@ -276,6 +276,7 @@
     --tile-quality: #2b8a3e;
     --tile-tuners: #495057;
     --tile-channels: #1098ad;
+    --tile-storage: #099268;
     --tile-authentication: #f08c00;
     --tile-integrity: #ae3ec9;
     --tile-notifications: #e64980;
@@ -663,6 +664,7 @@
   --color-tile-quality: var(--tile-quality);
   --color-tile-tuners: var(--tile-tuners);
   --color-tile-channels: var(--tile-channels);
+  --color-tile-storage: var(--tile-storage);
   --color-tile-authentication: var(--tile-authentication);
   --color-tile-integrity: var(--tile-integrity);
   --color-tile-notifications: var(--tile-notifications);

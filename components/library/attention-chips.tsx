@@ -18,6 +18,8 @@ const SHOWN_ENCODE: Partial<Record<Recording['encode'], string>> = {
   failed: 'エンコード失敗',
 }
 
+const NOT_MOVED = '移動失敗'
+
 export function attentionOf(recording: Recording, besideOutcome = false) {
   const r = recording
   const left = unfinishedDeletionShapeOf(r)
@@ -44,6 +46,12 @@ export function attentionOf(recording: Recording, besideOutcome = false) {
           {left.label}
         </Badge>
       </InFull>
+    ),
+    r.move?.state === 'failed' && (
+      <Badge key="move" variant="err" className="font-bold">
+        <ChipDot />
+        {NOT_MOVED}
+      </Badge>
     ),
     SHOWN_ENCODE[r.encode] && (
       <EncodeChip key="encode" recording={r} says={SHOWN_ENCODE[r.encode]} />

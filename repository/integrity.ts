@@ -2,11 +2,13 @@ import { couldNot } from '@/lib/try-again'
 import { EMPTY_VALUE } from '@/lib/empty-value'
 import { formatBytes, formatMoment } from '@/lib/format'
 import { shapeFor, wordFor } from '@/lib/not-yet-in-this-build'
+import { diskSaid } from '@/lib/storage'
 import { carinaClient } from '@/repository/client/carina'
 import type { components } from '@/repository/client/schema'
 import { toInt } from '@/repository/programmes'
 import { grouped } from '@/repository/recordings'
 import { whatItSaid } from '@/repository/said'
+import { getStorageInTime, type RecordingDisk } from '@/repository/storage'
 
 type FindingResponder = components['schemas']['IntegrityFindingResponder']
 type CheckResponder = components['schemas']['IntegrityCheckResponder']
@@ -40,6 +42,7 @@ export interface IntegrityCheck {
 
 export interface StorageRoot {
   name: string
+  label: string
   free: string
   total: string
   writable: boolean
@@ -79,11 +82,12 @@ const REASON: Record<IntegrityFault, string> = {
 
 export async function getIntegrity(): Promise<IntegrityResult> {
   const client = carinaClient()
-  const [listing, storage] = await Promise.all([
+  const [listing, storage, held] = await Promise.all([
     client.GET('/api/recordings/integrity', {
       params: { query: { page: 1, perPage: MOST_PER_PAGE } },
     }),
     client.GET('/api/storage'),
+    getStorageInTime(),
   ])
 
   if (listing.error || !listing.data?.data) {
@@ -92,12 +96,11 @@ export async function getIntegrity(): Promise<IntegrityResult> {
 
   const answered = listing.data.data
   const roots = storage.data?.data?.roots
-
   return {
     check: answered.check ? toCheck(answered.check) : undefined,
-    findings: answered.items.map(toFinding),
+    findings: answered.items.map(toFinding(held?.disks)),
     total: toInt(answered.total),
-    roots: (roots ?? []).map(toRoot),
+    roots: (roots ?? []).map(toRoot(held?.disks)),
     storageProblem: roots ? undefined : STORAGE_UNREADABLE,
   }
 }
@@ -211,33 +214,42 @@ function toCheck(check: CheckResponder): IntegrityCheck {
   }
 }
 
-function toFinding(finding: FindingResponder): IntegrityFinding {
-  const observed = counted(finding.observedSize)
-  const ledger = counted(finding.ledgerSize)
+function toFinding(
+  disks: readonly RecordingDisk[] | undefined,
+): (finding: FindingResponder) => IntegrityFinding {
+  return (finding) => {
+    const observed = counted(finding.observedSize)
+    const ledger = counted(finding.ledgerSize)
 
-  return {
-    key: `${finding.outputRoot}/${finding.path}`,
-    id: finding.id,
-    fault: finding.fault,
-    reason: wordFor(REASON, finding.fault),
-    root: finding.outputRoot,
-    path: finding.path,
-    recordingId: finding.recordingId ?? undefined,
-    size: observed === undefined ? EMPTY_VALUE : `${grouped(observed)} B`,
-    sizeNote:
-      ledger === undefined ? undefined : `録画の記録では ${grouped(ledger)} B`,
-    noticedAt: formatMoment(finding.noticedAt),
+    return {
+      key: `${finding.outputRoot}/${finding.path}`,
+      id: finding.id,
+      fault: finding.fault,
+      reason: wordFor(REASON, finding.fault),
+      root: diskSaid(finding.outputRoot, disks),
+      path: finding.path,
+      recordingId: finding.recordingId ?? undefined,
+      size: observed === undefined ? EMPTY_VALUE : `${grouped(observed)} B`,
+      sizeNote:
+        ledger === undefined
+          ? undefined
+          : `録画の記録では ${grouped(ledger)} B`,
+      noticedAt: formatMoment(finding.noticedAt),
+    }
   }
 }
 
-function toRoot(root: RootResponder): StorageRoot {
-  return {
+function toRoot(
+  disks: readonly RecordingDisk[] | undefined,
+): (root: RootResponder) => StorageRoot {
+  return (root) => ({
     name: root.name,
+    label: diskSaid(root.name, disks),
     free: formatBytes(toInt(root.freeBytes)),
     total: formatBytes(toInt(root.totalBytes)),
     writable: root.writable,
     recordingsInFlight: toInt(root.recordingsInFlight),
-  }
+  })
 }
 
 function counted(value: number | string | null): number | undefined {

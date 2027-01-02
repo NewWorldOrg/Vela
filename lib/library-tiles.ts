@@ -11,6 +11,15 @@ export interface Picking {
 
 export type PickStarting = (id: string) => void
 
-export function clockOf(recording: Recording): string {
+function clockOf(recording: Pick<Recording, 'startedAt'>): string {
   return formatClock(new Date(recording.startedAt).getTime())
+}
+
+export function tileMetaOf(
+  recording: Pick<Recording, 'channel' | 'startedAt'>,
+  disk?: string,
+): string {
+  const start = `${recording.channel} · ${clockOf(recording)}`
+
+  return disk === undefined ? start : `${start} · ${disk}`
 }

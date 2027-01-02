@@ -13,6 +13,8 @@ import type {
   RecordingStopped,
   ThumbnailWrite,
 } from '@/repository/recordings'
+import type { RecordingMoves } from '@/lib/storage'
+import type { RecordingDisk, StorageWrite } from '@/repository/storage'
 import type { PlaybackRead } from '@/repository/videos'
 import type { TicketWrite } from '@/repository/tickets'
 import type { EncodeMaking, EncodeJob, EncodeWrite } from '@/repository/encode'
@@ -58,7 +60,13 @@ export function RecordingInfo({
   onCallOffEncode,
   withLogs = false,
   way = FROM_THE_LIBRARY,
+  disks,
+  moves,
+  onCallOffMove,
 }: {
+  disks?: readonly RecordingDisk[]
+  moves?: RecordingMoves
+  onCallOffMove: (id: string) => Promise<StorageWrite>
   detail: RecordingDetail
   playback: PlaybackRead
   laid: InfoLaid
@@ -160,6 +168,7 @@ export function RecordingInfo({
       plan={playback.state === 'planned' ? playback.plan : undefined}
       encodeJob={encodeJob}
       onCallOffEncode={onCallOffEncode}
+      disks={disks}
     />
   )
 
@@ -214,6 +223,9 @@ export function RecordingInfo({
             onQueueEncode={onQueueEncode}
             encodeMaking={encodeMaking}
             laid="face"
+            disks={disks}
+            moves={moves}
+            onCallOffMove={onCallOffMove}
           />
         </div>
         {failure}
@@ -277,6 +289,9 @@ export function RecordingInfo({
             onQueueEncode={onQueueEncode}
             encodeMaking={encodeMaking}
             plan={plan}
+            disks={disks}
+            moves={moves}
+            onCallOffMove={onCallOffMove}
           />
         </div>
         {d.synopsis && (

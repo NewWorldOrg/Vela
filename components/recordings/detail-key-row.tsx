@@ -11,7 +11,7 @@ export function DetailKeyRow({
 }: {
   label: string
   main: ReactNode
-  sub?: string
+  sub?: ReactNode
   plain?: boolean
   action?: ReactNode
 }) {

@@ -95,7 +95,9 @@ export function RecordingRow({
   onPickStart,
   onOpen,
   onDelete,
+  disk,
 }: {
+  disk?: string
   recording: Recording
   nth: number
   picking: boolean
@@ -225,6 +227,19 @@ export function RecordingRow({
       <td role="cell" className={cn(CELL, 'font-code whitespace-nowrap')}>
         <Length recording={r} />
       </td>
+      {disk !== undefined && (
+        <td
+          role="cell"
+          data-slot="recording-disk"
+          className={cn(CELL, 'text-ink-2')}
+        >
+          <InFull says={disk} asWritten>
+            <span data-as-written className="block truncate">
+              {disk}
+            </span>
+          </InFull>
+        </td>
+      )}
       <td role="cell" className={CELL}>
         <Watched recording={r} />
       </td>

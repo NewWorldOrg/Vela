@@ -5,7 +5,9 @@ import { useState, useTransition } from 'react'
 
 import { formatBytes } from '@/lib/format'
 import { signedOut } from '@/lib/signed-out'
+import { diskSaid } from '@/lib/storage'
 import type { Recording, RecordingDiscarded } from '@/repository/recordings'
+import type { RecordingDisk } from '@/repository/storage'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -33,10 +35,12 @@ const SIGNED_OUT = signedOut('操作')
 
 export function DeleteRecordingDialog({
   recording,
+  disks,
   onOpenChange,
   onDelete,
 }: {
   recording: Recording | null
+  disks?: readonly RecordingDisk[]
   onOpenChange: (open: boolean) => void
   onDelete: (id: string) => Promise<RecordingDiscarded>
 }) {
@@ -93,7 +97,9 @@ export function DeleteRecordingDialog({
                   <QualityChip recording={shown} />
                 </dd>
                 <dt className="text-ink-2">ファイル</dt>
-                <dd className="font-code text-ink-2">{shown.filePath}</dd>
+                <dd className="font-code text-ink-2">
+                  {`${diskSaid(shown.disk, disks)}/${shown.fileName}`}
+                </dd>
               </dl>
             </AlertDialogDescription>
           )}

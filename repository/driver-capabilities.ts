@@ -34,6 +34,7 @@ const CAPABILITY_LABEL: Record<string, string> = {
   dropPositions: 'ドロップ発生位置',
   recordingExtension: '録画の延長',
   storage: '保存先',
+  recordingDisks: 'ディスクの検出と録画の移動',
   recordingErasure: '録画の削除',
   strayFileErasure: '記録にないファイルの削除',
   lnbPowerSwitch: 'LNB 給電の切り替え',

@@ -11,6 +11,7 @@ test('a capability is named the way the screen that uses it names it', () => {
   assert.equal(capabilityLabel('dropPositions'), 'ドロップ発生位置')
   assert.equal(capabilityLabel('strayFileErasure'), '記録にないファイルの削除')
   assert.equal(capabilityLabel('lnbPowerSwitch'), 'LNB 給電の切り替え')
+  assert.equal(capabilityLabel('recordingDisks'), 'ディスクの検出と録画の移動')
 })
 
 test('a dotted capability reads as the parent carrying the member', () => {

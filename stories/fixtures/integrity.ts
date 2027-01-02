@@ -14,6 +14,7 @@ const CHECK = {
 const ROOTS = [
   {
     name: 'primary',
+    label: 'primary',
     free: '118.3 GB',
     total: '448.4 GB',
     writable: true,
