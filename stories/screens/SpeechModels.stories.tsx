@@ -512,6 +512,23 @@ export const ダウンロードの二度押しでは中止しない: Story = {
   },
 }
 
+export const Enterを押し続けても中止しない: Story = {
+  args: { status: speechAs(KANARIA_DOWNLOADING) },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const press = within(rowOf(canvasElement, KANARIA)).getByRole('button')
+
+    await expect(fireEvent.keyDown(press, { key: 'Enter' })).toBe(true)
+    await expect(fireEvent.keyDown(press, { key: 'Enter', repeat: true })).toBe(
+      false,
+    )
+    await expect(fireEvent.keyDown(press, { key: 'Tab', repeat: true })).toBe(
+      true,
+    )
+  },
+}
+
 export const 中止の二度押しではダウンロードし直さない: Story = {
   render: () => <Changing first={KANARIA_DOWNLOADING} />,
   play: async ({ canvasElement }) => {
@@ -910,6 +927,38 @@ export const 選べなくなったモデルのフォーカスは名前へ移る:
     await waitFor(() => expect(radio).toBeDisabled())
     await afterTheArrival(canvasElement)
     await expect(within(canvasElement).getByText(KANARIA)).toHaveFocus()
+  },
+}
+
+function scrollerOf(element: HTMLElement): HTMLElement {
+  const { parentElement } = element
+
+  if (!parentElement) {
+    throw new Error('nothing around the row scrolls')
+  }
+
+  return parentElement.scrollHeight > parentElement.clientHeight &&
+    getComputedStyle(parentElement).overflowY !== 'visible'
+    ? parentElement
+    : scrollerOf(parentElement)
+}
+
+export const フォーカスが名前へ移っても画面は動かない: Story = {
+  render: () => <Changing first={KANARIA_DOWNLOADING} />,
+  parameters: { screen: { width: 390, height: 560 } },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+
+    const row = rowOf(canvasElement, KANARIA)
+    const scroller = scrollerOf(row)
+
+    within(row).getByRole('button').focus()
+    await waitFor(() => expect(scroller.scrollTop).toBeGreaterThan(0))
+    scroller.scrollTop = 0
+
+    shown(KANARIA_BEING_CHECKED)
+    await waitFor(() => expect(within(row).getByText(KANARIA)).toHaveFocus())
+    await expect(scroller.scrollTop).toBe(0)
   },
 }
 

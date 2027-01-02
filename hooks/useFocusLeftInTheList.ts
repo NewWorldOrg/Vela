@@ -10,7 +10,7 @@ export function useFocusLeftInTheList<Left extends HTMLElement>(
       const page = left.ownerDocument
 
       if (left.contains(page.activeElement)) {
-        page.getElementById(headingId)?.focus()
+        page.getElementById(headingId)?.focus({ preventScroll: true })
       }
     },
     [headingId],

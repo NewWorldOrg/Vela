@@ -1,6 +1,12 @@
 'use client'
 
-import { useId, useState, useTransition, type MouseEvent } from 'react'
+import {
+  useId,
+  useState,
+  useTransition,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react'
 
 import {
   canBeChosen,
@@ -70,6 +76,12 @@ const PRESS: Record<SpeechModelPress, Press> = {
     variant: 'danger',
     named: (name) => `${name} を削除`,
   },
+}
+
+function pressOnceWhileHeld(event: KeyboardEvent) {
+  if (event.key === 'Enter' && event.repeat) {
+    event.preventDefault()
+  }
 }
 
 export function SpeechModelRow({
@@ -200,6 +212,7 @@ export function SpeechModelRow({
               aria-disabled={held || pending}
               className={held ? 'aria-disabled:opacity-100' : undefined}
               onClick={answer}
+              onKeyDown={pressOnceWhileHeld}
             >
               {pending && <Spinner size="control" />}
               {press.word}
