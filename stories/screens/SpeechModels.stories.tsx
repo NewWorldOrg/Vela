@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs'
 import { getRouter } from '@storybook/nextjs/navigation.mock'
-import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
+import {
+  expect,
+  fireEvent,
+  fn,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from 'storybook/test'
 
 import {
   NOTHING_CAN_LISTEN,
@@ -12,10 +20,13 @@ import {
   CHOSEN_OUT_OF_REACH,
   CHOSEN_OUT_OF_REACH_WHILE_ANOTHER_DOWNLOADS,
   CHOSEN_READY,
+  KANARIA_ALMOST_DOWNLOADED,
   KANARIA_BEING_CHECKED,
+  KANARIA_BEING_CHECKED_ALONE,
   KANARIA_DAMAGED,
   KANARIA_DOWNLOADING,
   KANARIA_HEARING_AGAIN,
+  KANARIA_HEARING_AGAIN_WHILE_ANOTHER_DOWNLOADS,
   KANARIA_NOT_WRITTEN,
   KANARIA_OUT_OF_REACH,
   KANARIA_READY,
@@ -282,7 +293,17 @@ export const Kanariaで聞き取り直している: Story = {
         saying('録画を聞き取り中（40 件中 12 件が済み）'),
       ),
     ).toBeVisible()
-    await readsAgainAfter(30_000, 0)
+    await readsAgainAfter(5_000, 0)
+    await readsAgainAfter(30_000, 1)
+  },
+}
+
+export const 聞き取り直しの途中でほかをダウンロードしている: Story = {
+  args: { status: speechAs(KANARIA_HEARING_AGAIN_WHILE_ANOTHER_DOWNLOADS) },
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+    await readsAgainAfter(5_000, 1)
+    await readsAgainAfter(30_000, 1)
   },
 }
 
@@ -461,6 +482,58 @@ export const ダウンロードを押してから中止する: Story = {
   },
 }
 
+async function pressedTwice(press: HTMLElement, turned: string) {
+  press.focus()
+  fireEvent.click(press, { detail: 1 })
+  await waitFor(() => expect(press).toHaveAccessibleName(turned))
+  await waitFor(() => expect(press).toHaveAttribute('aria-disabled', 'false'))
+  fireEvent.click(press, { detail: 2 })
+}
+
+export const ダウンロードの二度押しでは中止しない: Story = {
+  render: () => <Changing first={WHISPER_IN_USE} />,
+  play: async ({ canvasElement }) => {
+    download.mockImplementationOnce(async () => {
+      shown(KANARIA_DOWNLOADING)
+
+      return DONE
+    })
+    await afterTheArrival(canvasElement)
+
+    const press = within(rowOf(canvasElement, KANARIA)).getByRole('button')
+
+    await pressedTwice(press, 'Kanaria のダウンロードを中止')
+    await afterTheArrival(canvasElement)
+    await expect(download).toHaveBeenCalledTimes(1)
+    await expect(callOff).not.toHaveBeenCalled()
+
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(callOff).toHaveBeenCalledTimes(1))
+  },
+}
+
+export const 中止の二度押しではダウンロードし直さない: Story = {
+  render: () => <Changing first={KANARIA_DOWNLOADING} />,
+  play: async ({ canvasElement }) => {
+    callOff.mockImplementationOnce(async () => {
+      shown(WHISPER_IN_USE)
+
+      return DONE
+    })
+    await afterTheArrival(canvasElement)
+
+    const press = within(rowOf(canvasElement, KANARIA)).getByRole('button')
+
+    await pressedTwice(press, 'Kanaria をダウンロード')
+    await afterTheArrival(canvasElement)
+    await expect(callOff).toHaveBeenCalledTimes(1)
+    await expect(download).not.toHaveBeenCalled()
+
+    await userEvent.keyboard(' ')
+    await waitFor(() => expect(download).toHaveBeenCalledTimes(1))
+  },
+}
+
 async function pressedInVain(
   canvasElement: HTMLElement,
   press: string,
@@ -520,6 +593,50 @@ export const 中止する前にサインインが切れた: Story = {
       'Kanaria のダウンロードを中止',
       'サインインが切れているため、中止できませんでした。',
     )
+  },
+}
+
+const NOT_DOWNLOADED =
+  'ダウンロードできませんでした。時間をおいてからもう一度お試しください。'
+
+export const ダウンロードできなかった知らせは状態が進むと消える: Story = {
+  render: () => <Changing first={WHISPER_IN_USE} />,
+  play: async ({ canvasElement }) => {
+    download.mockResolvedValueOnce({ state: 'notSaved' })
+    await pressedInVain(canvasElement, 'Kanaria をダウンロード', NOT_DOWNLOADED)
+
+    const row = within(rowOf(canvasElement, KANARIA))
+
+    shown(KANARIA_DOWNLOADING)
+    await expect(await row.findByText('ダウンロード中 42%')).toBeVisible()
+    await expect(row.queryByText(saying(NOT_DOWNLOADED))).toBeNull()
+
+    shown(WHISPER_IN_USE)
+    await expect(
+      await row.findByRole('button', { name: 'Kanaria をダウンロード' }),
+    ).toBeVisible()
+    await expect(row.queryByText(saying(NOT_DOWNLOADED))).toBeNull()
+  },
+}
+
+export const 中止できなかった知らせは状態が進むまで残る: Story = {
+  render: () => <Changing first={KANARIA_DOWNLOADING} />,
+  play: async ({ canvasElement }) => {
+    const said =
+      '中止できませんでした。時間をおいてからもう一度お試しください。'
+
+    callOff.mockResolvedValueOnce({ state: 'notSaved' })
+    await pressedInVain(canvasElement, 'Kanaria のダウンロードを中止', said)
+
+    const row = within(rowOf(canvasElement, KANARIA))
+
+    shown(KANARIA_ALMOST_DOWNLOADED)
+    await expect(await row.findByText('ダウンロード中 99%')).toBeVisible()
+    await expect(row.getByText(saying(said))).toBeVisible()
+
+    shown(KANARIA_BEING_CHECKED)
+    await expect(await row.findByText('確認中')).toBeVisible()
+    await expect(row.queryByText(saying(said))).toBeNull()
   },
 }
 
@@ -612,6 +729,49 @@ export const 削除を断られた: Story = {
   },
 }
 
+const NOT_REMOVED = saying(
+  '削除できませんでした。使用中かダウンロード中になっていないかを確認してください。',
+)
+
+function theDialogStaysOpen(): Promise<void> {
+  return expect(screen.getByRole('alertdialog')).toHaveAttribute(
+    'data-state',
+    'open',
+  )
+}
+
+export const 削除の返事を待つあいだは閉じない: Story = {
+  args: { status: speechAs(KANARIA_READY) },
+  play: async ({ canvasElement }) => {
+    const { promise, resolve } = Promise.withResolvers<SpeechModelWrite>()
+
+    remove.mockReturnValueOnce(promise)
+
+    const asked = await askedToRemove(canvasElement)
+    const press = asked.getByRole('button', { name: '削除する' })
+
+    await userEvent.click(press)
+    await waitFor(() => expect(press).toBeDisabled())
+    await userEvent.keyboard('{Escape}')
+    await theDialogStaysOpen()
+    await userEvent.click(
+      document.querySelector('[data-slot="alert-dialog-overlay"]')!,
+    )
+    await theDialogStaysOpen()
+
+    resolve({ state: 'conflict' })
+    await expect(await asked.findByText(NOT_REMOVED)).toBeVisible()
+    await waitFor(() => expect(press).not.toBeDisabled())
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+
+    const anew = await askedToRemove(canvasElement)
+
+    await expect(anew.queryByText(NOT_REMOVED)).toBeNull()
+    await expect(remove).toHaveBeenCalledTimes(1)
+  },
+}
+
 const heldChoice = fn<Asked>()
 
 export const 保存を待つあいだ: Story = {
@@ -697,6 +857,73 @@ export const 選んだモデルがまだ使えない: Story = choosingInVain(
   'conflict',
   '選んだモデルがまだ使えないため、保存できませんでした。',
 )
+
+export const 選べなかった知らせは状態が進むと消える: Story = {
+  render: () => <Changing first={KANARIA_READY} />,
+  play: async ({ canvasElement }) => {
+    const said = saying(
+      '選んだモデルがまだ使えないため、保存できませんでした。',
+    )
+
+    chooseModel.mockImplementationOnce(async () => {
+      shown(KANARIA_BEING_CHECKED)
+
+      return { state: 'conflict' }
+    })
+    await afterTheArrival(canvasElement)
+    await userEvent.click(theModel(canvasElement, KANARIA))
+
+    const row = within(rowOf(canvasElement, KANARIA))
+
+    await expect(await row.findByText('確認中')).toBeVisible()
+    await expect(within(canvasElement).getByText(said)).toBeVisible()
+
+    shown(KANARIA_BEING_CHECKED_ALONE)
+    await waitFor(() =>
+      expect(stateOf(rowOf(canvasElement, PARAKEET))).toBeUndefined(),
+    )
+    await expect(within(canvasElement).getByText(said)).toBeVisible()
+
+    shown(KANARIA_READY)
+    await expect(await row.findByText('ダウンロード済み')).toBeVisible()
+    await expect(within(canvasElement).queryByText(said)).toBeNull()
+  },
+}
+
+export const 選べなくなったモデルのフォーカスは名前へ移る: Story = {
+  render: () => <Changing first={KANARIA_READY} />,
+  play: async ({ canvasElement }) => {
+    chooseModel.mockImplementationOnce(async () => {
+      shown(WHISPER_IN_USE)
+
+      return { state: 'conflict' }
+    })
+    await afterTheArrival(canvasElement)
+
+    const user = userEvent.setup()
+    const radio = theModel(canvasElement, KANARIA)
+
+    theModel(canvasElement, WHISPER).focus()
+    await user.keyboard('{ArrowDown>}')
+    await waitFor(() => expect(chooseModel).toHaveBeenCalledWith('kanaria'))
+    await user.keyboard('{/ArrowDown}')
+    await waitFor(() => expect(radio).toBeDisabled())
+    await afterTheArrival(canvasElement)
+    await expect(within(canvasElement).getByText(KANARIA)).toHaveFocus()
+  },
+}
+
+export const ほかにあるフォーカスは動かさない: Story = {
+  render: () => <Changing first={KANARIA_READY} />,
+  play: async ({ canvasElement }) => {
+    await afterTheArrival(canvasElement)
+    theModel(canvasElement, WHISPER).focus()
+    shown(WHISPER_IN_USE)
+    await waitFor(() => expect(theModel(canvasElement, KANARIA)).toBeDisabled())
+    await afterTheArrival(canvasElement)
+    await expect(theModel(canvasElement, WHISPER)).toHaveFocus()
+  },
+}
 
 export const キーボードで行き来できる: Story = {
   args: { status: speechAs(KANARIA_HEARING_AGAIN) },

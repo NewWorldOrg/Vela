@@ -5,6 +5,7 @@ import {
   canBeChosen,
   hasFailed,
   heardSoFarOf,
+  isStillHearing,
   isStillMoving,
   megabytesOf,
   percentDownloaded,
@@ -105,6 +106,7 @@ test('a model in use that is not the chosen one hears no recording again, so it 
 
   assert.equal(heardSoFarOf(models[0], chosen), undefined)
   assert.equal(isStillMoving(KANARIA_FAILED_WHILE_WHISPER_IS_IN_USE), false)
+  assert.equal(isStillHearing(KANARIA_FAILED_WHILE_WHISPER_IS_IN_USE), false)
 })
 
 test('the screen reads again while any model is on its way', () => {
@@ -123,14 +125,32 @@ test('a missing model is on its way only when it is the chosen one, which Carina
   assert.equal(isStillMoving(whisper({ state: 'missing' }, false)), false)
 })
 
-test('the screen rests when no model is on its way, recordings left to hear included', () => {
+const HEARING: SpeechModelStanding = {
+  state: 'inUse',
+  recordings: 40,
+  heard: 12,
+}
+
+test('the chosen model is still hearing until every recording is done', () => {
+  assert.equal(isStillHearing(whisper(HEARING)), true)
+  assert.equal(isStillHearing(whisper(HEARING, false)), false)
+  assert.equal(isStillHearing(whisper(IN_USE)), false)
+  assert.equal(isStillHearing(whisper({ state: 'ready' })), false)
+})
+
+test('hearing recordings again is told apart from a model on its way, which is read again sooner', () => {
+  assert.equal(isStillMoving(whisper(HEARING)), false)
+  assert.equal(hasFailed(whisper(HEARING)), false)
+})
+
+test('the screen rests once no model is on its way and every recording is heard', () => {
   for (const standing of [
     IN_USE,
-    { state: 'inUse', recordings: 40, heard: 12 },
     { state: 'ready' },
   ] satisfies SpeechModelStanding[]) {
     assert.equal(isStillMoving(whisper(standing)), false)
     assert.equal(hasFailed(whisper(standing)), false)
+    assert.equal(isStillHearing(whisper(standing)), false)
   }
 })
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState, useTransition } from 'react'
+import { useId, useState, useTransition, type MouseEvent } from 'react'
 
 import {
   canBeChosen,
@@ -17,6 +17,7 @@ import {
 import type {
   SpeechModel,
   SpeechModelId,
+  SpeechModelStanding,
   SpeechModelWrite,
 } from '@/repository/speech-models'
 import { useFocusLeftInTheList } from '@/hooks/useFocusLeftInTheList'
@@ -35,6 +36,11 @@ export interface SpeechModelRowActions {
   onDownloadSpeechModel: AskOfAModel
   onCallOffSpeechModel: AskOfAModel
   onRemoveSpeechModel: AskOfAModel
+}
+
+interface Refused {
+  message: string
+  during: SpeechModelStanding['state']
 }
 
 interface Press {
@@ -84,30 +90,37 @@ export function SpeechModelRow({
   const pressId = `${id}-press`
   const { name, maker, accuracy, time } = SPEECH_MODEL[model.id]
   const { standing } = model
-  const [refusal, setRefusal] = useState<string>()
+  const [refused, setRefused] = useState<Refused>()
   const [removing, setRemoving] = useState(false)
   const [pending, startTransition] = useTransition()
-  const pressRef = useFocusLeftInTheList<HTMLButtonElement>(nameId)
+  const leavesFocusToTheName = useFocusLeftInTheList<HTMLButtonElement>(nameId)
   const choosable = canBeChosen(model, chosen)
   const heardSoFar = heardSoFarOf(model, chosen)
   const offered = pressOf(model, chosen)
   const press = offered && PRESS[offered]
+
+  if (refused && refused.during !== standing.state) {
+    setRefused(undefined)
+  }
 
   const ask = (write: AskOfAModel, asked: SpeechModelAsked) =>
     startTransition(async () => {
       const result = await write(model.id)
 
       if (result.state !== 'ok') {
-        setRefusal(speechModelRefusalOf(result.state, asked))
+        setRefused({
+          message: speechModelRefusalOf(result.state, asked),
+          during: standing.state,
+        })
       }
     })
 
-  const answer = () => {
-    if (held || pending) {
+  const answer = ({ detail }: MouseEvent) => {
+    if (held || pending || detail > 1) {
       return
     }
 
-    setRefusal(undefined)
+    setRefused(undefined)
 
     switch (offered) {
       case 'remove':
@@ -133,6 +146,7 @@ export function SpeechModelRow({
     >
       <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 pt-3 pb-2.5 @[36rem]/line:grid-cols-[auto_minmax(0,1fr)_calc(244rem/16)] @[36rem]/line:pb-1">
         <RadioGroupItem
+          ref={choosable ? leavesFocusToTheName : undefined}
           id={id}
           value={model.id}
           disabled={!choosable}
@@ -178,7 +192,7 @@ export function SpeechModelRow({
           </span>
           {press && (
             <Button
-              ref={pressRef}
+              ref={leavesFocusToTheName}
               id={pressId}
               variant={press.variant}
               size="sm"
@@ -202,9 +216,9 @@ export function SpeechModelRow({
           )}
         </div>
         <span aria-live="polite" className="col-span-full">
-          {refusal && (
+          {refused && (
             <InlineAlert tone="warn" className="mt-2.5 @[36rem]/line:mb-1.5">
-              {refusal}
+              {refused.message}
             </InlineAlert>
           )}
         </span>

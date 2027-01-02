@@ -127,6 +127,10 @@ export function hasFailed({ chosen, models }: SpeechModels): boolean {
   )
 }
 
+export function isStillHearing({ chosen, models }: SpeechModels): boolean {
+  return models.some((model) => heardSoFarOf(model, chosen) !== undefined)
+}
+
 export function whyNotDownloaded(
   standing: Extract<SpeechModelStanding, { state: 'failed' }>,
 ): string {

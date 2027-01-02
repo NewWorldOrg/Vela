@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { registerHooks } from 'node:module'
 import { beforeEach, mock, test } from 'node:test'
 
@@ -255,6 +256,23 @@ test('a model this build has no words for is left out', () => {
 test('without a model that can listen there is nothing to choose', () => {
   assert.equal(speechModelsOf(speech()), undefined)
   assert.equal(speechModelsOf(speech({ id: 'laterModel' })), undefined)
+})
+
+const THE_CONTRACT = '../../repository/client/carina.json'
+
+test('every press that is held back answers with the reason, the choice included', async () => {
+  const { paths } = JSON.parse(
+    await readFile(new URL(THE_CONTRACT, import.meta.url), 'utf8'),
+  )
+
+  for (const { responses } of [
+    paths['/api/segments/settings'].patch,
+    paths['/api/segments/speech-models/{id}'].delete,
+  ]) {
+    assert.deepEqual(responses['409'].content['application/json'].schema, {
+      $ref: '#/components/schemas/BaseResponderOfSpeechModelRefusedResponder',
+    })
+  }
 })
 
 test('a file the server could not delete is told apart from a model that is still wanted', async () => {

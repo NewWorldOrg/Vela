@@ -4,6 +4,7 @@ import { useOptimistic, useState, useTransition } from 'react'
 
 import {
   hasFailed,
+  isStillHearing,
   isStillMoving,
   speechModelRefusalOf,
   tabStopOf,
@@ -11,6 +12,7 @@ import {
 import { SPEECH_MODEL_SLOT } from '@/lib/segments-wording'
 import type {
   SpeechModelId,
+  SpeechModelStanding,
   SpeechModels,
   SpeechModelWrite,
 } from '@/repository/speech-models'
@@ -27,6 +29,12 @@ export interface SpeechModelActions extends SpeechModelRowActions {
   onChooseSpeechModel: (id: SpeechModelId) => Promise<SpeechModelWrite>
 }
 
+interface Refused {
+  id: SpeechModelId
+  message: string
+  during?: SpeechModelStanding['state']
+}
+
 export function SpeechModelPanel({
   speech,
   labelledBy,
@@ -37,17 +45,23 @@ export function SpeechModelPanel({
   actions: SpeechModelActions
 }) {
   const [chosen, showAsIf] = useOptimistic(speech.chosen)
-  const [refusal, setRefusal] = useState<string>()
+  const [refused, setRefused] = useState<Refused>()
   const [pending, startTransition] = useTransition()
   const moving = isStillMoving(speech)
   const tabStop = tabStopOf({ ...speech, chosen })
+  const standing = speech.models.find(({ id }) => id === refused?.id)?.standing
+    .state
+
+  if (refused && !pending && refused.during !== standing) {
+    setRefused(refused.during ? undefined : { ...refused, during: standing })
+  }
 
   const choose = (next: SpeechModelId) => {
     if (pending) {
       return
     }
 
-    setRefusal(undefined)
+    setRefused(undefined)
 
     startTransition(async () => {
       showAsIf(next)
@@ -55,7 +69,10 @@ export function SpeechModelPanel({
       const result = await actions.onChooseSpeechModel(next)
 
       if (result.state !== 'ok') {
-        setRefusal(speechModelRefusalOf(result.state, '保存'))
+        setRefused({
+          id: next,
+          message: speechModelRefusalOf(result.state, '保存'),
+        })
       }
     })
   }
@@ -63,7 +80,9 @@ export function SpeechModelPanel({
   return (
     <div aria-busy={pending}>
       {moving && <ReadAgain everyMs={5000} />}
-      {!moving && hasFailed(speech) && <ReadAgain />}
+      {!moving && (hasFailed(speech) || isStillHearing(speech)) && (
+        <ReadAgain />
+      )}
       <SettingsGroup data-slot={SPEECH_MODEL_SLOT} className="px-4">
         <RadioGroup
           aria-labelledby={labelledBy}
@@ -87,9 +106,9 @@ export function SpeechModelPanel({
       </SettingsGroup>
 
       <span aria-live="polite">
-        {refusal && (
+        {refused && (
           <InlineAlert tone="warn" className="mt-3">
-            {refusal}
+            {refused.message}
           </InlineAlert>
         )}
       </span>

@@ -35,6 +35,15 @@ export function RemoveModelDialog({
   const [refusal, setRefusal] = useState<string>()
   const [pending, startTransition] = useTransition()
 
+  const turn = (next: boolean) => {
+    if (pending) {
+      return
+    }
+
+    setRefusal(undefined)
+    onOpenChange(next)
+  }
+
   const remove = () =>
     startTransition(async () => {
       setRefusal(undefined)
@@ -51,13 +60,7 @@ export function RemoveModelDialog({
     })
 
   return (
-    <AlertDialog
-      open={open}
-      onOpenChange={(next) => {
-        setRefusal(undefined)
-        onOpenChange(next)
-      }}
-    >
+    <AlertDialog open={open} onOpenChange={turn}>
       <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>このモデルを削除します</AlertDialogTitle>

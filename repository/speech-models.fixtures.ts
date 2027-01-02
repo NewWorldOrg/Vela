@@ -69,6 +69,15 @@ export const KANARIA_DOWNLOADING = besideWhisper({
   parakeetJa: WAITING,
 })
 
+export const KANARIA_ALMOST_DOWNLOADED = besideWhisper({
+  kanaria: { state: 'downloading', received: BYTES.kanaria - 1 },
+  parakeetJa: WAITING,
+})
+
+export const KANARIA_BEING_CHECKED_ALONE = besideWhisper({
+  kanaria: { state: 'checking' },
+})
+
 export const KANARIA_BEING_CHECKED = besideWhisper({
   kanaria: { state: 'checking' },
   parakeetJa: { state: 'downloading', received: 0 },
@@ -90,11 +99,26 @@ export const KANARIA_NOT_WRITTEN = besideWhisper({
   kanaria: { state: 'failed', reason: 'notWritable' },
 })
 
+const TWELVE_OF_FORTY: SpeechModelStanding = {
+  state: 'inUse',
+  recordings: 40,
+  heard: 12,
+}
+
 export const KANARIA_HEARING_AGAIN = speechModels('kanaria', {
   whisperLargeV3Turbo: READY,
-  kanaria: { state: 'inUse', recordings: 40, heard: 12 },
+  kanaria: TWELVE_OF_FORTY,
   chibiAsr: READY,
 })
+
+export const KANARIA_HEARING_AGAIN_WHILE_ANOTHER_DOWNLOADS = speechModels(
+  'kanaria',
+  {
+    whisperLargeV3Turbo: READY,
+    kanaria: TWELVE_OF_FORTY,
+    parakeetJa: { state: 'downloading', received: 0 },
+  },
+)
 
 export const CHOSEN_MISSING = speechModels('whisperLargeV3Turbo', {})
 

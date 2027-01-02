@@ -8050,7 +8050,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['BaseResponderOfSegmentSettingsResponder']
+          'application/json': components['schemas']['BaseResponderOfSpeechModelRefusedResponder']
         }
       }
       /** @description The request failed before it could answer for itself. The body carries the usual envelope with no data. */

@@ -2775,7 +2775,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BaseResponderOfSegmentSettingsResponder"
+                  "$ref": "#/components/schemas/BaseResponderOfSpeechModelRefusedResponder"
                 }
               }
             }
@@ -25581,7 +25581,6 @@
         ]
       },
       "SpeechModelRefusal": {
-        "type": "string",
         "enum": [
           "noSuchModel",
           "notReady",
@@ -25590,13 +25589,14 @@
           "downloading",
           "waiting",
           "notDeleted"
-        ]
+        ],
+        "type": "string"
       },
       "SpeechModelRefusedResponder": {
-        "type": "object",
         "required": [
           "refusal"
         ],
+        "type": "object",
         "properties": {
           "refusal": {
             "$ref": "#/components/schemas/SpeechModelRefusal"
